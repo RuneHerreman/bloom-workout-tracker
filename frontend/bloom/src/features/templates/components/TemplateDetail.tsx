@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { WorkoutTemplate } from "../api.ts";
+import TemplateWeightsButton from "./TemplateWeightsButton.tsx";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import "../../programs/programs.css";
 import { createTemplate, updateTemplate } from "../api.ts";
-import type { TemplateExercise, PlannedSet } from "../api.ts";
+import type { TemplateExercise, PlannedSet, LoadStyle } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import ExerciseDragChip from "./ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../hooks/useExerciseDnd.ts";
@@ -55,6 +58,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const [templateExercises, setTemplateExercises] = useState<TemplateExercise[]>(() =>
         [...template.exercises].sort((a, b) => a.order - b.order)
     );
+    const { preferences } = usePreferences();
     const [name, setName] = useState(template.name);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -137,6 +141,12 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         );
     }
 
+    function handleLoadChange(exerciseId: string, loadStyle: LoadStyle | null, backOffPercent: number | null) {
+        setTemplateExercises(prev =>
+            prev.map(ex => ex.exerciseId === exerciseId ? { ...ex, loadStyle, backOffPercent } : ex)
+        );
+    }
+
     function handleSetsChange(exerciseId: string, sets: PlannedSet[]) {
         setTemplateExercises(prev =>
             prev.map(ex => ex.exerciseId === exerciseId ? { ...ex, sets } : ex)
@@ -151,9 +161,11 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             note: ex.note?.trim() ? ex.note : null,
             gear: ex.gear ?? [],
             group: ex.group ? { letter: ex.group.letter, position: ex.group.position } : null,
+            loadStyle: ex.loadStyle ?? null,
+            backOffPercent: ex.backOffPercent ?? null,
             sets: [...ex.sets].sort((a, b) => a.order - b.order).map(s => ({
                 type: s.type, order: s.order, reps: s.reps ?? null, duration: s.duration ?? null,
-                distance: s.distance ?? null, distanceUnit: s.distanceUnit ?? null, rir: s.rir ?? null,
+                distance: s.distance ?? null, distanceUnit: s.distanceUnit ?? null, rir: s.rir ?? null, marker: s.marker ?? null,
             })),
         }));
 
@@ -219,6 +231,9 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         }
     }
 
+    // Today's weights per set, for those who want them on the template itself (off by default).
+    const weightsOn = preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions && preferences.feedback.templateWeightSuggestions;
+
     return (
         <div className="detail-view template-detail-view">
             {error && <div className="error-banner">{error}</div>}
@@ -242,6 +257,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                         : <UiButton variant="ghost" iconOnly label={t("Compact view")} icon={<Rows3 aria-hidden />} onClick={() => showCompact(true)} />}
                     {isDraft && <span className="draft-badge" title={t("Kept on this device until you save")}>{t("Draft · not saved yet")}</span>}
                     {(hasChanges || isDraft) && <UiButton variant={isDraft ? "primary" : "secondary"} icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>{t("Save")}</UiButton>}
+                    {weightsOn && !isDraft && !hasChanges && templateExercises.length > 0 && <TemplateWeightsButton templateId={template.id} name={name || template.name} />}
                     {onLogWorkout && !isDraft && (
                         <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>{t("Log workout")}</UiButton>
                     )}
@@ -280,6 +296,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                             onDelete={handleDeleteExercise}
                             onNoteChange={handleNoteChange}
                             onGearChange={handleGearChange}
+                            onLoadChange={handleLoadChange}
                             userGear={userGear}
                             autoFocus={exercise.exerciseId === lastAddedId}
                             groupFlags={groupFlags(templateExercises, i)}

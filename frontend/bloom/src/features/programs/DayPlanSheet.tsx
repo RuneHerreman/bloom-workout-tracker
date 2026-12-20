@@ -1,0 +1,64 @@
+import { useEffect, useState } from "react";
+import { Play as PlayIcon } from "../../components/icons/index.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Menu, { type MenuAction } from "../../components/ui/Menu.tsx";
+import Overlay from "../../components/general/OverlayComponent.tsx";
+import { getSessionPlan, peekSessionPlan, type GetSessionPlanOutput } from "../templates/api.ts";
+import SessionPlanList from "./SessionPlanList.tsx";
+import { t } from "../../i18n/index.ts";
+
+interface DayPlanSheetProps {
+    templateId: string;
+    name: string;
+    /** The day, yyyy-MM-dd: the program's week for that day decides the sets. */
+    date: string;
+    /** "Tuesday · Week 3": under the title. */
+    subtitle: string;
+    /** Move, skip or put back; empty when the day is done. */
+    moves: MenuAction[];
+    /** Null when the day is done (nothing to start). */
+    onStart: (() => void) | null;
+    onLogPlanned: ((plan: GetSessionPlanOutput) => Promise<void>) | null;
+    onClose: () => void;
+}
+
+/**
+ * A program day, set by set (#89): what to lift that day, to start it, log it as planned, or move it. A dialog, not an
+ * anchored popover: a whole session is something to read, not a quick pick.
+ */
+function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogPlanned, onClose }: DayPlanSheetProps) {
+    const [plan, setPlan] = useState<GetSessionPlanOutput | null>(() => peekSessionPlan(templateId, date) ?? null);
+    const [failed, setFailed] = useState(false);
+    const [saving, setSaving] = useState(false);
+    useEffect(() => {
+        let live = true;
+        getSessionPlan(templateId, date).then(p => { if (live) setPlan(p); }, () => { if (live) setFailed(true); });
+        return () => { live = false; };
+    }, [templateId, date]);
+
+    // Logging it as planned needs a weight for every set that takes one: else it would save 0 kg.
+    const complete = !!plan?.weights && plan.exercises.every(e => e.missing == null);
+
+    return (
+        <Overlay title={name} subtitle={subtitle} onClose={onClose}>
+            <div className="plan-sheet">
+                {plan ? <SessionPlanList plan={plan} />
+                    : <p className="program-muted">{failed ? t("Can't load the sets right now.") : t("Loading…")}</p>}
+                {(onStart || moves.length > 0) && (
+                    <div className="plan-sheet-actions">
+                        {moves.length > 0 && <Menu label={t("Move or skip {name}", { name })} actions={moves} />}
+                        {onLogPlanned && plan && complete && (
+                            <Button busy={saving} disabled={saving} onClick={async () => {
+                                setSaving(true);
+                                try { await onLogPlanned(plan); } finally { setSaving(false); }
+                            }}>{t("Log as planned")}</Button>
+                        )}
+                        {onStart && <Button variant="primary" icon={<PlayIcon aria-hidden />} onClick={onStart}>{t("Start")}</Button>}
+                    </div>
+                )}
+            </div>
+        </Overlay>
+    );
+}
+
+export default DayPlanSheet;

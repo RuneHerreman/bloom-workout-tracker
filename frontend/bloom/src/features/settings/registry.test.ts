@@ -21,10 +21,10 @@ describe("settings registry", () => {
         expect(SETTINGS.every(s => groups.has(s.group))).toBe(true);
     });
 
-    it("defaults: everything on except recap emails, the check-in and adjusted suggestions", () => {
+    it("defaults: everything on except recap emails, the check-in, adjusted suggestions and weights on templates", () => {
         const optIn = ["feedback.peerComparison", "notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail", "notifications.checkInEmail",
             "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "feedback.stepAdjustedTargets", "loggingAids.describeMeal", "privacy.hideSensitiveNumbers",
-            "feedback.fillHeartRateGaps", "feedback.setHeartRate"];
+            "feedback.fillHeartRateGaps", "feedback.setHeartRate", "feedback.templateWeightSuggestions"];
         for (const def of SETTINGS) {
             const value = readSetting(DEFAULT_PREFERENCES, def);
             const on = isOn(def, value);

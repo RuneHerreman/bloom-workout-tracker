@@ -112,11 +112,13 @@ public class McpDeleteToolsTests(PostgresFixture db)
         Assert.Contains("write scope", refused.GetProperty("content")[0].GetProperty("text").GetString());
     }
 
-    private static async Task<McpClient> ClientThatAnswers(HttpClient http, string answer, List<string> asked)
+    /// <summary>A client that can show a yes/no dialog, on a protocol version with sessions (<paramref name="protocol"/>; null: the SDK's newest, without).</summary>
+    private static async Task<McpClient> ClientThatAnswers(HttpClient http, string answer, List<string> asked, string? protocol = "2025-06-18")
     {
         var transport = new HttpClientTransport(new HttpClientTransportOptions { Endpoint = new Uri(http.BaseAddress!, "/api/mcp") }, http, ownsHttpClient: false);
         return await McpClient.CreateAsync(transport, new McpClientOptions
         {
+            ProtocolVersion = protocol,
             Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
             Handlers = new McpClientHandlers
             {
@@ -154,5 +156,26 @@ public class McpDeleteToolsTests(PostgresFixture db)
         var body = JsonElement.Parse(((TextContentBlock)result.Content[0]).Text);
         Assert.Equal(deleted, body.GetProperty("deleted").GetBoolean());
         Assert.Equal(deleted ? HttpStatusCode.NotFound : HttpStatusCode.OK, (await session.GetAsync($"/api/logs/{id}")).StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task A_client_on_a_protocol_without_sessions_gets_the_two_call_delete()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        var id = await LogWorkout(writer);
+        var asked = new List<string>();
+        await using var client = await ClientThatAnswers(writer, "yes", asked, protocol: null);
+
+        var result = await client.CallToolAsync("delete_workout", new Dictionary<string, object?> { ["workoutId"] = id });
+
+        // No session to ask over (protocol 2026-07-28 and later): nothing deleted yet, a code to confirm with.
+        Assert.Empty(asked);
+        var body = JsonElement.Parse(((TextContentBlock)result.Content[0]).Text);
+        Assert.False(body.GetProperty("deleted").GetBoolean());
+        Assert.False(string.IsNullOrEmpty(body.GetProperty("confirmCode").GetString()));
+        Assert.Equal(HttpStatusCode.OK, (await session.GetAsync($"/api/logs/{id}")).StatusCode);
     }
 }

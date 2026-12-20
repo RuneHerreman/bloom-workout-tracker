@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `McpAppsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `McpAppsTests`, `McpAppAreasTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -23,8 +23,15 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Coach reads (`CoachTools`, #287): goals, training load, insights, year in review, lift and race predictions, templates, programs;
   each follows its module (Goals, Training science, Insights, Predictions, Programs). `log_water` follows Nutrition.
 - Changes by name (`ManageTools`, #287/#288): `edit_workout`, `finish_workout`, `check_in`, `suggest_weight`, goals (create/extend/archive),
-  templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`), `update_food_entry`, `update_food`,
+  templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`); `save_program` takes a `weekPlan` (RIR, reps/sets delta, deload per week, like the editor) and, given an id, changes only what is passed, `update_food_entry`, `update_food`,
   `update_custom_exercise`, `get_period_summary`. Names that are unclear change nothing and return the candidates; each follows its module.
+- The app areas MCP reached last (`McpAppAreasTests`): the activity inbox (`InboxTools`: list, accept, merge, dismiss, reopen,
+  `set_inbox_rules`), connected apps (`SourceTools`: `get_sources`, `sync_sources`, one app now or all that are due), reads the pages
+  show (`TrendTools`: critical speed, sleep timing, weight noise, volume per exercise, food days and export, recent foods, nutrient keys)
+  and the profile (`ProfileTools`: `update_profile` changes only what is passed and never the email, technique notes, leaderboard
+  visibility, `rate_workout`, `mark_goal_seen`). Route heart-rate gap fill stays out: it's a judgement on a recording, made on the route.
+- A use case's error (not found, conflict, invalid) comes back as a failed result with the app's words; the call filter returns it
+  instead of throwing, because an `McpException` thrown after the tool ran reaches the client as the SDK's generic error **(tested)**.
 - Food by talking (`FoodTools`, #289, tested: `McpFoodToolsTests`), all Nutrition-gated: `describe_meal` (`ParseMealText`, logs nothing; also needs
   Logging aids → Describe a meal, else empty), `copy_food` (`CopyFoodEntries`: a day, or one meal picked by time window or entry ids),
   `complete_plate` / `suggest_meal` (`CompletePlate`, `GetNextMeal`, `SuggestNextMeal`, `GetUsualMeals`, `GetFoodsGoingWith`; follow Food suggestions),
@@ -76,7 +83,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   `ComparePeriods` on `GetPeriodSummary`: figures side by side with the change and percentage; one pair or the other).
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
-  dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
+  dialog from the first call instead and deletes in one call; that is why the server keeps sessions for clients on a protocol that has them (`HttpServerSessionMode.StatefulForInitializeClients`; 2026-07-28 and later are served statelessly and get the two calls, **tested**),
   in memory, so one instance or session affinity; a restart or deploy drops open sessions and clients reconnect). Tests talk to
   it with the initialize handshake (`McpTestClient`).
 - Errors: the call filter uses `BloomExceptionHandler.Classify`, the table the web API answers with, so the assistant hears

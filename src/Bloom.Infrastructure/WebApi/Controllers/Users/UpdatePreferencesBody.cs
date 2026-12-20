@@ -1,3 +1,4 @@
+using Bloom.Domain.WorkoutTemplates;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Bloom.Domain.Users.ValueObjects;
@@ -50,7 +51,8 @@ public sealed record FeedbackPatch(
     bool? EnergyBalance = null,
     RecoverySpeed? RecoverySpeed = null,
     bool? SleepTiming = null,
-    bool? PeerComparison = null);
+    bool? PeerComparison = null,
+    bool? TemplateWeightSuggestions = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(
@@ -70,7 +72,10 @@ public sealed record LoggingAidPatch(
     [property: Range(0, 6)] int? MealsPerDay = null,
     [property: MaxLength(40)] string? FoodCountry = null,
     bool? WaterTracking = null,
-    [property: Range(500, 6000)] int? WaterGoalMl = null);
+    [property: Range(500, 6000)] int? WaterGoalMl = null,
+    LoadStyle? LoadStyle = null,
+    [property: Range(0, 40)] int? BackOffPercent = null,
+    WarmUpSets? WarmUpSets = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NotificationPatch(bool? WeeklyRecapEmail = null, bool? MonthlyRecapEmail = null, bool? YearInReviewEmail = null, bool? CheckInEmail = null, bool? GoalReached = null, bool? ConnectionProblems = null);

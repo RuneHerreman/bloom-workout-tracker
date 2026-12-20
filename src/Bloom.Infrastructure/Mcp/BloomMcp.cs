@@ -40,6 +40,8 @@ public static class BloomMcp
         ["update_food"] = Nutrition,
         ["delete_food"] = Nutrition,
         ["get_goals"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["mark_goal_seen"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["set_leaderboard_visibility"] = ("The leaderboard is turned off in Bloom's settings.", p => p.LeaderboardModule),
         ["delete_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
         ["get_training_load"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_insights"] = ("Insights are turned off in Bloom's settings.", p => p.Insights),
@@ -54,6 +56,12 @@ public static class BloomMcp
         ["suggest_meal"] = Nutrition,
         ["close_food_day"] = Nutrition,
         ["get_nutrients"] = Nutrition,
+        ["get_food_days"] = Nutrition,
+        ["export_food_log"] = Nutrition,
+        ["get_recent_foods"] = Nutrition,
+        ["list_nutrient_keys"] = Nutrition,
+        ["get_sleep_timing"] = Health,
+        ["get_critical_speed"] = ("Predictions are turned off in Bloom's settings (or Cardio & routes is).", p => p.Predictions && p.CardioModule),
         ["search_food_database"] = Nutrition,
         ["save_database_food"] = Nutrition,
         ["delete_food_entry"] = Nutrition,
@@ -115,7 +123,7 @@ public static class BloomMcp
     {
         services.AddScoped<Deletions>();
         services.AddMcpServer()
-            .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateful)
+            .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.StatefulForInitializeClients)
             .WithTools<FoodTools>()
             .WithTools<WorkoutTools>()
             .WithTools<HealthTools>()
@@ -129,6 +137,10 @@ public static class BloomMcp
             .WithTools<RouteTools>()
             .WithTools<InsightTools>()
             .WithTools<SetupTools>()
+            .WithTools<InboxTools>()
+            .WithTools<SourceTools>()
+            .WithTools<TrendTools>()
+            .WithTools<ProfileTools>()
             .WithResources<TodayResource>()
             .WithResources<McpApps>()
             .WithPrompts<CoachPrompts>()
@@ -192,9 +204,12 @@ public static class BloomMcp
                     {
                         // Not found and not yours get the same answer, as in the app: whether someone else's item exists
                         // is not ours to tell. Everything else the app explains, the assistant hears in the same words.
-                        throw new McpException(status != StatusCodes.Status404NotFound ? detail
+                        // Answered as a failed result, not thrown: an McpException thrown after the tool ran reaches the
+                        // assistant as the SDK's "An error occurred invoking …", without the reason.
+                        var message = status != StatusCodes.Status404NotFound ? detail
                             : ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException ? "No workout of yours has that id."
-                            : "Nothing of yours has that id.");
+                            : "Nothing of yours has that id.";
+                        return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = message }] };
                     }
                 }));
         return services;

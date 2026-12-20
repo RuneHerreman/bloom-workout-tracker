@@ -27,6 +27,10 @@ public static class WorkoutTemplatesEndpoints
             .WithName(nameof(FindWorkoutTemplateByIdController))
             .WithDescription("Find a workout template by its unique identifier.");
 
+        templateGroup.MapGet("/{TemplateId:guid}/plan", GetSessionPlanController.Invoke)
+            .WithName(nameof(GetSessionPlanController))
+            .WithDescription("The template as a session on a day, set by set: the running program's week, warm-ups and suggested weights from your logs.");
+
         templateGroup.MapPost("", CreateWorkoutTemplateController.Invoke)
             .WithName(nameof(CreateWorkoutTemplateController))
             .WithDescription("Create a new workout template.");

@@ -1,8 +1,7 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
 import type { SetMarker, SetHint } from "./api.ts";
 import { toKm, toMinutes } from "../insights/analysis.ts";
-import type { PlannedSet, WorkoutTemplate } from "../templates/api.ts";
-import { withSuggestion, type Suggester } from "./suggestions.ts";
+import type { GetSessionPlanOutput, PlannedSet, SessionPlanExerciseData, WorkoutTemplate } from "../templates/api.ts";
 import {
     dominantType as _dominantType,
     formatDate,
@@ -206,11 +205,65 @@ export function plannedToLogged(s: PlannedSet, order: number, previous: LoggedSe
     return s.type === "Cardio"
         ? { ...set, distanceUnit: s.distanceUnit ?? set.distanceUnit,
             hint: { ...hint, duration: s.duration ?? hint.duration ?? null, distance: s.distance ?? hint.distance ?? null } }
-        : { ...set, hint: { ...hint, reps: s.reps ?? hint.reps ?? null, ...(s.rir != null ? { rir: s.rir } : {}) } };
+        : { ...set, marker: s.marker ?? null, hint: { ...hint, reps: s.reps ?? hint.reps ?? null, ...(s.rir != null ? { rir: s.rir } : {}) } };
 }
 
-/** @param eased back after a break: one set less on exercises with three or more (cardio keeps all). */
-export function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSetsLookup, suggest?: Suggester, eased = false): LoggedExercise[] {
+/**
+ * An exercise of the server's plan as logged sets: its weight, reps and RIR are the placeholders, warm-ups marked. A set
+ * the plan has no weight for shows what you did last time, as before; warm-ups only ever show the plan's.
+ */
+export function planToSets(ex: SessionPlanExerciseData, previous: LoggedSet[] | undefined): LoggedSet[] {
+    const working = previous?.filter(s => s.marker !== "WarmUp");
+    let n = 0;
+    return ex.sets.map((s, i) => {
+        const order = i + 1;
+        if (s.type === "Cardio") {
+            const set = hintedSet(s.type, order, previous?.[i] ?? previous?.[0]);
+            const hint = set.hint ?? {};
+            return { ...set, hint: { ...hint, duration: s.duration ?? hint.duration ?? null, distance: s.distance ?? hint.distance ?? null } };
+        }
+        const warmUp = s.marker === "WarmUp";
+        const ref = warmUp ? undefined : (working?.[n] ?? working?.[0]);
+        if (!warmUp) n++;
+        const set = hintedSet(s.type, order, ref);
+        const hint = set.hint ?? {};
+        return {
+            ...set,
+            marker: s.marker as SetMarker | null,
+            weightUnit: s.weight != null ? ex.weightUnit : set.weightUnit,
+            hint: {
+                ...hint,
+                reps: s.reps ?? hint.reps ?? null,
+                weight: s.weight ?? (warmUp ? null : hint.weight ?? null),
+                ...(s.rir != null ? { rir: s.rir } : {}),
+            },
+        };
+    });
+}
+
+/** The server's plan for a session as the exercises of a draft. */
+export function planToExercises(plan: GetSessionPlanOutput, previousSets: PreviousSetsLookup): LoggedExercise[] {
+    return plan.exercises.map((ex, i) => ({
+        exerciseId: ex.exerciseId,
+        order: i + 1,
+        gpxData: null,
+        note: ex.note ?? null,
+        gear: ex.gear ?? [],
+        group: ex.group ?? null,
+        sets: planToSets(ex, previousSets(ex.exerciseId)),
+    }));
+}
+
+/** Nothing typed into the exercise yet, so a plan arriving late may still fill its placeholders. */
+export function untouched(ex: LoggedExercise): boolean {
+    return ex.sets.every(s => s.reps == null && s.weight == null && s.rir == null && s.duration == null && s.distance == null);
+}
+
+/**
+ * The template as it is, without the server's plan (offline and never planned): no suggested weights.
+ * @param eased back after a break: one set less on exercises with three or more (cardio keeps all).
+ */
+export function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSetsLookup, eased = false): LoggedExercise[] {
     return [...template.exercises]
         .sort((a, b) => a.order - b.order)
         .map((ex, i) => {
@@ -224,7 +277,7 @@ export function templateToExercises(template: WorkoutTemplate, previousSets: Pre
                 note: ex.note ?? null,
                 gear: ex.gear ?? [],
                 group: ex.group ?? null,
-                sets: planned.map((s, j) => withSuggestion(plannedToLogged(s, j + 1, previous), ex.exerciseId, suggest, s.rir)),
+                sets: planned.map((s, j) => plannedToLogged(s, j + 1, previous)),
             };
         });
 }

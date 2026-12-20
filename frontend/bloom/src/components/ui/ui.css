@@ -858,7 +858,8 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .header-icon-btn, .food-header-chip, .food-icon-btn, .dash-settings-btn, .log-weight-trigger):hover:not(:disabled) { background: var(--border-light); color: var(--ink); }
 .page-header-right .header-add-btn { height: var(--header-btn); border-radius: 999px; }
 .page-header-right .log-weight-trigger { padding-inline: 0.875rem 1rem; box-shadow: none; }
-@media (max-width: 768px) { .page-header-right { --header-btn: 2.75rem; } }
+/* On a phone the add button is just its plus: as wide as it is tall, so it stays a circle beside the other round buttons. */
+@media (max-width: 768px) { .page-header-right { --header-btn: 2.75rem; } .page-header-right .header-add-btn { width: var(--header-btn); } }
 .ui-menu-empty { margin: 0; padding: 0.5rem 0.625rem; font-size: var(--text-sm); color: var(--ink-muted); }
 .ui-menu-link { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
 

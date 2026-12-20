@@ -8,6 +8,9 @@ import type { TemplateExercise, PlannedSet } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import SortableSetRow, { type RowItem } from "./SortableSetRow.tsx";
+import ExerciseLoadButton from "./ExerciseLoadButton.tsx";
+import type { LoadStyle } from "../api.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
@@ -24,6 +27,8 @@ interface TemplateExerciseCardProps {
     onDelete?: (exerciseId: string) => void;
     onNoteChange?: (exerciseId: string, note: string) => void;
     onGearChange?: (exerciseId: string, gear: string[]) => void;
+    /** This exercise's own way of spreading suggested weights; null fields follow Settings. */
+    onLoadChange?: (exerciseId: string, loadStyle: LoadStyle | null, backOffPercent: number | null) => void;
     userGear?: string[];
     autoFocus?: boolean;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
@@ -33,7 +38,7 @@ interface TemplateExerciseCardProps {
     onSwap?: (exerciseId: string) => void;
 }
 
-function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink, onSwap }: TemplateExerciseCardProps) {
+function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, onLoadChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink, onSwap }: TemplateExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
 
@@ -83,6 +88,12 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
     const gear = exercise.gear ?? [];
     // Gear is a cardio thing (shoes, bikes); other exercises only show it once something is attached.
     const showGear = !!onGearChange && (exerciseType === "Cardio" || gear.length > 0);
+    const { preferences } = usePreferences();
+    // Only where weights are suggested: elsewhere how they'd be spread means nothing.
+    const showLoad = !!onLoadChange && exerciseType !== "Cardio"
+        && preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions;
+    let working = 0;
+    const numbers = items.map(i => i.set.marker === "WarmUp" ? 0 : ++working);
 
     function handleAddSet() {
         const last = items[items.length - 1]?.set;
@@ -145,7 +156,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                             <SortableSetRow
                                 key={item.id}
                                 item={item}
-                                index={index}
+                                number={numbers[index]}
                                 type={exerciseType}
                                 exerciseName={exerciseInfo?.name ?? t("exercise")}
                                 onSetChange={handleSetChange}
@@ -164,6 +175,10 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                         icon={<StickyNote size={14} />}
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
                     />
+                )}
+                {showLoad && (
+                    <ExerciseLoadButton loadStyle={exercise.loadStyle} backOffPercent={exercise.backOffPercent}
+                        onChange={(style, percent) => onLoadChange!(exercise.exerciseId, style, percent)} />
                 )}
                 {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
                     // Touch screens only (CSS): with a mouse the link appears between the cards on hover.

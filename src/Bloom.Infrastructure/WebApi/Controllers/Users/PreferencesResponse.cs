@@ -1,3 +1,4 @@
+using Bloom.Domain.WorkoutTemplates;
 using Bloom.Domain.Users.ValueObjects;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.Users;
@@ -37,13 +38,15 @@ public sealed record FeedbackPreferences(
     bool EnergyBalance,
     RecoverySpeed RecoverySpeed,
     bool SleepTiming,
-    bool PeerComparison);
+    bool PeerComparison,
+    bool TemplateWeightSuggestions);
 
 public sealed record PromptPreferences(
     PromptFrequency SessionRpe,
     PromptFrequency ReadinessCheckIn);
 
-public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceInput, bool RecentFoodsFirst, bool DetailedNutrients, int FoodTimelineFrom, int FoodTimelineTo, int MealsPerDay, string FoodCountry, bool DescribeMeal, bool TrackDistance, bool WaterTracking, int WaterGoalMl);
+public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceInput, bool RecentFoodsFirst, bool DetailedNutrients, int FoodTimelineFrom, int FoodTimelineTo, int MealsPerDay, string FoodCountry, bool DescribeMeal, bool TrackDistance, bool WaterTracking, int WaterGoalMl,
+    LoadStyle LoadStyle, int BackOffPercent, WarmUpSets WarmUpSets);
 
 public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool MonthlyRecapEmail, bool YearInReviewEmail, bool CheckInEmail, bool GoalReached, bool ConnectionProblems);
 
@@ -59,9 +62,9 @@ internal static class PreferencesMapping
 {
     public static PreferencesResponse ToResponse(UserPreferences p, bool showOnLeaderboard) => new(
         new ModulePreferences(p.CardioModule, p.HealthDataModule, p.NutritionModule, p.TrainingScienceModule, p.GoalsModule, p.ProgressPhotosModule, p.LeaderboardModule, p.ProgramsModule),
-        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate, p.WeeklyCheckIn, p.NutrientTargets, p.TrainingDayTargets, p.SubstituteHeartRate, p.FoodSuggestions, p.MealIdeas, p.StepAdjustedTargets, p.FillHeartRateGaps, p.SetHeartRate, p.Vo2MaxEstimate, p.EnergyBalance, p.RecoverySpeed, p.SleepTiming, p.PeerComparison),
+        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate, p.WeeklyCheckIn, p.NutrientTargets, p.TrainingDayTargets, p.SubstituteHeartRate, p.FoodSuggestions, p.MealIdeas, p.StepAdjustedTargets, p.FillHeartRateGaps, p.SetHeartRate, p.Vo2MaxEstimate, p.EnergyBalance, p.RecoverySpeed, p.SleepTiming, p.PeerComparison, p.TemplateWeightSuggestions),
         new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
-        new LoggingAidPreferences(p.QuickLog, p.VoiceInput, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo, p.MealsPerDay, p.FoodCountry, p.DescribeMeal, p.TrackDistance, p.WaterTracking, p.WaterGoalMl),
+        new LoggingAidPreferences(p.QuickLog, p.VoiceInput, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo, p.MealsPerDay, p.FoodCountry, p.DescribeMeal, p.TrackDistance, p.WaterTracking, p.WaterGoalMl, p.LoadStyle, p.BackOffPercent, p.WarmUpSets),
         new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.CheckInEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
         new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard),
         new DashboardPreferences(p.HiddenDashboardCards.OrderBy(c => c).ToList(), p.PinnedDashboardCards, p.DashboardRings, p.DashboardTodayStyle));

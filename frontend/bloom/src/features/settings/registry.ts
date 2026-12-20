@@ -81,6 +81,8 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "mealIdeas", label: t("Meal ideas"), kind: "switch", available: true,
       hint: t("Common meals from public eating data among the suggestions.") },
     { group: "feedback", key: "adjustedWeightSuggestions", label: t("Weight suggestions"), kind: "switch", available: true },
+    { group: "feedback", key: "templateWeightSuggestions", label: t("Weights on templates"), kind: "switch", available: true,
+      hint: t("Each set's suggested weight on the template page.") },
     // Part of Training science: hidden while that module is off (SettingsSection).
     { group: "feedback", key: "recoverySpeed", label: t("Recovery speed"), kind: "choice", available: true,
       options: [{ value: "Faster", label: t("Faster") }, { value: "Normal", label: t("Normal") }, { value: "Slower", label: t("Slower") }],
@@ -116,6 +118,14 @@ export const SETTINGS: SettingDef[] = [
       hint: t("Log plain water as one Water from the food search.") },
     { group: "loggingAids", key: "waterGoalMl", label: t("Water goal"), kind: "choice", available: true,
       options: [1500, 2000, 2500, 3000, 3500].map(ml => ({ value: ml, label: `${ml / 1000} L` })) },
+    { group: "loggingAids", key: "loadStyle", label: t("Working sets"), kind: "choice", available: true,
+      options: [{ value: "TopSetBackOff", label: t("Top set + back-offs") }, { value: "SameRir", label: t("Same RIR every set") }],
+      hint: t("How suggested weights load the sets; an exercise can change it.") },
+    { group: "loggingAids", key: "backOffPercent", label: t("Back-off sets"), kind: "choice", available: true,
+      options: [5, 8, 10, 12, 15, 20].map(n => ({ value: n, label: `-${n}%` })) },
+    { group: "loggingAids", key: "warmUpSets", label: t("Warm-up sets"), kind: "choice", available: true,
+      options: [{ value: "Auto", label: t("Auto") }, { value: "TemplateOnly", label: t("Template only") }, { value: "Off", label: t("Off") }],
+      hint: t("Auto ramps barbell lifts up from the empty bar.") },
 
     // Notifications
     { group: "notifications", key: "weeklyRecapEmail", label: t("Weekly recap email"), kind: "switch", available: true, hint: t("Every Monday morning.") },

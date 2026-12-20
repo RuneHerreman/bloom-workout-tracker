@@ -18,6 +18,10 @@ public static class ExercisesEndpoints
             .WithName(nameof(FindExerciseByIdController))
             .WithDescription("Find an exercise by its unique identifier.");
 
+        exerciseGroup.MapGet("/{ExerciseId:guid}/plan", GetExercisePlanController.Invoke)
+            .WithName(nameof(GetExercisePlanController))
+            .WithDescription("One exercise planned for a session under way: warm-ups and a suggested weight per set from your logs.");
+
         exerciseGroup.MapGet("", SearchExerciseCatalogController.Invoke)
             .WithName(nameof(SearchExerciseCatalogController))
             .WithDescription("Search for exercises based on specified criteria.");

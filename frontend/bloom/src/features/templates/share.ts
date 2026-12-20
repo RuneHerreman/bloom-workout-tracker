@@ -43,8 +43,10 @@ export function buildShareFile(template: WorkoutTemplate, exercises: Record<stri
             note: e.note ?? null,
             gear: e.gear ?? [],
             group: e.group ? { letter: e.group.letter, position: e.group.position } : null,
+            loadStyle: e.loadStyle ?? null,
+            backOffPercent: e.backOffPercent ?? null,
             sets: e.sets.map(s => ({
-                type: s.type, order: s.order, reps: s.reps, rir: s.rir ?? null,
+                type: s.type, order: s.order, reps: s.reps, rir: s.rir ?? null, marker: s.marker ?? null,
                 duration: s.duration, distance: s.distance, distanceUnit: s.distanceUnit,
             })),
         })),

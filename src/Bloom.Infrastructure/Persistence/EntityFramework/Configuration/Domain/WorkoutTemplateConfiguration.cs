@@ -30,6 +30,8 @@ public class WorkoutTemplateConfiguration : IEntityTypeConfiguration<WorkoutTemp
             exercises.Property(x => x.Order).IsRequired();
             exercises.Property(x => x.Note).IsRequired(false);
             exercises.Property(x => x.Gear);
+            exercises.Property(x => x.LoadStyle).HasConversion<string>().IsRequired(false);
+            exercises.Property(x => x.BackOffPercent).IsRequired(false);
             exercises.OwnsOne(x => x.Group, g =>
             {
                 g.Property(p => p.Letter);
@@ -41,6 +43,7 @@ public class WorkoutTemplateConfiguration : IEntityTypeConfiguration<WorkoutTemp
                 sets.Property(x => x.Id).IsRequired();
                 sets.Property(x => x.Type).HasConversion<int>().IsRequired();
                 sets.Property(x => x.Order).IsRequired();
+                sets.Property(x => x.Marker).HasConversion<string>().IsRequired(false);
 
                 sets.Property(x => x.Duration).IsRequired(false);
                 sets.Property(x => x.Reps).IsRequired(false);

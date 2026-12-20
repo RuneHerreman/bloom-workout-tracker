@@ -336,6 +336,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exercises/{ExerciseId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One exercise planned for a session under way: warm-ups and a suggested weight per set from your logs. */
+        get: operations["GetExercisePlanController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exercises": {
         parameters: {
             query?: never;
@@ -403,6 +420,23 @@ export interface paths {
         post?: never;
         /** @description Delete a workout template by id. */
         delete: operations["DeleteWorkoutTemplateController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{TemplateId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The template as a session on a day, set by set: the running program's week, warm-ups and suggested weights from your logs. */
+        get: operations["GetSessionPlanController"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2893,6 +2927,8 @@ export interface components {
             weight: number | string;
             weightUnit: string;
         };
+        /** @enum {unknown} */
+        ExerciseType: "Strength" | "Cardio" | "Plyometric";
         ExerciseVolumeResponse: {
             /** Format: uuid */
             exerciseId: string;
@@ -2957,6 +2993,7 @@ export interface components {
             recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
             sleepTiming?: null | boolean;
             peerComparison?: null | boolean;
+            templateWeightSuggestions?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2981,6 +3018,7 @@ export interface components {
             recoverySpeed: components["schemas"]["RecoverySpeed"];
             sleepTiming: boolean;
             peerComparison: boolean;
+            templateWeightSuggestions: boolean;
         };
         FoodBody: {
             name: string;
@@ -3119,6 +3157,10 @@ export interface components {
         };
         GetEnergyBalanceOutput: {
             balance: null | components["schemas"]["EnergyBalanceData"];
+        };
+        GetExercisePlanOutput: {
+            weights: boolean;
+            exercise: components["schemas"]["SessionPlanExerciseData"];
         };
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
@@ -3259,6 +3301,19 @@ export interface components {
             hrHasGaps: boolean;
             hrGapFill?: null | boolean;
             weather?: null | components["schemas"]["RouteWeatherData"];
+        };
+        GetSessionPlanOutput: {
+            /** Format: uuid */
+            templateId: string;
+            name: string;
+            /** Format: date */
+            date: string;
+            weights: boolean;
+            /** Format: int32 */
+            programWeek: null | number | string;
+            deload: boolean;
+            advice: null | components["schemas"]["SessionAdviceData"];
+            exercises: components["schemas"]["SessionPlanExerciseData"][];
         };
         GetSessionReadinessOutput: {
             low: boolean;
@@ -3945,6 +4000,8 @@ export interface components {
             /** Format: int32 */
             estimatedLength: number | string;
         };
+        /** @enum {unknown} */
+        LoadStyle: "TopSetBackOff" | "SameRir";
         LogBodyMeasurementBody: {
             /** Format: double */
             weightKg: number | string;
@@ -4075,6 +4132,10 @@ export interface components {
             waterTracking?: null | boolean;
             /** Format: int32 */
             waterGoalMl?: null | number | string;
+            loadStyle?: null | components["schemas"]["LoadStyle"];
+            /** Format: int32 */
+            backOffPercent?: null | number | string;
+            warmUpSets?: null | components["schemas"]["WarmUpSets"];
         };
         LoggingAidPreferences: {
             quickLog: boolean;
@@ -4093,6 +4154,10 @@ export interface components {
             waterTracking: boolean;
             /** Format: int32 */
             waterGoalMl: number | string;
+            loadStyle: components["schemas"]["LoadStyle"];
+            /** Format: int32 */
+            backOffPercent: number | string;
+            warmUpSets: components["schemas"]["WarmUpSets"];
         };
         LoginUserBody: {
             email: string;
@@ -4486,6 +4551,11 @@ export interface components {
             date: string;
             clearChange?: null | boolean;
         };
+        PlanGroup: {
+            letter: string;
+            /** Format: int32 */
+            position: number | string;
+        };
         PlannedSet: {
             type: string;
             /** Format: int32 */
@@ -4498,6 +4568,7 @@ export interface components {
             distanceUnit: null | string;
             /** Format: int32 */
             rir: null | number | string;
+            marker?: null | string;
         };
         PlannedSetBody: {
             type: string;
@@ -4511,6 +4582,7 @@ export interface components {
             distanceUnit: null | string;
             /** Format: int32 */
             rir?: null | number | string;
+            marker?: null | string;
         };
         PlateOfferData: {
             food: components["schemas"]["FoodData"];
@@ -4904,6 +4976,50 @@ export interface components {
             /** Format: double */
             grams: number | string;
         };
+        SessionAdviceData: {
+            low: boolean;
+            reasons: string[];
+            /** Format: int32 */
+            extraRir: number | string;
+            /** Format: int32 */
+            breakDays: number | string;
+        };
+        SessionPlanExerciseData: {
+            /** Format: uuid */
+            exerciseId: string;
+            name: string;
+            /** Format: int32 */
+            order: number | string;
+            note: null | string;
+            gear: string[];
+            group: null | components["schemas"]["PlanGroup"];
+            loadStyle: components["schemas"]["LoadStyle"];
+            /** Format: int32 */
+            backOffPercent: number | string;
+            weightUnit: string;
+            missing: null | string;
+            /** Format: double */
+            repsFactor: number | string;
+            /** Format: int32 */
+            calibrationSets: number | string;
+            sets: components["schemas"]["SessionPlanSetData"][];
+        };
+        SessionPlanSetData: {
+            /** Format: int32 */
+            order: number | string;
+            marker: null | string;
+            type: components["schemas"]["ExerciseType"];
+            /** Format: int32 */
+            reps: null | number | string;
+            /** Format: int32 */
+            rir: null | number | string;
+            /** Format: double */
+            weight: null | number | string;
+            duration: null | string;
+            /** Format: double */
+            distance: null | number | string;
+            distanceUnit: null | string;
+        };
         SetFoodDayStatusBody: {
             status: string;
         };
@@ -5175,6 +5291,9 @@ export interface components {
             gear: string[];
             group: null | components["schemas"]["ExerciseGroup"];
             sets: components["schemas"]["PlannedSet"][];
+            loadStyle?: null | string;
+            /** Format: int32 */
+            backOffPercent?: null | number | string;
         };
         TemplateExerciseBody: {
             /** Format: uuid */
@@ -5185,6 +5304,9 @@ export interface components {
             note?: null | string;
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
+            loadStyle?: null | string;
+            /** Format: int32 */
+            backOffPercent?: null | number | string;
         };
         TrainingChange: {
             kind: string;
@@ -5449,6 +5571,8 @@ export interface components {
             /** Format: double */
             durationS: number | string;
         };
+        /** @enum {unknown} */
+        WarmUpSets: "Auto" | "TemplateOnly" | "Off";
         WaterDayData: {
             /** Format: date */
             date: string;
@@ -6219,6 +6343,32 @@ export interface operations {
             };
         };
     };
+    GetExercisePlanController: {
+        parameters: {
+            query: {
+                Date: string;
+                Reps?: (number | string)[];
+                Rir?: number | string;
+            };
+            header?: never;
+            path: {
+                ExerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetExercisePlanOutput"];
+                };
+            };
+        };
+    };
     SearchExerciseCatalogController: {
         parameters: {
             query?: {
@@ -6447,6 +6597,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetSessionPlanController: {
+        parameters: {
+            query: {
+                Date: string;
+            };
+            header?: never;
+            path: {
+                TemplateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSessionPlanOutput"];
+                };
             };
         };
     };

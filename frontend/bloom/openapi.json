@@ -789,6 +789,79 @@
         ]
       }
     },
+    "/api/exercises/{ExerciseId}/plan": {
+      "get": {
+        "tags": [
+          "Exercises"
+        ],
+        "description": "One exercise planned for a session under way: warm-ups and a suggested weight per set from your logs.",
+        "operationId": "GetExercisePlanController",
+        "parameters": [
+          {
+            "name": "ExerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Reps",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "Rir",
+            "in": "query",
+            "schema": {
+              "maximum": 10,
+              "minimum": 0,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetExercisePlanOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/exercises": {
       "get": {
         "tags": [
@@ -1087,6 +1160,50 @@
           },
           "400": {
             "description": "Bad Request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/templates/{TemplateId}/plan": {
+      "get": {
+        "tags": [
+          "Templates"
+        ],
+        "description": "The template as a session on a day, set by set: the running program\u0027s week, warm-ups and suggested weights from your logs.",
+        "operationId": "GetSessionPlanController",
+        "parameters": [
+          {
+            "name": "TemplateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSessionPlanOutput"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -8241,6 +8358,13 @@
           }
         }
       },
+      "ExerciseType": {
+        "enum": [
+          "Strength",
+          "Cardio",
+          "Plyometric"
+        ]
+      },
       "ExerciseVolumeResponse": {
         "required": [
           "exerciseId",
@@ -8561,6 +8685,12 @@
               "null",
               "boolean"
             ]
+          },
+          "templateWeightSuggestions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -8588,7 +8718,8 @@
           "energyBalance",
           "recoverySpeed",
           "sleepTiming",
-          "peerComparison"
+          "peerComparison",
+          "templateWeightSuggestions"
         ],
         "type": "object",
         "properties": {
@@ -8659,6 +8790,9 @@
             "type": "boolean"
           },
           "peerComparison": {
+            "type": "boolean"
+          },
+          "templateWeightSuggestions": {
             "type": "boolean"
           }
         }
@@ -9311,6 +9445,21 @@
                 "$ref": "#/components/schemas/EnergyBalanceData"
               }
             ]
+          }
+        }
+      },
+      "GetExercisePlanOutput": {
+        "required": [
+          "weights",
+          "exercise"
+        ],
+        "type": "object",
+        "properties": {
+          "weights": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "$ref": "#/components/schemas/SessionPlanExerciseData"
           }
         }
       },
@@ -10117,6 +10266,63 @@
                 "$ref": "#/components/schemas/RouteWeatherData"
               }
             ]
+          }
+        }
+      },
+      "GetSessionPlanOutput": {
+        "required": [
+          "templateId",
+          "name",
+          "date",
+          "weights",
+          "programWeek",
+          "deload",
+          "advice",
+          "exercises"
+        ],
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weights": {
+            "type": "boolean"
+          },
+          "programWeek": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deload": {
+            "type": "boolean"
+          },
+          "advice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionAdviceData"
+              }
+            ]
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionPlanExerciseData"
+            }
           }
         }
       },
@@ -13108,6 +13314,12 @@
           }
         }
       },
+      "LoadStyle": {
+        "enum": [
+          "TopSetBackOff",
+          "SameRir"
+        ]
+      },
       "LogBodyMeasurementBody": {
         "required": [
           "weightKg"
@@ -13735,6 +13947,37 @@
               "string"
             ],
             "format": "int32"
+          },
+          "loadStyle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LoadStyle"
+              }
+            ]
+          },
+          "backOffPercent": {
+            "maximum": 40,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "warmUpSets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WarmUpSets"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -13752,7 +13995,10 @@
           "describeMeal",
           "trackDistance",
           "waterTracking",
-          "waterGoalMl"
+          "waterGoalMl",
+          "loadStyle",
+          "backOffPercent",
+          "warmUpSets"
         ],
         "type": "object",
         "properties": {
@@ -13811,6 +14057,20 @@
               "string"
             ],
             "format": "int32"
+          },
+          "loadStyle": {
+            "$ref": "#/components/schemas/LoadStyle"
+          },
+          "backOffPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "warmUpSets": {
+            "$ref": "#/components/schemas/WarmUpSets"
           }
         }
       },
@@ -15639,6 +15899,26 @@
           }
         }
       },
+      "PlanGroup": {
+        "required": [
+          "letter",
+          "position"
+        ],
+        "type": "object",
+        "properties": {
+          "letter": {
+            "type": "string"
+          },
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PlannedSet": {
         "required": [
           "type",
@@ -15701,6 +15981,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "marker": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15765,6 +16051,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "marker": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -17464,6 +17756,223 @@
           }
         }
       },
+      "SessionAdviceData": {
+        "required": [
+          "low",
+          "reasons",
+          "extraRir",
+          "breakDays"
+        ],
+        "type": "object",
+        "properties": {
+          "low": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "extraRir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "breakDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SessionPlanExerciseData": {
+        "required": [
+          "exerciseId",
+          "name",
+          "order",
+          "note",
+          "gear",
+          "group",
+          "loadStyle",
+          "backOffPercent",
+          "weightUnit",
+          "missing",
+          "repsFactor",
+          "calibrationSets",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "order": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanGroup"
+              }
+            ]
+          },
+          "loadStyle": {
+            "$ref": "#/components/schemas/LoadStyle"
+          },
+          "backOffPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weightUnit": {
+            "type": "string"
+          },
+          "missing": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repsFactor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "calibrationSets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionPlanSetData"
+            }
+          }
+        }
+      },
+      "SessionPlanSetData": {
+        "required": [
+          "order",
+          "marker",
+          "type",
+          "reps",
+          "rir",
+          "weight",
+          "duration",
+          "distance",
+          "distanceUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "marker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExerciseType"
+          },
+          "reps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "duration": {
+            "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "distance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "distanceUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SetFoodDayStatusBody": {
         "required": [
           "status"
@@ -18604,6 +19113,21 @@
             "items": {
               "$ref": "#/components/schemas/PlannedSet"
             }
+          },
+          "loadStyle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "backOffPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -18657,6 +19181,21 @@
                 "$ref": "#/components/schemas/ExerciseGroupBody"
               }
             ]
+          },
+          "loadStyle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "backOffPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -19784,6 +20323,13 @@
             "format": "double"
           }
         }
+      },
+      "WarmUpSets": {
+        "enum": [
+          "Auto",
+          "TemplateOnly",
+          "Off"
+        ]
       },
       "WaterDayData": {
         "required": [

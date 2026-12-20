@@ -40,7 +40,7 @@ function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelCl
 function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetProps, "title" | "onClose" | "children" | "anchor" | "menu"> & { width: number }) {
     const ref = useRef<HTMLDivElement>(null);
     const titleId = useId();
-    const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean } | null>(null);
+    const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean; max?: number } | null>(null);
     useFocusTrap(ref, onClose);
 
     useLayoutEffect(() => {
@@ -53,17 +53,30 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
             const w = el.offsetWidth;
             // From the anchor's left edge; when that pokes out of the screen, slid back in (the caret keeps pointing at the anchor).
             const left = Math.min(Math.max(margin, a.left), window.innerWidth - w - margin);
-            const fitsBelow = a.bottom + gap + el.offsetHeight <= window.innerHeight - margin;
-            const top = fitsBelow ? a.bottom + gap : Math.max(margin, a.top - el.offsetHeight - gap);
+            // Its own height, not what an earlier placement capped it to; the stylesheet's cap still holds.
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const height = Math.min(el.scrollHeight, 32 * rem, window.innerHeight - 2 * margin);
+            const below = window.innerHeight - margin - a.bottom - gap;
+            const above = a.top - gap - margin;
+            // Below if it fits, else above; taller than both sides, the roomier one, scrolling inside.
+            const onBelow = height <= below || (height > above && below >= above);
+            const max = height <= (onBelow ? below : above) ? undefined : Math.floor(onBelow ? below : above);
+            const shown = Math.min(height, max ?? height);
+            const top = onBelow ? a.bottom + gap : Math.max(margin, a.top - shown - gap);
             const caret = Math.min(Math.max(16, a.left + Math.min(a.width, 40) / 2 - left), w - 16);
-            setPos({ top, left, caret, above: !fitsBelow });
+            setPos(prev => prev && prev.top === top && prev.left === left && prev.caret === caret && prev.above === !onBelow && prev.max === max
+                ? prev : { top, left, caret, above: !onBelow, max });
         }
         place();
+        // Content that arrives later (a list loading) changes its height: placed again.
+        const resized = new ResizeObserver(place);
+        if (ref.current) resized.observe(ref.current);
         document.addEventListener("scroll", place, { capture: true, passive: true });
         window.addEventListener("resize", place);
         return () => {
             document.removeEventListener("scroll", place, { capture: true });
             window.removeEventListener("resize", place);
+            resized.disconnect();
         };
     }, [anchor]);
 
@@ -80,7 +93,7 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
     }, [onClose, anchor]);
 
     const style = pos
-        ? { top: pos.top, left: pos.left, "--caret-x": `${pos.caret}px`, "--sheet-width": `${width}rem` }
+        ? { top: pos.top, left: pos.left, "--caret-x": `${pos.caret}px`, "--sheet-width": `${width}rem`, ...(pos.max ? { maxHeight: pos.max } : {}) }
         : { visibility: "hidden", "--sheet-width": `${width}rem` };
     return createPortal(
         <div ref={ref} className={`ui-sheet-pop${menu ? " menu" : ""}`} role="dialog" aria-labelledby={menu ? undefined : titleId} aria-label={menu ? title : undefined} tabIndex={-1}

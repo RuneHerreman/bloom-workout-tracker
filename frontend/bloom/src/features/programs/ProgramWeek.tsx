@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Play as PlayIcon } from "../../components/icons/index.tsx";
+import { Check, Dumbbell, Play as PlayIcon } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Menu, { type MenuAction } from "../../components/ui/Menu.tsx";
+import DayPlanSheet from "./DayPlanSheet.tsx";
+import type { GetSessionPlanOutput } from "../templates/api.ts";
 import { atTime, mondayOf, shiftDate } from "../food/timeline.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
@@ -25,10 +27,15 @@ interface ProgramWeekProps {
     /** Stop, edit, share: the page's actions for this program. */
     actions: MenuAction[];
     onMove: (plannedOn: string, to: string | null) => void;
+    /** Saves a day's plan as a logged workout (today or a day gone by). */
+    onLogPlanned: (plan: GetSessionPlanOutput, date: string) => Promise<void>;
 }
 
 /** The running program: where you are in the block, today's workout to start, and the week (move or skip a day). */
-function ProgramWeek({ program, templates, logs, today, actions, onMove }: ProgramWeekProps) {
+function ProgramWeek({ program, templates, logs, today, actions, onMove, onLogPlanned }: ProgramWeekProps) {
+    // The day whose sets are open, and the element its popover hangs from.
+    const [opened, setOpened] = useState<Slot | null>(null);
+    const dayButton = useRef<HTMLElement | null>(null);
     const navigate = useNavigate();
     const first = mondayOf(today < program.startDate! ? program.startDate! : today);
     const current = weekOf(program, first);
@@ -108,9 +115,14 @@ function ProgramWeek({ program, templates, logs, today, actions, onMove }: Progr
                 {dates.map(({ name, date }) => {
                     const slot = slots.find(s => s.date === date);
                     const workout = slot && nameOf(slot);
+                    // Every circle says something: done ✓, missed !, today ▶ (its sets are a tap away), planned a dumbbell.
+                    const isToday = slot?.status === "planned" && date === today;
                     const mark = (
-                        <span className={`program-day-mark is-${slot?.status ?? "rest"}`}>
-                            {slot?.status === "done" ? <Check size={16} aria-hidden /> : slot?.status === "missed" ? <span aria-hidden>!</span> : null}
+                        <span className={`program-day-mark is-${slot?.status ?? "rest"}${isToday ? " is-today" : ""}`}>
+                            {slot?.status === "done" ? <Check size={16} aria-hidden />
+                                : slot?.status === "missed" ? <span aria-hidden>!</span>
+                                : isToday ? <PlayIcon size={14} aria-hidden />
+                                : slot?.status === "planned" ? <Dumbbell size={15} aria-hidden /> : null}
                         </span>
                     );
                     const body = (
@@ -123,13 +135,32 @@ function ProgramWeek({ program, templates, logs, today, actions, onMove }: Progr
                     return (
                         <li key={date} className={date === today ? "is-today" : undefined}>
                             <span className="program-day-label">{name.slice(0, 3)} <small>{dayOfMonth(date)}</small></span>
-                            {slot && slot.status !== "done"
-                                ? <Menu label={t("Move or skip {name}'s {workout}", { name, workout: workout ?? t("workout") })} actions={moves(slot)} trigger={<span className="program-day-btn">{body}</span>} />
+                            {slot && slot.status !== "done" && !workout
+                                ? <Menu label={t("Move or skip {name}'s {workout}", { name, workout: t("workout") })} actions={moves(slot)} trigger={<span className="program-day-btn">{body}</span>} />
+                                : slot && slot.status !== "done"
+                                ? (
+                                    <button type="button" className="program-day-btn" aria-haspopup="dialog" aria-expanded={opened?.plannedOn === slot.plannedOn}
+                                        aria-label={t("{name}: {workout}, the sets", { name, workout: workout ?? t("workout") })}
+                                        onClick={e => { dayButton.current = e.currentTarget; setOpened(slot); }}>{body}</button>
+                                )
                                 : <span className="program-day-btn">{body}</span>}
                         </li>
                     );
                 })}
             </ul>
+            {opened && (() => {
+                const template = templates.find(entry => entry.id === opened.templateId);
+                const name = WEEKDAYS[(atTime(opened.date, 12).getDay() + 6) % 7];
+                const close = () => { setOpened(null); dayButton.current?.focus(); };
+                if (!template) return null;
+                return (
+                    <DayPlanSheet templateId={template.id} name={template.name} date={opened.date} moves={moves(opened)}
+                        subtitle={[name, week ? t("Week {week}", { week: week.number }) : "", week?.plan.deload ? t("Deload") : ""].filter(Boolean).join(" · ")}
+                        onStart={opened.status === "done" ? null : () => navigate("/logbook", { state: { startTemplateId: template.id } })}
+                        onLogPlanned={opened.date <= today && opened.status !== "done" ? async plan => { await onLogPlanned(plan, opened.date); close(); } : null}
+                        onClose={close} />
+                );
+            })()}
         </Card>
     );
 }

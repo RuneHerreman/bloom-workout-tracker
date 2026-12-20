@@ -30,7 +30,13 @@ public sealed record TemplateExerciseBody(
 
     List<string>? Gear = null,
 
-    ExerciseGroupBody? Group = null
+    ExerciseGroupBody? Group = null,
+
+    [RegularExpression("^(TopSetBackOff|SameRir)$", ErrorMessage = "LoadStyle must be TopSetBackOff or SameRir")]
+    string? LoadStyle = null,
+
+    [Range(0, 40)]
+    int? BackOffPercent = null
 );
 
 public sealed record PlannedSetBody(
@@ -53,7 +59,10 @@ public sealed record PlannedSetBody(
     string? DistanceUnit,
 
     [Range(0, 10)]
-    int? Rir = null
+    int? Rir = null,
+
+    [RegularExpression("^(?i)(W|WarmUp|D|DropSet|F|Failure)$", ErrorMessage = "Marker must be W, WarmUp, D, DropSet, F or Failure")]
+    string? Marker = null
 );
 
 internal static class WorkoutTemplateBodyExtensions
@@ -65,7 +74,9 @@ internal static class WorkoutTemplateBodyExtensions
             body.Sets.Select(s => s.ToInput()).ToList(),
             body.Note,
             body.Gear,
-            body.Group is { } g ? new ExerciseGroupInput(g.Letter, g.Position) : null
+            body.Group is { } g ? new ExerciseGroupInput(g.Letter, g.Position) : null,
+            body.LoadStyle,
+            body.BackOffPercent
         );
 
     internal static PlannedSetInput ToInput(this PlannedSetBody body) =>
@@ -76,6 +87,7 @@ internal static class WorkoutTemplateBodyExtensions
             body.Duration,
             body.Distance,
             body.DistanceUnit,
-            body.Rir
+            body.Rir,
+            body.Marker
         );
 }
