@@ -6,6 +6,7 @@ using Bloom.Domain.Nutrition;
 using Bloom.Infrastructure.GenericFoods;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -71,10 +72,50 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         var foods = new GenericFoodDatabase(ctx);
 
         Assert.StartsWith("Rice, white", (await foods.ForMeal("rijst", 5))[0].Name, StringComparison.Ordinal);
-        Assert.StartsWith("Bananas", (await foods.ForMeal("banana", 5))[0].Name, StringComparison.Ordinal);
+        var banana = (await foods.ForMeal("banana", 5))[0];
+        Assert.StartsWith("Bananas", banana.Name, StringComparison.Ordinal);
+        Assert.Equal(89m, banana.Per100G.Kcal);   // the picked food is read whole
         Assert.Empty(await foods.ForMeal("yoplait skyr", 5));
         Assert.Empty(await foods.ForMeal("banan", 0));
         Assert.Empty(await foods.ForMeal("ric", 5));
+    }
+
+    [SkippableFact]
+    public async Task Ranking_a_meal_reads_only_the_id_and_name()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = db.NewDomainContext();
+
+        var sql = new GenericFoodDatabase(ctx).MealMatches(["chicken"]).ToQueryString();
+
+        Assert.All(["\"Other\"", "\"Portions\"", "\"Kcal\""], column => Assert.DoesNotContain(column, sql, StringComparison.Ordinal));
+    }
+
+    [SkippableFact]
+    public async Task Searching_words_uses_the_trigram_indexes()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = db.NewDomainContext();
+        // Rolled back at the end, so the filler rows never reach other tests.
+        await using var transaction = await ctx.Database.BeginTransactionAsync();
+        ctx.GenericFoods.AddRange(Enumerable.Range(0, 5000)
+            .Select(i => new GenericFood { Id = $"usda:{8000000 + i}", Dataset = "USDA", Name = $"Filler food {i}" }));
+        await ctx.SaveChangesAsync();
+        await ctx.Database.ExecuteSqlRawAsync("""ANALYZE "GenericFoods" """);
+        await ctx.Database.ExecuteSqlRawAsync("SET LOCAL enable_seqscan = off");
+
+        await using var command = new GenericFoodDatabase(ctx).WithEvery(["chicken", "breast"])
+            .OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(300).CreateDbCommand();
+        command.Transaction = transaction.GetDbTransaction();
+        command.CommandText = "EXPLAIN " + command.CommandText;
+        var plan = new List<string>();
+        await using (var reader = await command.ExecuteReaderAsync())
+            while (await reader.ReadAsync())
+                plan.Add(reader.GetString(0));
+
+        var text = string.Join('\n', plan);
+        Assert.Contains("IX_GenericFoods_Name", text, StringComparison.Ordinal);
+        Assert.Contains("IX_GenericFoods_LocalName", text, StringComparison.Ordinal);
     }
 
     [SkippableFact]
