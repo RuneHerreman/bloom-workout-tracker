@@ -3,6 +3,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, X } from "../../../components/icons/index.tsx";
 import type { PlannedSet } from "../api.ts";
 import DurationInput from "./DurationInput.tsx";
+import SetMarkerButton from "../../logbook/components/SetMarkerButton.tsx";
+import { markerShort } from "../../logbook/logbookUtils.ts";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
 import {t} from "../../../i18n/index.ts";
 
@@ -11,9 +13,10 @@ export interface RowItem {
     set: PlannedSet;
 }
 
-function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete }: {
+function SortableSetRow({ item, number, type, exerciseName, onSetChange, onDelete }: {
     item: RowItem;
-    index: number;
+    /** Working-set number (warm-ups are not counted), as in the logbook. */
+    number: number;
     type: string | undefined;
     /** Exercise name, for screen-reader labels. */
     exerciseName: string;
@@ -21,13 +24,14 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
     onDelete: (id: string) => void;
 }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
-    const setLabel = t("set {value}", { value: index + 1 });
+    const short = markerShort(item.set.marker);
+    const setLabel = number ? t("set {value}", { value: number }) : t("warm-up set");
     const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
     return (
         <div
             ref={setNodeRef}
-            className="set-row"
+            className={`set-row${short ? ` has-marker marker-${short.toLowerCase()}` : ""}`}
             onKeyDown={moveBetweenCells}
             style={{
                 transform: CSS.Transform.toString(transform),
@@ -37,7 +41,7 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                 zIndex: isDragging ? 1 : undefined,
             }}
         >
-            <p>{index + 1}</p>
+            <SetMarkerButton marker={item.set.marker} number={number} onChange={marker => onSetChange(item.id, { ...item.set, marker })} />
             {type === "Cardio" ? (
                 <>
                     <div className="distance-input">

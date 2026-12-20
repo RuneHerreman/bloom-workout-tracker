@@ -3,6 +3,7 @@ import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.
 import type { ExerciseType, DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
+import type { SetMarker } from "../logbook/api.ts";
 
 export type PlannedSetBody = PlannedSet;
 
@@ -38,7 +39,12 @@ export interface PlannedSet {
     distanceUnit: DistanceUnit | null;
     /** Reps in reserve to aim for (strength and plyometric). Null/absent = no target. */
     rir?: number | null;
+    /** Warm-up, drop set or to failure, as on a logged set. Null/absent = a working set. */
+    marker?: SetMarker | null;
 }
+
+/** How suggested weights spread over the sets: one top set and lighter back-offs, or the same RIR on every set. */
+export type LoadStyle = "TopSetBackOff" | "SameRir";
 
 export interface TemplateExercise {
     exerciseId: string;
@@ -47,6 +53,10 @@ export interface TemplateExercise {
     gear?: string[];
     /** Superset/circuit membership (A1, A2...). Null/absent = a normal exercise. */
     group?: ExerciseGroup | null;
+    /** How its weights are suggested; null/absent = the default in Settings. */
+    loadStyle?: LoadStyle | null;
+    /** How much lighter the back-off sets are, in percent; null/absent = the default in Settings. */
+    backOffPercent?: number | null;
     sets: PlannedSet[];
 }
 
@@ -130,6 +140,102 @@ export function peekUpNext(): GetUpNextOutput | undefined {
 /** Drops the cached answer: a workout or template changed. */
 export function forgetUpNext(): void {
     _upNextCache = null;
+    forgetSessionPlans();
+}
+
+// ── Session plan ──────────────────────────────────────────────────────────────
+
+/** One set of the plan: warm-ups first, then the working sets with the weight to put on the bar. */
+export interface SessionPlanSetData {
+    order: number;
+    /** "WarmUp", "DropSet" or "Failure"; null = a working set. */
+    marker: string | null;
+    type: ExerciseType;
+    reps: number | null;
+    /** The reps in reserve to aim for; null on a back-off set (lighter on purpose) and a warm-up. */
+    rir: number | null;
+    /** In the exercise's weightUnit; on a bodyweight exercise the weight added. Null when Bloom can't say. */
+    weight: number | null;
+    duration: string | null;
+    distance: number | null;
+    distanceUnit: string | null;
+}
+
+export interface SessionPlanExerciseData {
+    exerciseId: string;
+    name: string;
+    order: number;
+    note: string | null;
+    gear: string[];
+    group: ExerciseGroup | null;
+    loadStyle: LoadStyle;
+    backOffPercent: number;
+    weightUnit: string;
+    /** Why some sets have no weight: never logged, or more reps than the formulas go to. */
+    missing: string | null;
+    repsFactor: number;
+    /** How many of your own sets tuned the formula; 0 = the average one. */
+    calibrationSets: number;
+    sets: SessionPlanSetData[];
+}
+
+export interface SessionAdviceData {
+    low: boolean;
+    reasons: string[];
+    extraRir: number;
+    breakDays: number;
+}
+
+/** A template as a session on a day, worked out on the server: the program's week, warm-ups and a weight per set. */
+export interface GetSessionPlanOutput {
+    templateId: string;
+    name: string;
+    date: string;
+    /** Weight suggestions are on: sets carry weights. */
+    weights: boolean;
+    programWeek: number | null;
+    deload: boolean;
+    advice: SessionAdviceData | null;
+    exercises: SessionPlanExerciseData[];
+}
+
+const _plans = new Map<string, Promise<GetSessionPlanOutput>>();
+
+/** The plan for a template on a day (yyyy-MM-dd); kept for offline use, like the templates themselves. */
+export function getSessionPlan(templateId: string, date: string): Promise<GetSessionPlanOutput> {
+    const key = `${templateId}|${date}`;
+    let promise = _plans.get(key);
+    if (!promise) {
+        promise = remember(offlineCache.withFallback(`session-plan:${key}`,
+            () => fetchFromServer<GetSessionPlanOutput>(`templates/${templateId}/plan?date=${date}`, "GET"))
+            .catch(e => { _plans.delete(key); throw e; }));
+        _plans.set(key, promise);
+    }
+    return promise;
+}
+
+/** The plan already in memory, if any: a sheet shows it at once. */
+export function peekSessionPlan(templateId: string, date: string): GetSessionPlanOutput | undefined {
+    return peek(_plans.get(`${templateId}|${date}`) ?? null);
+}
+
+export interface GetExercisePlanOutput {
+    weights: boolean;
+    exercise: SessionPlanExerciseData;
+}
+
+/** One exercise planned for the session under way (added or swapped in): warm-ups and a weight per set. */
+export function getExercisePlan(exerciseId: string, date: string, reps?: number[], rir?: number | null): Promise<GetExercisePlanOutput> {
+    const query = new URLSearchParams({ date });
+    for (const r of reps ?? []) query.append("reps", String(r));
+    if (rir != null) query.set("rir", String(rir));
+    return offlineCache.withFallback(`exercise-plan:${exerciseId}|${query}`,
+        () => fetchFromServer<GetExercisePlanOutput>(`exercises/${exerciseId}/plan?${query}`, "GET"));
+}
+
+/** Drops the plans: a workout, template or setting changed what they'd say. */
+export function forgetSessionPlans(): void {
+    _plans.clear();
 }
 
 export async function getTemplate(templateId: string): Promise<WorkoutTemplate> {

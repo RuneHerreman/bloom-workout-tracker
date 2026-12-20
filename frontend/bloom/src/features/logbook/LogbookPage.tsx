@@ -7,7 +7,7 @@ import type { LoggedExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { WorkoutTemplate, PlannedSet, TemplateExercise } from "../templates/api.ts";
-import { createTemplate, getTemplates } from "../templates/api.ts";
+import { createTemplate, forgetSessionPlans, getSessionPlan, getTemplates } from "../templates/api.ts";
 import { getMe, peekMe } from "../auth/api.ts";
 import { insightLoad, preloadLog, routeLinesLoad, savesData } from "./logLoads.ts";
 import { preload } from "../insights/metric/useLoad.ts";
@@ -28,9 +28,9 @@ import { Plus, CalendarDays, ChevronLeft, Download, Upload, ListChecks } from ".
 import { recapYear } from "../year/api.ts";
 import { templateForToday } from "../programs/api.ts";
 import { useShortcut } from "../../hooks/useShortcut.ts";
-import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
+import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, planToExercises, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
 import { useBodyWeight } from "../body/useBodyWeight.ts";
-import { buildSuggester, sessionAdvice } from "./suggestions.ts";
+import { sessionAdvice } from "./suggestions.ts";
 import { getSessionReadiness, saveCheckIn, type CheckInAnswers, type GetSessionReadinessOutput } from "../health/api.ts";
 import { entryToLog, logOutbox, useOutboxEntries } from "./outbox.ts";
 import type { OutboxEntry } from "./outboxCore.ts";
@@ -269,6 +269,8 @@ const LogbookPage = () => {
                 setCheckInFor({
                     answer: async answers => {
                         await saveCheckIn({ date: localToday(), ...answers });
+                        // The answer can hold the weights: a plan worked out before it is out of date.
+                        forgetSessionPlans();
                         done(await readinessToday() ?? readiness);
                     },
                     skip: () => done(readiness),
@@ -279,18 +281,18 @@ const LogbookPage = () => {
 
     const programsOn = useFeature("programs");
     const handleStartFromTemplate = useCallback(async (chosen: WorkoutTemplate) => {
-        // A running program changes this week's sets and RIR (#156); without an answer the template is used as it is.
-        const template = programsOn ? await templateForToday(chosen).catch(() => chosen) : chosen;
-        return begin(true, advice => {
-        const now = new Date();
-        const kg = bodyWeight(now.toISOString());
-        const suggest = suggestionsOn ? buildSuggester(allLogs, advice, now, id => {
-            const share = exercises[id]?.bodyweightShare;
-            return share && kg != null ? share * kg : null;
-        }) : undefined;
-        startDraft(createDraft(template.name, templateToExercises(template, previousSets, suggest, !!advice?.extraRir), advice, template.id), true);
+        return begin(true, async advice => {
+            // The server works the session out: the program's week (#156), warm-ups and a weight per set (#89).
+            const plan = await getSessionPlan(chosen.id, localToday()).catch(() => null);
+            if (plan) {
+                startDraft(createDraft(chosen.name, planToExercises(plan, previousSets), plan.advice ?? advice, chosen.id), true);
+                return;
+            }
+            // Offline without a plan kept: this week's sets from the program, no weights.
+            const template = programsOn ? await templateForToday(chosen).catch(() => chosen) : chosen;
+            startDraft(createDraft(template.name, templateToExercises(template, previousSets, !!advice?.extraRir), advice, template.id), true);
         });
-    }, [programsOn, begin, suggestionsOn, bodyWeight, exercises, allLogs, previousSets, startDraft]);
+    }, [programsOn, begin, previousSets, startDraft]);
 
     function handleStartBlank() {
         void begin(false, advice => startDraft(createDraft("", [], advice)));

@@ -6,8 +6,8 @@ import type { Exercise } from "../exercises/api.ts";
 const template: WorkoutTemplate = {
     id: "t1", userId: "me", name: "Push Day",
     exercises: [{
-        exerciseId: "c1", order: 1, note: "slow", gear: ["Belt"], group: { letter: "A", position: 1 },
-        sets: [{ type: "Strength", order: 1, reps: 8, rir: 2, duration: null, distance: null, distanceUnit: null }],
+        exerciseId: "c1", order: 1, note: "slow", gear: ["Belt"], group: { letter: "A", position: 1 }, loadStyle: "SameRir", backOffPercent: null,
+        sets: [{ type: "Strength", order: 1, reps: 8, rir: 2, duration: null, distance: null, distanceUnit: null, marker: "WarmUp" }],
     }],
 };
 const mine: Exercise = { id: "c1", name: "Zercher", description: "Elbows", type: "Strength", isCustom: true, targetMuscles: ["Quads"] };

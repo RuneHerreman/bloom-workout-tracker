@@ -13,8 +13,12 @@ import { useFeature } from "../../context/PreferencesContext.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
 import { localToday } from "../body/api.ts";
 import { searchExercises } from "../exercises/api.ts";
-import { getLogs, type LoggedWorkout } from "../logbook/api.ts";
-import { getTemplates, type WorkoutTemplate } from "../templates/api.ts";
+import { forgetLogs, getLogs, type LoggedWorkout } from "../logbook/api.ts";
+import { saveNewLog } from "../logbook/outbox.ts";
+import { buildPreviousSetsLookup, planToExercises, resolveHints } from "../logbook/logbookUtils.ts";
+import { atTime } from "../food/timeline.ts";
+import { useNavigate } from "react-router-dom";
+import { forgetSessionPlans, getTemplates, type GetSessionPlanOutput, type WorkoutTemplate } from "../templates/api.ts";
 import { deleteProgram, getPrograms, moveProgramWorkout, saveProgram, setProgramStart } from "./api.ts";
 import ProgramEditor from "./ProgramEditor.tsx";
 import ProgramWeek from "./ProgramWeek.tsx";
@@ -41,6 +45,27 @@ function ProgramsContent() {
     const [importing, setImporting] = useState(false);
     const list = useRef<HTMLDivElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+
+    const navigate = useNavigate();
+    /** "Log as planned": the day's plan saved as it is, its suggested weights as the weights lifted. */
+    async function logPlanned(plan: GetSessionPlanOutput, date: string) {
+        const exercises = resolveHints(planToExercises(plan, buildPreviousSetsLookup(data?.logs ?? [])));
+        const loggedAt = date === today ? new Date().toISOString() : atTime(date, 18).toISOString();
+        try {
+            const result = await saveNewLog(plan.name, exercises, null, loggedAt, plan.templateId);
+            forgetLogs();
+            forgetSessionPlans();
+            await load();
+            const id = result.status === "synced" ? result.id : result.entry.clientId;
+            showToast({
+                message: result.status === "synced" ? t("“{name}” saved to your logbook", { name: plan.name })
+                    : t("“{name}” saved on this device. It syncs when you're back online.", { name: plan.name }),
+                actionLabel: t("Edit"), onAction: () => navigate(`/logbook/${id}`),
+            });
+        } catch (e) {
+            showToast({ message: (e as Error).message });
+        }
+    }
 
     const load = useCallback(() => Promise.all([getPrograms(), getTemplates(), getLogs()])
         .then(([programs, templates, logs]) => setData({ programs, templates, logs }))
@@ -127,7 +152,8 @@ function ProgramsContent() {
                 )}
                 {data && !editing && running && (
                     <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} logs={data.logs} today={today}
-                        actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))} />
+                        actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))}
+                        onLogPlanned={logPlanned} />
                 )}
                 {data && !editing && data.programs.length === 0 && (
                     <EmptyState variant="block" icon={<CalendarRange size={20} />} action={<Button onClick={() => setEditing("new")}>{t("New program")}</Button>}>

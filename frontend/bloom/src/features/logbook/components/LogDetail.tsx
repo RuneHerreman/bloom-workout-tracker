@@ -6,7 +6,7 @@ import { updateLog, rateLogSession } from "../api.ts";
 import { saveNewLog } from "../outbox.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 import type { Exercise } from "../../exercises/api.ts";
-import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, plannedToLogged, type PreviousSetsLookup } from "../logbookUtils.ts";
+import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, plannedToLogged, planToSets, untouched, type PreviousSetsLookup } from "../logbookUtils.ts";
 import ExerciseDragChip from "../../templates/components/ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
@@ -26,13 +26,14 @@ import { isSessionRpeEnabled } from "../sessionRpe.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import { assistanceProblem, withLoads } from "../../../utils/bodyweight.ts";
 import { useBodyWeight } from "../../body/useBodyWeight.ts";
-import { adviceLines, buildSuggester, withSuggestion } from "../suggestions.ts";
+import { adviceLines } from "../suggestions.ts";
 import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import AddExerciseDialog from "../../templates/components/AddExerciseDialog.tsx";
 import SwapExerciseDialog from "../../templates/components/SwapExerciseDialog.tsx";
-import { getTemplate, updateTemplate } from "../../templates/api.ts";
+import { getExercisePlan, getTemplate, updateTemplate } from "../../templates/api.ts";
+import { localToday } from "../../body/api.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { swapLogged } from "../swapExercise.ts";
 import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock } from "../../../components/icons/index.tsx";
@@ -179,15 +180,19 @@ function LogDetail({
     }
     const suggestionsOn = isDraft && preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions;
     const bodyWeight = useBodyWeight();
-    const suggest = useMemo(() => {
-        if (!suggestionsOn) return undefined;
-        const now = new Date();
-        const kg = bodyWeight(now.toISOString());
-        return buildSuggester(history, log.advice, now, id => {
-            const share = exercises[id]?.bodyweightShare;
-            return share && kg != null ? share * kg : null;
-        });
-    }, [suggestionsOn, history, log.advice, bodyWeight, exercises]);
+    /**
+     * An exercise added or swapped into a draft gets the server's plan for it (#89) once that arrives, unless something
+     * was typed in the meantime; offline it keeps last time's placeholders.
+     */
+    function planInto(order: number, exerciseId: string, reps?: number[], rir?: number | null) {
+        if (!suggestionsOn) return;
+        const previous = previousSets?.(exerciseId, currentLoggedAt());
+        void getExercisePlan(exerciseId, localToday(), reps, rir).then(({ weights, exercise }) => {
+            if (!weights) return;
+            setLogExercises(prev => prev.map(ex => ex.order === order && ex.exerciseId === exerciseId && untouched(ex)
+                ? { ...ex, sets: planToSets(exercise, previous) } : ex));
+        }, () => {});
+    }
     const rpeEnabled = isSessionRpeEnabled(preferences.prompts.sessionRpe) && !isDraft && !unsynced;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -323,12 +328,13 @@ function LogDetail({
     function handleAddExercise(exerciseId: string, typeHint?: string) {
         const type = typeHint ?? exercises[exerciseId]?.type ?? "Strength";
         // First set = what you did first last time; "Add set" then copies the row above.
-        const firstSet = withSuggestion(prefilledFirstSet(type, previousSets?.(exerciseId, currentLoggedAt())), exerciseId, suggest);
+        const firstSet = prefilledFirstSet(type, previousSets?.(exerciseId, currentLoggedAt()));
         setLogExercises(prev => [
             ...prev,
             { exerciseId, order: prev.length + 1, sets: [firstSet], gpxData: null, note: null, gear: [] },
         ]);
         setLastAddedOrder(logExercises.length + 1);
+        if (type !== "Cardio") planInto(logExercises.length + 1, exerciseId);
         setAddExerciseOpen(false);
     }
 
@@ -348,8 +354,10 @@ function LogDetail({
         if (!old) return;
         const before = logExercises;
         const previous = previousSets?.(replacement.id, currentLoggedAt());
-        setLogExercises(swapLogged(before, old.order, replacement.id, (plan, order) =>
-            withSuggestion(plannedToLogged(plan, order, previous), replacement.id, suggest, plan.rir)));
+        setLogExercises(swapLogged(before, old.order, replacement.id, (plan, order) => plannedToLogged(plan, order, previous)));
+        const working = old.sets.filter(s => s.type !== "Cardio" && s.marker !== "WarmUp");
+        const reps = working.map(s => s.reps ?? s.hint?.reps).filter((r): r is number => r != null && r > 0);
+        if (replacement.type !== "Cardio" && reps.length > 0) planInto(old.order, replacement.id, reps, working[0]?.hint?.rir ?? working[0]?.rir);
         setSwapped(n => n + 1);
         setLastAddedOrder(null);
 
