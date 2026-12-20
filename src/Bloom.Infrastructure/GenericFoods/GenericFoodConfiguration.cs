@@ -19,5 +19,8 @@ public sealed class GenericFoodConfiguration : IEntityTypeConfiguration<GenericF
         builder.Property(f => f.Other).HasConversion(NutrientColumns.OtherConverter, NutrientColumns.OtherComparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
         builder.ComplexCollection(f => f.Portions, p => p.ToJson());
         builder.HasIndex(f => f.Dataset);
+        // Search matches `ILIKE '%word%'` on either name; an OR only uses an index when both sides have one (#273).
+        builder.HasIndex(f => f.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
+        builder.HasIndex(f => f.LocalName).HasMethod("gin").HasOperators("gin_trgm_ops");
     }
 }

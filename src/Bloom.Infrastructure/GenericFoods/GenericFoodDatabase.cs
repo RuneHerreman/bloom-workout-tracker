@@ -9,6 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bloom.Infrastructure.GenericFoods;
 
+/// <summary>A generic food's id and English name.</summary>
+public sealed record FoodName(string Id, string Name);
+
 /// <summary>
 /// Generic whole foods ("Bananas, raw") from the local table the import fills. Never calls out, so it's always up;
 /// an empty table (import not run) just finds nothing. Has no barcodes.
@@ -61,21 +64,34 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     {
         var words = Words(EuropeanFoodWords.ToUsda(name, language)).Select(Singular).ToList();
         if (words.Count == 0 || limit <= 0) return [];
-        // Every match is read: the cooked cuts USDA names at length are the ones a meal means.
-        var all = await WithEvery(words).ToListAsync(ct);
-        return all
+        // Every match is read (only its name): the cooked cuts USDA names at length are the ones a meal means.
+        var all = await MealMatches(words).ToListAsync(ct);
+        var ids = all
             .Select(f => (Food: f, Rank: Rank(f.Name, words)))
             .Where(x => x.Rank is { Match: 0, Branded: 0, Lead: 0 })
             .OrderBy(x => MealRank(x.Food.Name, words))
             .ThenBy(x => x.Food.Name.Length)
             .ThenBy(x => x.Food.Name, StringComparer.Ordinal)
+            .ThenBy(x => x.Food.Id, StringComparer.Ordinal)
             .DistinctBy(x => FoodIdentity.Of(x.Food.Name).Core)
             .Take(limit)
-            .Select(x => ToCandidate(x.Food, language))
+            .Select(x => x.Food.Id)
             .ToList();
+        return await ByIds(ids, language, ct);
     }
 
-    private IQueryable<GenericFood> WithEvery(IEnumerable<string> words)
+    /// <summary>The columns <see cref="ForMeal"/> ranks on, of every food with all the words.</summary>
+    public IQueryable<FoodName> MealMatches(IEnumerable<string> words) => WithEvery(words).Select(f => new FoodName(f.Id, f.Name));
+
+    /// <summary>The whole rows of the picked foods, in the order picked.</summary>
+    private async Task<List<FoodCandidate>> ByIds(List<string> ids, string? language, CancellationToken ct)
+    {
+        if (ids.Count == 0) return [];
+        var foods = await context.GenericFoods.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
+        return ids.Select(id => ToCandidate(foods.First(f => f.Id == id), language)).ToList();
+    }
+
+    public IQueryable<GenericFood> WithEvery(IEnumerable<string> words)
     {
         var q = context.GenericFoods.AsNoTracking();
         foreach (var word in words)
@@ -150,9 +166,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .Take(limit)
             .Select(n => n.Id)
             .ToList();
-        if (ids.Count == 0) return [];
-        var foods = await context.GenericFoods.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
-        return ids.Select(id => ToCandidate(foods.First(f => f.Id == id), language)).ToList();
+        return await ByIds(ids, language, ct);
     }
 
     private static readonly ConcurrentDictionary<string, (int Count, List<(string Id, string Name, List<string> Words)> Names)> Names = new();

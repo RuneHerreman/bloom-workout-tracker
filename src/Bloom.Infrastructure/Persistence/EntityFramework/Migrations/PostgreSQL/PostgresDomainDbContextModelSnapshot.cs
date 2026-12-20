@@ -21,6 +21,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 .HasAnnotation("ProductVersion", "10.0.5")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Bloom.Domain.AccessTokens.AccessToken", b =>
@@ -1568,6 +1569,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.HasKey("Id");
 
                     b.HasIndex("Dataset");
+
+                    b.HasIndex("LocalName");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("LocalName"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("LocalName"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("Name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("GenericFoods", (string)null);
                 });
