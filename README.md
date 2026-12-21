@@ -1,9 +1,7 @@
 # Bloom
 
-> Self-hosted workout tracker. Plan, log, and analyse your training — strength and cardio.
+> Self-hosted tracker for training and health data. Strength, cardio, sleep, recovery and food, in your own database.
 
-[![App](https://img.shields.io/badge/App-localhost%3A3000-3E544B?style=flat-square)](http://localhost:3000)
-[![API docs](https://img.shields.io/badge/API%20docs-Scalar-3E544B?style=flat-square)](http://localhost:8080/scalar)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
@@ -11,34 +9,54 @@
 
 ![Dashboard overview](docs/dashboard.webp)
 
----
+## What Bloom is
 
-## Overview
+Training data usually ends up spread over several apps: a lifting log, Strava, a watch, a food tracker. Each one sees
+its own part. Bloom brings it together on a server you run yourself, so you can see how it relates: how sleep goes
+with your lifts, or what your intake and weight trend say about your actual energy expenditure.
 
-Bloom is a self-hosted workout tracking application designed for anyone serious about their training. Whether you're focused on strength training or cardio, Bloom helps you plan your workouts, log your performance, and analyze your progress over time. Since it's self-hosted, your data stays on your own infrastructure.
+A few principles run through it:
+
+- **Your data, your server.** Everything lives in your own PostgreSQL database. Sources are imported, not rented.
+- **Explained, not scored.** Readiness is a state with reasons, not a number out of 100. Every formula has a page
+  that explains it, and predictions are backtested against your own history.
+- **Follows the data.** Goals, records and trends are derived from what you logged, so fixing a typo updates them.
+- **Only what you use.** Every module can be switched off. Off hides it and stops its background work; nothing is deleted.
 
 ## Features
 
-**Templates** — Build reusable workout routines. Set target reps, weight, and RIR for strength sets, or duration and distance for cardio. Templates load directly into a session so you're not starting from scratch each time.
+**Training**
+- Templates with target reps, weight and RIR, or duration and distance for cardio
+- Multi-week programs that schedule templates
+- Set-by-set logging with supersets, circuits and bodyweight exercises, also offline
+- Suggested weights from a pre-session check-in
+- Import from Strong, Hevy and FitNotes, with undo
 
-**Logging** — Record actual reps and weight per set as you go. Every session is timestamped and stored in your own database, giving you a complete history of your training.
+**Cardio and routes**
+- Strava sync through push events, with an inbox to accept, merge or dismiss activities
+- GPX and TCX files turned into splits, best efforts and heart-rate zones
+- Routes on a map, and side-by-side comparison of activities
+- Gear tracking
 
-**Analytics** — Track volume trends over time, view personal records by exercise, see muscle group breakdowns, and use the built-in 1-rep-max calculator. All derived from your logged data.
+**Health and nutrition**
+- HRV, resting heart rate and sleep from Apple Health and Google Health, compared with your own baseline
+- Body weight trend and VO2 max
+- Food log with barcode scanning, generic foods and Open Food Facts, meals and recipes, and a MacroFactor import
+- Energy expenditure estimated from intake and the weight trend
 
-**Tools** — Standalone pages for macro calculation and 1RM estimation, useful for planning and reference.
+**Analysis**
+- Training load: fitness, fatigue and form from session RPE
+- Race time and lift predictions
+- Insights on what goes together with performance, such as sleep or food
+- Weekly review and year in review
+- Calculators for 1RM, macros and cardio fuel
 
----
+**Integrations**
+- MCP server, so Claude or another assistant can read and log your data
+- Documented API with personal access tokens and scopes
+- Email for password resets and the year in review
 
-## Table of Contents
-
-- [Screenshots](#screenshots)
-- [Stack](#stack)
-- [Getting Started](#getting-started)
-- [Self-hosting](#self-hosting)
-- [Local Development](#local-development)
-- [Contributing](#contributing)
-
----
+The app installs as a PWA and is available in English, Dutch, French and German.
 
 ## Screenshots
 
@@ -53,54 +71,52 @@ Bloom is a self-hosted workout tracking application designed for anyone serious 
 | ![Insights](docs/insights.webp) | |
 | Training, body and nutrition trends | |
 
----
-
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19 · TypeScript · Vite |
-| Backend | ASP.NET Core 10 (minimal APIs) |
+| Frontend | React 19 · TypeScript · Vite · PWA |
+| Backend | ASP.NET Core 10 minimal APIs · Entity Framework Core |
+| Architecture | Clean Architecture · ports and adapters · DDD core |
 | Database | PostgreSQL 16 |
-| Auth | JWT · bcrypt |
-| Deployment | Docker Compose |
+| Auth | JWT sessions · personal access tokens |
+| Deployment | Docker Compose, optionally behind Tailscale |
+
+Every data source is a port with its own adapter, so the domain doesn't know where data came from. The layering is
+enforced by architecture tests. See [AGENTS.md](AGENTS.md) for the repo map and conventions.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Self-hosting](#self-hosting)
+- [AI assistants (MCP)](#ai-assistants-mcp)
+- [Local development](#local-development)
 
 ---
 
-## Getting Started
+## Quick start
 
-The fastest way to get Bloom running is with Docker Compose. You'll have the application up and running in just a few minutes.
-
-### Prerequisites
-
-- [Docker](https://www.docker.com/) with Compose
-
-### Quick Start
+You need [Docker](https://www.docker.com/) with Compose.
 
 ```bash
 git clone https://github.com/RuneHerreman/bloom-workout-tracker.git
-cd bloom-workout-tracker
+cd bloom-workout-tracker/config/local-run
 cp .local.env.example .local.env
 ```
 
-Edit `.env` and set a strong random value for `Jwt__Key` (you can generate one with `openssl rand -hex 32`). Then:
+In `.local.env`, set a database password (the same value for `POSTGRES_PASSWORD` and `Database__Password`) and a random
+`Jwt__Key` (`openssl rand -hex 32`). Then:
 
 ```bash
 docker compose up --build -d
 ```
 
-Once running, access:
+Open http://localhost:8000 and create an account. The frontend proxies `/api` to the API, which is also on
+http://localhost:5080 (local only).
 
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| API | http://localhost:8080 |
-| API docs (Scalar) | http://localhost:8080/scalar |
-
-### Stopping and Updating
+To update, from the same folder:
 
 ```bash
-docker compose down
 git pull
 docker compose up --build -d
 ```
@@ -109,29 +125,31 @@ docker compose up --build -d
 
 ## Self-hosting
 
-### Environment Configuration
+Two Compose setups ship in `config/`:
 
-Before running Bloom, copy `.env.example` to `.env` and configure these values:
+| Folder | For |
+|---|---|
+| `config/local-run` | One machine, ports 8000 (app) and 5080 (API). |
+| `config/with-tailscale` | Reachable on your tailnet over HTTPS, optionally with public webhooks. Copy `.tailscale.env.example` to `.tailscale.env` and add a `TS_AUTHKEY`. |
 
-**Database**
-- `POSTGRES_DB` — Database name (default: bloom)
-- `POSTGRES_USER` — Database user (default: bloom_user)
-- `POSTGRES_PASSWORD` — Strong password for the database user
+### Environment
 
-**API**
-- `ASPNETCORE_ENVIRONMENT` — Set to `Production` for deployment or `Development` for local testing with API docs
-- `ASPNETCORE_URLS` — API binding address (default: http://+:5000)
-- `Jwt__Key` — Random 64-character secret for JWT signing. Generate with: `openssl rand -hex 32`
-- `Jwt__Issuer` — JWT issuer name (default: bloom.workout)
-- `Jwt__Audience` — JWT audience name (default: users)
+Both read their settings from the env file next to the compose file. The ones you need:
 
-For a production deployment, ensure `Jwt__Key` is a strong random value and never commit your `.env` file.
+| Variable | |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The database. `Database__Username` and `Database__Password` must match. |
+| `Jwt__Key` | Random secret for signing sessions, at least 32 characters. |
+| `ASPNETCORE_ENVIRONMENT` | `Production`. `Development` adds the API docs and seeds demo users with a known password, so never use it on a real install. |
+| `Strava__ClientId`, `Strava__ClientSecret`, `Strava__RedirectUri` | Optional. Register an app at https://www.strava.com/settings/api; the redirect is `<your Bloom URL>/api/strava/callback`. |
+
+Never commit the env files; they are git-ignored.
 
 ### Email (SMTP)
 
 Bloom can send email (password resets, the year in review) through any SMTP server. Without a host, email is simply off:
 anything that tries to send logs a warning and moves on, and **Send test email** (Profile, Feedback & prompts) tells
-you that email isn't set up. Set these as environment variables (never commit real values); `appsettings.json` holds
+you that email isn't set up. Set these in the env file (never commit real values); `appsettings.json` holds
 empty defaults.
 
 | Variable | Default | |
@@ -157,23 +175,19 @@ remembers per user which year was sent in the database, so a restart on New Year
 exactly one email per person and year. If email isn't configured nothing is sent and nothing is marked, so the mail
 goes out once you fix the configuration (as long as it is still January).
 
-### Generic foods (USDA)
+### Generic foods
 
-Food search lists plain foods ("Bananas, raw", "Chicken, breast, boneless, skinless, raw") from
-[USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets) (public domain) before Open Food Facts products,
-with their common portions as servings. The data isn't bundled: download the **Foundation Foods** and **SR Legacy**
-JSON zips and import them once (about 8,200 foods, a few seconds). Bloom never calls USDA itself.
+Food search lists plain foods ("Bananas, raw") before Open Food Facts products, with their common portions as
+servings. They come from USDA FoodData Central (public domain), the German BLS (CC BY 4.0, Max Rubner-Institut) and
+the French Ciqual table (Open Licence, Anses). After startup Bloom downloads and imports any of them it doesn't have
+yet, in the background; a failure is retried on the next start, and search works meanwhile. Set
+`GenericFoods__Seed=false` to never download them.
 
-```sh
-curl -LO https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip
-curl -LO https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip
-docker compose cp FoodData_Central_foundation_food_json_2026-10-29.zip bloom-api:/tmp/
-docker compose cp FoodData_Central_sr_legacy_food_json_2018-04.zip bloom-api:/tmp/
-docker compose exec bloom-api dotnet Bloom.Main.dll import-generic-foods /tmp/FoodData_Central_foundation_food_json_2026-10-29.zip /tmp/FoodData_Central_sr_legacy_food_json_2018-04.zip
+On a server without internet access, download the files listed in `GenericFoodSeedOptions.cs` yourself and import them:
+
+```bash
+docker compose exec bloom-api dotnet Bloom.Main.dll import-generic-foods /tmp/<file> [<file> ...]
 ```
-
-Outside Docker: `dotnet run --project src/Bloom.Main -- import-generic-foods <files>`. Running it again with a newer
-download updates the foods; copies people already saved keep their values. Without the import, search works as before.
 
 ### Public webhooks
 
@@ -190,7 +204,7 @@ the app, the API and the login stay private.
 Webhook endpoints are anonymous, rate limited (60 requests per minute per client IP, `429` beyond that) and logged
 (method, path, status; never query strings or bodies, which carry verify tokens).
 
-**Configuration** (environment variables, see the `.env.example` files):
+**Configuration** (environment variables, see the `.env.example` files in `config/`):
 
 - `Webhooks__PublicBaseUrl`: the public https base URL without a path, e.g. `https://bloom.your-tailnet.ts.net`.
   Adapters register `<PublicBaseUrl>/webhooks/<provider>` with the provider. Required only when a webhook feature is on;
@@ -287,81 +301,50 @@ curl -i https://<public host>/                      # same
 
 ## AI assistants (MCP)
 
-Bloom is an MCP server at `<your Bloom URL>/api/mcp`: connect Claude (or another MCP client) with a personal access token
-and ask it about your training. Setup for Claude Code and Claude Desktop is in the app under API reference (`/docs/api`).
+Bloom is an MCP server at `<your Bloom URL>/api/mcp`: connect Claude or another MCP client with a personal access token
+and ask it about your training, or have it log for you. Setup for Claude Code and Claude Desktop is in the app under
+API reference (`/docs/api`).
 
-## Local Development
+---
 
-### Prerequisites
+## Local development
 
-- [Docker](https://www.docker.com/) with Compose
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js](https://nodejs.org/) (LTS)
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) 22 and Docker. The
+devcontainer in `.devcontainer/` has all of it.
 
-### Backend Setup
-
-Start the database container:
+Start a database:
 
 ```bash
-docker compose up bloom-db -d
+docker run -d --name bloom-dev-db -e POSTGRES_USER=bloom -e POSTGRES_PASSWORD=bloom -e POSTGRES_DB=bloom -p 127.0.0.1:5432:5432 postgres:16
 ```
 
-Run the API from the `src/Bloom.Main` directory:
+Run the API on port 5080 (migrations run on startup):
 
 ```bash
-cd src/Bloom.Main
-dotnet run --Database:ConnectionString="Host=localhost;Port=5432;Database=bloom;Username=bloom_user;Password=change_me_strong_password"
+dotnet run --project src/Bloom.Main --no-launch-profile -- --urls http://localhost:5080 --environment Development \
+  --Database:ConnectionString="Host=localhost;Database=bloom;Username=bloom;Password=bloom" \
+  --Jwt:Key=local-development-key-at-least-32-characters
 ```
 
-Use the username and password from your `.env` file. This override is needed because the development configuration expects the Docker-internal hostname.
-
-### Frontend Setup
+Run the frontend:
 
 ```bash
 cd frontend/bloom
-cp .local.env.example .local.env
 npm install
 npm run dev
 ```
 
-The frontend will be available at http://localhost:5173 and communicate with the API at http://localhost:8080/api/.
+Open http://localhost:5173. The frontend calls the API on http://localhost:5080 unless `VITE_API_BASE_URL` says
+otherwise. In Development the API seeds demo users with training history (see `DomainDbSeeder.cs`) and serves its docs
+at http://localhost:5080/scalar.
 
-### Running Tests
-
-```bash
-dotnet test
-```
-
----
-
-## Database Migrations
-
-If you need to recreate migrations from scratch, delete existing migration files and run:
+Tests:
 
 ```bash
-dotnet ef migrations add InitialCreate \
-  -p src/Bloom.Infrastructure \
-  -s src/Bloom.Main \
-  --context PostgresDomainDbContext \
-  --output-dir Persistence/EntityFramework/Migrations/PostgreSQL
+dotnet test BloomWorkoutTracker.slnx   # unit, architecture and integration (integration needs Docker)
+cd frontend/bloom && npm run build && npm run lint
+node scripts/verify.mjs                # what CI checks, for what you changed
 ```
 
----
-
-## Contributing
-
-Contributions are welcome. Please feel free to open issues or submit pull requests.
-
-To contribute:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -am 'Add feature'`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a pull request
-
----
-
-## License
-
-This project is provided as-is. Check the repository for license details.
+The Playwright layout and accessibility suite, the API contract and the rest of the workflow are in
+[AGENTS.md](AGENTS.md).
