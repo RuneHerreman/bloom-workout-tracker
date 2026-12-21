@@ -3671,5 +3671,9 @@
   "When to start each bottle": "Quand entamer chaque bidon",
   "When to sip": "Quand boire",
   "Bottle {n} at {time}": "Bidon {n} à {time}",
-  "A few sips every 15 minutes, none in the last 10:": "Quelques gorgées toutes les 15 minutes, aucune dans les 10 dernières :"
+  "A few sips every 15 minutes, none in the last 10:": "Quelques gorgées toutes les 15 minutes, aucune dans les 10 dernières :",
+  "bpm": "bpm",
+  "What you took": "Ce que tu as pris",
+  "Bottle {n}": "Bidon {n}",
+  "Gel at {time}": "Gel à {time}"
 }

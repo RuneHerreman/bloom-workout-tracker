@@ -26,3 +26,7 @@
 .fuel-picks { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; }
 .fuel-picks dt { font-size: var(--text-sm); color: var(--ink-muted); }
 .fuel-picks dd { margin: 0; overflow-wrap: anywhere; }
+
+.fuel-units { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.fuel-units legend { padding: 0; margin-bottom: 0.25rem; font-size: var(--text-sm); color: var(--ink-muted); }
+.fuel-unit { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; }
