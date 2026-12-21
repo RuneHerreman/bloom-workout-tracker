@@ -219,7 +219,7 @@ public sealed class ManageTools
                     throw new McpException(hits.Count == 0
                         ? $"No template is called '{day.Template}'. Try list_templates."
                         : $"'{day.Template}' could be: {string.Join(", ", hits.Select(t => t.Name).Take(10))}. Use the full name.");
-                picked.Add(new ProgramDayData(day.Weekday, hits[0].Id, null, false, false));
+                picked.Add(new ProgramDayData(day.Weekday, hits[0].Id, false, false));
             }
             resolved = picked;
         }

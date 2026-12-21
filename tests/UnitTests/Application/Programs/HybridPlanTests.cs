@@ -30,7 +30,7 @@ public sealed class HybridPlanTests : ApplicationTestBase
 
     private async Task<TrainingProgram> Plan(User user)
     {
-        var program = TrainingProgram.Create(user.Id, "Half", [ProgramDay.Create(DayOfWeek.Tuesday, Guid.NewGuid(), Guid.NewGuid())], [ProgramWeek.Create(cardioKm: 30)]);
+        var program = TrainingProgram.Create(user.Id, "Half", [ProgramDay.Create(DayOfWeek.Tuesday, Guid.NewGuid())], [ProgramWeek.Create(cardioKm: 30)]);
         await ProgramRepository.Save(program);
         return program;
     }

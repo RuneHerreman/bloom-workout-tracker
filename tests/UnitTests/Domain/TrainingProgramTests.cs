@@ -55,19 +55,14 @@ public sealed class TrainingProgramTests
     public void A_week_can_keep_the_templates_rir() => Assert.Null(ProgramWeek.Create(repsDelta: -2).Rir);
 
     private static TrainingProgram Km(params (decimal Km, bool Recovery)[] weeks) => TrainingProgram.Create(
-        new UserId(Guid.NewGuid()), "Half", [ProgramDay.Create(DayOfWeek.Tuesday, null, Guid.NewGuid())],
+        new UserId(Guid.NewGuid()), "Half", [ProgramDay.Create(DayOfWeek.Tuesday, Guid.NewGuid())],
         weeks.Select(w => ProgramWeek.Create(deload: w.Recovery, cardioKm: w.Km)));
 
     [Fact]
-    public void A_day_holds_a_template_a_cardio_session_or_both()
+    public void A_day_holds_a_template()
     {
-        var both = ProgramDay.Create(DayOfWeek.Tuesday, Guid.NewGuid(), Guid.NewGuid());
-
-        Assert.NotNull(both.TemplateId);
-        Assert.NotNull(both.CardioSessionId);
-        Assert.Throws<ArgumentException>(() => ProgramDay.Create(DayOfWeek.Tuesday, null, null));
-        Assert.Throws<ArgumentException>(() => ProgramDay.Create(DayOfWeek.Tuesday, Guid.NewGuid(), null, longRun: true));
-        Assert.True(ProgramDay.Create(DayOfWeek.Sunday, null, Guid.NewGuid(), true, true).FuelRehearsal);
+        Assert.Throws<ArgumentException>(() => ProgramDay.Create(DayOfWeek.Tuesday, Guid.Empty));
+        Assert.True(ProgramDay.Create(DayOfWeek.Sunday, Guid.NewGuid(), true, true).FuelRehearsal);
     }
 
     [Fact]

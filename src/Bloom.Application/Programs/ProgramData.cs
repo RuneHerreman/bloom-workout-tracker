@@ -5,9 +5,8 @@ using Bloom.Shared.Exceptions;
 namespace Bloom.Application.Programs;
 
 /// <param name="Weekday">Monday to Sunday.</param>
-/// <param name="TemplateId">A strength template; null on a cardio-only day.</param>
-/// <param name="CardioSessionId">A cardio session; null on a strength-only day.</param>
-public sealed record ProgramDayData(string Weekday, Guid? TemplateId, Guid? CardioSessionId, bool LongRun, bool FuelRehearsal);
+/// <param name="TemplateId">The template done that day: strength, cardio or both.</param>
+public sealed record ProgramDayData(string Weekday, Guid TemplateId, bool LongRun, bool FuelRehearsal);
 
 /// <param name="Rir">The RIR for every working set that week; null keeps the template's.</param>
 /// <param name="CardioKm">The cardio volume the week aims for; a deload week is the recovery week.</param>
@@ -25,7 +24,7 @@ internal static class ProgramMapping
 {
     public static ProgramData ToData(this TrainingProgram p) => new(
         p.Id.Value, p.Name,
-        [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId, d.CardioSessionId, d.LongRun, d.FuelRehearsal))],
+        [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId, d.LongRun, d.FuelRehearsal))],
         [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm))],
         [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To))],
         p.StartDate, p.Repeats, p.RaceId, p.EndDate);

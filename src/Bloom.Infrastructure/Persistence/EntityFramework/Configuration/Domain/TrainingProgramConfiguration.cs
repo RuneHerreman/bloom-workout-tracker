@@ -23,7 +23,6 @@ public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingPro
             d.ToJson();
             d.Property(x => x.Weekday);
             d.Property(x => x.TemplateId);
-            d.Property(x => x.CardioSessionId);
             d.Property(x => x.LongRun);
             d.Property(x => x.FuelRehearsal);
         });
