@@ -15,6 +15,7 @@ const KEY = "bloom.cardioSessions";
 export const rememberSessions = (sessions: Session[]) => {
     try { localStorage.setItem(KEY, JSON.stringify(sessions)); } catch { /* storage full or off: the guide then needs the network */ }
 };
-export const cachedSession = (id: string): Session | null => {
-    try { return (JSON.parse(localStorage.getItem(KEY) ?? "[]") as Session[]).find(s => s.id === id) ?? null; } catch { return null; }
+export const cachedSessions = (): Session[] => {
+    try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as Session[]; } catch { return []; }
 };
+export const cachedSession = (id: string): Session | null => cachedSessions().find(s => s.id === id) ?? null;

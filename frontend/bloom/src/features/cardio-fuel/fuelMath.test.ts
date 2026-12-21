@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carbRate, rehearsalRate, fuelBlock, raceMeals, sugarPlan, suggestedLimit, triathlonBlocks, type Intake } from "./fuelMath.ts";
+import { carbRate, rehearsalRate, fuelBlock, plannedUnits, raceMeals, sugarPlan, suggestedLimit, triathlonBlocks, type Intake } from "./fuelMath.ts";
 
 describe("cardio fuel maths", () => {
     it("picks the rate by duration, capped by the gut limit", () => {
@@ -57,5 +57,15 @@ describe("sugarPlan", () => {
         expect(sugarPlan(105, 70, 500, rehearsalRate(race, 70))!.gramsPerHour).toBe(70);
         expect(sugarPlan(105, 70, 500)!.gramsPerHour).toBe(60);
         expect(fuelBlock(105, rehearsalRate(race, 70)).gramsPerHour).toBe(70);
+    });
+});
+
+describe("plannedUnits", () => {
+    it("lists the bottles of the plan, each with its grams", () => {
+        expect(plannedUnits(105, 60, 500, 25).map(u => u.grams)).toEqual([35, 35, 35]);
+    });
+    it("lists gels when there is no bottle, and nothing under an hour", () => {
+        expect(plannedUnits(90, 60, null, 25).every(u => u.grams === 25)).toBe(true);
+        expect(plannedUnits(40, 60, 500, 25)).toEqual([]);
     });
 });
