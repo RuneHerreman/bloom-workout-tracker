@@ -9,7 +9,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
 
-![Dashboard overview](docs/dashboard.png)
+![Dashboard overview](docs/dashboard.webp)
 
 ---
 
@@ -44,12 +44,14 @@ Bloom is a self-hosted workout tracking application designed for anyone serious 
 
 | | |
 |---|---|
-| ![Logbook](docs/log-book.png) | ![Log detail](docs/add-log.png) |
-| Logbook — session history | Log detail — sets and notes |
-| ![Templates](docs/templates.png) | ![Add exercises](docs/add-exercises.png) |
-| Template builder | Exercise library |
-| ![GPX map](docs/gpx-overlay.png) | |
-| GPX route overlay for cardio | |
+| ![Logbook](docs/logbook.webp) | ![Programs](docs/programs.webp) |
+| Logged workout with a superset, heart rate per set and notes | Six-week program scheduled through the week |
+| ![Activity route](docs/activity-route.webp) | ![Activity analysis](docs/activity-analysis.webp) |
+| Route coloured by heart-rate zone, with the weather | Pace, heart rate, elevation and cadence, with time per zone |
+| ![Sleep](docs/sleep.webp) | ![Food](docs/food.webp) |
+| Sleep stages, regularity and social jetlag | Daily food log with macros against targets |
+| ![Insights](docs/insights.webp) | |
+| Training, body and nutrition trends | |
 
 ---
 
