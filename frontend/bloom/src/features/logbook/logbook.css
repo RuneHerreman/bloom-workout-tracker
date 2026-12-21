@@ -485,7 +485,23 @@
 
 .log-body.is-cardio .set-grid-header,
 .log-body.is-cardio .set-row {
-    grid-template-columns: 3.5rem 1fr 1fr 5rem;
+    grid-template-columns: 3.5rem 1fr 1fr 5.5rem 5rem;
+}
+
+/* One distance, one time: no set number, marker or reorder, just the numbers and the pace they make. */
+.log-body.is-cardio.is-plain .set-grid-header,
+.log-body.is-cardio.is-plain .set-row {
+    grid-template-columns: 1fr 1fr 5.5rem;
+}
+.log-body.is-cardio.is-plain .set-grid-header > :first-child,
+.log-body.is-cardio.is-plain .set-grid-header > :last-child { display: none; }
+.log-body.is-cardio .cardio-pace {
+    align-self: center;
+    padding-inline: 0.35rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 @media (max-width: 768px) {
@@ -527,7 +543,11 @@
 
     .logbook-page .log-body.is-cardio .set-grid-header,
     .logbook-page .log-body.is-cardio .set-row {
-        grid-template-columns: 2.75rem 1fr 1fr 3.5rem;
+        grid-template-columns: 2.75rem 1fr 1fr 4.5rem 3.5rem;
+    }
+    .logbook-page .log-body.is-cardio.is-plain .set-grid-header,
+    .logbook-page .log-body.is-cardio.is-plain .set-row {
+        grid-template-columns: 1fr 1fr 4.5rem;
     }
 }
 

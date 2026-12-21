@@ -33,7 +33,6 @@ export const routeLoaders = {
     "/tools/macro-calculator": () => import("./features/tool-pages/macros/MacroPage.tsx"),
     "/tools/one-rep-max":      () => import("./features/tool-pages/1-RM/1RmPage.tsx"),
     "/tools/cardio-fuel":      () => import("./features/cardio-fuel/CardioFuelPage.tsx"),
-    "/cardio-sessions":        () => import("./features/cardio-sessions/CardioSessionsPage.tsx"),
 } as const;
 
 export type RoutePath = keyof typeof routeLoaders;

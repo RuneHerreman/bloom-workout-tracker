@@ -6,6 +6,7 @@ import DurationInput from "../../templates/components/DurationInput.tsx";
 import BodyweightCell from "./BodyweightCell.tsx";
 import SetMarkerButton from "./SetMarkerButton.tsx";
 import { markerShort } from "../logbookUtils.ts";
+import { cardioPace } from "../cardioPace.ts";
 import { GripVertical, X } from "../../../components/icons/index.tsx";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
 import {t} from "../../../i18n/index.ts";
@@ -24,13 +25,15 @@ interface LogSortableSetRowProps {
     exerciseName: string;
     /** The weight is added to, or taken off, your body weight. */
     bodyweight?: boolean;
+    /** The only row of a cardio exercise: no set number, marker or reorder, just the numbers. */
+    plain?: boolean;
     onSetChange: (id: string, set: LoggedSet) => void;
     onDelete: (id: string) => void;
 }
 
 const toNumber = (raw: string) => (raw === "" ? null : Number(raw));
 
-function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = false, onSetChange, onDelete }: LogSortableSetRowProps) {
+function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = false, plain = false, onSetChange, onDelete }: LogSortableSetRowProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
 
     const isCardio = type === "Cardio";
@@ -78,11 +81,13 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
             style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
             onKeyDown={moveBetweenCells}
         >
-            <SetMarkerButton
-                marker={item.set.marker}
-                number={number}
-                onChange={marker => onSetChange(item.id, { ...item.set, marker })}
-            />
+            {!plain && (
+                <SetMarkerButton
+                    marker={item.set.marker}
+                    number={number}
+                    onChange={marker => onSetChange(item.id, { ...item.set, marker })}
+                />
+            )}
             {isCardio ? (
                 <>
                     <label className="distance-input">
@@ -109,6 +114,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                         label={label("duration")}
                         onChange={v => onSetChange(item.id, { ...item.set, duration: v })}
                     />
+                    <span className="cardio-pace">{cardioPace(item.set.duration ?? hint?.duration, item.set.distance ?? hint?.distance, exerciseName) ?? "–"}</span>
                 </>
             ) : (
                 <>
@@ -159,7 +165,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                     {t("Remove")}
                 </button>
             )}
-            <span className="set-actions">
+            {!plain && <span className="set-actions">
                 <button
                     type="button"
                     className="set-delete"
@@ -178,7 +184,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                 >
                     <GripVertical size={14} />
                 </span>
-            </span>
+            </span>}
         </div>
     );
 }

@@ -40,13 +40,6 @@ export function formatClock(seconds: number): string {
     return h > 0 ? `${h}:${String(mm).padStart(2, "0")}:${ss}` : `${mm}:${ss}`;
 }
 
-/** One bar per step, as wide as it lasts (by its pace, else by its length), as tall as it is hard. */
-export function intensity(s: Step): number {
-    if (s.target === "HeartRateZone" && s.targetValue) return s.targetValue / 5;
-    if (s.kind === "Work") return 0.9;
-    if (s.kind === "Recovery") return 0.3;
-    return 0.5;
-}
 
 /** A run or ride with one step from a quick log: sport, distance in metres, time in seconds. */
 export function quickSession(id: string, sport: Session["sport"], metres: number, seconds: number, date: string): Session {

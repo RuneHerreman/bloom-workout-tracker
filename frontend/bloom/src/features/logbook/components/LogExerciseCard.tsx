@@ -20,6 +20,9 @@ import { Plus as PlusIcon, GripVertical, X, MapPin, StickyNote, Link2, ArrowLeft
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
+import CardioSessionFuel from "../../cardio-fuel/CardioSessionFuel.tsx";
+import { sportOfName } from "../../cardio-sessions/history.ts";
+import { parseDuration } from "../../templates/templateUtils.ts";
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 import RoutePreview from "./RoutePreview.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
@@ -171,7 +174,8 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const doubt = isCardio || bodyweight ? null : weightDoubt(items.map(i => i.set), bestKg);
     const cardioModule = useFeature("cardio");
     const { preferences } = usePreferences();
-    const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}${bodyweight ? " is-bodyweight" : ""}`;
+    const plainCardio = isCardio && items.length === 1;
+    const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}${plainCardio ? " is-plain" : ""}${bodyweight ? " is-bodyweight" : ""}`;
     const numbers = workingSetNumbers(items.map(i => i.set));
     const gear = exercise.gear ?? [];
     // Gear is a cardio thing (shoes, bikes); other exercises only show it once something is attached.
@@ -216,6 +220,10 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
         pushChange(updated);
     }
 
+    // Long runs and rides: what to drink and eat, worked out from the time on this card.
+    const cardioSeconds = isCardio ? items.reduce((sum, i) => { const [h, m, sec] = parseDuration(i.set.duration ?? i.set.hint?.duration ?? null); return sum + h * 3600 + m * 60 + sec; }, 0) : 0;
+    const cardioSport = sportOfName(exerciseName);
+
     const grouping = groupAttrs(exercise.group, groupFlags);
     const label = groupLabel(exercise);
 
@@ -255,9 +263,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             )}
             <section className={bodyClass}>
                 <div className="set-grid-header">
-                    <SetHeader />
+                    {plainCardio ? <span /> : <SetHeader />}
                     {isCardio ? (
-                        <><p>{t("Distance")}</p><p>{t("Duration")}</p></>
+                        <><p>{t("Distance")}</p><p>{t("Duration")}</p><p>{t("Pace")}</p></>
                     ) : (
                         <><p>{t("Reps")}</p>{bodyweight ? <BodyweightHeader /> : <p>{t("Weight")}</p>}<RirHeader /></>
                     )}
@@ -273,6 +281,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                                 type={exerciseType}
                                 exerciseName={exerciseName}
                                 bodyweight={bodyweight}
+                                plain={plainCardio}
                                 onSetChange={handleSetChange}
                                 onDelete={handleDeleteSet}
                             />
@@ -282,7 +291,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             </section>
             {doubt && <p className="log-weight-doubt" role="status">{doubt}</p>}
             <section className="exercise-footer">
-                <Button text={t("Add set")} style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
+                <Button text={isCardio ? t("Add interval") : t("Add set")} style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
                 {!noteOpen && onNoteChange && (
                     <Button
                         text={t("Note")}
@@ -319,6 +328,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     )
                 )}
             </section>
+            {isCardio && cardioModule && cardioSport && cardioSport !== "Swim" && <CardioSessionFuel sport={cardioSport} seconds={cardioSeconds} />}
             {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
                 <SupersetLink
                     linked={groupFlags.linkedNext}
