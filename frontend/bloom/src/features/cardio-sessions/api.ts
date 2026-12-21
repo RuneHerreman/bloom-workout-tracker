@@ -29,4 +29,3 @@ export const listSessions = async () =>
     (await fetchFromServer<{ sessions: Session[] }>("cardio-sessions", "GET")).sessions;
 export const saveSession = async ({ id, ...body }: Session) =>
     (await fetchFromServer<{ session: Session }>(`cardio-sessions/${id}`, "PUT", body)).session;
-export const deleteSession = (id: string) => fetchFromServer<unknown>(`cardio-sessions/${id}`, "DELETE");

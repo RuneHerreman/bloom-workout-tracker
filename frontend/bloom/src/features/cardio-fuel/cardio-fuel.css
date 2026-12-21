@@ -1,5 +1,6 @@
 /* Layout only: the look comes from the ui kit. */
-.cardio-fuel-page { display: flex; flex-direction: column; gap: 1rem; }
+.cardio-fuel-page { display: flex; flex-direction: column; }
+.fuel-content { display: flex; flex-direction: column; gap: var(--grid-gap); width: 100%; max-width: var(--page-wide); margin: 0 auto; padding: 1.25rem var(--card-pad) 3rem; box-sizing: border-box; }
 .fuel-body { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: start; }
 .fuel-body > * { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .fuel-muted { color: var(--ink-muted); font-size: var(--text-sm); }

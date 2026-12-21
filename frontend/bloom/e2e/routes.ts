@@ -39,7 +39,6 @@ export const appRoutes = [
     "/methods",
     "/tools/one-rep-max",
     "/tools/cardio-fuel",
-    "/cardio-sessions",
     // No such session: the guide shows its "couldn't load" state.
     "/cardio-sessions/00000000-0000-4000-8000-000000000000/guide",
     "/tools/macro-calculator",
