@@ -98,6 +98,8 @@ export const SETTINGS: SettingDef[] = [
     { group: "prompts", key: "sessionRpe", label: t("Session effort (RPE)"), kind: "frequency", available: true },
     { group: "prompts", key: "readinessCheckIn", label: t("Readiness check-in"), kind: "frequency", available: true,
       hint: t("Five quick questions before a session.") },
+    { group: "prompts", key: "fuelRating", label: t("Fueling rating"), kind: "switch", available: true,
+      hint: t("Asks what you took after an hour or more of cardio. Needs Cardio fuel.") },
 
     // Logging aids
     { group: "loggingAids", key: "quickLog", label: t("Quick-log"), kind: "switch", available: true,

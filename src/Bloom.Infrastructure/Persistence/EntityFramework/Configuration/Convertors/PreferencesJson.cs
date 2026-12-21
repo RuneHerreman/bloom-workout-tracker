@@ -47,6 +47,7 @@ internal static class PreferencesJson
         NutrientTargets = p.NutrientTargets,
         SessionRpePrompt = p.SessionRpePrompt,
         ReadinessCheckIn = p.ReadinessCheckIn,
+        FuelRating = p.FuelRating,
         QuickLog = p.QuickLog,
         TrackDistance = p.TrackDistance,
         VoiceInput = p.VoiceInput,

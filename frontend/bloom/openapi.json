@@ -17308,6 +17308,12 @@
                 "$ref": "#/components/schemas/PromptFrequency"
               }
             ]
+          },
+          "fuelRating": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -17315,7 +17321,8 @@
       "PromptPreferences": {
         "required": [
           "sessionRpe",
-          "readinessCheckIn"
+          "readinessCheckIn",
+          "fuelRating"
         ],
         "type": "object",
         "properties": {
@@ -17324,6 +17331,9 @@
           },
           "readinessCheckIn": {
             "$ref": "#/components/schemas/PromptFrequency"
+          },
+          "fuelRating": {
+            "type": "boolean"
           }
         }
       },

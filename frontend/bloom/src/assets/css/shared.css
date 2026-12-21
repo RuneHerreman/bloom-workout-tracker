@@ -799,6 +799,8 @@
 .exercise-card-actions .exercise-delete-btn:hover { opacity: 1; color: var(--danger); }
 .exercise-card-actions .exercise-swap-btn:hover { color: var(--ink); }
 .exercise-swap-btn:focus-visible { opacity: 1; }
+/* A way somewhere, not a tidy-up action: shown without hovering the card. */
+.exercise-card .exercise-fuel-btn { opacity: 1; }
 
 /* =============================================================================
    COMPONENT — SET GRID
@@ -827,6 +829,9 @@
 .set-row > * {
     text-align: center;
 }
+
+/* The height the set-number button gives a row, kept where there is no number (one distance, one time). */
+.set-row { min-height: 2.25rem; }
 
 .set-row > * {
     display: flex;

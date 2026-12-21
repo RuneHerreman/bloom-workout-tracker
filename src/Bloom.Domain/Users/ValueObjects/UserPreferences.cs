@@ -162,6 +162,7 @@ public record UserPreferences : ValueObject
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
     public PromptFrequency ReadinessCheckIn { get; init; } = PromptFrequency.Never;
+    public bool FuelRating { get; init; }
 
     // ── Logging aids ──
     /// <summary>"Describe what you ate" on Add food fills the plate from a typed line (#135).</summary>
@@ -284,6 +285,7 @@ public record UserPreferences : ValueObject
             CardioFuel = changes.CardioFuel ?? CardioFuel,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
+            FuelRating = changes.FuelRating ?? FuelRating,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,
             QuickLog = changes.QuickLog ?? QuickLog,
             TrackDistance = changes.TrackDistance ?? TrackDistance,

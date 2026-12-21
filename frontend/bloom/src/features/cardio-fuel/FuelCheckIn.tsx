@@ -80,7 +80,8 @@ function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt
 
 /** Asked once on a saved session of an hour or more of cardio, logged or imported. */
 export default function FuelCheckIn({ workoutId, loggedAt, exercises }: Props) {
-    const on = cardioFuelOn(usePreferences().preferences);
+    const { preferences } = usePreferences();
+    const on = cardioFuelOn(preferences) && preferences.prompts.fuelRating;
     const [now] = useState(() => Date.now());
     const minutes = sessionMinutes(exercises);
     if (!on || !minutes || minutes < 60 || now - Date.parse(loggedAt) > DAYS * 86_400_000) return null;

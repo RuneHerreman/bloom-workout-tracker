@@ -60,7 +60,8 @@ public sealed record FeedbackPatch(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(
     PromptFrequency? SessionRpe = null,
-    PromptFrequency? ReadinessCheckIn = null);
+    PromptFrequency? ReadinessCheckIn = null,
+    bool? FuelRating = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record LoggingAidPatch(

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
@@ -65,8 +66,13 @@ function Plan({ race, weightKg, limit, gelG, bottleMl }: { race: Race; weightKg:
 function CardioFuelContent() {
     const [fuel, setFuel] = useState<CardioFuel | null>(null);
     const [failed, setFailed] = useState(false);
-    const [sport, setSport] = useState<FuelSport>("Running");
-    const [time, setTime] = useState("1:30");
+    // A logbook session links here with its own sport and time.
+    const [params] = useSearchParams();
+    const [sport, setSport] = useState<FuelSport>(params.get("sport") === "Cycling" ? "Cycling" : "Running");
+    const [time, setTime] = useState(params.get("time") ?? "1:30");
+    const calculator = useRef<HTMLDivElement>(null);
+    const linked = params.has("time");
+    useEffect(() => { if (linked) calculator.current?.scrollIntoView({ block: "nearest" }); }, [linked]);
     const [gel, setGel] = useState(() => String(readGel()));
     const [bottle, setBottle] = useFuelChoice();
     const [openId, setOpenId] = useState<string | null>(null);
@@ -133,6 +139,7 @@ function CardioFuelContent() {
                             : <>{raceList(upcoming)}{past.length > 0 && <><h3 className="fuel-during">{t("Past")}</h3>{raceList(past)}</>}</>}
                 </Card>
 
+                <div ref={calculator}>
                 <Card as="section" aria-label={t("Calculator")}>
                     <CardHeader title={t("Calculator")} />
                     <Segmented label={t("Sport")} fill size="sm" options={SPORTS.filter(s => s.value !== "Triathlon")} value={sport} onChange={setSport} />
@@ -150,6 +157,7 @@ function CardioFuelContent() {
                     {minutes ? <FuelSchedule session={{ sport, minutes }} limit={limit} gelG={gelG} bottleMl={bottle} />
                         : <p className="fuel-muted">{t("Type a time like 1:30.")}</p>}
                 </Card>
+                </div>
             </div>
 
             <p className="fuel-muted">{t("General guidance, not medical advice. Try everything in training first, never for the first time on race day.")}</p>

@@ -23,7 +23,7 @@ describe("settings registry", () => {
 
     it("defaults: everything on except recap emails, the check-in, adjusted suggestions and weights on templates", () => {
         const optIn = ["feedback.peerComparison", "notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail", "notifications.checkInEmail", "notifications.connectionProblems",
-            "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "feedback.stepAdjustedTargets", "loggingAids.describeMeal", "privacy.hideSensitiveNumbers",
+            "prompts.readinessCheckIn", "prompts.fuelRating", "feedback.adjustedWeightSuggestions", "feedback.stepAdjustedTargets", "loggingAids.describeMeal", "privacy.hideSensitiveNumbers",
             "feedback.fillHeartRateGaps", "feedback.setHeartRate", "feedback.templateWeightSuggestions", "feedback.unusualNights"];
         for (const def of SETTINGS) {
             const value = readSetting(DEFAULT_PREFERENCES, def);

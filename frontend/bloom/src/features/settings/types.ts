@@ -44,7 +44,7 @@ export interface PreferencesResponse {
         recoverySpeed: RecoverySpeed;
         templateWeightSuggestions: boolean;
     };
-    prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
+    prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency; fuelRating: boolean };
     loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; foodCountry: string; describeMeal: boolean; trackDistance: boolean; waterTracking: boolean; waterGoalMl: number; loadStyle: LoadStyle; backOffPercent: number; warmUpSets: WarmUpSets };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };

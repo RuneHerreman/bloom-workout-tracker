@@ -53,6 +53,7 @@ public static class UpdateUserPreferencesController
             TemplateWeightSuggestions = b.Feedback?.TemplateWeightSuggestions,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
+            FuelRating = b.Prompts?.FuelRating,
             QuickLog = b.LoggingAids?.QuickLog,
             TrackDistance = b.LoggingAids?.TrackDistance,
             VoiceInput = b.LoggingAids?.VoiceInput,

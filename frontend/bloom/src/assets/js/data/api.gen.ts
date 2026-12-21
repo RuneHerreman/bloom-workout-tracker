@@ -4922,10 +4922,12 @@ export interface components {
         PromptPatch: {
             sessionRpe?: null | components["schemas"]["PromptFrequency"];
             readinessCheckIn?: null | components["schemas"]["PromptFrequency"];
+            fuelRating?: null | boolean;
         };
         PromptPreferences: {
             sessionRpe: components["schemas"]["PromptFrequency"];
             readinessCheckIn: components["schemas"]["PromptFrequency"];
+            fuelRating: boolean;
         };
         RaceData: {
             /** Format: uuid */
