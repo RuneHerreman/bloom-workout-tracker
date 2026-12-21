@@ -29,7 +29,12 @@ export interface Exercise {
     targetMuscles: string[];
     /** The one or two of `targetMuscles` it mainly works; the others help. */
     mainMuscles?: string[];
+    /** What kind of cardio a cardio exercise is; null for any other, and for cardio like a sport. */
+    discipline?: Discipline | null;
 }
+
+/** Swim pace is per 100 m, the others per km. */
+export type Discipline = "Run" | "Ride" | "Swim" | "Walk" | "Hike" | "Row";
 
 export interface ExerciseFilters {
     name?: string;

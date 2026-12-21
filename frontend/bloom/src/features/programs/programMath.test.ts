@@ -8,8 +8,8 @@ import type { ProgramData } from "./types.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 
 const week = { rir: null, repsDelta: 0, setDelta: 0, deload: false, cardioKm: null };
-const day = (weekday: string, templateId: string | null, cardioSessionId: string | null = null, longRun = false, fuelRehearsal = false) =>
-    ({ weekday, templateId, cardioSessionId, longRun, fuelRehearsal });
+const day = (weekday: string, templateId: string, longRun = false, fuelRehearsal = false) =>
+    ({ weekday, templateId, longRun, fuelRehearsal });
 const program: ProgramData = {
     id: "p", name: "Push pull", repeats: false, startDate: "2026-11-30", changes: [], raceId: null, endDate: null,
     days: [day("Monday", "push"), day("Thursday", "pull")],
@@ -61,19 +61,21 @@ describe("program weeks", () => {
 
 describe("hybrid plans", () => {
     const hybrid: ProgramData = {
-        ...program, days: [day("Tuesday", "push", "easy", true, true), day("Saturday", null, "long", true)],
+        ...program, days: [day("Tuesday", "push", true, true), day("Saturday", "long-run", true)],
     };
 
-    it("a day holds a lifting template and a run, and marks the long run and fuel rehearsal", () => {
+    it("marks the long run and fuel rehearsal", () => {
         const [tuesday, saturday] = weekSlots(hybrid, "2026-12-07", [], "2026-12-07");
 
-        expect(tuesday).toMatchObject({ templateId: "push", cardioSessionId: "easy", longRun: true, fuelRehearsal: true });
-        expect(saturday).toMatchObject({ templateId: null, cardioSessionId: "long", fuelRehearsal: false });
+        expect(tuesday).toMatchObject({ templateId: "push", longRun: true, fuelRehearsal: true });
+        expect(saturday).toMatchObject({ templateId: "long-run", fuelRehearsal: false });
     });
 
-    it("a cardio-only day is missed when nothing was logged and done when something was", () => {
-        expect(statuses(weekSlots({ ...hybrid, days: [day("Saturday", null, "long")] }, "2026-12-07", [], "2026-12-14"))).toEqual(["2026-12-12 missed"]);
-        expect(statuses(weekSlots({ ...hybrid, days: [day("Saturday", null, "long")] }, "2026-12-07", [log("", "2026-12-12")], "2026-12-14"))).toEqual(["2026-12-12 done"]);
+    it("a day is done by its template, or by a workout without one that day (an imported run)", () => {
+        const saturday = { ...hybrid, days: [day("Saturday", "long-run")] };
+        expect(statuses(weekSlots(saturday, "2026-12-07", [], "2026-12-14"))).toEqual(["2026-12-12 missed"]);
+        expect(statuses(weekSlots(saturday, "2026-12-07", [log("", "2026-12-12")], "2026-12-14"))).toEqual(["2026-12-12 done"]);
+        expect(statuses(weekSlots(saturday, "2026-12-07", [log("push", "2026-12-12")], "2026-12-14"))).toEqual(["2026-12-12 missed"]);
     });
 
     it("refuses week 2 at 34 km after 30 and offers 33", () => {

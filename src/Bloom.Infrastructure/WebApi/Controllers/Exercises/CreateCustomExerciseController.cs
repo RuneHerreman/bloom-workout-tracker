@@ -26,7 +26,8 @@ public static class CreateCustomExerciseController
             request.Body.Type,
             request.Body.TargetMuscles,
             request.Body.BodyweightShare,
-            request.Body.MainMuscles
+            request.Body.MainMuscles,
+            request.Body.Discipline
         ), ct);
 
         return TypedResults.Ok(new CreateCustomExerciseResponse(output.ExerciseId));

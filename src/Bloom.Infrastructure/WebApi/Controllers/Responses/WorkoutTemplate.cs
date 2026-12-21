@@ -33,9 +33,15 @@ public record PlannedSet(
     decimal? Distance,
     string? DistanceUnit,
     int? Rir,
-    /// <summary>WarmUp, DropSet or Failure; null = a working set.</summary>
-    string? Marker = null
+    /// <summary>WarmUp, DropSet, Failure, Recovery or CoolDown; null = a working set.</summary>
+    string? Marker = null,
+    /// <summary>A cardio set's pace or heart-rate zone; null = no target.</summary>
+    CardioTarget? Target = null
 );
+
+/// <param name="Kind">Pace or HeartRateZone.</param>
+/// <param name="Value">Seconds per km (per 100 m for a swim), or the zone 1 to 5.</param>
+public record CardioTarget(string Kind, int Value);
 
 public static class WorkoutTemplateExtensions
 {
@@ -70,6 +76,7 @@ public static class WorkoutTemplateExtensions
             data.Distance?.Value,
             data.Distance?.Unit.ToString(),
             data.Rir,
-            data.Marker?.ToString()
+            data.Marker?.ToString(),
+            data.Target is { } t ? new CardioTarget(t.Kind.ToString(), t.Value) : null
         );
 }

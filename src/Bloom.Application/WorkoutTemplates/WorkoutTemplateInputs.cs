@@ -26,8 +26,13 @@ public sealed record PlannedSetInput(
     decimal? Distance,
     string? DistanceUnit,
     int? Rir = null,
-    string? Marker = null
+    string? Marker = null,
+    CardioTargetInput? Target = null
 );
+
+/// <param name="Kind">Pace or HeartRateZone.</param>
+/// <param name="Value">Seconds per km (per 100 m for a swim), or the zone 1 to 5.</param>
+public sealed record CardioTargetInput(string Kind, int Value);
 
 internal static class TemplateExerciseInputExtensions
 {
@@ -58,7 +63,8 @@ internal static class TemplateExerciseInputExtensions
                 input.Duration ?? throw new ArgumentException("Duration required for Cardio set"),
                 input.Distance ?? throw new ArgumentException("Distance required for Cardio set"),
                 Enum.Parse<PlannedDistanceUnit>(input.DistanceUnit ?? throw new ArgumentException("DistanceUnit required for Cardio set"), ignoreCase: true),
-                marker
+                marker,
+                input.Target is { } t ? CardioTarget.Create(Enum.Parse<CardioTargetKind>(t.Kind, ignoreCase: true), t.Value) : null
             ),
             ExerciseType.Strength or ExerciseType.Plyometric => PlannedSet.CreateStrengthLike(
                 type,

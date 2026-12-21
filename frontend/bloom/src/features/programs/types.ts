@@ -1,10 +1,8 @@
 export interface ProgramDayData {
     /** "Monday" to "Sunday". */
     weekday: string;
-    /** A strength template; null on a cardio-only day. */
-    templateId: string | null;
-    /** A cardio session; null on a strength-only day. */
-    cardioSessionId: string | null;
+    /** The template done that day: strength, cardio or both. */
+    templateId: string;
     /** The week's long run. */
     longRun: boolean;
     /** Practise the race-day fuel: uses the plan's race rate. */

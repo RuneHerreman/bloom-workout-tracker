@@ -3712,5 +3712,12 @@
   "12 weeks from 25 km a week to 46, a recovery week every fourth, then a two week taper.": "12 semaines de 25 km par semaine à 46, une semaine de récupération sur quatre, puis deux semaines d'affûtage.",
   "Readiness swaps": "Échanges selon la récupération",
   "On a low-readiness day with a hard cardio session planned, Bloom suggests an easy one. You decide.": "Un jour de faible récupération avec une séance de cardio intense prévue, Bloom en propose une facile. Tu décides.",
-  "Add interval": "Ajouter un intervalle"
+  "Add interval": "Ajouter un intervalle",
+  "500 ml bottle": "Bidon de 500 ml",
+  "750 ml bottle": "Bidon de 750 ml",
+  "sip": "gorgée",
+  "When to start each bottle and sip": "Quand commencer chaque bidon et boire",
+  "A few sips every 15 minutes, none in the last 10.": "Quelques gorgées toutes les 15 minutes, aucune dans les 10 dernières.",
+  "Each {ml} ml bottle: {grams} g sugar and a pinch of salt.": "Par bidon de {ml} ml : {grams} g de sucre et une pincée de sel.",
+  "+ {grams} g protein": "+ {grams} g de protéines"
 }

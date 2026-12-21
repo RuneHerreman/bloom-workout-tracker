@@ -3712,5 +3712,12 @@
   "12 weeks from 25 km a week to 46, a recovery week every fourth, then a two week taper.": "12 Wochen von 25 km pro Woche auf 46, jede vierte Woche Erholung, dann zwei Wochen Tapering.",
   "Readiness swaps": "Tausch nach Erholung",
   "On a low-readiness day with a hard cardio session planned, Bloom suggests an easy one. You decide.": "An einem Tag mit geringer Erholung und einer harten Cardio-Einheit schlägt Bloom eine lockere vor. Du entscheidest.",
-  "Add interval": "Intervall hinzufügen"
+  "Add interval": "Intervall hinzufügen",
+  "500 ml bottle": "500-ml-Flasche",
+  "750 ml bottle": "750-ml-Flasche",
+  "sip": "Schluck",
+  "When to start each bottle and sip": "Wann du jede Flasche anfängst und trinkst",
+  "A few sips every 15 minutes, none in the last 10.": "Alle 15 Minuten ein paar Schlucke, keine in den letzten 10.",
+  "Each {ml} ml bottle: {grams} g sugar and a pinch of salt.": "Pro {ml}-ml-Flasche: {grams} g Zucker und eine Prise Salz.",
+  "+ {grams} g protein": "+ {grams} g Eiweiß"
 }

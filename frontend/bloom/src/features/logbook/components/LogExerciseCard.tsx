@@ -21,7 +21,6 @@ import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import CardioSessionFuel from "../../cardio-fuel/CardioSessionFuel.tsx";
-import { sportOfName } from "../../cardio-sessions/history.ts";
 import { parseDuration } from "../../templates/templateUtils.ts";
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 import RoutePreview from "./RoutePreview.tsx";
@@ -222,7 +221,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
 
     // Long runs and rides: what to drink and eat, worked out from the time on this card.
     const cardioSeconds = isCardio ? items.reduce((sum, i) => { const [h, m, sec] = parseDuration(i.set.duration ?? i.set.hint?.duration ?? null); return sum + h * 3600 + m * 60 + sec; }, 0) : 0;
-    const cardioSport = sportOfName(exerciseName);
+    const discipline = exerciseInfo?.discipline;
 
     const grouping = groupAttrs(exercise.group, groupFlags);
     const label = groupLabel(exercise);
@@ -242,6 +241,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 </div>
                 <div className="exercise-card-actions">
                     <ExerciseHeartRate exerciseOrder={exercise.order} name={exerciseName} />
+                    {isCardio && cardioModule && (discipline === "Run" || discipline === "Ride") && <CardioSessionFuel sport={discipline} seconds={cardioSeconds} />}
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {exerciseName}", { exerciseName })}><GripVertical size={16} /></span>
                     {onSwap && exerciseInfo && (
                         <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={t("Swap {exerciseName}", { exerciseName })} title={t("Swap")} onClick={() => onSwap(exercise.order)}><ArrowLeftRight size={14} /></button>
@@ -328,7 +328,6 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     )
                 )}
             </section>
-            {isCardio && cardioModule && cardioSport && cardioSport !== "Swim" && <CardioSessionFuel sport={cardioSport} seconds={cardioSeconds} />}
             {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
                 <SupersetLink
                     linked={groupFlags.linkedNext}

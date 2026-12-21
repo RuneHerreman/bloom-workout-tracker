@@ -1,5 +1,8 @@
 using System.Reflection;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Domain.WorkoutTemplates.ValueObjects;
 
@@ -74,5 +77,30 @@ public sealed class PlannedSetTests
         field.SetValue(set, (ExerciseType)999);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => set.ValidateState());
+    }
+
+    [Theory]
+    [InlineData(CardioTargetKind.Pace, 29, false)]
+    [InlineData(CardioTargetKind.Pace, 300, true)]
+    [InlineData(CardioTargetKind.Pace, 3601, false)]
+    [InlineData(CardioTargetKind.HeartRateZone, 0, false)]
+    [InlineData(CardioTargetKind.HeartRateZone, 2, true)]
+    [InlineData(CardioTargetKind.HeartRateZone, 6, false)]
+    public void A_cardio_set_aims_for_a_pace_or_a_zone(CardioTargetKind kind, int value, bool valid)
+    {
+        if (!valid) { Assert.Throws<ArgumentException>(() => CardioTarget.Create(kind, value)); return; }
+        var set = PlannedSet.CreateCardio(0, TimeSpan.FromMinutes(4), 1m, PlannedDistanceUnit.Km, target: CardioTarget.Create(kind, value));
+        Assert.Equal(kind, set.Target!.Kind);
+        Assert.Equal(value, set.Target.Value);
+    }
+
+    [Fact]
+    public void Recovery_and_cool_down_are_cardio_markers_drop_set_and_failure_strength()
+    {
+        Assert.Equal(SetMarker.Recovery, PlannedSet.CreateCardio(0, TimeSpan.FromMinutes(2), 0.4m, PlannedDistanceUnit.Km, SetMarker.Recovery).Marker);
+        Assert.Equal(SetMarker.CoolDown, PlannedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, PlannedDistanceUnit.Km, SetMarker.CoolDown).Marker);
+        Assert.Throws<ArgumentException>(() => PlannedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, PlannedDistanceUnit.Km, SetMarker.DropSet));
+        Assert.Throws<ArgumentException>(() => PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 5, marker: SetMarker.Recovery));
+        Assert.Throws<ArgumentException>(() => LoggedSet.CreateStrength(0, 5, 60m, WeightUnit.Kg, null, SetMarker.CoolDown));
     }
 }

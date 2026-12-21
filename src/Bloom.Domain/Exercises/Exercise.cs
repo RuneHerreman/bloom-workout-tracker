@@ -36,6 +36,9 @@ public class Exercise : AggregateRoot<ExerciseId>
     /// </summary>
     public decimal? BodyweightShare { get; private set; }
 
+    /// <summary>Run, ride, swim and so on for a cardio exercise; null for any other, and for cardio like a sport.</summary>
+    public CardioDiscipline? Discipline { get; private set; }
+
     public bool IsCustom => OwnerUserId is not null;
 
     private Exercise() { }
@@ -62,7 +65,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         IEnumerable<string> muscleGroups,
         ExerciseId? id = null,
         decimal? bodyweightShare = null,
-        IEnumerable<string>? mainMuscles = null
+        IEnumerable<string>? mainMuscles = null,
+        CardioDiscipline? discipline = null
     )
     {
         var muscles = muscleGroups.ToList();
@@ -79,6 +83,7 @@ public class Exercise : AggregateRoot<ExerciseId>
         );
         exercise.SetMuscles(muscles, mainMuscles);
         exercise.BodyweightShare = bodyweightShare;
+        exercise.Discipline = discipline;
 
         exercise.ValidateState();
 
@@ -94,7 +99,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         IEnumerable<string> muscleGroups,
         ExerciseId? id = null,
         decimal? bodyweightShare = null,
-        IEnumerable<string>? mainMuscles = null
+        IEnumerable<string>? mainMuscles = null,
+        CardioDiscipline? discipline = null
     )
     {
         Asserts.EnsureNotEmpty(ownerUserId);
@@ -108,6 +114,7 @@ public class Exercise : AggregateRoot<ExerciseId>
         );
         exercise.SetMuscles(muscleGroups, mainMuscles);
         exercise.BodyweightShare = bodyweightShare;
+        exercise.Discipline = discipline;
 
         exercise.ValidateState();
 
@@ -120,7 +127,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         ExerciseType type,
         IEnumerable<string> muscleGroups,
         decimal? bodyweightShare = null,
-        IEnumerable<string>? mainMuscles = null
+        IEnumerable<string>? mainMuscles = null,
+        CardioDiscipline? discipline = null
     )
     {
         Name = ExerciseName.Create(name);
@@ -128,6 +136,7 @@ public class Exercise : AggregateRoot<ExerciseId>
         Type = type;
         SetMuscles(muscleGroups, mainMuscles);
         BodyweightShare = bodyweightShare;
+        Discipline = discipline;
 
         ValidateState();
     }
@@ -136,6 +145,13 @@ public class Exercise : AggregateRoot<ExerciseId>
     public void SetBodyweightShare(decimal? share)
     {
         BodyweightShare = share;
+        ValidateState();
+    }
+
+    /// <summary>Sets what kind of cardio it is (null: none).</summary>
+    public void SetDiscipline(CardioDiscipline? discipline)
+    {
+        Discipline = discipline;
         ValidateState();
     }
 
@@ -172,6 +188,8 @@ public class Exercise : AggregateRoot<ExerciseId>
 
     public override void ValidateState()
     {
+        if (Discipline is { } d && (Type != ExerciseType.Cardio || !Enum.IsDefined(d)))
+            throw new ArgumentException("Only a cardio exercise has a discipline.");
         if (BodyweightShare is not { } share) return;
         if (Type == ExerciseType.Cardio)
             throw new ArgumentException("A cardio exercise can't be a bodyweight exercise.");

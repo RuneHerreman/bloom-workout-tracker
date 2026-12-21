@@ -147,7 +147,7 @@ public static class SessionPlanner
         var ordered = sets.OrderBy(s => s.Order).ToList();
         if (ordered.Any(s => s.Type == ExerciseType.Cardio))
             return new PlannedExercisePlan(style, backOff, "kg", null, past?.Calibration ?? Calibration.None,
-                [.. ordered.Select(s => new PlanSet(s.Marker, s.Type, s.Reps, s.Rir, null, s.Duration, s.Distance?.Value, s.Distance?.Unit.ToString()))]);
+                [.. ordered.Select(s => new PlanSet(s.Marker, s.Type, s.Reps, s.Rir, null, s.Duration, s.Distance?.Value, s.Distance?.Unit.ToString(), s.Target))]);
 
         var templateWarmUps = settings.WarmUps == WarmUpSets.Off ? [] : ordered.Where(s => s.Marker == SetMarker.WarmUp).ToList();
         var working = ordered.Where(s => s.Marker != SetMarker.WarmUp).ToList();
@@ -292,7 +292,9 @@ public static class SessionPlanner
 }
 
 /// <param name="Weight">What to log: on a bodyweight exercise the weight added (below 0: assistance); null when Bloom can't say.</param>
-public sealed record PlanSet(SetMarker? Marker, ExerciseType Type, int? Reps, int? Rir, decimal? Weight, TimeSpan? Duration, decimal? Distance, string? DistanceUnit);
+/// <param name="Target">A cardio set's pace or heart-rate zone; null = no target.</param>
+public sealed record PlanSet(SetMarker? Marker, ExerciseType Type, int? Reps, int? Rir, decimal? Weight, TimeSpan? Duration, decimal? Distance, string? DistanceUnit,
+    CardioTargetData? Target = null);
 
 /// <param name="Missing">Why some sets have no weight: NoHistory (never logged) or TooManyReps (past the formulas); null when all do.</param>
 public sealed record PlannedExercisePlan(LoadStyle LoadStyle, int BackOffPercent, string WeightUnit, string? Missing, Calibration.Result Calibration, IReadOnlyList<PlanSet> Sets,

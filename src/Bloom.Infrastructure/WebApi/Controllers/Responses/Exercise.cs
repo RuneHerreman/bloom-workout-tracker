@@ -11,7 +11,9 @@ public record Exercise(
      IReadOnlyList<string> TargetMuscles,
      decimal? BodyweightShare,
      // The one or two of TargetMuscles it mainly works (listed first there); the others help.
-     IReadOnlyList<string> MainMuscles
+     IReadOnlyList<string> MainMuscles,
+     /// <summary>Run, Ride, Swim, Walk, Hike or Row for a cardio exercise; null for any other.</summary>
+     string? Discipline
 );
 
 public static class ExerciseExtensions
@@ -26,7 +28,8 @@ public static class ExerciseExtensions
             data.OwnerUserId is not null,
             data.TargetMuscles.Select(mg => mg.Value).ToList(),
             data.BodyweightShare,
-            data.TargetMuscles.Where(mg => mg.IsMain).Select(mg => mg.Value).ToList()
+            data.TargetMuscles.Where(mg => mg.IsMain).Select(mg => mg.Value).ToList(),
+            data.Discipline
         );
     }
 }

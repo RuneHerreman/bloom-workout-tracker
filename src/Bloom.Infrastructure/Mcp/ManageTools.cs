@@ -310,7 +310,7 @@ public sealed class ManageTools
             : [.. current.TargetMuscles.Where(m => m.IsMain && muscles.Contains(m.Value, StringComparer.OrdinalIgnoreCase)).Select(m => m.Value)];
         await update.Execute(new UpdateCustomExerciseInput(
             exerciseId, string.IsNullOrWhiteSpace(name) ? current.Name : name, description ?? current.Description, current.Type,
-            muscles, current.BodyweightShare, main), ct);
+            muscles, current.BodyweightShare, main, current.Discipline), ct);
         return new McpDone("The exercise is changed.");
     }
 

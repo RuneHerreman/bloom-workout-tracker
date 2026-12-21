@@ -14,13 +14,13 @@ public sealed record CardioActivitySummary(Guid ExerciseId, string Name, int Ses
 /// <param name="PaceSecPerKm">Time over distance, for the sessions that have both; null when none do.</param>
 public sealed record CardioPoint(DateOnly Start, int Sessions, decimal DistanceKm, decimal Minutes, decimal? PaceSecPerKm);
 
-public sealed record CardioSession(Guid WorkoutId, Guid ExerciseId, DateOnly Date, decimal DistanceKm, decimal Minutes, decimal? PaceSecPerKm);
+public sealed record CardioWorkout(Guid WorkoutId, Guid ExerciseId, DateOnly Date, decimal DistanceKm, decimal Minutes, decimal? PaceSecPerKm);
 
 /// <param name="Activities">Every cardio activity in the period, most sessions first: the picker.</param>
 /// <param name="Sessions">The period's sessions (of <see cref="Selected"/>, or all), newest first.</param>
 public sealed record GetCardioSeriesOutput(
     DateOnly From, DateOnly To, InsightBucket Bucket, IReadOnlyList<CardioActivitySummary> Activities, Guid? Selected,
-    IReadOnlyList<CardioPoint> Points, IReadOnlyList<CardioSession> Sessions);
+    IReadOnlyList<CardioPoint> Points, IReadOnlyList<CardioWorkout> Sessions);
 
 /// <summary>Cardio distance, time and pace per day, week or month, for one activity or all of them.</summary>
 public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuery, ISearchExerciseCatalogQuery exerciseQuery)
@@ -39,7 +39,7 @@ public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
             {
                 var km = g.Sum(InsightSeries.Km);
                 var minutes = (decimal)g.Where(s => s.Duration is not null).Sum(s => s.Duration!.Value.TotalMinutes);
-                return new CardioSession(g.Key.WorkoutId, g.Key.ExerciseId, g.First().Day,
+                return new CardioWorkout(g.Key.WorkoutId, g.Key.ExerciseId, g.First().Day,
                     decimal.Round(km, 2), decimal.Round(minutes, 1), Pace(km, minutes));
             })
             .ToList();

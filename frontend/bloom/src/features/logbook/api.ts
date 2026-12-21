@@ -66,7 +66,8 @@ export interface SetHint {
     rir?: number | null;
 }
 
-export type SetMarker = "WarmUp" | "DropSet" | "Failure";
+/** Drop set and failure are strength only, recovery and cool-down cardio only. */
+export type SetMarker = "WarmUp" | "DropSet" | "Failure" | "Recovery" | "CoolDown";
 
 export type LoggedSetBody = LoggedSet;
 

@@ -82,7 +82,7 @@ export async function importProgram(body: SharedProgramBody): Promise<ProgramDat
         return await saveProgram(null, {
             name: body.name,
             weeks: body.weeks,
-            days: body.days.flatMap(d => (ids[d.template] ? [{ weekday: d.weekday, templateId: ids[d.template]!, cardioSessionId: null, longRun: false, fuelRehearsal: false }] : [])),
+            days: body.days.flatMap(d => (ids[d.template] ? [{ weekday: d.weekday, templateId: ids[d.template]!, longRun: false, fuelRehearsal: false }] : [])),
         });
     } catch (e) {
         await Promise.all(ids.map(id => deleteTemplate(id).catch(() => undefined)));

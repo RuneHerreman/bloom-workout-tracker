@@ -49,6 +49,11 @@ public class WorkoutTemplateDataConfiguration : IEntityTypeConfiguration<Workout
                     d.Property(p => p.Value);
                     d.Property(p => p.Unit).HasConversion<int>();
                 });
+                sets.OwnsOne(s => s.Target, t =>
+                {
+                    t.Property(p => p.Kind).HasConversion<string>();
+                    t.Property(p => p.Value);
+                });
             });
         });
     }

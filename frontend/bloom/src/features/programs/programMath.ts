@@ -24,8 +24,7 @@ export interface Slot {
     plannedOn: string;
     /** The day it's on now. */
     date: string;
-    templateId: string | null;
-    cardioSessionId: string | null;
+    templateId: string;
     longRun: boolean;
     fuelRehearsal: boolean;
     status: SlotStatus;
@@ -43,7 +42,7 @@ export function weekSlots(program: ProgramData, date: string, logs: Done[], toda
         if (!day || plannedOn < program.startDate! || (program.endDate && plannedOn > program.endDate)) return [];
         const change = program.changes.find(c => c.date === plannedOn);
         return [{
-            plannedOn, date: change?.to ?? plannedOn, templateId: day.templateId, cardioSessionId: day.cardioSessionId,
+            plannedOn, date: change?.to ?? plannedOn, templateId: day.templateId,
             longRun: day.longRun, fuelRehearsal: day.fuelRehearsal, skipped: !!change && !change.to,
         }];
     }).sort((a, b) => a.date.localeCompare(b.date));
@@ -53,8 +52,8 @@ export function weekSlots(program: ProgramData, date: string, logs: Done[], toda
     for (const sameDay of [true, false])
         for (const slot of slots) {
             if (done.has(slot.plannedOn) || slot.skipped) continue;
-            // shortcut: a cardio-only day counts as done by any workout logged that day (an imported run has no template); refine when sessions link to logs.
-            const at = open.findIndex(l => (slot.templateId ? l.templateId === slot.templateId : l.date === slot.date) && (!sameDay || l.date === slot.date));
+            // Its template logged, or that day a workout without one (an imported run has no template).
+            const at = open.findIndex(l => (l.templateId === slot.templateId || (!l.templateId && l.date === slot.date)) && (!sameDay || l.date === slot.date));
             if (at >= 0) { done.add(slot.plannedOn); open.splice(at, 1); }
         }
 

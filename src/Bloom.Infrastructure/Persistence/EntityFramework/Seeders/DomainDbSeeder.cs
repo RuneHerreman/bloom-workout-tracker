@@ -445,6 +445,7 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
         {
             var muscles = exercise.TargetMuscles.Select(m => m.Value).ToList();
             exercise.SetMuscles(muscles, CatalogMainMuscles(exercise.Name.Value, muscles));
+            exercise.SetDiscipline(CatalogDisciplines.TryGetValue(exercise.Name.Value, out var discipline) ? discipline : null);
         }
 
         var toAdd = allExercises.Where(e => !existingSet.Contains(e.Id.Value)).ToList();
@@ -461,9 +462,11 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
         foreach (var wanted in allExercises)
         {
             if (!stored.TryGetValue(wanted.Id, out var current)) continue;
-            if (current.TargetMuscles.SequenceEqual(wanted.TargetMuscles) && current.BodyweightShare == wanted.BodyweightShare) continue;
+            if (current.TargetMuscles.SequenceEqual(wanted.TargetMuscles) && current.BodyweightShare == wanted.BodyweightShare
+                && current.Discipline == wanted.Discipline) continue;
             current.SetMuscles(wanted.TargetMuscles.Select(m => m.Value), wanted.MainMuscles);
             current.SetBodyweightShare(wanted.BodyweightShare);
+            current.SetDiscipline(wanted.Discipline);
             retagged++;
         }
 
@@ -473,6 +476,31 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
             logger.LogInformation("Exercise catalog seeded | Added: {Added} - Retagged: {Retagged}", toAdd.Count, retagged);
         }
     }
+
+    /// <summary>The catalog's cardio with a discipline; sports, machines and the rest have none.</summary>
+    private static readonly Dictionary<string, CardioDiscipline> CatalogDisciplines = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Treadmill Run"] = CardioDiscipline.Run,
+        ["Outdoor Run"] = CardioDiscipline.Run,
+        ["Trail Run"] = CardioDiscipline.Run,
+        ["Sprint"] = CardioDiscipline.Run,
+        ["Interval Run"] = CardioDiscipline.Run,
+        ["Track Workout"] = CardioDiscipline.Run,
+        ["Cycling"] = CardioDiscipline.Ride,
+        ["Road Cycling"] = CardioDiscipline.Ride,
+        ["Mountain Biking"] = CardioDiscipline.Ride,
+        ["Gravel Cycling"] = CardioDiscipline.Ride,
+        ["Indoor Cycling"] = CardioDiscipline.Ride,
+        ["E-Bike Ride"] = CardioDiscipline.Ride,
+        ["Swimming"] = CardioDiscipline.Swim,
+        ["Open Water Swimming"] = CardioDiscipline.Swim,
+        ["Walking"] = CardioDiscipline.Walk,
+        ["Nordic Walking"] = CardioDiscipline.Walk,
+        ["Rucking"] = CardioDiscipline.Walk,
+        ["Hiking"] = CardioDiscipline.Hike,
+        ["Rowing Machine"] = CardioDiscipline.Row,
+        ["Rowing (On Water)"] = CardioDiscipline.Row,
+    };
 
     /// <summary>Where the rule below picks the wrong main muscles.</summary>
     private static readonly Dictionary<string, string[]> MainMuscleOverrides = new(StringComparer.OrdinalIgnoreCase)

@@ -17,6 +17,7 @@ import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { Plus as PlusIcon, GripVertical, X, StickyNote, Link2, ArrowLeftRight } from "../../../components/icons/index.tsx";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
+import CardioSessionFuel from "../../cardio-fuel/CardioSessionFuel.tsx";
 import {t} from "../../../i18n/index.ts";
 
 interface TemplateExerciseCardProps {
@@ -92,6 +93,9 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
     // Only where weights are suggested: elsewhere how they'd be spread means nothing.
     const showLoad = !!onLoadChange && exerciseType !== "Cardio"
         && preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions;
+    // Long runs and rides: the planned time, for the fuel button.
+    const discipline = exerciseType === "Cardio" && preferences.modules.cardio ? exerciseInfo?.discipline : null;
+    const plannedSeconds = items.reduce((sum, i) => { const [h, m, s] = (i.set.duration ?? "").split(":").map(Number); return sum + (h || 0) * 3600 + (m || 0) * 60 + (s || 0); }, 0);
     let working = 0;
     const numbers = items.map(i => i.set.marker === "WarmUp" ? 0 : ++working);
 
@@ -124,6 +128,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                     <p className="exercise-info" title={exerciseInfo?.targetMuscles.join(", ")}>{exerciseInfo?.type} · {muscleLine(exerciseInfo?.targetMuscles)}</p>
                 </div>
                 <div className="exercise-card-actions">
+                    {(discipline === "Run" || discipline === "Ride") && <CardioSessionFuel sport={discipline} seconds={plannedSeconds} />}
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {name}", { name: exerciseInfo?.name ?? t("exercise") })}><GripVertical size={16} /></span>
                     {onSwap && exerciseInfo && (
                         <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={t("Swap {name}", { name: exerciseInfo.name })} title={t("Swap")} onClick={() => onSwap(exercise.exerciseId)}><ArrowLeftRight size={14} /></button>

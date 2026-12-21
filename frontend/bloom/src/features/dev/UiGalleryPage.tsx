@@ -343,6 +343,7 @@ function FormsDemo() {
                     <SettingRow label="Leaderboard" checked={off} onChange={setOff} />
                     <SettingRow label="Weight unit" info="Changes how weights show everywhere. Stored values stay in kg."
                         control={id => <Select aria-labelledby={id} size="sm" value={unit} onChange={setUnit} options={[{ value: "kg", label: "Kilograms" }, { value: "lb", label: "Pounds" }]} />} />
+                        <Select size="sm" quiet compact aria-label="Compact, for a table cell" value={unit} onChange={setUnit} options={[{ value: "kg", label: "kg" }, { value: "lb", label: "lb" }]} />
                     <SettingRow label="Delete account" control={<button type="button" className="gallery-btn">Delete</button>} />
                 </Card>
                 <div className="gallery-row"><Switch checked={on} onChange={setOn} label="Alone" /><Switch checked={false} onChange={() => {}} label="Off" disabled /></div>

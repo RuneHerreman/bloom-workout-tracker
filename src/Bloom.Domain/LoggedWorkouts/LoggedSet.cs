@@ -112,6 +112,7 @@ public class LoggedSet : Entity<LoggedSetId>
                 Asserts.EnsureTrue(Reps is null);
                 Asserts.EnsureTrue(Weight is null);
                 Asserts.EnsureTrue(Rir is null);
+                if (Marker is SetMarker.DropSet or SetMarker.Failure) throw new ArgumentException("Drop sets and failure are for strength sets.");
                 break;
 
             case ExerciseType.Strength:
@@ -121,6 +122,7 @@ public class LoggedSet : Entity<LoggedSetId>
 
                 Asserts.EnsureTrue(Duration is null);
                 Asserts.EnsureTrue(Distance is null);
+                if (Marker is SetMarker.Recovery or SetMarker.CoolDown) throw new ArgumentException("Recovery and cool-down are for cardio sets.");
                 break;
 
             default:

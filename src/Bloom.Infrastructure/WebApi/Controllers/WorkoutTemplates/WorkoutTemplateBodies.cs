@@ -61,8 +61,18 @@ public sealed record PlannedSetBody(
     [Range(0, 10)]
     int? Rir = null,
 
-    [RegularExpression("^(?i)(W|WarmUp|D|DropSet|F|Failure)$", ErrorMessage = "Marker must be W, WarmUp, D, DropSet, F or Failure")]
-    string? Marker = null
+    [RegularExpression("^(?i)(W|WarmUp|D|DropSet|F|Failure|R|Recovery|C|CoolDown)$", ErrorMessage = "Marker must be W, WarmUp, D, DropSet, F, Failure, R, Recovery, C or CoolDown")]
+    string? Marker = null,
+    CardioTargetBody? Target = null
+);
+
+public sealed record CardioTargetBody(
+    [Required]
+    [RegularExpression("^(Pace|HeartRateZone)$", ErrorMessage = "Kind must be Pace or HeartRateZone")]
+    string Kind,
+
+    [Range(1, 3600)]
+    int Value
 );
 
 internal static class WorkoutTemplateBodyExtensions
@@ -88,6 +98,7 @@ internal static class WorkoutTemplateBodyExtensions
             body.Distance,
             body.DistanceUnit,
             body.Rir,
-            body.Marker
+            body.Marker,
+            body.Target is { } t ? new CardioTargetInput(t.Kind, t.Value) : null
         );
 }

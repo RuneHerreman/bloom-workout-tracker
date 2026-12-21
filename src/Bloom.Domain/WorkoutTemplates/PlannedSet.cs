@@ -18,6 +18,8 @@ public class PlannedSet : Entity<PlannedSetId>
     // Cardio
     public PlannedDuration? Duration { get; private set; }
     public PlannedDistance? Distance { get; private set; }
+    /// <summary>The pace or heart-rate zone to hold; null = no target.</summary>
+    public CardioTarget? Target { get; private set; }
 
     // Strength / Plyo
     public PlannedReps? Reps { get; private set; }
@@ -32,14 +34,15 @@ public class PlannedSet : Entity<PlannedSetId>
         Order = order;
     }
 
-    public static PlannedSet CreateCardio(int order, TimeSpan duration, decimal distance, PlannedDistanceUnit unit, SetMarker? marker = null)
+    public static PlannedSet CreateCardio(int order, TimeSpan duration, decimal distance, PlannedDistanceUnit unit, SetMarker? marker = null, CardioTarget? target = null)
     {
         var set = new PlannedSet(EntityId.New<PlannedSetId>(), ExerciseType.Cardio, order)
         {
             Duration = PlannedDuration.Create(duration),
             Distance = PlannedDistance.Create(distance, unit),
             Reps = null,
-            Marker = marker
+            Marker = marker,
+            Target = target
         };
         set.ValidateState();
         return set;
@@ -73,6 +76,7 @@ public class PlannedSet : Entity<PlannedSetId>
                 Asserts.EnsureNotEmpty(Distance);
                 Asserts.EnsureTrue(Reps is null);
                 Asserts.EnsureTrue(Rir is null);
+                if (Marker is SetMarker.DropSet or SetMarker.Failure) throw new ArgumentException("Drop sets and failure are for strength sets.");
                 break;
 
             case ExerciseType.Strength:
@@ -81,6 +85,8 @@ public class PlannedSet : Entity<PlannedSetId>
                 Asserts.EnsureTrue(Rir is null or (>= 0 and <= MaxRir));
                 Asserts.EnsureTrue(Duration is null);
                 Asserts.EnsureTrue(Distance is null);
+                Asserts.EnsureTrue(Target is null);
+                if (Marker is SetMarker.Recovery or SetMarker.CoolDown) throw new ArgumentException("Recovery and cool-down are for cardio sets.");
                 break;
 
             default:

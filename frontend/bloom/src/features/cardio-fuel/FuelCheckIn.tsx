@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
-import Field from "../../components/ui/Field.tsx";
+import Chip from "../../components/ui/Chip.tsx";
+import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
@@ -41,7 +42,7 @@ function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt
     const amount = /^\d{1,4}$/.test(grams.trim()) ? Number(grams) : null;
     const unitLabel = (label: string) => {
         const [kind, n] = label.split(":");
-        return kind === "bottle" ? t("Bottle {n}", { n }) : t("Gel at {time}", { time: formatMinutes(Number(n)) });
+        return kind === "bottle" ? t("Bottle {n}", { n }) : formatMinutes(Number(n));
     };
 
     function skip() {
@@ -53,19 +54,24 @@ function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt
         <Card as="section" className="fuel-card" aria-label={t("How did fueling go?")}>
             <CardHeader title={t("How did fueling go?")} as="h3" />
             {units.length > 0 && (
-                <fieldset className="fuel-units">
-                    <legend>{t("What you took")}</legend>
-                    {units.map((u, i) => (
-                        <label key={u.label} className="fuel-unit">
-                            <input type="checkbox" checked={!!taken[i]} onChange={e => { setTyped(null); setTaken(units.map((_, j) => (j === i ? e.target.checked : !!taken[j]))); }} />
-                            {unitLabel(u.label)} · {u.grams} g
-                        </label>
-                    ))}
-                </fieldset>
+                <div className="fuel-units" role="group" aria-label={t("What you took")}>
+                    <span className="fuel-muted">{t("What you took")}</span>
+                    <div className="fuel-unit-chips">
+                        {units.map((u, i) => (
+                            <Chip key={u.label} selected={!!taken[i]} onClick={() => { setTyped(null); setTaken(units.map((_, j) => (j === i ? !taken[j] : !!taken[j]))); }}>
+                                {unitLabel(u.label)}
+                            </Chip>
+                        ))}
+                    </div>
+                </div>
             )}
-            <Field label={t("Carbs you took")}><Input value={grams} suffix="g" inputMode="numeric" onChange={e => setTyped(e.target.value)} /></Field>
-            <Segmented label={t("Stomach")} fill value={stomach} onChange={setStomach}
-                options={[{ value: "Fine", label: t("Fine") }, { value: "Off", label: t("A bit off") }, { value: "Bad", label: t("Bad") }]} />
+            <FieldGrid>
+                <Field label={t("Carbs")}><Input value={grams} suffix="g" inputMode="numeric" onChange={e => setTyped(e.target.value)} /></Field>
+                <Field label={t("Stomach")}>
+                    <Segmented label={t("Stomach")} fill size="sm" value={stomach} onChange={setStomach}
+                        options={[{ value: "Fine", label: t("Fine") }, { value: "Off", label: t("A bit off") }, { value: "Bad", label: t("Bad") }]} />
+                </Field>
+            </FieldGrid>
             {failed && <p role="alert" className="ui-field-hint error">{t("Couldn't save this. Try again.")}</p>}
             <div className="fuel-form-actions">
                 <Button variant="ghost" onClick={skip}>{t("Skip")}</Button>

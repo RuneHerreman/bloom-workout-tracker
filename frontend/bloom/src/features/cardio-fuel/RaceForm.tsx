@@ -6,14 +6,15 @@ import Input from "../../components/ui/Input.tsx";
 import DatePicker from "../../components/ui/DatePicker.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
-import { formatMinutes, parseMinutes } from "./duration.ts";
+import { formatClock, formatMinutes, parseMinutes } from "./duration.ts";
 import type { FuelSport } from "./fuelMath.ts";
 import type { Race } from "./api.ts";
 import { SPORTS } from "./sports.ts";
+import { localToday } from "../body/api.ts";
 import { t } from "../../i18n/index.ts";
 
 const KM: Record<string, number> = { "5k": 5, "10k": 10, half: 21.0975, marathon: 42.195 };
-const text = (minutes: number | null | undefined) => (minutes == null ? "" : formatMinutes(minutes));
+const text = (minutes: number | null | undefined) => (minutes == null ? "" : formatClock(minutes));
 
 export default function RaceForm({ race, anchor, onSave, onDelete, onClose }: {
     /** Null adds a new one. */
@@ -64,24 +65,24 @@ export default function RaceForm({ race, anchor, onSave, onDelete, onClose }: {
             }}>
                 <Field label={t("Name")}><Input value={name} maxLength={100} onChange={e => setName(e.target.value)} /></Field>
                 <FieldGrid>
-                    <Field label={t("Date")}><DatePicker value={date} onChange={setDate} required /></Field>
+                    <Field label={t("Date")}><DatePicker value={date} onChange={setDate} required min={race && race.date < localToday() ? race.date : localToday()} /></Field>
                     <Field label={t("Start time")}><Input type="time" value={start} onChange={e => setStart(e.target.value)} /></Field>
                 </FieldGrid>
-                <Segmented label={t("Sport")} fill options={SPORTS} value={sport} onChange={setSport} />
+                <Segmented label={t("Sport")} size="sm" options={SPORTS} value={sport} onChange={setSport} />
                 {tri ? (
                     <FieldGrid cols={3}>
-                        <Field label={t("Swim")}><Input value={swim} placeholder="0:35" onChange={e => setSwim(e.target.value)} /></Field>
-                        <Field label={t("Bike")}><Input value={bike} placeholder="2:45" onChange={e => setBike(e.target.value)} /></Field>
-                        <Field label={t("Run")}><Input value={run} placeholder="1:50" onChange={e => setRun(e.target.value)} /></Field>
+                        <Field label={t("Swim")}><Input type="time" value={swim} onChange={e => setSwim(e.target.value)} /></Field>
+                        <Field label={t("Bike")}><Input type="time" value={bike} onChange={e => setBike(e.target.value)} /></Field>
+                        <Field label={t("Run")}><Input type="time" value={run} onChange={e => setRun(e.target.value)} /></Field>
                     </FieldGrid>
                 ) : (
                     <FieldGrid>
                         <Field label={t("Distance")}><Input value={km} suffix="km" inputMode="decimal" onChange={e => setKm(e.target.value)} /></Field>
-                        <Field label={t("Expected time")}><Input value={time} placeholder="1:45" onChange={e => setTime(e.target.value)} /></Field>
+                        <Field label={t("Expected time")}><Input type="time" value={time} onChange={e => setTime(e.target.value)} /></Field>
                     </FieldGrid>
                 )}
-                {predicted && formatMinutes(Math.round(predicted / 60)) !== time && (
-                    <Button variant="link" onClick={() => setTime(formatMinutes(Math.round(predicted / 60)))}>
+                {predicted && formatClock(Math.round(predicted / 60)) !== time && (
+                    <Button variant="link" onClick={() => setTime(formatClock(Math.round(predicted / 60)))}>
                         {t("Use your predicted time {time}", { time: formatMinutes(Math.round(predicted / 60)) })}
                     </Button>
                 )}

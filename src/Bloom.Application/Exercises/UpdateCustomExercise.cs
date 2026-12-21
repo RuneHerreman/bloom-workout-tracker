@@ -15,7 +15,9 @@ public sealed record UpdateCustomExerciseInput(
     List<string> TargetMuscles,
     decimal? BodyweightShare = null,
     // The one or two of TargetMuscles it mainly works; null or empty: the first.
-    List<string>? MainMuscles = null
+    List<string>? MainMuscles = null,
+    // Run, Ride, Swim, Walk, Hike or Row for a cardio exercise; null for none.
+    string? Discipline = null
 );
 
 public sealed record UpdateCustomExerciseOutput(Guid ExerciseId);
@@ -54,7 +56,8 @@ public class UpdateCustomExercise(
                 Enum.Parse<ExerciseType>(input.Type, ignoreCase: true),
                 input.TargetMuscles,
                 bodyweightShare: input.BodyweightShare,
-                mainMuscles: input.MainMuscles
+                mainMuscles: input.MainMuscles,
+                discipline: input.Discipline is { } d ? Enum.Parse<CardioDiscipline>(d, ignoreCase: true) : null
             );
         }
         catch (ArgumentException e) { throw new InvalidExerciseException(e.Message); }

@@ -45,6 +45,13 @@ public sealed record PlannedSetData
     public int? Rir { get; init; }
     public TimeSpan? Duration { get; init; }
     public PlannedDistanceData? Distance { get; init; }
+    public CardioTargetData? Target { get; init; }
+}
+
+public sealed record CardioTargetData
+{
+    public CardioTargetKind Kind { get; init; }
+    public int Value { get; init; }
 }
 
 public sealed record PlannedDistanceData

@@ -87,7 +87,7 @@ export interface CardioPoint {
     paceSecPerKm: number | null;
 }
 
-export interface CardioSession {
+export interface CardioWorkout {
     workoutId: string;
     exerciseId: string;
     date: string;
@@ -103,7 +103,7 @@ export interface GetCardioSeriesOutput {
     activities: CardioActivitySummary[];
     selected: string | null;
     points: CardioPoint[];
-    sessions: CardioSession[];
+    sessions: CardioWorkout[];
 }
 
 // The Insights index in one call: just what its tiles draw. A section is null when its module or setting is off.

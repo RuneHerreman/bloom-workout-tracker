@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/ui/PageHeader.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -7,7 +9,6 @@ import EmptyState from "../../components/ui/EmptyState.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
-import StatGrid from "../../components/ui/StatGrid.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
@@ -17,9 +18,9 @@ import { localToday } from "../body/api.ts";
 import { deleteRace, getCardioFuel, saveRace, setGutLimit, type CardioFuel, type Race } from "./api.ts";
 import { readGel, rememberGel } from "./gel.ts";
 import { DEFAULT_GEL_G, raceMeals, type FuelSport } from "./fuelMath.ts";
-import { formatMinutes, parseMinutes } from "./duration.ts";
+import { formatClock, formatMinutes, parseMinutes } from "./duration.ts";
 import LimitSuggestion from "./LimitSuggestion.tsx";
-import MealPicks from "./MealPicks.tsx";
+import { useMealIdeas } from "./MealPicks.tsx";
 import GelSelect from "./GelSelect.tsx";
 import FuelChoice from "./FuelChoice.tsx";
 import { useFuelChoice } from "./useFuelChoice.ts";
@@ -37,27 +38,25 @@ const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(loca
 /** "HH:mm" a number of hours before the start. */
 const before = (start: string, hours: number) => `${String((Number(start.slice(0, 2)) + 24 - hours) % 24).padStart(2, "0")}${start.slice(2, 5)}`;
 
-/** The meals around a race plus the in-race schedule. */
+/** The meals around a race, then what to take during it. */
 function Plan({ race, weightKg, limit, gelG, bottleMl }: { race: Race; weightKg: number | null; limit: number; gelG: number; bottleMl: number | null }) {
     const meals = weightKg ? raceMeals(race.minutes, weightKg) : null;
+    const ideas = useMealIdeas();
     return (
         <div className="fuel-plan">
             {meals ? (
-                <StatGrid stats={[
-                    ...(meals.dayBeforeCarbs ? [{ label: t("Day before"), value: meals.dayBeforeCarbs, unit: "g", note: t("carbs over the day") }] : []),
-                    { label: t("Breakfast {time}", { time: before(race.startTime, 3) }), value: meals.breakfastCarbs, unit: "g", note: t("carbs") },
-                    { label: t("After the race"), value: meals.afterCarbs, unit: "g", note: t("carbs + {protein} g protein", { protein: meals.afterProtein }) },
-                ]} />
+                <StatGrid groups={[{ label: t("Carbs"), stats: [
+                    ...(meals.dayBeforeCarbs ? [{ label: t("Day before"), value: meals.dayBeforeCarbs, unit: "g", note: ideas(meals.dayBeforeCarbs) }] : []),
+                    { label: t("Breakfast {time}", { time: before(race.startTime, 3) }), value: meals.breakfastCarbs, unit: "g", note: ideas(meals.breakfastCarbs) },
+                    { label: t("After the race"), value: meals.afterCarbs, unit: `g ${t("+ {grams} g protein", { grams: meals.afterProtein })}`, note: ideas(meals.afterCarbs) },
+                ] }]} />
             ) : (
-                <p>{t("Log your weight to see the meals.")} <Button variant="link" to="/insights">{t("Log weight")}</Button></p>
+                <p className="fuel-muted">{t("Log your weight to see the meals.")} <Button variant="link" to="/insights">{t("Log weight")}</Button></p>
             )}
-            {meals && <MealPicks targets={[
-                ...(meals.dayBeforeCarbs ? [{ label: t("Day before"), carbs: meals.dayBeforeCarbs }] : []),
-                { label: t("Breakfast"), carbs: meals.breakfastCarbs },
-                { label: t("After the race"), carbs: meals.afterCarbs },
-            ]} />}
-            <h3 className="fuel-during">{t("During the race")}</h3>
-            <FuelSchedule session={race} limit={limit} gelG={gelG} bottleMl={bottleMl} />
+            <section className="ui-stat-group" aria-label={t("During the race")}>
+                <h3 className="ui-stat-group-label" aria-hidden>{t("During the race")}</h3>
+                <FuelSchedule session={race} limit={limit} gelG={gelG} bottleMl={bottleMl} />
+            </section>
         </div>
     );
 }
@@ -65,8 +64,13 @@ function Plan({ race, weightKg, limit, gelG, bottleMl }: { race: Race; weightKg:
 function CardioFuelContent() {
     const [fuel, setFuel] = useState<CardioFuel | null>(null);
     const [failed, setFailed] = useState(false);
-    const [sport, setSport] = useState<FuelSport>("Running");
-    const [time, setTime] = useState("1:30");
+    // A logbook session links here with its own sport and time.
+    const [params] = useSearchParams();
+    const [sport, setSport] = useState<FuelSport>(params.get("sport") === "Cycling" ? "Cycling" : "Running");
+    const [time, setTime] = useState(() => formatClock(parseMinutes(params.get("time") ?? "") ?? 90));
+    const calculator = useRef<HTMLDivElement>(null);
+    const linked = params.has("time");
+    useEffect(() => { if (linked) calculator.current?.scrollIntoView({ block: "nearest" }); }, [linked]);
     const [gel, setGel] = useState(() => String(readGel()));
     const [bottle, setBottle] = useFuelChoice();
     const [openId, setOpenId] = useState<string | null>(null);
@@ -109,7 +113,7 @@ function CardioFuelContent() {
                                 {r.distanceKm ? ` · ${t("{km} km", { km: r.distanceKm })}` : ""} · {formatMinutes(r.minutes)}
                             </span>
                         </button>
-                        <Button variant="soft" size="sm" onClick={e => edit(r.id, e.currentTarget as HTMLElement)}>{t("Edit")}</Button>
+                        <Button variant="ghost" size="sm" onClick={e => edit(r.id, e.currentTarget as HTMLElement)}>{t("Edit")}</Button>
                     </div>
                     {shown === r.id && <Plan race={r} weightKg={weightKg} limit={limit} gelG={gelG} bottleMl={bottle} />}
                 </li>
@@ -133,11 +137,12 @@ function CardioFuelContent() {
                             : <>{raceList(upcoming)}{past.length > 0 && <><h3 className="fuel-during">{t("Past")}</h3>{raceList(past)}</>}</>}
                 </Card>
 
+                <div ref={calculator}>
                 <Card as="section" aria-label={t("Calculator")}>
                     <CardHeader title={t("Calculator")} />
-                    <Segmented label={t("Sport")} fill size="sm" options={SPORTS.filter(s => s.value !== "Triathlon")} value={sport} onChange={setSport} />
+                    <Segmented label={t("Sport")} size="sm" options={SPORTS.filter(s => s.value !== "Triathlon")} value={sport} onChange={setSport} />
                     <FieldGrid cols={3}>
-                        <Field label={t("Duration")}><Input value={time} placeholder="1:30" onChange={e => setTime(e.target.value)} /></Field>
+                        <Field label={t("Duration")}><Input type="time" value={time} onChange={e => setTime(e.target.value)} /></Field>
                         <Field label={t("Per gel")}><Input value={gel} suffix="g" inputMode="numeric" onChange={e => changeGel(e.target.value)} /></Field>
                         <Field label={t("Gut limit")} info={t("The most carbs an hour your stomach takes. Raise it as you train with it.")}>
                             <Select value={String(limit)} disabled={!fuel}
@@ -150,6 +155,7 @@ function CardioFuelContent() {
                     {minutes ? <FuelSchedule session={{ sport, minutes }} limit={limit} gelG={gelG} bottleMl={bottle} />
                         : <p className="fuel-muted">{t("Type a time like 1:30.")}</p>}
                 </Card>
+                </div>
             </div>
 
             <p className="fuel-muted">{t("General guidance, not medical advice. Try everything in training first, never for the first time on race day.")}</p>

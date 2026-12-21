@@ -39,9 +39,13 @@ export interface PlannedSet {
     distanceUnit: DistanceUnit | null;
     /** Reps in reserve to aim for (strength and plyometric). Null/absent = no target. */
     rir?: number | null;
-    /** Warm-up, drop set or to failure, as on a logged set. Null/absent = a working set. */
+    /** Warm-up, drop set or to failure (strength), recovery or cool-down (cardio), as on a logged set. Null/absent = a working set. */
     marker?: SetMarker | null;
+    /** A cardio set's pace (seconds per km, per 100 m for a swim) or heart-rate zone (1 to 5). Null/absent = no target. */
+    target?: CardioTarget | null;
 }
+
+export interface CardioTarget { kind: "Pace" | "HeartRateZone"; value: number }
 
 /** How suggested weights spread over the sets: one top set and lighter back-offs, or the same RIR on every set. */
 export type LoadStyle = "TopSetBackOff" | "SameRir";

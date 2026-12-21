@@ -21,7 +21,6 @@ import { useNavigate } from "react-router-dom";
 import { forgetSessionPlans, getTemplates, type GetSessionPlanOutput, type WorkoutTemplate } from "../templates/api.ts";
 import { useFeature as useFeatureFlag, usePreferences } from "../../context/PreferencesContext.tsx";
 import { cardioFuelOn } from "../../components/navigation.ts";
-import { listSessions, type Session } from "../cardio-sessions/api.ts";
 import { getCardioFuel, type Race } from "../cardio-fuel/api.ts";
 import { createGoal } from "../goals/api.ts";
 import { raceGoal, runningExercise } from "./raceGoal.ts";
@@ -37,7 +36,7 @@ import "./programs.css";
 import {t, tn} from "../../i18n/index.ts";
 import { weekdayName } from "../../i18n/index.ts";
 
-interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[]; sessions: Session[]; races: Race[] }
+interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[]; races: Race[] }
 
 function ProgramsContent() {
     const today = localToday();
@@ -78,10 +77,9 @@ function ProgramsContent() {
 
     const load = useCallback(() => Promise.all([
         getPrograms(), getTemplates(), getLogs(),
-        cardio ? listSessions().catch(() => []) : Promise.resolve([]),
         fuel ? getCardioFuel().then(f => f.races, () => []) : Promise.resolve([]),
-    ]).then(([programs, templates, logs, sessions, races]) => setData({ programs, templates, logs, sessions, races }))
-        .catch(() => setError(t("Couldn't load your programs."))), [cardio, fuel]);
+    ]).then(([programs, templates, logs, races]) => setData({ programs, templates, logs, races }))
+        .catch(() => setError(t("Couldn't load your programs."))), [fuel]);
     useEffect(() => { void load(); }, [load]);
 
     /** A change, then the server's answer: starting one program stops another, so reload all. */
@@ -167,10 +165,10 @@ function ProgramsContent() {
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 {!data && !error && <p className="program-muted">{t("Loading…")}</p>}
                 {data && editing && (
-                    <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} sessions={data.sessions} onSave={save} onCancel={() => setEditing(null)} />
+                    <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
                 )}
                 {data && !editing && running && (
-                    <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} sessions={cardio ? data.sessions : []} race={data.races.find(r => r.id === running.raceId) ?? null} logs={data.logs} today={today}
+                    <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} cardio={cardio} race={data.races.find(r => r.id === running.raceId) ?? null} logs={data.logs} today={today}
                         actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))}
                         onLogPlanned={logPlanned} />
                 )}

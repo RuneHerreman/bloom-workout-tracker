@@ -14,6 +14,8 @@ interface SelectProps<T extends string> extends Omit<SelectHTMLAttributes<HTMLSe
     size?: "sm";
     /** Borderless, for a select inside a sentence or toolbar. */
     quiet?: boolean;
+    /** Tight padding and a small chevron, for a quiet select in a table cell. */
+    compact?: boolean;
     /** No box of its own: a select styled by the field around it (the amount field, a sort link). */
     bare?: boolean;
 }
@@ -38,9 +40,9 @@ function optionsFrom(children: ReactNode): SelectOption[] {
  * a check on the current choice), natively where the browser allows it and drawn by Bloom where it doesn't. Keyboard:
  * arrows, Home/End, typing a letter, Enter, Escape, like a native select.
  */
-const Select = forwardRef<HTMLSelectElement, SelectProps<string>>(function Select({ options, onChange, size, quiet, bare, className, children, ...rest }, ref) {
+const Select = forwardRef<HTMLSelectElement, SelectProps<string>>(function Select({ options, onChange, size, quiet, compact, bare, className, children, ...rest }, ref) {
     const field = useField();
-    const cls = (bare ? [className] : ["ui-select", size === "sm" && "sm", quiet && "quiet", className]).filter(Boolean).join(" ");
+    const cls = (bare ? [className] : ["ui-select", size === "sm" && "sm", quiet && "quiet", compact && "compact", className]).filter(Boolean).join(" ");
     const [native] = useState(nativeListLooksRight);
     if (native) {
         return (

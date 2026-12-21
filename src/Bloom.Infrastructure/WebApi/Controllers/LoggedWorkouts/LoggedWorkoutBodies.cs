@@ -54,7 +54,7 @@ public sealed record LoggedSetBody(
     [Range(0, 10, ErrorMessage = "RIR must be between 0 and 10")]
     int? Rir,
 
-    [RegularExpression("^(?i)(W|WarmUp|D|DropSet|F|Failure)$", ErrorMessage = "Marker must be W, WarmUp, D, DropSet, F or Failure")]
+    [RegularExpression("^(?i)(W|WarmUp|D|DropSet|F|Failure|R|Recovery|C|CoolDown)$", ErrorMessage = "Marker must be W, WarmUp, D, DropSet, F, Failure, R, Recovery, C or CoolDown")]
     string? Marker = null
 );
 

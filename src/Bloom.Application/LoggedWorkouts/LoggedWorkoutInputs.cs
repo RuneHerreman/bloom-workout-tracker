@@ -92,6 +92,8 @@ public static class LoggedExerciseInputExtensions
             var m when m.Equals("W", StringComparison.OrdinalIgnoreCase) => SetMarker.WarmUp,
             var m when m.Equals("D", StringComparison.OrdinalIgnoreCase) => SetMarker.DropSet,
             var m when m.Equals("F", StringComparison.OrdinalIgnoreCase) => SetMarker.Failure,
+            var m when m.Equals("R", StringComparison.OrdinalIgnoreCase) => SetMarker.Recovery,
+            var m when m.Equals("C", StringComparison.OrdinalIgnoreCase) => SetMarker.CoolDown,
             var m => Enum.Parse<SetMarker>(m, ignoreCase: true)
         };
 }

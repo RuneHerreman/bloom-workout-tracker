@@ -26,5 +26,9 @@ public sealed record CustomExerciseBody(
 
     /// <summary>The one or two of the target muscles it mainly works; the others help. Left out: the first listed.</summary>
     [MaxLength(2, ErrorMessage = "An exercise mainly works one or two muscles")]
-    List<string>? MainMuscles = null
+    List<string>? MainMuscles = null,
+
+    /// <summary>What kind of cardio a cardio exercise is; null for none.</summary>
+    [RegularExpression("^(Run|Ride|Swim|Walk|Hike|Row)$", ErrorMessage = "Discipline must be Run, Ride, Swim, Walk, Hike or Row")]
+    string? Discipline = null
 );
