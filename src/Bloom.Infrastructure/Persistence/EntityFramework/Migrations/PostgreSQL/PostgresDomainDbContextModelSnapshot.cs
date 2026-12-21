@@ -1416,10 +1416,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("RaceId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("Repeats")
                         .HasColumnType("boolean");
@@ -2729,7 +2735,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
-                            b1.Property<Guid>("TemplateId");
+                            b1.Property<Guid?>("CardioSessionId");
+
+                            b1.Property<bool>("FuelRehearsal");
+
+                            b1.Property<bool>("LongRun");
+
+                            b1.Property<Guid?>("TemplateId");
 
                             b1.Property<int>("Weekday");
 
@@ -2751,6 +2763,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
+
+                            b1.Property<decimal?>("CardioKm");
 
                             b1.Property<bool>("Deload");
 

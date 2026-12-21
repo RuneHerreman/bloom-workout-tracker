@@ -3,8 +3,8 @@ import { sugarPlan } from "./fuelMath.ts";
 import { t } from "../../i18n/index.ts";
 
 /** Grams of table sugar per bottle, with a timeline of sips and when to start the next bottle. */
-export default function SugarWater({ minutes, limit, bottleMl }: { minutes: number; limit: number; bottleMl: number }) {
-    const plan = sugarPlan(minutes, limit, bottleMl);
+export default function SugarWater({ minutes, limit, bottleMl, rate }: { minutes: number; limit: number; bottleMl: number; /** Overrides the rate the session's length gives. */ rate?: number }) {
+    const plan = sugarPlan(minutes, limit, bottleMl, rate);
     if (!plan) return <p>{t("Under an hour: water is enough.")}</p>;
     return (
         <div className="fuel-block">

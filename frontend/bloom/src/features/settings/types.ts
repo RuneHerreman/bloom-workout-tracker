@@ -36,6 +36,7 @@ export interface PreferencesResponse {
         vo2MaxEstimate: boolean;
         sleepTiming: boolean;
         unusualNights: boolean;
+        readinessSwaps: boolean;
         peerComparison: boolean;
         foodSuggestions: boolean;
         cardioFuel: boolean;

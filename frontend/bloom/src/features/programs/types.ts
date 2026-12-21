@@ -1,7 +1,14 @@
 export interface ProgramDayData {
     /** "Monday" to "Sunday". */
     weekday: string;
-    templateId: string;
+    /** A strength template; null on a cardio-only day. */
+    templateId: string | null;
+    /** A cardio session; null on a strength-only day. */
+    cardioSessionId: string | null;
+    /** The week's long run. */
+    longRun: boolean;
+    /** Practise the race-day fuel: uses the plan's race rate. */
+    fuelRehearsal: boolean;
 }
 
 export interface ProgramWeekData {
@@ -10,6 +17,8 @@ export interface ProgramWeekData {
     repsDelta: number;
     setDelta: number;
     deload: boolean;
+    /** The km of cardio the week aims for; a deload week is the recovery week. */
+    cardioKm: number | null;
 }
 
 export interface ProgramChangeData {
@@ -27,6 +36,10 @@ export interface ProgramData {
     changes: ProgramChangeData[];
     startDate: string | null;
     repeats: boolean;
+    /** The race (Cardio fuel) the program is aimed at. */
+    raceId: string | null;
+    /** Race day: the last day of a program aimed at a race. */
+    endDate: string | null;
 }
 
 export interface ListProgramsOutput {
@@ -56,6 +69,7 @@ export type UpdateProgramBody = CreateProgramBody;
 export interface SetProgramStartBody {
     startDate?: string | null;
     repeats: boolean;
+    raceId?: string | null;
 }
 
 export interface MoveProgramWorkoutBody {

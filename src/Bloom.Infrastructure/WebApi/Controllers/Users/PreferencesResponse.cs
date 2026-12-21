@@ -41,7 +41,8 @@ public sealed record FeedbackPreferences(
     bool PeerComparison,
     bool TemplateWeightSuggestions,
     bool CardioFuel,
-    bool UnusualNights);
+    bool UnusualNights,
+    bool ReadinessSwaps);
 
 public sealed record PromptPreferences(
     PromptFrequency SessionRpe,
@@ -64,7 +65,7 @@ internal static class PreferencesMapping
 {
     public static PreferencesResponse ToResponse(UserPreferences p, bool showOnLeaderboard) => new(
         new ModulePreferences(p.CardioModule, p.HealthDataModule, p.NutritionModule, p.TrainingScienceModule, p.GoalsModule, p.ProgressPhotosModule, p.LeaderboardModule, p.ProgramsModule),
-        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate, p.WeeklyCheckIn, p.NutrientTargets, p.TrainingDayTargets, p.SubstituteHeartRate, p.FoodSuggestions, p.MealIdeas, p.StepAdjustedTargets, p.FillHeartRateGaps, p.SetHeartRate, p.Vo2MaxEstimate, p.EnergyBalance, p.RecoverySpeed, p.SleepTiming, p.PeerComparison, p.TemplateWeightSuggestions, p.CardioFuel, p.UnusualNights),
+        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate, p.WeeklyCheckIn, p.NutrientTargets, p.TrainingDayTargets, p.SubstituteHeartRate, p.FoodSuggestions, p.MealIdeas, p.StepAdjustedTargets, p.FillHeartRateGaps, p.SetHeartRate, p.Vo2MaxEstimate, p.EnergyBalance, p.RecoverySpeed, p.SleepTiming, p.PeerComparison, p.TemplateWeightSuggestions, p.CardioFuel, p.UnusualNights, p.ReadinessSwaps),
         new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
         new LoggingAidPreferences(p.QuickLog, p.VoiceInput, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo, p.MealsPerDay, p.FoodCountry, p.DescribeMeal, p.TrackDistance, p.WaterTracking, p.WaterGoalMl, p.LoadStyle, p.BackOffPercent, p.WarmUpSets),
         new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.CheckInEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),

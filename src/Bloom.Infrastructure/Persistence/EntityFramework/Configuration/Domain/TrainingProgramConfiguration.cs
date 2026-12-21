@@ -23,6 +23,9 @@ public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingPro
             d.ToJson();
             d.Property(x => x.Weekday);
             d.Property(x => x.TemplateId);
+            d.Property(x => x.CardioSessionId);
+            d.Property(x => x.LongRun);
+            d.Property(x => x.FuelRehearsal);
         });
         builder.OwnsMany(p => p.Weeks, w =>
         {
@@ -31,6 +34,7 @@ public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingPro
             w.Property(x => x.RepsDelta);
             w.Property(x => x.SetDelta);
             w.Property(x => x.Deload);
+            w.Property(x => x.CardioKm);
         });
         builder.OwnsMany(p => p.Changes, c =>
         {

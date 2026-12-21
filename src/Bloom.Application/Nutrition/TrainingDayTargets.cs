@@ -37,7 +37,8 @@ internal static class TrainingDayTargets
         var planned = await Planned(uow, trainingDays, userId, targets, from, to, ct);
         if (targets is null) return planned;
         var steps = await StepTargets.ForDays(uow, userId, from, to, ct);
-        return d => planned(d) is { } t ? t with { Kcal = t.Kcal + (steps(d)?.Kcal ?? 0) } : null;
+        var loading = await CarbLoading.ForDays(uow, userId, ct);
+        return d => planned(d) is { } t ? loading(d, t with { Kcal = t.Kcal + (steps(d)?.Kcal ?? 0) }) : null;
     }
 
     private static async Task<Func<DateOnly, NutritionTargetsData?>> Planned(

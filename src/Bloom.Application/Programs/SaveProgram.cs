@@ -16,8 +16,8 @@ public class SaveProgram(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<S
     public async Task<SaveProgramOutput> Execute(SaveProgramInput input, CancellationToken ct = default)
     {
         var repo = uow.Repo<ITrainingProgramRepository>();
-        var days = input.Days.Select(d => ProgramDay.Create(Weekday(d.Weekday), d.TemplateId)).ToList();
-        var weeks = input.Weeks.Select(w => ProgramWeek.Create(w.Rir, w.RepsDelta, w.SetDelta, w.Deload)).ToList();
+        var days = input.Days.Select(d => ProgramDay.Create(Weekday(d.Weekday), d.TemplateId, d.CardioSessionId, d.LongRun, d.FuelRehearsal)).ToList();
+        var weeks = input.Weeks.Select(w => ProgramWeek.Create(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm)).ToList();
 
         TrainingProgram program;
         if (input.Id is { } id)
