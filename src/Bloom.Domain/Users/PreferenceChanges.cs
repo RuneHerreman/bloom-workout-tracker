@@ -57,6 +57,7 @@ public sealed record PreferenceChanges
     public RecoverySpeed? RecoverySpeed { get; init; }
     public bool? SleepTiming { get; init; }
     public bool? UnusualNights { get; init; }
+    public bool? ReadinessSwaps { get; init; }
     public bool? PeerComparison { get; init; }
     public bool? MealIdeas { get; init; }
     public bool? WeeklyRecapEmail { get; init; }

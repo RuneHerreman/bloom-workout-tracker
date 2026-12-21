@@ -219,14 +219,14 @@ public sealed class ManageTools
                     throw new McpException(hits.Count == 0
                         ? $"No template is called '{day.Template}'. Try list_templates."
                         : $"'{day.Template}' could be: {string.Join(", ", hits.Select(t => t.Name).Take(10))}. Use the full name.");
-                picked.Add(new ProgramDayData(day.Weekday, hits[0].Id));
+                picked.Add(new ProgramDayData(day.Weekday, hits[0].Id, null, false, false));
             }
             resolved = picked;
         }
 
         IReadOnlyList<ProgramWeekData> plan =
-            weekPlan is not null ? [.. weekPlan.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload))]
-            : weeks is not null || existing is null ? [.. Enumerable.Range(0, weeks ?? 4).Select(_ => new ProgramWeekData(null, 0, 0, false))]
+            weekPlan is not null ? [.. weekPlan.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, null))]
+            : weeks is not null || existing is null ? [.. Enumerable.Range(0, weeks ?? 4).Select(_ => new ProgramWeekData(null, 0, 0, false, null))]
             : existing.Weeks;
         return await save.Execute(new SaveProgramInput(programId, name ?? existing!.Name, resolved, plan), ct);
     }

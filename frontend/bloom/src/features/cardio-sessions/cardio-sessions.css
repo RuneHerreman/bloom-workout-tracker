@@ -20,3 +20,11 @@
 @media (max-width: 1024px) {
     .cs-body { grid-template-columns: minmax(0, 1fr); }
 }
+
+.cs-guide { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1rem 0; text-align: center; }
+.cs-guide-kind { margin: 0; font-size: var(--text-xl); font-weight: 600; }
+.cs-guide-timer { margin: 0; font-size: clamp(4rem, 22vw, 9rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.cs-guide-target { margin: 0; font-size: var(--text-xl); overflow-wrap: anywhere; }
+.cs-guide-done { margin: 0; font-size: clamp(2.5rem, 12vw, 5rem); font-weight: 700; }
+.cs-guide-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.cs-guide-actions .ui-btn.primary { min-width: 10rem; min-height: 3.5rem; }

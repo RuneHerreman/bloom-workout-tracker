@@ -52,6 +52,8 @@ export const SETTINGS: SettingDef[] = [
       hint: t("How regular your sleep is, and how far free days drift from workdays. Needs Health data.") },
     { group: "feedback", key: "unusualNights", label: t("Unusual nights"), kind: "switch", available: true,
       hint: t("Says when overnight numbers are far off your normal. Needs Health data.") },
+    { group: "feedback", key: "readinessSwaps", label: t("Readiness swaps"), kind: "switch", available: true,
+      hint: t("On a low-readiness day with a hard cardio session planned, Bloom suggests an easy one. You decide.") },
     { group: "feedback", key: "peerComparison", label: t("Compare with others"), kind: "switch", available: true,
       hint: t("Fitness, steps and strength against large studies.") },
     { group: "feedback", key: "lastSessionPlaceholders", label: t("Last session as placeholders"), kind: "switch", available: true,

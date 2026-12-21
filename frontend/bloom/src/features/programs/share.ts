@@ -21,12 +21,12 @@ export interface SharedProgramBody {
 }
 
 export function buildProgramFile(program: ProgramData, templates: WorkoutTemplate[], exercises: Record<string, Exercise>): SharedProgramBody {
-    const used = [...new Set(program.days.map(d => d.templateId))].flatMap(id => templates.filter(entry => entry.id === id));
+    const used = [...new Set(program.days.flatMap(d => (d.templateId ? [d.templateId] : [])))].flatMap(id => templates.filter(entry => entry.id === id));
     return {
         format: PROGRAM_FORMAT,
         version: PROGRAM_VERSION,
         name: program.name,
-        weeks: program.weeks.map(w => ({ rir: w.rir ?? null, repsDelta: w.repsDelta, setDelta: w.setDelta, deload: w.deload })),
+        weeks: program.weeks.map(w => ({ rir: w.rir ?? null, repsDelta: w.repsDelta, setDelta: w.setDelta, deload: w.deload, cardioKm: null })),
         // A day whose template was deleted is left out: the other side couldn't use it either.
         days: program.days.flatMap(d => {
             const at = used.findIndex(entry => entry.id === d.templateId);
@@ -82,7 +82,7 @@ export async function importProgram(body: SharedProgramBody): Promise<ProgramDat
         return await saveProgram(null, {
             name: body.name,
             weeks: body.weeks,
-            days: body.days.flatMap(d => (ids[d.template] ? [{ weekday: d.weekday, templateId: ids[d.template]! }] : [])),
+            days: body.days.flatMap(d => (ids[d.template] ? [{ weekday: d.weekday, templateId: ids[d.template]!, cardioSessionId: null, longRun: false, fuelRehearsal: false }] : [])),
         });
     } catch (e) {
         await Promise.all(ids.map(id => deleteTemplate(id).catch(() => undefined)));

@@ -19,6 +19,12 @@ import { buildPreviousSetsLookup, planToExercises, resolveHints } from "../logbo
 import { atTime } from "../food/timeline.ts";
 import { useNavigate } from "react-router-dom";
 import { forgetSessionPlans, getTemplates, type GetSessionPlanOutput, type WorkoutTemplate } from "../templates/api.ts";
+import { useFeature as useFeatureFlag, usePreferences } from "../../context/PreferencesContext.tsx";
+import { cardioFuelOn } from "../../components/navigation.ts";
+import { listSessions, type Session } from "../cardio-sessions/api.ts";
+import { getCardioFuel, type Race } from "../cardio-fuel/api.ts";
+import { createGoal } from "../goals/api.ts";
+import { raceGoal, runningExercise } from "./raceGoal.ts";
 import { deleteProgram, getPrograms, moveProgramWorkout, saveProgram, setProgramStart } from "./api.ts";
 import ProgramEditor from "./ProgramEditor.tsx";
 import ProgramWeek from "./ProgramWeek.tsx";
@@ -31,11 +37,14 @@ import "./programs.css";
 import {t, tn} from "../../i18n/index.ts";
 import { weekdayName } from "../../i18n/index.ts";
 
-interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[] }
+interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[]; sessions: Session[]; races: Race[] }
 
 function ProgramsContent() {
     const today = localToday();
     const { showToast } = useToast();
+    const cardio = useFeatureFlag("cardio");
+    const goals = useFeatureFlag("goals");
+    const fuel = cardioFuelOn(usePreferences().preferences);
     const [data, setData] = useState<Loaded | null>(null);
     const [error, setError] = useState<string | null>(null);
     /** The program being edited; "new" for a new one. */
@@ -67,9 +76,12 @@ function ProgramsContent() {
         }
     }
 
-    const load = useCallback(() => Promise.all([getPrograms(), getTemplates(), getLogs()])
-        .then(([programs, templates, logs]) => setData({ programs, templates, logs }))
-        .catch(() => setError(t("Couldn't load your programs."))), []);
+    const load = useCallback(() => Promise.all([
+        getPrograms(), getTemplates(), getLogs(),
+        cardio ? listSessions().catch(() => []) : Promise.resolve([]),
+        fuel ? getCardioFuel().then(f => f.races, () => []) : Promise.resolve([]),
+    ]).then(([programs, templates, logs, sessions, races]) => setData({ programs, templates, logs, sessions, races }))
+        .catch(() => setError(t("Couldn't load your programs."))), [cardio, fuel]);
     useEffect(() => { void load(); }, [load]);
 
     /** A change, then the server's answer: starting one program stops another, so reload all. */
@@ -115,6 +127,13 @@ function ProgramsContent() {
         }
     }
 
+    /** The goal for the race: its countdown and predicted time. Quietly skipped without a running exercise or a distance. */
+    async function startRaceGoal(race: Race) {
+        const body = raceGoal(race, runningExercise(await searchExercises()));
+        if (!body) return;
+        try { await createGoal(body); } catch { /* the plan still started; the goal can be set under Goals */ }
+    }
+
     function actionsFor(p: ProgramData): MenuAction[] {
         return [
             p.startDate
@@ -148,10 +167,10 @@ function ProgramsContent() {
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 {!data && !error && <p className="program-muted">{t("Loading…")}</p>}
                 {data && editing && (
-                    <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
+                    <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} sessions={data.sessions} onSave={save} onCancel={() => setEditing(null)} />
                 )}
                 {data && !editing && running && (
-                    <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} logs={data.logs} today={today}
+                    <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} sessions={cardio ? data.sessions : []} race={data.races.find(r => r.id === running.raceId) ?? null} logs={data.logs} today={today}
                         actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))}
                         onLogPlanned={logPlanned} />
                 )}
@@ -177,9 +196,12 @@ function ProgramsContent() {
                 )}
             </div>
             {starting && (
-                <StartProgramDialog name={starting.name} today={today} anchor={list} replaces={running && running.id !== starting.id ? running.name : null}
+                <StartProgramDialog name={starting.name} today={today} anchor={list} replaces={running && running.id !== starting.id ? running.name : null} races={data?.races}
                     onClose={() => setStarting(null)}
-                    onStart={(startDate, repeats) => { const id = starting.id; setStarting(null); void change(() => setProgramStart(id, { startDate, repeats })); }} />
+                    onStart={(startDate, repeats, race) => { const id = starting.id; setStarting(null); void change(async () => {
+                        await setProgramStart(id, { startDate, repeats, raceId: race?.id ?? null });
+                        if (race && goals) await startRaceGoal(race);
+                    }); }} />
             )}
             {shared && (
                 <Overlay title={t("Import program")} subtitle={shared.body?.name} onClose={() => setShared(null)}>

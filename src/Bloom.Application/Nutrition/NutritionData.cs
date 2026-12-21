@@ -64,7 +64,7 @@ public sealed record FoodDayData(
 /// <param name="DayKind">Training or Rest when the two differ (#130); null when every day is the same.</param>
 /// <param name="Average">The weekly average behind a training or rest day: what the targets are set to. Null without a split.</param>
 public sealed record NutritionTargetsData(
-    DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG, string? DayKind = null, AverageTargetsData? Average = null);
+    DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG, string? DayKind = null, AverageTargetsData? Average = null, int? BreakfastCarbsG = null);
 
 public sealed record AverageTargetsData(int Kcal, int ProteinG, int CarbsG, int FatG);
 

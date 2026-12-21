@@ -5,10 +5,13 @@ using Bloom.Shared.Exceptions;
 namespace Bloom.Application.Programs;
 
 /// <param name="Weekday">Monday to Sunday.</param>
-public sealed record ProgramDayData(string Weekday, Guid TemplateId);
+/// <param name="TemplateId">A strength template; null on a cardio-only day.</param>
+/// <param name="CardioSessionId">A cardio session; null on a strength-only day.</param>
+public sealed record ProgramDayData(string Weekday, Guid? TemplateId, Guid? CardioSessionId, bool LongRun, bool FuelRehearsal);
 
 /// <param name="Rir">The RIR for every working set that week; null keeps the template's.</param>
-public sealed record ProgramWeekData(int? Rir, int RepsDelta, int SetDelta, bool Deload);
+/// <param name="CardioKm">The cardio volume the week aims for; a deload week is the recovery week.</param>
+public sealed record ProgramWeekData(int? Rir, int RepsDelta, int SetDelta, bool Deload, decimal? CardioKm);
 
 /// <param name="Date">The day the workout was planned on (yyyy-MM-dd).</param>
 /// <param name="To">The day it moved to; null = skipped.</param>
@@ -16,16 +19,16 @@ public sealed record ProgramChangeData(DateOnly Date, DateOnly? To);
 
 public sealed record ProgramData(
     Guid Id, string Name, IReadOnlyList<ProgramDayData> Days, IReadOnlyList<ProgramWeekData> Weeks,
-    IReadOnlyList<ProgramChangeData> Changes, DateOnly? StartDate, bool Repeats);
+    IReadOnlyList<ProgramChangeData> Changes, DateOnly? StartDate, bool Repeats, Guid? RaceId, DateOnly? EndDate);
 
 internal static class ProgramMapping
 {
     public static ProgramData ToData(this TrainingProgram p) => new(
         p.Id.Value, p.Name,
-        [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId))],
-        [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload))],
+        [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId, d.CardioSessionId, d.LongRun, d.FuelRehearsal))],
+        [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm))],
         [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To))],
-        p.StartDate, p.Repeats);
+        p.StartDate, p.Repeats, p.RaceId, p.EndDate);
 
     /// <summary>The user's own program, or not found.</summary>
     public static async Task<TrainingProgram> Own(this ITrainingProgramRepository repo, UserId userId, Guid id)

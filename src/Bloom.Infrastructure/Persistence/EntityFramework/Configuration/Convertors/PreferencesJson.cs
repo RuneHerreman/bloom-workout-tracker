@@ -71,6 +71,7 @@ internal static class PreferencesJson
         RecoverySpeed = p.RecoverySpeed,
         SleepTiming = p.SleepTiming,
         UnusualNights = p.UnusualNights,
+        ReadinessSwaps = p.ReadinessSwaps,
         PeerComparison = p.PeerComparison,
         WeeklyRecapEmail = p.WeeklyRecapEmail,
         MonthlyRecapEmail = p.MonthlyRecapEmail,
