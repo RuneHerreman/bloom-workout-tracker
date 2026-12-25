@@ -318,4 +318,16 @@ public sealed class GetPeriodSummaryTests : ApplicationTestBase
         await Assert.ThrowsAsync<BloomGeneralException>(() =>
             Build().Execute(new GetPeriodSummaryInput(WeekStart, WeekStart.AddDays(GetPeriodSummary.MaxDays))));
     }
+
+    [Fact]
+    public async Task Helping_muscles_get_half_sets_and_weighing_more_is_no_record()
+    {
+        Log(At(3, 2), _bench, Strength(8, 10m) with { LoadKg = 90m });
+        Log(At(3, 10), _bench, Strength(8, 10m) with { LoadKg = 91m }, Strength(8, 10m) with { LoadKg = 91m }, Strength(8, 10m) with { LoadKg = 91m });
+
+        var output = await Week();
+
+        Assert.Equal([("Chest", 3m), ("Arms", 1.5m)], output.Current.SetsByMuscleGroup.Select(g => (g.MuscleGroup, g.Sets)));
+        Assert.Empty(output.Prs);
+    }
 }

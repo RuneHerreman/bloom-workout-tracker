@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { compactNumber, dateTickLabel, dateTicks, niceScale, tickStep } from "./axis.ts";
+import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { clockLabel, clockScale, compactNumber, dateTickLabel, dateTicks, niceScale, tickStep, weightLabel } from "./axis.ts";
+import { straightPath } from "./straightPath.ts";
 import { useEasedRange } from "./motion.ts";
 import { nearestWithData, stepWithData } from "./nearest.ts";
 import { RotateCcw } from "../icons/index.tsx";
@@ -19,12 +20,14 @@ export interface ChartSeries {
     stack?: string;
     /** A ~10% wash under a line. */
     area?: boolean;
-    /** Raw readings behind a trend: smaller, quieter dots. */
+    /** Raw readings behind a trend: small open dots. */
     quiet?: boolean;
+    /** A line without a dot per reading: the marks on it (records) are the story. */
+    plain?: boolean;
     /** A dashed line (a projection). */
     dashed?: boolean;
-    /** A missing value breaks the line instead of being drawn across. */
-    gaps?: boolean;
+    /** A missing value breaks the line instead of being drawn across; a number: only more than so many in a row. */
+    gaps?: boolean | number;
     /** Colour a line by value: `colors[i]` up to `bounds[i]` (inclusive), the last colour above the highest bound. */
     zones?: { bounds: number[]; colors: string[] };
     /** The keys of the low and high values a wash is drawn between. */
@@ -58,6 +61,8 @@ interface TimeChartProps {
     invert?: boolean;
     /** Value axis starts at zero (counts, volume, distance). */
     fromZero?: boolean;
+    /** What the values are, when plain numbers would mislead: minutes read as a time (22:45), kilos from 10,000 up in tonnes. */
+    axis?: "clock" | "weight";
     /** Leave the value axis unlabelled (privacy: hide sensitive numbers). */
     hideValues?: boolean;
     /** The point picked out while nothing is being scrubbed. */
@@ -72,6 +77,12 @@ interface TimeChartProps {
     activities?: ActivitySpan[];
     /** A point's own label ("06:35"): new axis labels when zoomed into a chart with its own `ticks`. */
     pointLabel?: (index: number) => string;
+    /** The name of a moment in the points' `t` units, for where a stretch starts and ends ("24:00") and the labels when zoomed. */
+    moment?: (t: number) => string;
+    /** When zoomed, a label every so many points: the choices, smallest first. */
+    tickSteps?: number[];
+    /** What makes it another chart, which starts zoomed out; without, any change in the points. */
+    dataKey?: string;
     /** Zoom held by the page (indexes into `points`, fractions while the strip is dragged), so it can put "Reset zoom" in its own controls. Without
      *  `onZoom` the chart keeps it and shows its own reset. */
     zoom?: [number, number] | null;
@@ -97,7 +108,7 @@ interface Drag { anchor: number; x: number; active: boolean }
  * Dragging across with a mouse zooms into that stretch (touch zooms with the page's zoom strip); double-click, Escape
  * or "Reset zoom" zooms out.
  */
-function TimeChart({ points: allPoints, span, series, target, refBand, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, zoom, onZoom }: TimeChartProps) {
+function TimeChart({ points: allPoints, span, series, target, refBand, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, axis, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, moment, tickSteps, dataKey, zoom, onZoom }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
     const pressed = useRef(false);
@@ -134,8 +145,9 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const shape = `${points.length}:${points[0]?.t ?? ""}:${points[points.length - 1]?.t ?? ""}:${span}`;
     useEffect(() => { onSelect(null); }, [shape, onSelect]);
     // Other data (another day, range or bucket) starts zoomed out.
-    const fullShape = `${allPoints.length}:${allPoints[0]?.t ?? ""}:${allPoints[allPoints.length - 1]?.t ?? ""}:${span}`;
-    useEffect(() => { setView(null); setBrush(null); }, [fullShape, setView]);
+    const fullShape = dataKey ?? `${allPoints.length}:${allPoints[0]?.t ?? ""}:${allPoints[allPoints.length - 1]?.t ?? ""}:${span}`;
+    const zoomOut = useEffectEvent(() => { setView(null); setBrush(null); });
+    useEffect(() => zoomOut(), [fullShape]);
     // Let go anywhere (off the chart, outside the window): a drag never stays half-made.
     useEffect(() => {
         // The chart's own pointerup runs first (React's listener sits below the window), so a finished zoom is already done.
@@ -174,9 +186,10 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     if (refBand) all.push(refBand.from, refBand.to);
     const hasBars = series.some(s => s.kind === "bars" && !s.behind);
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
-    if (hasBars || fromZero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
-    else { const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.02 || 1; lo -= pad; hi += pad; }
-    const nice = niceScale(lo, hi);
+    if (hasBars || fromZero) { lo = Math.min(0, lo) * 1.05; hi = Math.max(0, hi) * 1.05; }
+    else { const pad = (hi - lo) * 0.07 || Math.abs(hi) * 0.02 || 1; lo -= pad; hi += pad; }
+    const nice = (axis === "clock" ? clockScale : niceScale)(lo, hi);
+    const tickGap = nice.ticks.length > 1 ? nice.ticks[1] - nice.ticks[0] : undefined;
     // Zoomed, the scale eases to what the window needs instead of jumping while it's dragged along.
     const [scaleLo, scaleHi] = useEasedRange(nice.lo, nice.hi, view != null);
     const scale = { lo: scaleLo, hi: scaleHi, ticks: nice.ticks.filter(v => v >= scaleLo - 1e-6 && v <= scaleHi + 1e-6) };
@@ -197,9 +210,13 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
 
     // Zoomed into a chart with its own labels: a label every so many points, always on the same ones, so they slide along
     // with the data when the window moves.
-    const every = tickStep(last - first + 1);
-    const ticks = !ticksAll || !view || !pointLabel ? ticksAll?.filter(k => k.t >= t0 && k.t < t1)
-        : points.flatMap((p, i) => (i < first || i > last || (i + offset) % every ? [] : [{ t: p.t, label: pointLabel(i + offset) }]));
+    const every = tickStep(last - first + 1, 5, tickSteps);
+    const nameOf = (i: number) => (moment ? moment(points[i].t) : pointLabel?.(i + offset) ?? "");
+    const ticks = !ticksAll || !view || !(pointLabel || moment) ? ticksAll?.filter(k => k.t >= t0 && k.t < t1)
+        : points.flatMap((p, i) => (i < first || i > last || (i + offset) % every ? [] : [{ t: p.t, label: nameOf(i) }]));
+    // The window reaches the end: that has a name too.
+    if (moment && view && ticks && n && last + offset === allPoints.length - 1 && allPoints.length % every === 0)
+        ticks.push({ t: points[last].t + span / 2, label: moment(points[last].t + span) });
     const dated = n && !ticks ? dateTicks(t0, t1) : [];
     const xTicks = ticks
         ? ticks.map(k => ({ x: xOf(k.t), label: k.label }))
@@ -225,7 +242,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
         return best;
     };
     /** A shown point's name for the zoom label: its own label ("06:35") or its date. */
-    const labelOf = (i: number) => pointLabel?.(i + offset)
+    const labelOf = (i: number) => (moment ? moment(points[i].t) : pointLabel?.(i + offset))
         ?? new Date(points[i].t).toLocaleDateString(locale(), { day: "numeric", month: "short" });
     const endDrag = () => { drag.current = null; setBrush(null); };
     const zoomTo = (a: number, b: number) => {
@@ -284,15 +301,17 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
         return s.zones.colors[i === -1 ? s.zones.bounds.length : i];
     };
     const linePath = (s: ChartSeries) => {
-        let d = "";
-        let broken = true;
+        const runs: [number, number][][] = [];
+        const bridge = s.gaps === true ? 0 : s.gaps || Infinity;
+        let missing = 0;
         points.forEach(p => {
             const v = p.values[s.key];
-            if (v == null) { broken ||= !!s.gaps; return; }
-            d += `${broken ? "M" : "L"}${xOf(p.t).toFixed(1)},${yOf(v).toFixed(1)}`;
-            broken = false;
+            if (v == null) { missing++; return; }
+            if (!runs.length || missing > bridge) runs.push([]);
+            runs[runs.length - 1].push([xOf(p.t), yOf(v)]);
+            missing = 0;
         });
-        return d;
+        return runs.map(straightPath).join("");
     };
     const areaPath = (s: ChartSeries) => {
         const pts = points.filter(p => p.values[s.key] != null);
@@ -302,8 +321,9 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const bandPath = ([low, high]: [string, string]) => {
         const pts = points.filter(p => p.values[low] != null && p.values[high] != null);
         if (pts.length < 2) return "";
-        const at = (p: ChartPoint, k: string) => `${xOf(p.t).toFixed(1)},${yOf(p.values[k]!).toFixed(1)}`;
-        return `M${[...pts.map(p => at(p, high)), ...pts.reverse().map(p => at(p, low))].join("L")}Z`;
+        const edge = (k: string) => pts.map(p => [xOf(p.t), yOf(p.values[k]!)] as [number, number]);
+        // Out along the top, back along the bottom.
+        return `${straightPath([...edge(high), ...edge(low).reverse()])}Z`;
     };
     const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, round: "top" | "bottom" | "none") => {
         const h = Math.max(0, yBottom - yTop);
@@ -335,12 +355,15 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                         {scale.ticks.map(v => (
                             <g key={v}>
                                 <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(v)} y2={yOf(v)} className="tchart-grid" />
-                                {!hideValues && <text x={width - 2} y={yOf(v)} dy="0.32em" textAnchor="end" className="tchart-axis">{compactNumber(v)}</text>}
+                                {!hideValues && <text x={width - 2} y={yOf(v)} dy="0.32em" textAnchor="end" className="tchart-axis">{axis === "clock" ? clockLabel(v) : axis === "weight" && hi >= 10_000 ? weightLabel(v) : compactNumber(v, tickGap)}</text>}
                             </g>
                         ))}
-                        {xTicks.map((k, i) => (
-                            <text key={i} x={k.x} y={height - 6} textAnchor="middle" className="tchart-axis">{k.label}</text>
-                        ))}
+                        {/* Centred under their moment; near an edge they line up with it, so nothing sticks out of the card's text. */}
+                        {xTicks.map((k, i) => {
+                            const half = k.label.length * 3.1;
+                            const start = k.x - half < 0, end = !start && k.x + half > PAD.left + plotW + 4;
+                            return <text key={i} x={start ? 0 : end ? PAD.left + plotW : k.x} y={height - 6} textAnchor={start ? "start" : end ? "end" : "middle"} className="tchart-axis">{k.label}</text>;
+                        })}
                         {mark != null && points[mark] && (
                             <line x1={xOf(points[mark].t)} x2={xOf(points[mark].t)} y1={padTop} y2={padTop + plotH} className="tchart-cursor" />
                         )}
@@ -398,9 +421,9 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
 
                             {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
                             {series.filter(s => s.kind === "line" && s.area).map(s => <path key={`a-${s.key}`} d={areaPath(s)} fill="var(--chart-1-wash)" />)}
-                            {series.filter(s => s.kind === "dots").map(s => points.map((p, i) => p.values[s.key] == null ? null : (
-                                <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={s.quiet ? 2.5 : 3.5}
-                                    fill={s.color} className={s.quiet ? "tchart-quiet" : "tchart-dot"} />
+                            {series.filter(s => s.kind === "dots" && s.quiet).map(s => points.map((p, i) => p.values[s.key] == null ? null : (
+                                <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={2.25}
+                                    stroke={s.color} className="tchart-quiet" />
                             )))}
                             {series.filter(s => s.kind === "line").map(s => (
                                 <g key={`l-${s.key}`}>
@@ -410,7 +433,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                                         </linearGradient>
                                     )}
                                     <path d={linePath(s)} fill="none" stroke={s.zones ? `url(#${zoneId}${s.key})` : s.color} className={s.dashed ? "tchart-line tchart-dashed" : "tchart-line"} />
-                                    {(last - first < DOT_LIMIT && !s.dashed ? points.map((_, i) => i) : mark != null ? [mark] : []).map(i => {
+                                    {(last - first < DOT_LIMIT && !s.dashed && !s.plain ? points.map((_, i) => i) : mark != null ? [mark] : []).map(i => {
                                         const v = points[i]?.values[s.key];
                                         return v == null ? null : (
                                             <circle key={i} cx={xOf(points[i].t)} cy={yOf(v)} r={mark === i ? 4.5 : 2.75} fill={colorOf(s, v)} className={mark === i ? "tchart-dot" : "tchart-dot tchart-dot-small"} />
@@ -418,6 +441,11 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                                     })}
                                 </g>
                             ))}
+                            {/* Marks on a line (records) sit on top of it. */}
+                            {series.filter(s => s.kind === "dots" && !s.quiet).map(s => points.map((p, i) => p.values[s.key] == null ? null : (
+                                <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={4}
+                                    fill={s.color} className="tchart-dot" />
+                            )))}
                             {markers?.map(m => {
                                 const v = points[m.index]?.values[series[0]?.key];
                                 if (v == null) return null;
@@ -435,7 +463,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                             // What stays is sharp; the rest dims under a veil, two hairline edges and the span's start and end on top.
                             const [a, b] = brush[0] < brush[1] ? brush : [brush[1], brush[0]];
                             const x = edgeOf(points[a].t), x2 = edgeOf(points[b].t + span);
-                            const text = `${labelOf(a)} – ${labelOf(b)}`;
+                            const text = `${labelOf(a)} – ${moment ? moment(points[b].t + span) : labelOf(b)}`;
                             const w = text.length * 6.2 + 16;
                             const lx = Math.min(Math.max(PAD.left, (x + x2) / 2 - w / 2), PAD.left + plotW - w);
                             return (

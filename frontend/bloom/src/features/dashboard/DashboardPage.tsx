@@ -1,3 +1,4 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../../assets/css/insights-shared.css";
@@ -11,7 +12,7 @@ import { getTemplates, getUpNext, peekTemplates, peekUpNext, type GetUpNextOutpu
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
-import Button from "../../components/general/ButtonComponent.tsx";
+import Button from "../../components/ui/Button.tsx";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
@@ -99,6 +100,7 @@ function DashboardPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         getMe().then(setUser).catch(() => null);
         getTemplates().then(setTemplates).catch(() => setTemplates(prev => prev ?? []));
@@ -106,7 +108,7 @@ function DashboardPage() {
         Promise.all([getLogs(), searchExercises()])
             .then(([l, e]) => { setLogs(l); setExerciseList(e); })
             .catch(e => setError(e instanceof Error ? e.message : t("Failed to load dashboard")));
-    }, []);
+    }, [attempt]);
 
     const data = useDashboardData(user?.id ?? lastUser()?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, energy: feedback.energyBalance, goals: goalsOn });
     const goals = data.goals ?? null;
@@ -242,7 +244,7 @@ function DashboardPage() {
             case "RecentWorkouts": return <LogWidget loading />;
             case "KeyLifts": return <KeyLiftsWidget lifts={[]} loading />;
             case "TrainingFocus": return <MuscleFocusWidget focus={{ muscles: [], untrained: [], strengthSessions: 0, cardioSessions: 0 }} loading />;
-            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title={t("Technique notes")} subtitle={t("Cues to keep in mind while you train")} /><Skeleton height="13.4rem" radius="var(--radius-md)" /></Card>;
+            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title={t("Technique notes")} /><Skeleton height="13.4rem" radius="var(--radius-md)" /></Card>;
             default: return <SkeletonTile title={CARD_BY_KEY[c].label} period={LOADING_PERIOD[c]} compact={COMPACT.has(c)} />;
         }
     };
@@ -386,18 +388,16 @@ function DashboardPage() {
                 actions={
                     <>
                         <LogWeightButton initiallyOpen={weightOpen} />
-                        <Button text={t("Log workout")} icon={<PlusIcon size={15} />} style="green hide-on-phone" onClick={startLog} />
-                        <button type="button" className="dash-settings-btn" aria-label={t("Dashboard settings")} title={t("Dashboard settings")} onClick={() => setSettingsOpen(true)}>
-                            <SlidersHorizontal size={18} aria-hidden />
-                        </button>
+                        <Button variant="primary" className="hide-on-phone" icon={<PlusIcon size={15} />} onClick={startLog}>{t("Log workout")}</Button>
+                        <Button variant="ghost" iconOnly icon={<SlidersHorizontal aria-hidden />} label={t("Dashboard settings")} onClick={() => setSettingsOpen(true)} />
                     </>
                 }
             />
 
-            {error && <div className="error-banner" style={{ margin: "0 2rem" }}>{error}</div>}
-
-            {(
-                <div className="dashboard-body" aria-busy={!stats || undefined}>
+            {error && !stats ? (
+                <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your dashboard.")}</LoadFailed>
+            ) : (
+                <div className="page-body sections dashboard-body" aria-busy={!stats || undefined}>
                     {stats && goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
                     {stats && stats.workoutsThisMonth === 0 && !stats.lastWorkoutAt && (
                         <Card className="dash-prompt">
@@ -405,7 +405,7 @@ function DashboardPage() {
                                 <p className="dash-prompt-title">{t("Log your first workout")}</p>
                                 <p className="dash-prompt-text">{t("Your stats, records and progress show up here once you log a session.")}</p>
                             </div>
-                            <Button text={t("Log workout")} icon={<PlusIcon size={15} />} style="green" onClick={startLog} />
+                            <Button variant="primary" icon={<PlusIcon size={15} />} onClick={startLog}>{t("Log workout")}</Button>
                         </Card>
                     )}
 

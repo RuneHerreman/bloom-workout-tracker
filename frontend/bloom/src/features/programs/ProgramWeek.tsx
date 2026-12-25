@@ -74,7 +74,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
     return (
         <Card as="section" className="program-run" aria-label={t("{name}, running", { name: program.name })}>
             <CardHeader title={program.name} action={<Menu label={t("{name} actions", { name: program.name })} actions={actions} />}
-                subtitle={current ? [t("Week {week} of {length}", { week: current.number, length }), current.plan.deload ? t("Deload") : "",
+                subtitle={current ? [t("Week {week}/{length}", { week: current.number, length }), current.plan.deload ? t("Deload") : "",
                     cardio && current.plan.cardioKm ? t("{km} km planned", { km: current.plan.cardioKm }) : "",
                     race ? countdown(race, today) : ""].filter(Boolean).join(" · ") : t("Starts {value}", { value: atTime(program.startDate!, 12).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "short" }) })} />
 
@@ -86,7 +86,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
                     const cls = ["program-block-week", at < first && "is-past", at === first && "is-now", w.deload && "is-deload", week?.number === i + 1 && "is-shown"].filter(Boolean).join(" ");
                     return (
                         <button key={i} type="button" className={cls} aria-pressed={week?.number === i + 1} disabled={!weekOf(program, at)}
-                            aria-label={[t("Week {week}", { week: i + 1 }), w.deload ? t("deload") : "", at === first ? t("this week") : ""].filter(Boolean).join(", ")} onClick={() => setMonday(at)}>
+                            aria-label={[label, t("Week {week}", { week: i + 1 }), at === first ? t("this week") : ""].filter(Boolean).join(", ")} onClick={() => setMonday(at)}>
                             <span className="program-block-bar" aria-hidden />
                             <span className="program-block-label" aria-hidden>{label}</span>
                         </button>
@@ -95,7 +95,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
             </div>
 
             {isThisWeek && (
-                <div className="program-now">
+                <div className="ui-panel program-now">
                     {todays.length === 0 ? (
                         <p className="program-now-rest">
                             <span className="program-now-name">{t("Rest")}</span>

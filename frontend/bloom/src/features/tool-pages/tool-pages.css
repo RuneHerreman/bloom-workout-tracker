@@ -1,15 +1,4 @@
-.tool-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--grid-gap);
-    width: 100%;
-    max-width: var(--page-reading);
-    margin: 0 auto;
-    padding: 0 var(--card-pad) 3rem;
-    box-sizing: border-box;
-}
-
-.tool-rail { gap: 1.15rem; }
+.tool-rail { gap: 1.125rem; }
 .tool-main { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
 
 /* The answer stays pinned while you change the inputs under it. */
@@ -21,27 +10,26 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    margin: 0 calc(var(--card-pad) * -1);
-    padding: 0.7rem var(--card-pad);
+    margin: 0 calc(var(--page-pad) * -1);
+    padding: 0.75rem var(--page-pad);
     background: color-mix(in srgb, var(--surface-light) 92%, transparent);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(0.5rem);
 }
 /* Laid over the page, so showing it moves nothing. */
 .tool-peek.overlay { height: 2.75rem; margin-bottom: calc(-2.75rem - var(--grid-gap)); box-sizing: border-box; visibility: hidden; }
 .tool-peek.overlay.shown { visibility: visible; }
-.tool-peek.away { visibility: hidden; }
 .tool-peek span { font-size: var(--text-xs); color: var(--ink-muted); }
-.tool-peek b { font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); font-variant-numeric: tabular-nums; }
+.tool-peek b { font-size: var(--text-xl); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* Wide: inputs in a rail on the left, the answer and its detail on the right. */
-.tool-body { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr); align-items: start; max-width: var(--page-wide); padding-top: 1.25rem; }
+.tool-body { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr); align-items: start; }
 .tool-peek { display: none; }
 .tool-rail { position: sticky; top: 1rem; grid-column: 1; grid-row: 1; }
 .tool-main { grid-column: 2; grid-row: 1; }
 
 /* Narrow: one column, with the answer pinned above the inputs. */
-@media (max-width: 1024px) {
-    .tool-body { display: flex; flex-direction: column; align-items: stretch; max-width: var(--page-reading); padding-top: 0; }
+@media (max-width: 64rem) {
+    .tool-body { display: flex; flex-direction: column; align-items: stretch; max-width: calc(var(--page-reading) + 2 * var(--page-pad)); }
     .tool-peek { display: flex; }
     .tool-rail { position: static; }
     .tool-rail, .tool-main { grid-column: auto; grid-row: auto; }
@@ -51,7 +39,7 @@
 .step-input {
     display: grid;
     grid-template-columns: 2rem minmax(0, 1fr) 2rem;
-    height: 2.5rem;
+    height: var(--field-height);
     border: 0.0625rem solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-lighter);
@@ -72,13 +60,9 @@
 .step-input > button:hover:not(:disabled) { background: var(--surface-less-light); color: var(--ink); }
 .step-input > button:disabled { opacity: 0.35; cursor: default; }
 .step-input-field { position: relative; min-width: 0; }
-.tool-field .step-input input {
-    height: 100%;
-    padding: 0 1.6rem 0 0.25rem;
-    border: none;
-    border-radius: 0;
-    background: none;
-    text-align: center;
+.step-input-field input {
+    width: 100%; height: 100%; padding: 0 1.625rem 0 0.25rem; box-sizing: border-box; border: 0; outline: none; background: none;
+    color: var(--ink); font: inherit; font-size: var(--text-base); font-variant-numeric: tabular-nums; text-align: center;
 }
 .step-input-field input:only-child { padding-inline: 0.25rem; }
 .step-input-field > span {
@@ -101,14 +85,14 @@
 .lift-picker-clear {
     position: absolute; right: 0.375rem; top: 50%; transform: translateY(-50%);
     display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
-    border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); cursor: pointer;
+    border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-muted); cursor: pointer;
 }
 .lift-picker-clear:hover { background: var(--surface-light); color: var(--ink); }
 .lift-picker-list {
     position: absolute; z-index: 50; top: calc(100% + 0.375rem); left: 0; right: 0;
     max-height: min(20rem, 55dvh); margin: 0; padding: 0.25rem; list-style: none;
     overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
-    border: 0.0625rem solid var(--border-light); border-radius: 0.625rem;
+    border: 0.0625rem solid var(--border-light); border-radius: var(--radius-pop);
     background: var(--surface-lighter); box-shadow: var(--shadow-pop);
 }
 .lift-picker-option {
@@ -127,10 +111,10 @@
 
 /* ── "You" summary (macros) ── */
 
-.tool-you { display: flex; flex-direction: column; gap: 0.4rem; padding-bottom: 0.25rem; }
+.tool-you { display: flex; flex-direction: column; gap: 0.375rem; padding-bottom: 0.25rem; }
 .tool-you-head { display: flex; align-items: center; justify-content: space-between; }
-.tool-you-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
-.tool-you-fields .segmented { height: 2.5rem; align-items: stretch; }
+.tool-you-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+.tool-you-fields { --tray: 2.5rem; }
 /* ── Answer ── */
 
 .tool-hero {
@@ -138,28 +122,27 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 1.25rem 2.5rem;
-    padding: 1.4rem 1.5rem;
 }
-.tool-hero-main { display: flex; flex-direction: column; gap: 0.35rem; flex: 1 1 16rem; min-width: 0; line-height: 1.4; }
+.tool-hero-main { display: flex; flex-direction: column; gap: 0.375rem; flex: 1 1 16rem; min-width: 0; line-height: 1.4; }
 .tool-result-label { font-size: var(--text-xs); color: var(--ink-muted); }
 .tool-result-value {
-    margin: 0 0 0.15rem;
+    margin: 0 0 0.125rem;
     
     font-size: var(--text-3xl);
     line-height: 1.05;
-    color: var(--dark-text);
+    font-weight: 600;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
 .tool-result-empty { color: var(--ink-muted); }
 .tool-result-range {
-    margin-left: 0.6rem;
+    margin-left: 0.625rem;
     font-family: var(--sans), sans-serif;
     font-size: var(--text-sm);
     color: var(--ink-muted);
 }
-.tool-muted { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.45; }
 /* A caveat that changes how to read the number: same weight, warmer colour. */
-.tool-note { margin: 0.2rem 0 0; font-size: var(--text-xs); color: color-mix(in srgb, var(--marker-warmup) 70%, var(--ink)); line-height: 1.45; }
+.tool-note { margin: 0.25rem 0 0; font-size: var(--text-xs); color: color-mix(in srgb, var(--marker-warmup) 70%, var(--ink)); line-height: 1.45; }
 
 /* Beside the number when the card is wide, under it when not; as many columns as fit. */
 .tool-hero-stats {
@@ -172,7 +155,7 @@
 
 .tool-table { font-variant-numeric: tabular-nums; }
 /* Dense, like the kit's compact table: short rows and faint rules, so the whole range fits beside the chart. */
-.tool-table th, .tool-table td { padding-block: 0.3rem; font-size: var(--text-sm); border-color: color-mix(in srgb, var(--border-light) 60%, transparent); }
+.tool-table th, .tool-table td { padding-block: 0.25rem; font-size: var(--text-sm); border-color: color-mix(in srgb, var(--border-light) 60%, transparent); }
 .tool-table thead th { font-size: var(--text-xs); font-weight: 500; color: var(--ink-muted); }
 .tool-table tbody tr { cursor: default; }
 .tool-table tbody tr:hover { background: none; }
@@ -188,7 +171,7 @@
 
 /* ── Macros ── */
 
-.macro-stack { display: flex; gap: 0.15rem; overflow: hidden; }
+.macro-stack { display: flex; gap: 0.125rem; overflow: hidden; }
 .macro-stack span { flex: 0 1 0; min-width: 0.25rem; }
 .macro-stack .protein { background: var(--macro-protein); }
 .macro-stack .fat { background: var(--macro-fat); }
@@ -197,28 +180,26 @@
 /* ── Answer details ── */
 
 /* "Maintenance 2,380 − 440 deficit · −0.4 kg a week": how the target is built, one quiet line. */
-.tool-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.3rem; margin: 0; font-size: var(--text-sm); color: var(--ink); font-variant-numeric: tabular-nums; }
+.tool-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.25rem; margin: 0; font-size: var(--text-sm); color: var(--ink); font-variant-numeric: tabular-nums; }
 .tool-sum .tool-label-hint { font-size: inherit; font-weight: 400; color: inherit; }
 .tool-sum-rate { color: var(--ink-muted); }
 
-.tool-new-best { margin: 0; font-size: var(--text-sm); font-weight: 550; color: var(--viz-1); }
+.tool-new-best { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--viz-1); }
 
 /* How the real trend compares with the plan. */
-.tool-check { margin: 0; padding: 0.55rem 0.8rem; border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.45; }
+.tool-check { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.45; }
 .tool-check.ok { background: color-mix(in srgb, var(--primary-faded) 45%, transparent); color: var(--primary-transparent); }
 .tool-check.off { background: color-mix(in srgb, var(--marker-warmup) 12%, transparent); color: var(--ink); }
 
-.tool-you-log { margin-left: 0.15rem; }
+.tool-you-log { margin-left: 0.125rem; }
 /* The one deliberately small button: an inline "fix it" chip inside a stat row. */
-.tool-you-log .log-weight-trigger { min-height: 0; padding: 0.15rem 0.45rem; font-size: var(--text-2xs); gap: 0.25rem; }
+.tool-you-log .log-weight-trigger { min-height: 0; padding: 0.125rem 0.5rem; font-size: var(--text-2xs); gap: 0.25rem; }
 .tool-you-log .log-weight-trigger svg { width: 0.75rem; height: 0.75rem; }
 
 /* ── Charts ── */
 
 .e1rm-chart, .plan-chart { height: 13.5rem; }
 .e1rm-empty { padding: 2rem 0; text-align: center; }
-.e1rm-key-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: color-mix(in srgb, var(--viz-1) 35%, transparent); }
-.trend-key-record.e1rm-key-record { background: repeating-linear-gradient(90deg, var(--viz-axis) 0 5px, transparent 5px 9px) center / 100% 2px no-repeat; opacity: 1; }
 
 /* ── Table emphasis ── */
 
@@ -233,49 +214,47 @@
 /* ── Macro figures ── */
 
 .macro-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.macro-figure { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; font-variant-numeric: tabular-nums; }
+.macro-figure { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; font-variant-numeric: tabular-nums; }
 .macro-figure-name { display: flex; align-items: center; font-size: var(--text-sm); color: var(--ink); }
-.macro-figure b { font-size: var(--text-2xl); font-weight: 400; line-height: 1.2; color: var(--dark-text); }
+.macro-figure b { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; color: var(--ink); }
 .macro-figure span:not(.macro-figure-name):not(.macro-dot) { font-size: var(--text-xs); color: var(--ink-muted); }
 .macro-figure.protein .macro-dot { background: var(--macro-protein); }
 .macro-figure.fat .macro-dot { background: var(--macro-fat); }
 .macro-figure.carbs .macro-dot { background: var(--macro-carbs); }
 
 .macro-stack { height: 1.35rem; border-radius: var(--radius-sm); }
-.macro-stack span { display: flex; align-items: center; padding-left: 0.4rem; font-size: var(--text-2xs); font-weight: 600; color: var(--macro-on); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.macro-stack span { display: flex; align-items: center; padding-left: 0.375rem; font-size: var(--text-2xs); font-weight: 600; color: var(--macro-on); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
 
 /* ── Narrow ── */
 
-@media (max-width: 1024px) { .tool-peek.overlay + .tool-rail { margin-top: 1rem; } }
-
-@media (max-width: 1024px) {
+@media (max-width: 64rem) {
     /* Insights hides a history table's 4th column on phones; every column matters here. */
     .tool-table th:nth-child(4), .tool-table td:nth-child(4) { display: table-cell; }
-    .tool-table th, .tool-table td { padding-inline: 0.35rem; }
+    .tool-table th, .tool-table td { padding-inline: 0.375rem; }
 }
 
 /* Activity level: a field-like trigger, each level drawn as rising bars. */
 .level-trigger {
     display: flex; align-items: center; gap: 0.75rem; width: 100%; box-sizing: border-box; text-align: left;
-    padding: 0.6rem 0.8rem; font: inherit; color: var(--ink); background: var(--surface-lighter); cursor: pointer;
-    border: 0.0625rem solid var(--border); border-radius: var(--radius-md);
+    padding: 0.625rem 0.75rem; font: inherit; color: var(--ink); background: var(--surface-lighter); cursor: pointer;
+    border: 0.0625rem solid var(--border); border-radius: var(--radius-control);
 }
 .level-trigger { transition: border-color var(--transition); }
 .level-trigger:hover, .level-trigger[aria-expanded="true"] { border-color: var(--primary-light); }
 .level-trigger:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.0625rem; }
-.level-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
+.level-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; flex: 1; }
 .level-text b { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-base); font-weight: 500; }
 .level-text small { font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.35; }
-.level-text em { white-space: nowrap; font-style: normal; font-size: var(--text-2xs); font-weight: 500; padding: 0.05rem 0.4rem; border-radius: 999px; color: var(--primary-muted); background: color-mix(in srgb, var(--primary-light) 14%, transparent); }
+.level-text em { white-space: nowrap; font-style: normal; font-size: var(--text-2xs); font-weight: 500; padding: 0.125rem 0.375rem; border-radius: var(--radius-control); color: var(--primary-muted); background: color-mix(in srgb, var(--primary-light) 14%, transparent); }
 .level-chevron { flex-shrink: 0; color: var(--ink-muted); transition: transform var(--transition); }
 .level-trigger[aria-expanded="true"] .level-chevron { transform: rotate(180deg); }
 
-.level-bars { display: inline-flex; align-items: flex-end; gap: 0.15rem; flex-shrink: 0; width: 1.6rem; height: 1.25rem; }
-.level-bars > span { flex: 1; border-radius: 0.1rem; background: var(--border); }
+.level-bars { display: inline-flex; align-items: flex-end; gap: 0.125rem; flex-shrink: 0; width: 1.6rem; height: 1.25rem; }
+.level-bars > span { flex: 1; border-radius: var(--radius-extra-sm); background: var(--border); }
 .level-bars > span.lit { background: var(--primary-light); }
 
 @media (prefers-reduced-motion: reduce) { .level-chevron { transition: none; } }
-@media (max-width: 768px) { .level-trigger { min-height: 2.75rem; } }
+@media (max-width: 48rem) { .level-trigger { min-height: 2.75rem; } }
 
 /* "Use as my plan" sits in the hero's bottom-right corner, beside the maintenance line, so it adds no height. */
 .tool-use-plan { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; margin-left: auto; }
@@ -284,5 +263,5 @@
 
 /* What if (#305): the three inputs side by side, stacked on narrow cards. */
 .what-if-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem; align-items: start; }
-@media (max-width: 1500px) { .what-if-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .what-if-controls { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 93.75rem) { .what-if-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .what-if-controls { grid-template-columns: minmax(0, 1fr); } }

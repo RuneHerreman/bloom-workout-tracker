@@ -17,6 +17,8 @@ export interface User {
     gear?: string[];
     /** Icons picked for gear items, by name; items without one get an icon guessed from the name. */
     gearIcons?: Record<string, string>;
+    /** Km after which an item is due, by name; 0 is never, without an entry it has the usual one of its kind. */
+    gearLimits?: Record<string, number>;
     /** Whether other users can see you on the monthly leaderboard. */
     showOnLeaderboard: boolean;
     /** Only used for resting-energy estimates. */
@@ -173,6 +175,12 @@ export async function updateGear(gear: string[]): Promise<void> {
 /** Picks the icon for one gear item; null goes back to the icon guessed from its name. */
 export async function setGearIcon(name: string, kind: string | null): Promise<void> {
     await fetchFromServer<unknown>("users/me/gear/icon", "PUT", { name, kind });
+    _meCache = null;
+}
+
+/** Sets after how many km one gear item is due (0: never); null goes back to the usual limit of its kind. */
+export async function setGearLimit(name: string, km: number | null): Promise<void> {
+    await fetchFromServer<unknown>("users/me/gear/limit", "PUT", { name, km });
     _meCache = null;
 }
 

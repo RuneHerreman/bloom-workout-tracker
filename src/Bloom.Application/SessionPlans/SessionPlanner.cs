@@ -32,8 +32,15 @@ public sealed record PlanSettings(bool Weights, LoadStyle LoadStyle, int BackOff
 /// </summary>
 public static class SessionPlanner
 {
-    /// <summary>"Recent" for the one rep max: the best of the last six weeks, else of the last session with the exercise.</summary>
+    /// <summary>"Recent" for the one rep max: the sessions of the last six weeks, else the last one with the exercise.</summary>
     public const int RecentDays = 42;
+    /// <summary>
+    /// How far up those sessions' estimates it sits: above three in four of them. The very best of a dozen noisy estimates is a
+    /// lucky one (2 to 5% too heavy when simulated); the middle one is dragged down by light sessions nobody rated.
+    /// </summary>
+    public const double RecentShare = 0.75;
+    /// <summary>From this many sessions a rise is followed, so someone who gets stronger every week isn't held back.</summary>
+    public const int TrendSessions = 4;
     /// <summary>Same RIR on every set: after the first, the load drops this share for fatigue (Helms et al.'s pilot: 2% from set 1 to 2, none after).</summary>
     public const double FatigueDrop = 0.02;
     /// <summary>A drop set: this much lighter than the set before it, a common convention.</summary>
@@ -76,7 +83,9 @@ public static class SessionPlanner
     {
         var n = name.ToLowerInvariant();
         if (n.Contains("dumbbell") || n.Contains("cable") || n.Contains("machine") || n.Contains("smith") || n.Contains("kettlebell")
-            || n.Contains("goblet") || n.Contains("hack") || n.Contains("split") || n.Contains("leg press") || n.Contains("band"))
+            || n.Contains("goblet") || n.Contains("hack") || n.Contains("split") || n.Contains("leg press") || n.Contains("band")
+            || n.Contains("belt") || n.Contains("pendulum") || n.Contains("sissy") || n.Contains("single leg") || n.Contains("jump")
+            || n.Contains("landmine") || n.Contains("bodyweight") || n.Contains("pistol") || n.Contains("v-squat") || n.Contains("v squat"))
             return false;
         return n.Contains("barbell") || n.Contains("bench press") || n.Contains("squat") || n.Contains("deadlift")
             || n.Contains("overhead press") || n.Contains("good morning") || n.Contains("hip thrust") || n.Contains("military press");
@@ -127,14 +136,32 @@ public static class SessionPlanner
         return before >= 2 * BreakDays ? (1, before) : (0, 0);
     }
 
-    /// <summary>The best one rep max of the recent sessions (else the last one) and of the last session alone.</summary>
+    /// <summary>
+    /// The one rep max to plan with, and the best of the last session alone. Every recent session gives its best estimate, moved up
+    /// to now by the rise they share (the median slope between them, never a fall); the plan takes <see cref="RecentShare"/> of the way up those.
+    /// </summary>
     public static (double Recent, double Last) Maxes(ExercisePast past, DateOnly today)
     {
         double Best(IEnumerable<StrengthSet> sets) =>
             sets.Select(s => LoadMath.Estimate(s.Kg, s.Reps, s.Rir, past.Calibration.Factor) ?? 0).DefaultIfEmpty(0).Max();
         var last = past.Sessions.Count > 0 ? Best(past.Sessions[0]) : 0;
-        var recent = Best(past.Sessions.Where(s => s.Count > 0 && today.DayNumber - s[0].Day.DayNumber <= RecentDays).SelectMany(s => s));
-        return (recent > 0 ? recent : last, last);
+        var sessions = past.Sessions.Where(s => s.Count > 0 && today.DayNumber - s[0].Day.DayNumber <= RecentDays)
+            .Select(s => (Day: s[0].Day.DayNumber, Max: Best(s))).Where(s => s.Max > 0).ToList();
+        if (sessions.Count == 0) return (last, last);
+        var newest = sessions.Max(s => s.Day);
+        var slopes = sessions.Count < TrendSessions ? []
+            : sessions.SelectMany(a => sessions.Where(b => b.Day > a.Day).Select(b => (b.Max - a.Max) / (b.Day - a.Day))).ToList();
+        var rise = slopes.Count == 0 ? 0 : Math.Max(0, Quantile(slopes, 0.5));
+        return (Quantile(sessions.Select(s => s.Max + rise * (newest - s.Day)), RecentShare), last);
+    }
+
+    /// <summary>The value <paramref name="share"/> of the way up, between two when it falls between them.</summary>
+    private static double Quantile(IEnumerable<double> values, double share)
+    {
+        var sorted = values.Order().ToList();
+        var at = share * (sorted.Count - 1);
+        var below = (int)at;
+        return below + 1 < sorted.Count ? sorted[below] + (at - below) * (sorted[below + 1] - sorted[below]) : sorted[below];
     }
 
     /// <summary>One exercise of the session: its sets with weights, warm-ups first.</summary>

@@ -66,7 +66,6 @@ function ProfilePage() {
     const [pwError, setPwError] = useState<string | null>(null);
     const [pwSuccess, setPwSuccess] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const [deleteConfirmText, setDeleteConfirmText] = useState("");
 
     const [strava, setStrava] = useState<StravaStatus | null>(null);
     const [stravaImporting, setStravaImporting] = useState(false);
@@ -255,7 +254,7 @@ function ProfilePage() {
         <div className="profile-page" ref={pageRef}>
             <PageHeader title={t("Profile")} />
 
-            <div className="profile-body">
+            <div className="page-body profile-body">
                 <ProfileRail section={section} fullName={fullName} username={user?.username ?? ""} navRef={navRef} />
 
                 <div className="profile-main">
@@ -269,7 +268,7 @@ function ProfilePage() {
                         setOldPassword={setOldPassword} setNewPassword={setNewPassword} setConfirmPassword={setConfirmPassword}
                         handleSavePassword={handleSavePassword}
                         onExport={() => setExportOpen(true)}
-                        onDelete={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); }}
+                        onDelete={() => setShowDeleteConfirm(true)}
                     />}
 
                     {section === "body" && <>
@@ -284,7 +283,7 @@ function ProfilePage() {
                     </>}
 
                     {section === "training" && <TrainingSection
-                        openReadOnly={openReadOnly} gear={user?.gear ?? []} gearIcons={user?.gearIcons ?? {}} setOpenReadOnly={setOpenReadOnly}
+                        openReadOnly={openReadOnly} gear={user?.gear ?? []} gearIcons={user?.gearIcons ?? {}} gearLimits={user?.gearLimits ?? {}} setOpenReadOnly={setOpenReadOnly}
                     />}
 
                     {section === "connections" && <>
@@ -324,13 +323,7 @@ function ProfilePage() {
 
             {exportOpen && <ExportOverlay onClose={() => setExportOpen(false)} />}
 
-            <DeleteAccountDialog
-                showDeleteConfirm={showDeleteConfirm}
-                deleteConfirmText={deleteConfirmText}
-                setShowDeleteConfirm={setShowDeleteConfirm}
-                setDeleteConfirmText={setDeleteConfirmText}
-                handleDeleteAccount={handleDeleteAccount}
-            />
+            {showDeleteConfirm && <DeleteAccountDialog onDelete={handleDeleteAccount} onClose={() => setShowDeleteConfirm(false)} />}
         </div>
     );
 }

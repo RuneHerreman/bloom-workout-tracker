@@ -38,7 +38,7 @@ public class EnergyWorkoutsQuery(QueryDbContext context) : IEnergyWorkoutsQuery
             }).ToListAsync(ct);
 
         var cardioIds = sets.Where(s => s.Type == ExerciseType.Cardio).Select(s => s.ExerciseId).Distinct().ToList();
-        var names = await context.Exercises.Where(e => cardioIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
+        var exercises = await context.Exercises.Where(e => cardioIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
         var byWorkout = sets.ToLookup(s => s.Id);
 
         return [.. workouts.Select(w => new EnergyWorkoutData(
@@ -50,7 +50,9 @@ public class EnergyWorkoutsQuery(QueryDbContext context) : IEnergyWorkoutsQuery
                 var metres = g.Sum(s => s.DistanceValue is { } d && s.DistanceUnit is { } unit
                     ? (double)d * (unit == DistanceUnit.Miles ? 1609.344 : 1000)
                     : 0);
-                return new EnergyCardioData(names.GetValueOrDefault(g.Key) ?? "", seconds > 0 ? seconds : null, metres > 0 ? metres : null);
+                var exercise = exercises.GetValueOrDefault(g.Key);
+                return new EnergyCardioData(exercise?.Name ?? "", seconds > 0 ? seconds : null, metres > 0 ? metres : null,
+                    Discipline: Enum.TryParse<CardioDiscipline>(exercise?.Discipline, out var discipline) ? discipline : null);
             })],
             w.RecordedSeconds, w.AvgHeartRate, w.RecordedKcal, w.Length))];
     }

@@ -1,8 +1,9 @@
+import "../ui/ui.css";
 import type { ReactNode } from "react";
 import {t} from "../../i18n/index.ts";
 
 /**
- * The shared segmented control: a tray, the picked option lifted (`.segmented` in insights-shared.css), as radios.
+ * The shared segmented control: a tray with the picked option in white, flat, as radios (`.segmented` in ui.css).
  * `fill` stretches it to its container with equal options (a form field, a sheet's toolbar); `size="sm"` is the
  * compact one for a section head.
  */
@@ -23,7 +24,7 @@ function Segmented<T extends string>({ label, options, value, onChange, size, fi
                 <button key={o.value} type="button" role="radio" aria-checked={value === o.value}
                     aria-description={o.suggested ? t("Suggested") : undefined}
                     className={`segmented-item${value === o.value ? " active" : ""}${o.suggested ? " suggested" : ""}`} onClick={() => onChange(o.value)}>
-                    {o.label}
+                    {typeof o.label === "string" ? <span className="ui-label">{o.label}</span> : o.label}
                 </button>
             ))}
         </div>

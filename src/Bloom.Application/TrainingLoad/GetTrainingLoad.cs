@@ -143,7 +143,7 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
 
     private sealed record Average(double Fitness, double Fatigue, bool Settled);
 
-    /// <summary>Both averages for every day from the first session with a load, starting from zero.</summary>
+    /// <summary>Both averages for every day from the first session with a load, over the days there are (<see cref="TrainingLoadMath.FromStart"/>).</summary>
     private Dictionary<DateOnly, Average> Averages(List<Session> sessions, DateOnly to, out int dataDays)
     {
         var averages = new Dictionary<DateOnly, Average>();
@@ -154,6 +154,7 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
         var trained = sessions.Select(s => s.Date).ToHashSet();
         var loads = loaded.GroupBy(s => s.Date).ToDictionary(g => g.Key, g => g.Sum(s => s.Load!.Value));
         var (fitness, fatigue) = (0d, 0d);
+        var updates = 0;
         for (var date = loads.Keys.Min(); date <= to; date = date.AddDays(1))
         {
             dataDays++;
@@ -161,8 +162,10 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
             {
                 fitness = TrainingLoadMath.Ewma(fitness, load, options.FitnessDays);
                 fatigue = TrainingLoadMath.Ewma(fatigue, load, options.FatigueDays);
+                updates++;
             }
-            averages[date] = new Average(fitness, fatigue, dataDays >= BuildingDays);
+            averages[date] = new Average(TrainingLoadMath.FromStart(fitness, updates, options.FitnessDays),
+                TrainingLoadMath.FromStart(fatigue, updates, options.FatigueDays), dataDays >= BuildingDays);
         }
         return averages;
     }
@@ -178,7 +181,10 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
         if (!user.Preferences.CardioModule) return null;
         var zones = await AutomaticZones.InUse(uow, user, to, ct);
         if (zones.MaxHr is { } max && user.Sex is { } sex && await RestingHr(user, zones, to, ct) is { } rest && rest < max)
-            return new Trimp("Banister", e => e is { MovingSeconds: { } s, AvgHr: { } hr } ? TrainingLoadMath.BanisterTrimp(s / 60, hr, rest, max, sex) : null);
+            return new Trimp("Banister", e => e is { MovingSeconds: { } s, AvgHr: { } hr }
+                ? TrainingLoadMath.BanisterTrimp(s / 60, hr, e.ZoneTimes is { IsEmpty: false } z && z.Fingerprint == zones.Fingerprint ? z.Seconds : null,
+                    zones.UpperBounds, rest, max, sex)
+                : null);
         return new Trimp("Edwards", e => e.ZoneTimes is { IsEmpty: false } z ? TrainingLoadMath.EdwardsTrimp(z.Seconds) : null);
     }
 

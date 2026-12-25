@@ -10,10 +10,11 @@ interface TrainingSectionProps {
     openReadOnly: boolean;
     gear: string[];
     gearIcons: Record<string, string>;
+    gearLimits: Record<string, number>;
     setOpenReadOnly: (v: boolean) => void;
 }
 
-function TrainingSection({ openReadOnly, gear, gearIcons, setOpenReadOnly }: TrainingSectionProps) {
+function TrainingSection({ openReadOnly, gear, gearIcons, gearLimits, setOpenReadOnly }: TrainingSectionProps) {
     return (
         <>
             <Card as="section" className="profile-section" id="logbook">
@@ -21,7 +22,7 @@ function TrainingSection({ openReadOnly, gear, gearIcons, setOpenReadOnly }: Tra
                 <SettingRow label={t("Open logs in compact view")} info={t("Saved logs open read-only and dense; press Edit to change one. Saved on this device.")}
                     checked={openReadOnly} onChange={v => { setOpenReadOnly(v); writeOpenReadOnly(v); }} />
             </Card>
-            <GearSection initialGear={gear} initialIcons={gearIcons} />
+            <GearSection initialGear={gear} initialIcons={gearIcons} initialLimits={gearLimits} />
             <CustomExercisesSection />
         </>
     );

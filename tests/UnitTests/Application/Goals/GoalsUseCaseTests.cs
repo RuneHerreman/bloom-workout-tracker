@@ -177,8 +177,8 @@ public sealed class GoalsUseCaseTests : ApplicationTestBase
         Assert.Equal(-0.7, goal.Progress.RatePerWeek!.Value, 0.001);
         Assert.Equal(41, goal.Progress.Points.Count);
         Assert.All(goal.Progress.Points, p => Assert.NotNull(p.Trend));
-        // The trend runs about 9 days behind a steady loss: 78.9 kg to go to 75 at 0.1 a day.
-        Assert.InRange(goal.Progress.ProjectedOn!.Value.DayNumber - Start.AddDays(20).DayNumber, 36, 42);
+        // 78 kg today, 75 at 0.1 a day: 30 days. The trend itself still reads 78.9 and would say 39.
+        Assert.InRange(goal.Progress.ProjectedOn!.Value.DayNumber - Start.AddDays(20).DayNumber, 29, 32);
     }
 
     // ── Lifts: a range of dates, from the same projection as Insights (#92) ──

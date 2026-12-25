@@ -8,11 +8,15 @@ namespace Bloom.Application.Health;
 public sealed record HeartRateSlot(int Minute, int Bpm);
 
 /// <param name="TimeZone">IANA zone ("Europe/Brussels") whose midnight-to-midnight is the day; UTC when unknown.</param>
-public sealed record GetHeartRateDayInput(DateOnly Date, string? TimeZone = null);
+/// <param name="Detail">Also return every reading (thousands of numbers), for a chart you can zoom into.</param>
+public sealed record GetHeartRateDayInput(DateOnly Date, string? TimeZone = null, bool Detail = false);
 
 /// <summary>Slots is empty when the day has no readings; then the average, lowest and highest are null.</summary>
 /// <param name="Minutes">How long the day is: 1440, or 1380 / 1500 on the days the clocks change.</param>
-public sealed record GetHeartRateDayOutput(DateOnly Date, int Minutes, IReadOnlyList<HeartRateSlot> Slots, decimal? AvgBpm, int? MinBpm, int? MaxBpm);
+/// <param name="Detail">One value per five seconds from local midnight, as close together as a watch measures; null where there is no
+/// reading. Null altogether unless asked for.</param>
+public sealed record GetHeartRateDayOutput(DateOnly Date, int Minutes, IReadOnlyList<HeartRateSlot> Slots, decimal? AvgBpm, int? MinBpm, int? MaxBpm,
+    IReadOnlyList<int?>? Detail);
 
 /// <summary>
 /// The readings of one local calendar day (midnight to midnight on your clock) from the preferred source, averaged per
@@ -21,6 +25,7 @@ public sealed record GetHeartRateDayOutput(DateOnly Date, int Minutes, IReadOnly
 public class GetHeartRateDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>
 {
     private const int SlotSeconds = 5 * 60;
+    private const int DetailSeconds = 5;
 
     public async Task<GetHeartRateDayOutput> Execute(GetHeartRateDayInput input, CancellationToken ct = default)
     {
@@ -33,7 +38,7 @@ public class GetHeartRateDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCa
         var days = new List<HeartRateDay>();
         for (var d = DateOnly.FromDateTime(start); d <= DateOnly.FromDateTime(end); d = d.AddDays(1))
             days.AddRange(await repo.OnDate(currentUser.UserId, d, ct));
-        if (days.Count == 0) return new GetHeartRateDayOutput(input.Date, minutes, [], null, null, null);
+        if (days.Count == 0) return new GetHeartRateDayOutput(input.Date, minutes, [], null, null, null, null);
 
         // One source for the whole day, so two watches never interleave.
         var source = days.MinBy(d => HealthSourcePriority.Rank(d.Source))!.Source;
@@ -43,7 +48,7 @@ public class GetHeartRateDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCa
                 (Seconds: (d.Date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddSeconds(s) - start).TotalSeconds, Bpm: bpm)))
             .Where(s => s.Seconds >= 0 && s.Seconds < minutes * 60)
             .ToList();
-        if (samples.Count == 0) return new GetHeartRateDayOutput(input.Date, minutes, [], null, null, null);
+        if (samples.Count == 0) return new GetHeartRateDayOutput(input.Date, minutes, [], null, null, null, null);
 
         var slots = samples
             .GroupBy(s => (int)(s.Seconds / SlotSeconds))
@@ -51,6 +56,15 @@ public class GetHeartRateDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCa
             .Select(g => new HeartRateSlot(g.Key * SlotSeconds / 60, (int)Math.Round(g.Average(s => s.Bpm))))
             .ToList();
         return new GetHeartRateDayOutput(input.Date, minutes, slots,
-            Math.Round((decimal)samples.Average(s => s.Bpm), 1), samples.Min(s => s.Bpm), samples.Max(s => s.Bpm));
+            Math.Round((decimal)samples.Average(s => s.Bpm), 1), samples.Min(s => s.Bpm), samples.Max(s => s.Bpm),
+            input.Detail ? EveryReading(samples, minutes) : null);
+    }
+
+    private static int?[] EveryReading(IReadOnlyList<(double Seconds, int Bpm)> samples, int minutes)
+    {
+        var detail = new int?[minutes * 60 / DetailSeconds];
+        foreach (var g in samples.GroupBy(s => (int)(s.Seconds / DetailSeconds)))
+            detail[g.Key] = (int)Math.Round(g.Average(s => s.Bpm));
+        return detail;
     }
 }

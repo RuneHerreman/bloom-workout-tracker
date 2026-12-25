@@ -17,7 +17,7 @@ public sealed record LiftSummary(Guid ExerciseId, string Name, int Sessions, dec
 
 /// <param name="E1rmKg">The session's best estimated 1RM (weight, reps and reps in reserve).</param>
 /// <param name="HeaviestKg">The heaviest working set, with the reps done at it.</param>
-/// <param name="IsRecord">The best estimate so far (the first session ever doesn't count).</param>
+/// <param name="IsRecord">The best estimate so far (the first session ever doesn't count). A bodyweight exercise has to beat it at the same body weight too.</param>
 public sealed record LiftSession(Guid WorkoutId, DateOnly Date, decimal E1rmKg, decimal HeaviestKg, int RepsAtHeaviest, int Sets, decimal VolumeKg, bool IsRecord);
 
 /// <param name="Lifts">Every weighted lift trained in the period, most sessions first: the picker.</param>
@@ -40,9 +40,9 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
         var sessions = sets
             .Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0)
             .GroupBy(s => (s.WorkoutId, s.ExerciseId))
-            .Select(g => (g.Key.ExerciseId, Session: ToSession(g.Key.WorkoutId, g.ToList())))
+            .Select(g => (g.Key.ExerciseId, Session: ToSession(g.Key.WorkoutId, g.ToList()), Best: g.MaxBy(E1rm)!))
             .GroupBy(x => x.ExerciseId)
-            .ToDictionary(g => g.Key, g => MarkRecords(g.Select(x => x.Session).OrderBy(s => s.Date).ToList()));
+            .ToDictionary(g => g.Key, g => MarkRecords(g.Select(x => (x.Session, x.Best)).OrderBy(x => x.Session.Date).ToList()));
 
         var ids = sessions.Keys.ToList();
         var names = (await exerciseQuery.Fetch(e => ids.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId), ct))
@@ -72,7 +72,7 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
     private static LiftSession ToSession(Guid workoutId, List<TrainingSetData> sets)
     {
         var heaviest = sets.MaxBy(InsightSeries.Kg)!;
-        var best = sets.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir));
+        var best = sets.Max(E1rm);
         return new LiftSession(
             workoutId,
             sets[0].Day,
@@ -84,14 +84,20 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
             false);
     }
 
-    private static List<LiftSession> MarkRecords(List<LiftSession> sessions)
+    private static decimal E1rm(TrainingSetData s) => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir);
+
+    private static List<LiftSession> MarkRecords(List<(LiftSession Session, TrainingSetData Best)> sessions)
     {
-        var best = 0m;
-        return sessions.Select((s, i) =>
+        var (best, own) = (0m, 0m);
+        return sessions.Select((x, i) =>
         {
-            var record = i > 0 && s.E1rmKg > best;
-            best = Math.Max(best, s.E1rmKg);
-            return s with { IsRecord = record };
+            var (session, set) = x;
+            var logged = set.Weight?.Kg ?? 0;
+            // On a bodyweight exercise the same reps are worth more on a heavy day: they have to be better at the old body weight too.
+            var record = i > 0 && session.E1rmKg > best
+                && decimal.Round(InsightSeries.E1rm(Math.Max(0, own + logged), set.Reps!.Value, set.Rir), 1) > best;
+            if (session.E1rmKg > best) (best, own) = (session.E1rmKg, InsightSeries.Kg(set) - logged);
+            return session with { IsRecord = record };
         }).ToList();
     }
 }

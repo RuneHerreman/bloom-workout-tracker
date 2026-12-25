@@ -7,6 +7,7 @@ import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
+import { LengthPicker } from "../../components/ui/TimePicker.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
@@ -18,7 +19,7 @@ import { localToday } from "../body/api.ts";
 import { deleteRace, getCardioFuel, saveRace, setGutLimit, type CardioFuel, type Race } from "./api.ts";
 import { readGel, rememberGel } from "./gel.ts";
 import { DEFAULT_GEL_G, raceMeals, type FuelSport } from "./fuelMath.ts";
-import { formatClock, formatMinutes, parseMinutes } from "./duration.ts";
+import { formatMinutes, parseMinutes } from "./duration.ts";
 import LimitSuggestion from "./LimitSuggestion.tsx";
 import { useMealIdeas } from "./MealPicks.tsx";
 import GelSelect from "./GelSelect.tsx";
@@ -67,7 +68,7 @@ function CardioFuelContent() {
     // A logbook session links here with its own sport and time.
     const [params] = useSearchParams();
     const [sport, setSport] = useState<FuelSport>(params.get("sport") === "Cycling" ? "Cycling" : "Running");
-    const [time, setTime] = useState(() => formatClock(parseMinutes(params.get("time") ?? "") ?? 90));
+    const [time, setTime] = useState<number | null>(() => parseMinutes(params.get("time") ?? "") ?? 90);
     const calculator = useRef<HTMLDivElement>(null);
     const linked = params.has("time");
     useEffect(() => { if (linked) calculator.current?.scrollIntoView({ block: "nearest" }); }, [linked]);
@@ -84,7 +85,7 @@ function CardioFuelContent() {
 
     const limit = fuel?.limitGramsPerHour ?? 60;
     const gelG = Number(gel) > 0 ? Number(gel) : DEFAULT_GEL_G;
-    const minutes = parseMinutes(time);
+    const minutes = time;
     const today = localToday();
     const races = fuel?.races ?? [];
     const upcoming = races.filter(r => r.date >= today);
@@ -123,18 +124,18 @@ function CardioFuelContent() {
 
     return (
         <div className="insights-page tool-page cardio-fuel-page">
-            <PageHeader title={t("Cardio fuel")} subtitle={t("What to eat and drink for long sessions and races")}
+            <PageHeader title={t("Cardio fuel")}
                 actions={<Button variant="primary" onClick={e => edit("new", e.currentTarget as HTMLElement)}>{t("Add a race")}</Button>} />
 
-            <div className="fuel-content">
+            <div className="page-body">
             {fuel && <LimitSuggestion fuel={fuel} onChange={setFuel} />}
 
             <div className="fuel-body">
                 <Card as="section" aria-label={t("Races")}>
                     <CardHeader title={t("Races")} />
                     {failed ? <p role="alert">{t("Couldn't load this.")}</p>
-                        : fuel && races.length === 0 ? <EmptyState>{t("No races yet.")}</EmptyState>
-                            : <>{raceList(upcoming)}{past.length > 0 && <><h3 className="fuel-during">{t("Past")}</h3>{raceList(past)}</>}</>}
+                        : fuel && races.length === 0 ? <EmptyState ghost="rows">{t("No races yet")}</EmptyState>
+                            : <>{raceList(upcoming)}{past.length > 0 && <><h3 className="ui-stat-group-label">{t("Past")}</h3>{raceList(past)}</>}</>}
                 </Card>
 
                 <div ref={calculator}>
@@ -142,7 +143,7 @@ function CardioFuelContent() {
                     <CardHeader title={t("Calculator")} />
                     <Segmented label={t("Sport")} size="sm" options={SPORTS.filter(s => s.value !== "Triathlon")} value={sport} onChange={setSport} />
                     <FieldGrid cols={3}>
-                        <Field label={t("Duration")}><Input type="time" value={time} onChange={e => setTime(e.target.value)} /></Field>
+                        <Field label={t("Duration")}><LengthPicker required value={time} onChange={setTime} /></Field>
                         <Field label={t("Per gel")}><Input value={gel} suffix="g" inputMode="numeric" onChange={e => changeGel(e.target.value)} /></Field>
                         <Field label={t("Gut limit")} info={t("The most carbs an hour your stomach takes. Raise it as you train with it.")}>
                             <Select value={String(limit)} disabled={!fuel}
@@ -158,7 +159,7 @@ function CardioFuelContent() {
                 </div>
             </div>
 
-            <p className="fuel-muted">{t("General guidance, not medical advice. Try everything in training first, never for the first time on race day.")}</p>
+            <p className="fuel-muted">{t("Not medical advice. Try it in training first.")}</p>
             </div>
 
             {editing && (

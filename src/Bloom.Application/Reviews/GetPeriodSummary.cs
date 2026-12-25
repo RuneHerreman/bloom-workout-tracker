@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Insights;
+using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Health;
@@ -17,6 +18,7 @@ namespace Bloom.Application.Reviews;
 public sealed record GetPeriodSummaryInput(DateOnly From, DateOnly To);
 
 /// <param name="MuscleGroup">A body area from <see cref="MuscleTree"/> (Chest, Back, Legs, ...).</param>
+/// <param name="Sets">Working sets: 1 when a main muscle of the exercise is in the area, half when it only helps.</param>
 public sealed record MuscleGroupSets(string MuscleGroup, decimal Sets);
 
 /// <param name="Sessions">Workouts with at least one cardio set.</param>
@@ -172,11 +174,9 @@ public class GetPeriodSummary(
 
         var bySetsByGroup = strengthSets
             .Where(x => exercises.ContainsKey(x.Exercise.ExerciseId))
-            .SelectMany(x => exercises[x.Exercise.ExerciseId].TargetMuscles
-                .Select(m => MuscleTree.AreaOf(m.Value))
-                .Distinct(StringComparer.OrdinalIgnoreCase))
-            .GroupBy(area => area, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new MuscleGroupSets(g.Key, g.Count()))
+            .SelectMany(x => MuscleRecovery.AreaShares(exercises[x.Exercise.ExerciseId].TargetMuscles))
+            .GroupBy(a => a.Area, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new MuscleGroupSets(g.Key, g.Sum(a => a.Sets)))
             .OrderByDescending(g => g.Sets).ThenBy(g => g.MuscleGroup, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -226,11 +226,11 @@ public class GetPeriodSummary(
             .OrderBy(w => w.LoggedAt)
             .SelectMany(w => w.LoggedExercises.SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
-                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value, Date: LocalDays.Of(w.LoggedAt, zone)))))
+                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value, Set: s, Date: LocalDays.Of(w.LoggedAt, zone)))))
             .GroupBy(x => x.ExerciseId)
             .Select(g => (Id: g.Key, Best: g.MaxBy(x => x.Kg), Rows: g))
-            .Where(x => bestBefore.TryGetValue(x.Id, out var prev) && x.Best.Kg > prev)
-            .Select(x => (x.Id, x.Best, Prev: bestBefore[x.Id], Date: x.Rows.First(r => r.Kg == x.Best.Kg).Date))
+            .Where(x => bestBefore.TryGetValue(x.Id, out var prev) && HeaviestLift.Of(x.Rows.Select(r => r.Set)).Beats(prev))
+            .Select(x => (x.Id, x.Best, Prev: bestBefore[x.Id].TotalKg, Date: x.Rows.First(r => r.Kg == x.Best.Kg).Date))
             .Where(x => exercises.ContainsKey(x.Id))
             .Select(x => new PeriodPr(x.Id, exercises[x.Id].Name, decimal.Round(x.Best.Kg, 2), decimal.Round(x.Prev, 2), x.Date, ClearGain(sessions, x.Id, from, to)))
             .OrderBy(p => p.Date).ThenBy(p => p.ExerciseName, StringComparer.OrdinalIgnoreCase)
@@ -259,14 +259,14 @@ public class GetPeriodSummary(
 
     private static bool? ToTag(ChangeVerdict verdict) => verdict == ChangeVerdict.Unknown ? null : verdict == ChangeVerdict.Clear;
 
-    private static Dictionary<Guid, decimal> BestKgPerExercise(IEnumerable<LoggedWorkoutData> logs) =>
+    private static Dictionary<Guid, HeaviestLift> BestKgPerExercise(IEnumerable<LoggedWorkoutData> logs) =>
         logs
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
-                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value)))
+                .Select(s => (e.ExerciseId, Set: s)))
             .GroupBy(x => x.ExerciseId)
-            .ToDictionary(g => g.Key, g => g.Max(x => x.Kg));
+            .ToDictionary(g => g.Key, g => HeaviestLift.Of(g.Select(x => x.Set)));
 
     private static GoalProgress? BuildGoal(int weekly, int days, int activeDays)
     {

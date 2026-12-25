@@ -364,6 +364,33 @@
         ]
       }
     },
+    "/api/users/me/gear/limit": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Set after how many kilometres one gear item is due for replacement (0: never), or clear it to use the usual limit of its kind.",
+        "operationId": "UpdateGearLimitController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGearLimitBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/users/me/gear/rename": {
       "post": {
         "tags": [
@@ -9980,7 +10007,8 @@
           "slots",
           "avgBpm",
           "minBpm",
-          "maxBpm"
+          "maxBpm",
+          "detail"
         ],
         "type": "object",
         "properties": {
@@ -10028,6 +10056,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         }
       },
@@ -15045,12 +15088,12 @@
             "format": "date"
           },
           "sets": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
-              "integer",
+              "number",
               "string"
             ],
-            "format": "int32"
+            "format": "double"
           }
         }
       },
@@ -15066,12 +15109,12 @@
             "type": "string"
           },
           "sets": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
-              "integer",
+              "number",
               "string"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "setsPerWeek": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -15975,12 +16018,12 @@
             "type": "string"
           },
           "sets": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
-              "integer",
+              "number",
               "string"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "setsPerWeek": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -20423,6 +20466,27 @@
           }
         }
       },
+      "UpdateGearLimitBody": {
+        "required": [
+          "name",
+          "km"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "km": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "UpdateHeartRateZonesBody": {
         "required": [
           "method",
@@ -20943,7 +21007,8 @@
           "gear",
           "showOnLeaderboard",
           "sex",
-          "gearIcons"
+          "gearIcons",
+          "gearLimits"
         ],
         "type": "object",
         "properties": {
@@ -21016,6 +21081,17 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
+            }
+          },
+          "gearLimits": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
             }
           }
         }

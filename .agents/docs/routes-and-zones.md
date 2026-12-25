@@ -13,6 +13,10 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   Change what processing stores? Bump `CurrentVersion`; `BackfillRoutes` (an `IScheduledJob`) rebuilds older routes.
 - Cardio & routes module off = no processing at save time and the backfill skips the user; a stale route is dropped (it is
   derived data), the workout and its file never are.
+- **Climb** (`Application/Routes/Climb.cs` = `frontend/bloom/src/utils/climb.ts`, tested on known hills in `ClimbTests`): heights averaged over
+  ± 45 m, then only rises above a threshold that follows the track's own noise (3 m barometer, up to 10 m GPS). Never sum raw steps.
+- **Which sport** a route counts for: the exercise's `Discipline`, else its name (`BestEffortCatalogue.SportOf`). Changing the
+  discipline clears those routes' best efforts and the job works them out again.
 - The distance, elevation gain and elapsed-time maths deliberately equals `frontend/bloom/src/features/logbook/gpxUtils.ts`;
   `tests/Fixtures/run-with-hr.gpx` is run through both (`RouteAnalyzerTests`, `gpxFixture.test.ts`) and must give the same numbers.
 - **Distance from the track** (`loggingAids.trackDistance`, default on) **(tested: `WorkoutRoutesTests`, `RouteTests`)**: when a
@@ -26,7 +30,7 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   Saved at workout save time, and `RecalculateZoneTimes` (an `IScheduledJob`, module-aware) recounts every route whose
   fingerprint differs from the user's zones; `GetRouteStreams` counts on the spot when the stored one is stale, never writing.
   **Automatic is the default**: the figures come from `AutomaticHeartRate` (age estimate, raised by a peak two activities
-  reached; resting HR is shown but doesn't move them) as 60/70/80/90 % of max HR, like the watches' default, and
+  reached, or lowered to it after 3 sessions rated RPE 9+ that came close to it; resting HR is shown but doesn't move them) as 60/70/80/90 % of max HR, like the watches' default, and
   `RefreshAutomaticZones` keeps them saved and current. `HeartRateZones == null` only
   means "not saved yet", so every reader goes through `AutomaticZones.InUse` instead of the property. Removing your own
   zones goes back to automatic.

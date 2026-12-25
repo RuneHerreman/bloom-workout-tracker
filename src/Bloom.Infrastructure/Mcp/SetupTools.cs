@@ -20,7 +20,7 @@ public sealed class SetupTools
 {
     public sealed record McpGear(IReadOnlyList<McpGearItem> Gear, IReadOnlyList<string> Icons);
 
-    public sealed record McpGearItem(string Name, string? Icon);
+    public sealed record McpGearItem(string Name, string? Icon, int? LimitKm);
 
     /// <param name="Changed">False when nothing was changed: the name was unclear, then <paramref name="Candidates"/> holds the gear.</param>
     public sealed record McpGearChange(bool Changed, string Message, IReadOnlyList<string> Gear, IReadOnlyList<string> Candidates);
@@ -35,26 +35,28 @@ public sealed class SetupTools
 
     // ---- gear
 
-    [McpServerTool(Name = "get_gear", ReadOnly = true), Description("The user's gear (shoes, bikes, belts, ...) with the icon picked for each.")]
+    [McpServerTool(Name = "get_gear", ReadOnly = true), Description("The user's gear (shoes, bikes, belts, ...) with the icon picked for each and after how many km it is due (limitKm; 0: never, null: about 700 km for running shoes, else no limit).")]
     public static async Task<McpGear> GetGear(IUseCase<GetCurrentUserInput, GetCurrentUserOutput> me, CancellationToken ct)
     {
         var user = (await me.Execute(new GetCurrentUserInput(), ct)).User;
-        return new McpGear(user.Gear.Select(g => new McpGearItem(g, user.GearIcons.GetValueOrDefault(g))).ToList(), GearKinds.All.Order().ToList());
+        return new McpGear(user.Gear.Select(g => new McpGearItem(g, user.GearIcons.GetValueOrDefault(g), user.GearLimits.TryGetValue(g, out var km) ? km : null)).ToList(), GearKinds.All.Order().ToList());
     }
 
     [McpServerTool(Name = "update_gear", Destructive = true), Description(
         "Change the gear list. action: add (name), retire (name: leaves the list, the workouts keep it, so its distance and sessions stay), " +
-        "rename (name, newName: also renames it on every workout and template that used it) or icon (name, icon: one of get_gear's icons; leave icon out to go back to the guess from the name). " +
+        "rename (name, newName: also renames it on every workout and template that used it), limit (name, limitKm: when it is due for replacement; 0 for never, leave it out for the usual) or icon (name, icon: one of get_gear's icons; leave icon out to go back to the guess from the name). " +
         "Name can be part of the item's name. An unclear name changes nothing and returns the gear.")]
     public static async Task<McpGearChange> UpdateGear(
         IUseCase<GetCurrentUserInput, GetCurrentUserOutput> me,
         IUseCase<UpdateUserGearInput, UpdateUserGearOutput> update,
         IUseCase<RenameUserGearInput, RenameUserGearOutput> rename,
         IUseCase<UpdateGearIconInput, UpdateGearIconOutput> icon,
+        IUseCase<UpdateGearLimitInput, UpdateGearLimitOutput> limit,
         string action,
         string name,
         [Description("For rename: the new name.")] string? newName = null,
         [Description("For icon: shoe, bike, belt, wrap, watch, swim, weights, racket or other.")] string? iconKind = null,
+        [Description("For limit: kilometres until it is due.")] int? limitKm = null,
         CancellationToken ct = default)
     {
         var gear = (await me.Execute(new GetCurrentUserInput(), ct)).User.Gear.ToList();
@@ -69,8 +71,8 @@ public sealed class SetupTools
             await update.Execute(new UpdateUserGearInput(gear), ct);
             return new McpGearChange(true, $"Added “{added}”.", gear, []);
         }
-        if (verb is not ("retire" or "rename" or "icon"))
-            throw new McpException("action is add, retire, rename or icon.");
+        if (verb is not ("retire" or "rename" or "icon" or "limit"))
+            throw new McpException("action is add, retire, rename, limit or icon.");
 
         var matches = gear.Where(g => g.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count == 0)
@@ -91,6 +93,14 @@ public sealed class SetupTools
                 var done = await rename.Execute(new RenameUserGearInput(item, newName), ct);
                 return new McpGearChange(true, $"Renamed “{item}” to “{newName.Trim()}” on {done.Workouts} workouts and {done.Templates} templates.",
                     (await me.Execute(new GetCurrentUserInput(), ct)).User.Gear, []);
+            case "limit":
+                await limit.Execute(new UpdateGearLimitInput(item, limitKm), ct);
+                return new McpGearChange(true, limitKm switch
+                {
+                    null => $"“{item}” goes back to the usual limit of its kind.",
+                    0 => $"“{item}” has no distance limit.",
+                    _ => $"“{item}” is due after {limitKm} km."
+                }, gear, []);
             default:
                 await icon.Execute(new UpdateGearIconInput(item, string.IsNullOrWhiteSpace(iconKind) ? null : iconKind.Trim().ToLowerInvariant()), ct);
                 return new McpGearChange(true, iconKind is null ? $"“{item}” goes back to the icon guessed from its name." : $"“{item}” now has the {iconKind} icon.", gear, []);

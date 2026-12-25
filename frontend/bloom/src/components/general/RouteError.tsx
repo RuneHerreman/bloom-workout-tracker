@@ -1,3 +1,4 @@
+import Button from "../ui/Button.tsx";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import { RefreshCw, TriangleAlert } from "../icons/index.tsx";
 import {t} from "../../i18n/index.ts";
@@ -29,18 +30,16 @@ function RouteError() {
 
     return (
         <main className="route-error" role="alert">
-            <div className="route-error-card">
+            <div className="ui-card route-error-card">
                 <TriangleAlert size={32} aria-hidden className="route-error-icon" />
                 <h1 className="route-error-title">{title}</h1>
                 <p className="route-error-text">{text}</p>
                 <div className="route-error-actions">
                     {!notFound && (
-                        <button type="button" className="button-component green" onClick={() => window.location.reload()}>
-                            <RefreshCw size={16} aria-hidden />{" "}{t("Reload")}
-                        </button>
+                        <Button variant="primary" icon={<RefreshCw size={16} aria-hidden />} onClick={() => window.location.reload()}>{t("Reload")}</Button>
                     )}
                     {/* A plain link, not the router's: after a crash a full page load is the clean start. */}
-                    <a href="/dashboard" className="button-component white">{t("Go to the dashboard")}</a>
+                    <a href="/dashboard" className="ui-btn secondary"><span className="ui-btn-label">{t("Go to the dashboard")}</span></a>
                 </div>
                 {!stale && !notFound && (
                     <details className="route-error-details">

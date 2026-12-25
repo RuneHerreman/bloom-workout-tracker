@@ -162,7 +162,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
             {reveal !== 0 && (
                 <button type="button" className="set-swipe-remove" style={{ transform: `translateX(${SWIPE_OPEN + reveal}px)` }}
                     aria-label={t("Remove {setLabel}", { setLabel })} onClick={() => { setOpen(false); onDelete(item.id); }}>
-                    {t("Remove")}
+                    <span className="ui-label">{t("Remove")}</span>
                 </button>
             )}
             {!plain && <span className="set-actions">

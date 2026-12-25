@@ -123,6 +123,9 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - GPS files sit inside the exercises JSON and are megabytes each: read workouts through
   `LoggedWorkoutsWithoutTracks()` (or project the columns you need) unless the file itself is the point.
 
+### Decisions
+`docs/adr/` holds decisions that stand. Read them before proposing a feature; `0001`: no live session mode.
+
 ### Feature notes (read the one you need)
 Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
 - `routes-and-zones.md`: GPX/TCX processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.
@@ -232,4 +235,4 @@ don't rerun suites that can't have changed: that's where the time goes.
 - `.agents/agents/ui-reviewer.md`: UI diffs against the UI/UX rules, using the e2e report; also the critic in the
   design loop.
 - `.agents/agents/ui-designer.md`: builds a screen from a brief and the reviewer's findings. The two run in rounds
-  per `.agents/skills/ui-design-loop/SKILL.md` (with `shots.mjs` for exact-size screenshots) for redesigns.
+  per `.agents/skills/ui-design-loop/SKILL.md` (with `shots.mjs` for exact-size screenshots), only when the user asks for it.

@@ -3,7 +3,7 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { clearLeaderboardCache } from "../leaderboard/api.ts";
 import type { InsightTopic, PromptFrequency } from "./types.ts";
 import { forgetSeries } from "../insights/api.ts";
-import { FREQUENCIES, SETTING_GROUPS, SETTINGS, hourLabel, patchFor, readSetting } from "./registry.ts";
+import { FREQUENCIES, SETTING_GROUPS, SETTINGS, hourLabel, patchFor, readSetting, missingFor } from "./registry.ts";
 import type { SettingDef } from "./registry.ts";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
@@ -41,13 +41,15 @@ function Setting({ def }: { def: SettingDef }) {
     const { save, saving, error } = useSave(def);
     const value = readSetting(preferences, def);
     const off = !loaded || saving;
+    const missing = missingFor(def, preferences);
+    const hint = missing.length > 0 ? t("Needs {name}.", { name: missing.join(", ") }) : def.hint && t(def.hint);
 
     if (def.kind === "switch") {
-        return <><SettingRow label={t(def.label)} hint={def.hint && t(def.hint)} checked={value === true} onChange={v => save(v)} disabled={off} />{error && <p className="ui-field-hint error" role="alert">{error}</p>}</>;
+        return <><SettingRow label={t(def.label)} hint={hint} checked={value === true} onChange={v => save(v)} disabled={off} />{error && <p className="ui-field-hint error" role="alert">{error}</p>}</>;
     }
     return (
         <>
-            <SettingRow label={t(def.label)} hint={def.hint && t(def.hint)} control={id => def.kind === "choice" ? (
+            <SettingRow label={t(def.label)} hint={hint} control={id => def.kind === "choice" ? (
                 <Select size="sm" aria-labelledby={id} value={String(value)} disabled={off} onChange={v => save(typeof def.options?.[0]?.value === "string" ? v : Number(v))}
                     options={def.options?.map(o => ({ value: String(o.value), label: t(o.label) })) ?? []} />
             ) : (

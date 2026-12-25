@@ -1,96 +1,113 @@
 # Bloom UI rules
 
-The design system in one page. `SKILL.md` says how to work; this says what the result must look like. The
-`ui-reviewer` agent checks diffs against it. `AGENTS.md` ("Frontend UI/UX rules") adds the tested basics:
-breakpoints, touch targets, contrast and accessibility.
+What the result must look like. `SKILL.md` says how to work; `AGENTS.md` ("Frontend UI/UX rules") has the tested basics
+(breakpoints, touch targets, contrast, languages). The feel: **tight, calm, quiet**. When in doubt, take something away.
 
-The feel: **tight, calm, quiet**. Little text, space instead of lines, one green action per view. When in doubt,
-take something away.
+## 1. Universal first, then the kit, then the page
+Solve it at the highest level that fits, in this order:
 
-## 1. Kit first
-- Every element that shows up more than once is a component in `src/components/ui/`, with an entry in the
-  `/dev/ui` gallery (`features/dev/UiGalleryPage.tsx`). Need a new look? Add a variant or prop to the kit
-  component, not a class in the feature.
-- Feature CSS (`features/<feature>/<feature>.css`) does **layout only**: grid, gap, order, widths. It doesn't
-  style buttons, inputs, menus, chips or tiles.
-- Which component for what:
+1. **Token** (`shared.css`): a colour, size, corner, gap. One change there moves every page.
+2. **Kit** (`src/components/ui/`): use the part; if it almost fits, give it a prop or variant; if it's wrong, fix it for
+   everyone; if it's missing and will show up twice, add it, with an entry in `/dev/ui`.
+3. **Page** (`features/<feature>/<feature>.css`): layout only (grid, gap, order, widths). Never how a button, field, card,
+   chip, heading or number looks.
 
-  | Need | Use |
-  |---|---|
-  | Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
-  | Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`, `FieldGrid` for rows of fields |
-  | A choice from a list | `Select` (styled native); 2–5 options side by side: `Segmented`; filters: `Chip` |
-  | One tap adds a suggestion (a food to the plate) | `AddChip` (plus, name, muted detail, one line) |
-  | A setting | `SettingRow` with `Switch`, `Select` or a `Button` as its control |
-  | Any popup | `Sheet` (popover on desktop, bottom sheet ≤768, portalled to `body`) |
-  | Actions under ⋯ | `Menu`; filters above a list: `Toolbar` + `SearchField` + `FilterMenu` (`iconOnly` in narrow sidebars) |
-  | Numbers in a card | `StatGrid` / `MetricTile`; rows of cards: `TileGrid` |
-  | A list of records | `ListCard`; real tabular data: `DataTable` (TanStack) |
-  | Put things in order | `ReorderList` (drag the grip, arrow keys) |
-  | Nothing to show yet | `EmptyState` (icon, one line, one action) |
-  | A hint | `Tooltip` (a few words), `InfoHint` (an explanation behind ⓘ) |
-  | Page and card titles | `PageHeader`, `CardHeader`, `SectionHeader` + `MoreLink` |
+- About to write a colour, a size, a corner or a shadow in feature CSS? Go one level up.
+- Fixing a look on one page? Search for the same thing on the others and fix it in the shared place.
+- Moving something to the kit deletes the old class. No two ways to do one thing.
 
-## 2. Buttons
-- **Every button is a pill** (`--btn-radius: 999px`); icon-only buttons are circles. No square buttons, anywhere.
-- **One primary (green) per view.** In a page header that's the main action ("Log workout"); everything else in
-  the header is `soft` (tinted pill, no border) or the ⋯ `Menu`.
-- In dialogs, sheets and cards the actions sit **on the right, as wide as their text**: never stretched
-  full-width, never side by side at 50/50. Order from left to right: quiet → primary, so the primary is under the
-  thumb. A destructive action goes on the far left.
-- Touch: 44 px high on `pointer: coarse` (2.75rem); 24 px hit box minimum everywhere.
+## 2. Tokens
+- **Only `rem`, never `px`**, in padding, gaps, sizes, borders and media queries (`@media (max-width: 48rem)`; `noPx.test.ts`).
+  An icon's `size={16}` is sixteenths of a rem. Padding, margin and gap are steps of 0.125rem.
+- **Text sizes**: `--text-2xs` 11 · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 18 · `xl` 22 · `2xl` 28 · `3xl` 40.
+  Weights 400, 500, 600, 700. One font.
+- **Text centres itself**: `fonts.css` corrects Archivo's metrics, so `align-items: center` puts capitals in the middle. Kit labels also trim to their capitals (`text-box`), which keeps them centred at Windows' 125% scaling; any other text in a button goes in `<span className="ui-label">` **(tested: `label.test.ts`)**. Check centring at 125% too, not only 100% and 200%.
+  Never nudge a label with padding, a margin or a transform. One-line labels in a control use `line-height: 1`.
+- **Headings step down**: page `xl` > section `lg` > card and tile `md`. A heading is never as big as the one above it.
+- **Corners by role**: `--radius-lg` a surface · `md` what sits in it · `control` what you press (round) · `mark` a boxed letter
+  (squircle) · `pop` menus · `round` bars and avatars · `sm`, `extra-sm` tiny marks.
+- **Page frame**: every page body is `.page-body` (`.reading` one column, `.sections` titled sections). It sets padding, the gap
+  under the header, between cards and between sections; a page never sets its own.
+- Muted text is `--ink-muted`, never `opacity`. No new colours, shadows, corners or font sizes without a token.
 
-## 3. No lines
-- **No hairlines** between rows, list items, sections, table rows, card headers and footers. Separate with
-  space (`gap`), grouping, and tinted surfaces (`--surface-less-light` rows, stat tiles, hover rows).
-- Allowed: the borders of inputs and cards, the sidebar/tab-bar edges, the page header's bottom edge, and the
-  logbook's notebook-style set rows (they are the look of that screen), and the line under each month heading in the
-  logbook sidebar (the only divider in a list).
-- No `border-top` "to make it look finished". If two blocks run together, add space.
+## 3. Flat
+- **Cards have one very faint shadow** (`--shadow-card`) and no arrow that says "you can press this". No hover look either: the
+  cursor is enough. Bigger shadows are only for what floats: menus, popovers, the search bar over a list.
+- **Selected is flat**: one of several in a tray is white on the tray (`--selected`); something on by itself gets the green tint
+  (`--on-bg`, `--on-ink`).
+- **No hairlines** between rows, sections, table rows, card headers and footers. Use space and tint. Allowed: borders of inputs, the
+  sidebar and tab bar edge, the page header's bottom edge, the logbook's set rows and its month headings.
+- **Where you are is square, what you press is round**: `.nav-item` for navigation, pills for buttons, circles for icon-only.
 
-## 4. Type and text
-- Only the scale in `shared.css`: `--text-2xs` 11 · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 18 ·
-  `xl` 22 · `2xl` 28 · `3xl` 40. One font everywhere: the sans. No serif.
-- Labels sit **4 px above** their input (`.ui-field { gap: 0.25rem }`); fields in a grid are `1rem` apart vertically.
-- Focus on inputs is the border colour, not a glow.
-- **Helper text only where the control isn't clear on its own.** Otherwise leave it out, or put it behind an ⓘ
-  `InfoHint`. No marketing copy, no "Here you can…", no restating the label. A hint is one line.
-- Empty states: one short sentence and the action. Placeholders show an example, not an instruction.
-- Muted text uses `--ink-muted`, never `opacity`.
+## 4. Text and clutter
+Every word has to earn its place. Before adding one, ask what breaks without it.
+- No subtitle that restates the title, no sentence under a control its label explains, no "Here you can…".
+- **A count is a number**: `4/3`, `2/8 weeks`, not "4 days this week, 1 over your goal". Don't repeat what's beside it (a year, a unit).
+- How a number was worked out, and how far to trust it, goes behind a "?" (`CardHeader info`, `MethodHint`, `InfoHint`).
+- Empty states: one short sentence and one action. Placeholders show an example, not an instruction.
+- **Keep**: errors, warnings before something is lost, and why a number is missing.
+- One emphasis per screen. A control nobody came for (a date stepper, a filter, a setting) is small and quiet, as wide as its
+  content; never a filled bar across the card.
 
-## 5. Popups and menus
-- Every dropdown, menu, picker and popover is a `Sheet` (or `Menu` / `FilterMenu`, which use it): anchored
-  popover above 768 px, bottom sheet below, portalled to `document.body` so no card clips it, Escape and an
-  outside click close it, focus is trapped.
-- Menu rows are `ui-menu-item` (icon, label, check for the picked one). Lists inside a menu have no lines.
-- Native `<select>` only through `Select`.
-- Generous, never cramped: menu section titles line up with the items' padding, tooltips get real padding
-  (`.ui-tip`), popups breathe. Compact tooltips, tight tiles and too-padded menus are the most common complaint.
-- Tooltips are portalled and fixed-positioned (`Tooltip`), so a sidebar or a neighbouring button never covers them.
-- A popup never adds a browser history entry. Back leaves the page; Escape, ✕ or an outside tap closes the popup.
+## 5. Which part
 
-## 6. Size by weight
-- A small or optional thing (a rating, a toggle, a note) lives inline or as a tile in an existing card, never as
-  its own section.
-- Secondary actions (import, export, settings, "by hand" paths) go in the header ⋯ `Menu`, not as links scattered
-  under the content.
-- One emphasis per screen. No new colours, shadows, radii or font sizes: tokens only (`--text-*`, `--radius-*`,
-  `--shadow-sm|widget|pop|card`, `--ink`, `--ink-muted`, `--primary-*`, `--surface-*`).
+| Need | Use |
+|---|---|
+| Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
+| Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`; `FieldGrid` for rows of fields |
+| A date, a time of day, a length | `DatePicker`, `TimePicker`, `LengthPicker`; never a bare number box |
+| A choice | list: `Select`; 2–5 side by side: `Segmented`; filters: `Chip`; one tap adds: `AddChip` |
+| A setting | `SettingRow` with `Switch`, `Select` or `Button`; one that depends on another uses `needs` in the registry |
+| Any popup, its foot | `Sheet`, `SheetActions` |
+| Actions under ⋯, filters above a list | `Menu`; `Toolbar` + `SearchField` + `FilterMenu` |
+| A white box, a quiet box | `Card` / `.ui-card`, `.ui-panel` |
+| Titles | `PageHeader`, `SectionHeader` + `MoreLink`, `CardHeader` |
+| Numbers in a card, tiles in a grid | `StatGrid`, `MetricTile` in `TileGrid` |
+| How a number moved | `Change` |
+| Stepping through weeks, months, years | in a graph: `PeriodNav` / `DayNav`; anywhere else: `PeriodSwitcher` in the page header |
+| Records, real tables, things to order | `ListCard`, `DataTable`, `ReorderList` |
+| What kind of training a row is | `KindIcon`, its left edge in line with the search field above |
+| Nothing here *yet* | `EmptyState` with `ghost="rows"` or `"chart"`. Errors, "module off", "no matches": without `ghost` |
+| Couldn't load | `LoadFailed`; never shown as empty |
+| On its way | `LoadingCard`, `SkeletonRows`, `MetricTile loading` |
+| A hint | `Tooltip` (a few words), `InfoHint` (an explanation) |
 
-## 6b. Numbers and data
-- Per-item numbers (each set's peak, each day's value) are stat tiles, not a list: a grid with
-  `repeat(auto-fill, minmax(~6rem, 1fr))`, 3–4 per row in a popup. The same data uses the same tile wherever it
-  appears.
-- One number per fact: never show two different values for the same thing (two averages for one workout). Pick
-  the source and drop the duplicate.
-- Don't squeeze extra numbers next to a row's index or label; give them their own place or leave them out.
-- While rows are selected, the active filters stay visible (a bulk bar must not hide the filter chips).
+A kit part imports its own stylesheet, so it never depends on which page was opened before.
 
-## 7. Layout
-- Desktop-first, `max-width` queries only, breakpoints 480 · 640 · 768 · 1024 · 1300 · 1500.
-- Grids inside cards use container queries, not the viewport (the same card is narrow on desktop next to a
-  sidebar and wide on a tablet).
-- Dashboard tiles: `TileGrid`; "wide" tiles are half a row at ≤1300 and a full row only at ≤1024.
-- Nothing scrolls sideways at 320 px; wide content goes in an `overflow-x: auto` wrapper.
-- Page headers are standardised (`PageHeader` / `HeaderComponent`): same height and alignment on every page. A page
-  whose header looks different is a bug, not a style choice.
+## 6. Buttons
+- **One primary (green) per view.** Everything else in a page header is `soft` or in the ⋯ `Menu`.
+- **A popup ends in `SheetActions`**: one primary as wide as the popup. A second action (delete, back, add to plate) sits small on its
+  left, never 50/50, never stacked. No Cancel: the × closes.
+  In a form it's pinned to the bottom, so a long form never cuts it off. Adding and editing a thing is one dialog (`Overlay` with `form-dialog`).
+- In cards: on the right, as wide as their text, quiet → primary; a destructive action far left.
+- 2.75rem high on touch; 1.5rem hit box at least, everywhere.
+
+## 7. Fields
+- The outline of a field stays as it is. The label sits 0.25rem above it; fields are 1rem apart. Focus is the border colour, no glow.
+- Fields and trays side by side have one height (`--field-height`, `--tray`, `--tray-sm`).
+
+## 8. Popups
+- `Sheet`: a popover at its anchor above 48rem, a bottom sheet below, portalled to `body`, Escape and an outside click close it.
+- On a phone it runs edge to edge, rounded on top. Its bar drags up to full screen and down to close (`useSheetDrag`); a sheet that is
+  always full screen has no bar. Always a title, and × on the right.
+- A dialog with its own width sets `--panel-width`, never `width`.
+- **Even all round**: what sits in a corner of a popup is as far from the top or the bottom as from the side.
+- They breathe: menu titles line up with the items, tooltips keep their padding (`.ui-tip`), nothing cramped.
+- A popup never adds a history entry: Back leaves the page.
+
+## 9. Numbers
+- **Big numbers are black** (`--ink`, 600), their unit small and grey. Colour is for the change beside them: `Change`, green up, orange down.
+- One number per fact: never two values for the same thing. The same data uses the same tile wherever it appears.
+- Per-item numbers (each set's peak, each day's value) are tiles in a grid, three or four across in a popup, not a list.
+- While rows are selected, the active filters stay visible.
+
+## 10. Loading
+- **What we already know is there**: titles, labels, periods, search. Only what's on its way is grey.
+- **One block per thing**: the body of a card, a whole row, a whole tile. Never one per word, number or icon.
+- As high as what replaces it, so nothing jumps.
+
+## 11. Layout
+- Desktop-first, `max-width` queries, only the breakpoints in `breakpoints.ts`. Grids inside cards use container queries.
+- A small or optional thing lives inline or as a tile in an existing card, never as its own section. Secondary actions go in the ⋯ `Menu`.
+- Nothing scrolls sideways at 320; wide content goes in an `overflow-x: auto` wrapper.
+- A page whose header looks different is a bug, not a style choice.

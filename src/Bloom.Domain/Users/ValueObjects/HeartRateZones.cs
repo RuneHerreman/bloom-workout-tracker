@@ -12,8 +12,8 @@ public enum HeartRateZoneMethod
     /// <summary>Percentages of lactate-threshold heart rate.</summary>
     Lthr,
     /// <summary>
-    /// Bloom picks the figures from the user's data and keeps them current (<see cref="AutomaticHeartRate"/>): heart-rate
-    /// reserve when a resting heart rate is known, percentages of max otherwise.
+    /// Bloom picks the figures from the user's data and keeps them current (<see cref="AutomaticHeartRate"/>):
+    /// percentages of max heart rate, whether or not a resting heart rate is known.
     /// </summary>
     Automatic,
 }

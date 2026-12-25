@@ -43,6 +43,8 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
     public const int MinIntakeKcal = 800;
     public const int MaxIntakeKcal = 8000;
     private const int SessionHistoryDays = 56;
+    /// <summary>How far back the weekly rate looks, as for a weight goal.</summary>
+    private const int RateDays = 28;
 
     public async Task<ProjectWeightOutput> Execute(ProjectWeightInput input, CancellationToken ct = default)
     {
@@ -65,7 +67,8 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
 
         var weighIns = inputs.Weighins.Select(w => new WeighIn(WeighIn.DayIndex(w.Date), (double)w.WeightKg)).ToList();
         var trend = WeightTrend.Trend(weighIns);
-        var startWeight = trend.Count > 0 ? trend[^1] : inputs.Person.WeightKg;
+        var rate = WeightTrend.WeeklyRate([.. weighIns.Where(w => w.Day > input.Today.DayNumber - RateDays)])?.KgPerWeek;
+        var startWeight = WeightTrend.Current(weighIns, rate) ?? inputs.Person.WeightKg;
         if (startWeight <= 0) throw new InvalidNutritionException("Log your weight first: a projection needs somewhere to start.");
 
         var training = await Training(user, inputs, startWeight, expenditure, changes, input.Today, ct);
@@ -119,7 +122,7 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
         var zone = LocalDays.ZoneOf(user);
         var past = await workoutsQuery.Fetch(user.Id.Value, LocalDays.StartUtc(today.AddDays(-SessionHistoryDays), zone), LocalDays.StartUtc(today.AddDays(1), zone), ct);
         var burns = past
-            .Select(w => (Kind: w.Cardio.Count == 0 ? ActivityKind.Strength : EnergyBurn.KindOf(w.Cardio.MaxBy(c => c.Seconds ?? c.DistanceM ?? 0)!.Exercise),
+            .Select(w => (Kind: w.Cardio.MaxBy(c => c.Seconds ?? c.DistanceM ?? 0) is { } main ? EnergyBurn.KindOf(main.Exercise, main.Discipline) : ActivityKind.Strength,
                 Kcal: EnergyBurn.Workout(w, person, resting, options.MinutesPerSet).Kcal))
             .ToLookup(x => x.Kind, x => x.Kcal);
 

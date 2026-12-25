@@ -69,16 +69,17 @@ describe("rangeStats", () => {
 });
 
 describe("elevationChange", () => {
+    const apart = [0, 100, 200, 300, 400, 500];
     it("ignores wobble below the noise threshold", () => {
-        expect(elevationChange([100, 100.4, 99.8, 100.3, 100], 0, 4)).toEqual({ gainM: 0, lossM: 0 });
+        expect(elevationChange(apart, [100, 101, 99.8, 101.5, 100], 0, 4)).toEqual({ gainM: 0, lossM: 0 });
     });
     it("counts a slow steady climb once it adds up past the threshold", () => {
-        const r = elevationChange([0, 0.4, 0.8, 1.2, 1.6, 2.4], 0, 5)!;
-        expect(r.gainM).toBeCloseTo(2.4);   // 0 -> 1.2 -> 2.4
+        const r = elevationChange(apart, [0, 0.8, 1.6, 2.4, 3.2, 4], 0, 5)!;
+        expect(r.gainM).toBeCloseTo(4);
         expect(r.lossM).toBe(0);
     });
     it("skips gaps and needs two readings", () => {
-        expect(elevationChange([null, 10, null, 14], 0, 3)).toEqual({ gainM: 4, lossM: 0 });
-        expect(elevationChange([null, 10, null], 0, 2)).toBeNull();
+        expect(elevationChange(apart, [null, 10, null, 14], 0, 3)).toEqual({ gainM: 4, lossM: 0 });
+        expect(elevationChange(apart, [null, 10, null], 0, 2)).toBeNull();
     });
 });

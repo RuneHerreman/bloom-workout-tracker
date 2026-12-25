@@ -1,4 +1,4 @@
-import { totalKg } from "../../utils/bodyweight.ts";
+import { beatsHeaviest, bothBest, heaviestOf, totalKg, type Heaviest } from "../../utils/bodyweight.ts";
 // Turns raw logs into what the dashboard shows: this week against the goal,
 // this month against the same point last month, key lifts, records, a year of
 // activity and where the last four weeks of sets went.
@@ -30,7 +30,7 @@ export function workoutVolumeKg(w: LoggedWorkout): number {
 }
 
 export function formatVolume(kg: number): { value: string; unit: string } {
-    return kg >= 1000 ? { value: (kg / 1000).toFixed(1), unit: "tonnes" } : { value: String(Math.round(kg)), unit: "kg" };
+    return kg >= 1000 ? { value: (kg / 1000).toFixed(1), unit: "t" } : { value: String(Math.round(kg)), unit: "kg" };
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
@@ -206,19 +206,20 @@ export function effortPerWeek(workouts: LoggedWorkout[], now = new Date(), weeks
 
 /** Exercises whose heaviest weight in [from, to) beats everything before `from`. */
 function countRecords(workouts: LoggedWorkout[], from: Date, to: Date): number {
-    const before = new Map<string, number>();
-    const during = new Map<string, number>();
+    const before = new Map<string, Heaviest>();
+    const during = new Map<string, Heaviest>();
     for (const w of workouts) {
         const t = new Date(w.loggedAt);
         if (t >= to) continue;
         const target = t >= from ? during : before;
         for (const ex of w.exercises) {
-            const max = Math.max(0, ...ex.sets.filter(s => s.type !== "Cardio" && s.marker !== "WarmUp").map(s => totalKg(s)));
-            if (max > 0) target.set(ex.exerciseId, Math.max(target.get(ex.exerciseId) ?? 0, max));
+            const heaviest = heaviestOf(ex.sets.filter(s => s.type !== "Cardio" && s.marker !== "WarmUp" && totalKg(s) > 0));
+            const sofar = target.get(ex.exerciseId);
+            if (heaviest) target.set(ex.exerciseId, sofar ? bothBest(sofar, heaviest) : heaviest);
         }
     }
     let n = 0;
-    for (const [id, max] of during) if (before.has(id) && max > before.get(id)!) n++;
+    for (const [id, max] of during) if (before.has(id) && beatsHeaviest(max, before.get(id)!)) n++;
     return n;
 }
 

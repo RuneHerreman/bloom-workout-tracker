@@ -78,11 +78,11 @@ export function CardioMetric({ def }: { def: MetricDef }) {
     const selectedName = data?.activities.find(a => a.exerciseId === data.selected)?.name;
     return (
         <MetricPage title={selectedName ?? def.title} model={model} {...rangeProps(p)}
-            controls={<Segmented label={t("Show")} size="sm" fill options={SHOWS} value={show} onChange={setShow} />}
+            controls={<Segmented label={t("Show")} options={SHOWS} value={show} onChange={setShow} />}
             picker={data && data.activities.length > 0 ? (
                 <Picker base={metricPath("cardio")} selected={data.selected ?? null} allLabel={t("All activities")}
                     leading={<Link to={{ pathname: metricPath("cardio"), search: params.toString() }} replace
-                        className={`metric-chip${data.selected ? "" : " active"}`} aria-current={data.selected ? undefined : "true"}>{t("All cardio")}</Link>}
+                        className={`metric-chip${data.selected ? "" : " active"}`} aria-current={data.selected ? undefined : "true"}><span className="ui-label">{t("All cardio")}</span></Link>}
                     items={data.activities.map(a => ({ id: a.exerciseId, name: a.name, meta: t("{sessions} sessions · {value} km", { sessions: a.sessions, value: fmt(a.distanceKm, 1) }) }))} />
             ) : null}
             insights={<InsightNotes page="cardio" outcomes={["RunningPace"]} max={2} reach />} />
@@ -110,6 +110,7 @@ export function BestEffortsMetric({ def }: { def: MetricDef }) {
             points: steps.map(e => ({ t: toMs(e.startedAt.slice(0, 10)), values: { v: value(e) } })),
             series: [{ key: "v", label: record.label, kind: "line", color: "var(--chart-2)" }],
             invert: lowerIsBetter,
+            axis: lowerIsBetter ? "clock" : undefined,
             summary: { label: t("Best {label}", { label: record.label }), value: effortValue(record.best.effort), diff: { label: record.kind === "Distance" ? t("Pace") : t("Detail"), value: effortDetail(record.best.effort), tone: "neutral" } },
             pointHeadline: i => ({ value: effortValue(steps[i].effort), label: `${dayLabel(starts[i])}` }),
             legend: [{ label: t("Your record over time"), color: "var(--chart-2)", kind: "line", note: t("Each point beat every effort before it.") }],

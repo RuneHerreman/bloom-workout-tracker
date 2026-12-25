@@ -56,16 +56,16 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
     /// <summary>The day of each weight record, one per exercise per workout.</summary>
     private static List<DateOnly> RecordDays(IReadOnlyList<TrainingSetData> sets)
     {
-        var best = new Dictionary<Guid, decimal>();
+        var best = new Dictionary<Guid, HeaviestLift>();
         var days = new List<DateOnly>();
         foreach (var workout in sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0)
                      .GroupBy(s => (s.WorkoutId, s.ExerciseId)))
         {
-            var heaviest = workout.Max(InsightSeries.Kg);
+            var heaviest = HeaviestLift.Of(workout);
             var exerciseId = workout.Key.ExerciseId;
-            if (best.TryGetValue(exerciseId, out var before) && heaviest > before)
-                days.Add(workout.First().Day);
-            if (!best.TryGetValue(exerciseId, out var b) || heaviest > b) best[exerciseId] = heaviest;
+            var known = best.TryGetValue(exerciseId, out var before);
+            if (known && heaviest.Beats(before)) days.Add(workout.First().Day);
+            best[exerciseId] = known ? heaviest.And(before) : heaviest;
         }
         return days;
     }

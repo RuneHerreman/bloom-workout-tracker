@@ -1,5 +1,6 @@
+import {t} from "../../i18n/index.ts";
 
-import {t} from "../../i18n/index.ts";/**
+/**
  * A gear item's kind: picks its icon, and tells which items wear out with
  * distance. You can pick one per item; otherwise it's read from the name.
  * Keep in step with GearKinds on the server.
@@ -8,8 +9,8 @@ export const GEAR_KINDS = ["shoe", "bike", "belt", "wrap", "watch", "swim", "wei
 export type GearKind = (typeof GEAR_KINDS)[number];
 
 export const KIND_LABELS: Record<GearKind, string> = {
-    shoe: "Shoes", bike: "Bike", belt: "Belt", wrap: t("Wraps & straps"), watch: "Watch & HR",
-    swim: "Swim", weights: "Weights", racket: "Racket", other: "Other",
+    shoe: t("Shoes"), bike: t("Bike"), belt: t("Belt"), wrap: t("Wraps & straps"), watch: t("Watch & HR"),
+    swim: t("Swim"), weights: t("Weights"), racket: t("Racket"), other: t("Other"),
 };
 
 const RULES: [GearKind, RegExp][] = [
@@ -37,5 +38,16 @@ export function resolveKind(name: string, picked?: Record<string, string>): Gear
     return isKind(k) ? k : gearKind(name);
 }
 
-/** A running shoe's usual life, in km: the wear bar fills towards this. */
+/** What covers distance, so it can be due after some kilometres. */
+export const travels = (kind: GearKind) => kind === "shoe" || kind === "bike" || kind === "other";
+
+/** The limit an item has until you set one, in km; 0 is none. */
+export const usualLimit = (kind: GearKind) => (kind === "shoe" ? SHOE_LIFE_KM : 0);
+
+/** After how many km an item is due; 0 is never. */
+export function resolveLimit(name: string, kind: GearKind, limits: Record<string, number>): number {
+    return travels(kind) ? limits[name] ?? usualLimit(kind) : 0;
+}
+
+/** A running shoe's usual life, in km. */
 export const SHOE_LIFE_KM = 700;

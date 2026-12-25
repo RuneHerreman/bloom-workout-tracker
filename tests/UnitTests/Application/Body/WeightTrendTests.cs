@@ -45,4 +45,17 @@ public sealed class WeightTrendTests
             Assert.Equal(c.Rate.PctPerWeek, rate.Value.PctPerWeek, 5);
         }
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void The_current_weight_makes_up_for_how_far_the_trend_trails(int everyDays)
+    {
+        var points = Enumerable.Range(0, 60 / everyDays).Select(i => new WeighIn(20_000 + i * everyDays, 80 - 0.1 * i * everyDays)).ToList();
+
+        Assert.True(WeightTrend.Trend(points)[^1] > points[^1].Kg + 0.7);
+        Assert.Equal(points[^1].Kg, WeightTrend.Current(points, -0.7)!.Value, 0.05);
+        Assert.Equal(WeightTrend.Trend(points)[^1], WeightTrend.Current(points, null));
+        Assert.Null(WeightTrend.Current([], -0.7));
+    }
 }

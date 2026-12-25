@@ -1,6 +1,7 @@
 // Pure maths for a selected stretch of an activity (#50): a sample range in, its stats out.
 
 import type { Series, Streams } from "./activityData.ts";
+import { climb } from "../../utils/climb.ts";
 
 /** A stretch of the activity as sample indices, inclusive, `start < end`. Same index = same moment in every stream. */
 export interface Range {
@@ -20,9 +21,6 @@ export interface RangeStats {
     lossM: number | null;
 }
 
-/** Elevation changes smaller than this are noise and are not counted as climbing or descending. */
-const ELEVATION_NOISE_M = 1;
-
 /** Orders and clamps two indices into a range inside `count` samples; null when it covers fewer than two samples. */
 export function toRange(a: number, b: number, count: number): Range | null {
     const start = Math.max(0, Math.min(a, b));
@@ -32,21 +30,14 @@ export function toRange(a: number, b: number, count: number): Range | null {
 
 export const sameRange = (a: Range | null, b: Range | null) => a === b || (!!a && !!b && a.start === b.start && a.end === b.end);
 
-/** Total climbing and descending of a series, ignoring wobbles under the noise threshold. */
-export function elevationChange(ele: Series, start: number, end: number, threshold = ELEVATION_NOISE_M): { gainM: number; lossM: number } | null {
-    let ref: number | null = null, gain = 0, loss = 0, seen = 0;
+/** Total climbing and descending of a stretch, worked out as for the whole activity. */
+export function elevationChange(distanceM: number[], ele: Series, start: number, end: number): { gainM: number; lossM: number } | null {
+    const heights = [];
     for (let i = start; i <= end; i++) {
-        const v = ele[i];
-        if (v == null) continue;
-        seen++;
-        if (ref == null) { ref = v; continue; }
-        const d = v - ref;
-        if (Math.abs(d) >= threshold) {
-            if (d > 0) gain += d; else loss -= d;
-            ref = v;
-        }
+        const eleM = ele[i];
+        if (eleM != null) heights.push({ distanceM: distanceM[i], eleM });
     }
-    return seen >= 2 ? { gainM: gain, lossM: loss } : null;
+    return heights.length >= 2 ? climb(heights) : null;
 }
 
 export function rangeStats(s: Streams, range: Range): RangeStats {
@@ -54,7 +45,7 @@ export function rangeStats(s: Streams, range: Range): RangeStats {
     const distanceM = s.distanceM[end] - s.distanceM[start];
     const seconds = s.timeS ? s.timeS[end] - s.timeS[start] : null;
     const hrs = s.hr ? s.hr.slice(start, end + 1).filter((v): v is number => v != null) : [];
-    const ele = s.eleM ? elevationChange(s.eleM, start, end) : null;
+    const ele = s.eleM ? elevationChange(s.distanceM, s.eleM, start, end) : null;
     return {
         distanceM,
         seconds,

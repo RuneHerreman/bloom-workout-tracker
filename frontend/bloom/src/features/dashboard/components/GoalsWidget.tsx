@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import EmptyState from "../../../components/ui/EmptyState.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
@@ -6,7 +7,7 @@ import MoreLink from "../../../components/ui/MoreLink.tsx";
 import GoalBar from "../../goals/components/GoalBar.tsx";
 import type { GoalData } from "../../goals/api.ts";
 import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
-import { isBody, nowText, shortOutlook, sortGoals } from "../../goals/goalText.ts";
+import { doneText, rowTitle, isBody, nowText, shortOutlook, sortGoals } from "../../goals/goalText.ts";
 import {t} from "../../../i18n/index.ts";
 
 const SHOWN = 3;
@@ -26,25 +27,25 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
     const { ref, height } = useRememberedHeight<HTMLDivElement>("goals", !!goals && !failed, 146);
     return (
         <Card className="goals-widget" aria-busy={!goals && !failed ? true : undefined}>
-            <CardHeader title={t("Goals")} action={<MoreLink to="/insights">{open.length > SHOWN ? t("All {count} goals", { count: open.length }) : t("Goals")}</MoreLink>} />
+            <CardHeader title={t("Goals")} action={<MoreLink to="/insights">{open.length > SHOWN ? t("All {count} goals", { count: open.length }) : t("All")}</MoreLink>} />
             <div ref={ref}>
-            {failed ? <p className="today-empty">{t("Couldn't load your goals.")}</p>
+            {failed ? <EmptyState>{t("Couldn't load your goals.")}</EmptyState>
                     : !goals ? (
                         <div className="goal-rows" style={{ height, overflow: "hidden" }}>
                             {Array.from({ length: Math.max(1, Math.round(height / 50)) }, (_, i) => (
-                                <div key={i} className="goal-bones"><Skeleton width="55%" height="0.85rem" /><Skeleton height="0.4rem" radius="999px" /><Skeleton width="35%" height="0.65rem" /></div>
+                                <Skeleton key={i} height="2.25rem" radius="var(--radius-md)" />
                             ))}
                         </div>
                     )
-                        : open.length === 0 ? <p className="today-empty">{t("Nothing you're working toward yet.")}{" "}<Link to="/insights" className="widget-link">{t("Set a goal")}</Link></p>
+                        : open.length === 0 ? <EmptyState ghost="rows" action={<Button variant="soft" to="/insights">{t("Set a goal")}</Button>}>{t("No goals yet")}</EmptyState>
                             : (
                                 <ul className="goal-rows">
                                     {open.slice(0, SHOWN).map(g => (
                                         <li key={g.id}>
-                                            <span className="goal-row-head"><span>{titleOf(g)}</span><span>{Math.floor((g.progress?.done ?? 0) * 100)}%</span></span>
+                                            <span className="goal-row-head"><span>{rowTitle(titleOf, g)}</span><span>{doneText(g)}</span></span>
                                             <GoalBar done={g.progress?.done ?? 0} />
                                             <span className="goal-row-foot">
-                                                <span>{hideNumbers && isBody(g.kind) ? "" : nowText(g).split(" · started")[0]}</span>
+                                                <span>{hideNumbers && isBody(g.kind) ? "" : nowText(g)}</span>
                                                 <span>{shortOutlook(g)}</span>
                                             </span>
                                         </li>

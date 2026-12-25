@@ -1,3 +1,4 @@
+using Bloom.Application.Exercises;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Routes;
 using Bloom.Domain.Exercises;
@@ -8,6 +9,7 @@ using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
+using Microsoft.Extensions.Logging.Abstractions;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
 
@@ -149,6 +151,35 @@ public sealed class BestEffortTests : ApplicationTestBase
     [InlineData("Rowing", EffortSport.None)]
     public void The_sport_comes_from_the_exercise_name(string name, EffortSport expected) =>
         Assert.Equal(expected, BestEffortCatalogue.SportOf(name));
+
+    [Theory]
+    [InlineData("Hardlopen", CardioDiscipline.Run, EffortSport.Running)]
+    [InlineData("Zwift", CardioDiscipline.Ride, EffortSport.Cycling)]
+    [InlineData("Running Machine Walk", CardioDiscipline.Walk, EffortSport.None)]
+    public void What_the_exercise_says_it_is_goes_before_its_name(string name, CardioDiscipline discipline, EffortSport expected) =>
+        Assert.Equal(expected, BestEffortCatalogue.SportOf(name, discipline));
+
+    [Fact]
+    public async Task Marking_your_own_exercise_as_a_run_finds_the_best_efforts_of_what_you_recorded_with_it()
+    {
+        var user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
+        await UserRepository.Save(user);
+        var exercise = Exercise.CreateCustom(user.Id, "Duurloop", "Rustig", ExerciseType.Cardio, []);
+        await ExerciseRepository.Save(exercise);
+        var streams = Track(6_000, _ => 3);
+        var route = ActivityRoute.CreateProcessed(user.Id, EntityId.New<LoggedWorkoutId>(), "Duurloop", DateTime.UtcNow, "hash", DateTime.UtcNow,
+            RouteStats.Create(6_000, 2_000, 2_000, null, null, null, null, null, null), "poly", streams);
+        route.SetBestEfforts(BestEffortCalculator.Calculate("Duurloop", streams));
+        await ActivityRouteRepository.Save(route);
+
+        await new UpdateCustomExercise(UnitOfWork, StubCurrentUser.With(user.Id), NullLogger<UpdateCustomExercise>.Instance)
+            .Execute(new UpdateCustomExerciseInput(exercise.Id.Value, "Duurloop", "Rustig", "Cardio", [], Discipline: "Run"));
+        Assert.Null(route.BestEfforts);
+        await new RecalculateBestEfforts(UnitOfWork, NullLogger<RecalculateBestEfforts>.Instance).Process(10, CancellationToken.None);
+
+        Assert.Equal("Running", route.BestEfforts!.Basis);
+        Assert.NotNull(Effort(route.BestEfforts, "5k"));
+    }
 
     [Fact]
     public void A_ride_with_a_power_meter_gets_its_best_5_20_and_60_minute_power()

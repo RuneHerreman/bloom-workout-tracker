@@ -25,7 +25,7 @@ public sealed class TrendTools
         speed.Execute(new GetCriticalSpeedInput(Today(today)), ct);
 
     [McpServerTool(Name = "get_sleep_timing", ReadOnly = true), Description(
-        "Sleep regularity (the Sleep Regularity Index, 0 to 100, with its trend) and social jetlag (minutes between the mid-sleep of " +
+        "Sleep regularity (the Sleep Regularity Index, 100 perfectly regular and 0 random, with its trend) and social jetlag (minutes between the mid-sleep of " +
         "work days and free days, mid-sleeps in minutes after midnight), as on the sleep page. Null without enough nights.")]
     public static Task<GetSleepTimingOutput> SleepTiming(
         IUseCase<GetSleepTimingInput, GetSleepTimingOutput> timing,

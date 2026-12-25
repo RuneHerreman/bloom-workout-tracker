@@ -59,11 +59,11 @@ test.describe("password reset", () => {
         await stub(page, "password-reset/complete", 204);
         await checkPage(page, "/reset-password", info);
         await page.goto("/reset-password#some-secret");
-        await page.getByPlaceholder("New password").fill("long enough");
-        await page.getByPlaceholder("Repeat password").fill("different");
+        await page.getByLabel("New password", { exact: true }).fill("long enough");
+        await page.getByLabel("Repeat password", { exact: true }).fill("different");
         await page.keyboard.press("Enter");
         await expect(page.getByRole("alert")).toHaveText("Passwords do not match");
-        await page.getByPlaceholder("Repeat password").fill("long enough");
+        await page.getByLabel("Repeat password", { exact: true }).fill("long enough");
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(/\/login$/);
         await expect(page.getByRole("status")).toContainText("Your password is changed");
@@ -79,8 +79,8 @@ test.describe("password reset", () => {
     test("/login (too many attempts)", async ({ page }) => {
         await stub(page, "login", 429, { detail: "Too many attempts. Try again in a minute." });
         await page.goto("/login");
-        await page.getByPlaceholder("Email").fill("someone@example.com");
-        await page.getByPlaceholder("Password").fill("wrong");
+        await page.getByRole("textbox", { name: "Email" }).fill("someone@example.com");
+        await page.getByLabel("Password", { exact: true }).fill("wrong");
         await page.getByRole("button", { name: "Log In" }).click();
         await expect(page.getByRole("alert")).toHaveText("Too many attempts. Try again in a minute.");
     });

@@ -30,12 +30,12 @@ export function SkeletonChart({ height = "10rem", className }: { height?: CSSPro
     return <Skeleton height={height} radius="var(--radius-md)" className={className} />;
 }
 
-/** Bars of different heights, for a tile's mini chart: it looks like a chart on its way, not like an empty box. */
-export function SkeletonBars() {
+/** A list on its way: one block per row or card, never one per word. */
+export function SkeletonRows({ count, height, gap = "0.5rem", label }: { count: number; height: CSSProperties["height"]; gap?: string; label?: string }) {
     return (
-        <span aria-hidden className="skeleton-bars">
-            {[45, 70, 55, 85, 60, 100, 75, 50].map((h, i) => <Skeleton key={i} height={`${h}%`} />)}
-        </span>
+        <div className="skeleton-rows" style={{ gap }} role={label ? "status" : undefined} aria-label={label}>
+            {Array.from({ length: count }, (_, i) => <Skeleton key={i} height={height} radius="var(--radius-lg)" />)}
+        </div>
     );
 }
 

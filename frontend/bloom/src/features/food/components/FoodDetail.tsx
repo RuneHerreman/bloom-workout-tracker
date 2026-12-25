@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import type { ButtonHTMLAttributes, FormEvent, ReactNode } from "react";
 import { ChevronLeft } from "../../../components/icons/index.tsx";
 import type { NutrientsData, NutritionTargetsData } from "../types.ts";
@@ -25,6 +26,8 @@ export function RoundAction({ icon, label, danger, className, ...button }: Round
 }
 
 interface FoodDetailProps {
+    /** The popup's own top bar, right of the close button: when it was eaten. */
+    bar?: ReactNode;
     name: string;
     brand?: string | null;
     /** A back chevron left of the name (the add sheet's steps). */
@@ -44,7 +47,7 @@ interface FoodDetailProps {
     after?: ReactNode;
     /** Fields under the numbers and rings (a quick add's values). */
     children?: ReactNode;
-    /** The bottom bar: amount, time, and the step's buttons. */
+    /** The bottom bar: the amount and the step's buttons. */
     foot: ReactNode;
 }
 
@@ -53,16 +56,16 @@ interface FoodDetailProps {
  * name, calories and macros, the round actions, the impact on the day's targets, every nutrient as a bar, and a
  * bottom bar to log or save.
  */
-function FoodDetail({ name, brand, onBack, actions, n, day, targets, date, breakdownId, onSubmit, children, after, foot }: FoodDetailProps) {
+function FoodDetail({ bar, name, brand, onBack, actions, n, day, targets, date, breakdownId, onSubmit, children, after, foot }: FoodDetailProps) {
     return (
         <form className="food-form food-sheet-form food-detail" onSubmit={onSubmit} noValidate>
+            {bar && <div className="food-sheet-bar">{bar}</div>}
             <div className="food-detail-title">
                 {onBack && (
-                    <button type="button" className="food-icon-btn food-step-back" aria-label={t("Back")} onClick={onBack}>
-                        <ChevronLeft size={20} aria-hidden />
-                    </button>
+                    <Button variant="ghost" iconOnly icon={<ChevronLeft size={20} aria-hidden />} label={t("Back")} onClick={onBack} />
                 )}
-                <p className="food-step-name"><FoodName name={name} brand={brand} /></p>
+                {/* A popup of its own opens here: on the time, a phone would select it straight away. */}
+                <p className="food-step-name" {...(bar ? { tabIndex: -1, "data-start": "" } : {})}><FoodName name={name} brand={brand} /></p>
             </div>
             <FoodFacts n={n} />
             <div className="food-detail-actions">{actions}</div>

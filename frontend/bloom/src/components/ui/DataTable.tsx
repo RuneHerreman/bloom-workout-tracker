@@ -159,6 +159,8 @@ function DataTable<T>({ columns, data, getRowId, label, noun = t("rows"), search
 
     const list = !!renderRow;
     const hasToolbar = search || facets?.length || columnPicker || toolbarEnd || list;
+    // Everything is on screen: you can see how many there are. Screen readers still hear it.
+    const countShows = picked.length > 0 || matching !== total || (!!pageSize && matching > pageSize);
     return (
         <div className="ui-table-wrap">
             {picked.length > 0 && bulkActions ? (
@@ -257,7 +259,7 @@ function DataTable<T>({ columns, data, getRowId, label, noun = t("rows"), search
             )}
 
             {!loading && (
-                <div className="ui-table-foot">
+                <div className={countShows ? "ui-table-foot" : "sr-only"}>
                     <span aria-live="polite">
                         {bulkActions && picked.length > 0 ? t("{count} of {matching} selected", { count: picked.length, matching })
                             : matching === total ? `${total} ${noun}` : t("{matching} of {total} {noun}", { matching, total, noun })}
@@ -307,7 +309,7 @@ function Pager<T>({ table, options }: { table: Table<T>; options: number[] }) {
                 <FilterMenu single setting label={t("Rows")} icon={null} options={options.map(n => ({ value: String(n), label: String(n) }))}
                     selected={[String(pageSize)]} onChange={v => { if (v[0]) table.setPageSize(Number(v[0])); }} />
             </span>
-            <span className="ui-table-page">{t("Page {value} of {value2}", { value: pageIndex + 1, value2: table.getPageCount() })}</span>
+            <span className="ui-table-page"><span className="sr-only">{t("Page")}{" "}</span>{pageIndex + 1}/{table.getPageCount()}</span>
             <Button variant="ghost" size="sm" iconOnly label={t("First page")} icon={<ChevronsLeft aria-hidden />} className="hide-sm" disabled={!table.getCanPreviousPage()} onClick={() => table.firstPage()} />
             <Button variant="ghost" size="sm" iconOnly label={t("Previous page")} icon={<ChevronLeft aria-hidden />} disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()} />
             <Button variant="ghost" size="sm" iconOnly label={t("Next page")} icon={<ChevronRight aria-hidden />} disabled={!table.getCanNextPage()} onClick={() => table.nextPage()} />
@@ -357,7 +359,7 @@ function FacetsMenu<T>({ table, facets }: { table: Table<T>; facets: { column: s
                             </div>
                         );
                     })}
-                    {active > 0 && <button type="button" className="ui-menu-clear" onClick={() => table.resetColumnFilters()}>{t("Clear all")}</button>}
+                    {active > 0 && <button type="button" className="ui-menu-clear" onClick={() => table.resetColumnFilters()}><span className="ui-label">{t("Clear all")}</span></button>}
                 </Sheet>
             )}
         </>

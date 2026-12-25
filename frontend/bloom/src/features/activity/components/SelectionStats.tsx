@@ -25,10 +25,10 @@ function SelectionStats({ streams, range, onClear }: { streams: Streams; range: 
     return (
         <div className="activity-selection-card" role="region" aria-label={t("Selected stretch")} data-testid="selection-stats">
             <div className="activity-selection-head">
-                <h3 className="activity-selection-title">
+                <h3 className="ui-stat-group-label activity-selection-title">
                     {t("Selection")}{" "}<span>{from.toFixed(2)} – {to.toFixed(2)} km</span>
                 </h3>
-                <button type="button" className="activity-selection-clear" onClick={onClear}>{t("Clear")}</button>
+                <button type="button" className="activity-selection-clear" onClick={onClear}><span className="ui-label">{t("Clear")}</span></button>
             </div>
             <div className="activity-selection-stats"><StatGrid stats={tiles} /></div>
         </div>

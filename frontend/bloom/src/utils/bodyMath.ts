@@ -191,7 +191,7 @@ export function macroTargets(p: { kcal: number; weightKg: number; goal: Goal; pr
 /** A weigh-in. `day` is any whole-day index (days since an epoch), so gaps are just differences. */
 export interface WeighIn { day: number; kg: number }
 
-/** Share of a new reading that goes into the trend (≈ 20-day lag). */
+/** Share of a new reading that goes into the trend (it trails a steady change by about 9 days). */
 export const TREND_ALPHA = 0.1;
 
 /**

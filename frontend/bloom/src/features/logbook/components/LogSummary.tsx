@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
-import ChangeArrow from "../../../components/ui/ChangeArrow.tsx";
+import Change from "../../../components/ui/Change.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { resolveHints } from "../logbookUtils.ts";
 import { withLoads } from "../../../utils/bodyweight.ts";
@@ -126,12 +126,10 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                 {hasStrength && (
                     <div className="ui-stat">
                         <dt>{t("Volume")}</dt>
-                        <dd>{s.volumeKg > 0 ? <>{volume.value}<span className="ui-stat-unit"> {volume.unit === "tonnes" ? "t" : "kg"}</span></> : "–"}
+                        <dd>{s.volumeKg > 0 ? <>{volume.value}<span className="ui-stat-unit"> {volume.unit}</span></> : "–"}
                             {change !== null && s.previous && (
                                 <span className="log-summary-delta" title={t("Compared with {value}", { value: shortDate(s.previous.loggedAt) })}>
-                                    <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
-                                        <ChangeArrow change={change} />{Math.abs(change)}%
-                                    </span>
+                                    <Change percent={change} />
                                     <span className="sr-only">{" "}{t("compared with {value}", { value: shortDate(s.previous.loggedAt) })}</span>
                                 </span>
                             )}
@@ -200,7 +198,7 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                             {(["body", "list"] as const).map(v => (
                                 <button key={v} type="button" role="tab" aria-selected={view === v}
                                     className={view === v ? "active" : undefined} onClick={() => pickView(v)}>
-                                    {v === "body" ? t("Body") : t("List")}
+                                    <span className="ui-label">{v === "body" ? t("Body") : t("List")}</span>
                                 </button>
                             ))}
                         </div>
@@ -231,7 +229,7 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                             {hidden > 1 && (
                                 <li>
                                     <button type="button" className="log-summary-more" onClick={() => setShowAll(v => !v)}>
-                                        {showAll ? t("Show fewer") : t("Show all {count}", { count: s.muscles.length })}
+                                        <span className="ui-label">{showAll ? t("Show fewer") : t("Show all {count}", { count: s.muscles.length })}</span>
                                     </button>
                                 </li>
                             )}

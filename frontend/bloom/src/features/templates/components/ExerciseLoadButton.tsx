@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Dumbbell } from "../../../components/icons/index.tsx";
 import Field from "../../../components/ui/Field.tsx";
@@ -58,11 +59,8 @@ function ExerciseLoadButton({ exerciseId, loadStyle, backOffPercent, onChange }:
 
     return (
         <>
-            <button ref={anchor} type="button" className="button-component modern" aria-haspopup="dialog" aria-expanded={open}
-                onClick={() => setOpen(o => !o)}>
-                <Dumbbell size={14} aria-hidden />
-                <span>{text}</span>
-            </button>
+            <Button variant="ghost" icon={<Dumbbell size={14} aria-hidden />} ref={anchor} aria-haspopup="dialog" aria-expanded={open}
+                onClick={() => setOpen(o => !o)}>{text}</Button>
             {open && (
                 <Sheet title={t("Suggested weights")} anchor={anchor} width={17.5} onClose={() => { setOpen(false); anchor.current?.focus(); }}>
                     <div className="load-style-fields">

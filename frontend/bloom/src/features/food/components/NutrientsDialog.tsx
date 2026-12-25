@@ -1,3 +1,5 @@
+import { SkeletonRows } from "../../../components/general/Skeleton.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useState } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { NutrientsData, NutrientSummaryData, NutrientTargetsData, NutritionTargetsData } from "../types.ts";
@@ -67,11 +69,11 @@ function NutrientsDialog({ dayLabel, monday, totals, coverage, targets, date, to
                     <div className="food-nutrients-bar-row">
                         <ScopeSwitch label={t("Show")} options={SPANS} value={span} onChange={setSpan} />
                         {/* Off in the settings (or not loaded): the bars show amounts only and there's nothing to edit. */}
-                        {own && <button type="button" className="food-text-btn" onClick={() => setEditing(true)}>{t("Edit targets")}</button>}
+                        {own && <Button variant="ghost" onClick={() => setEditing(true)}>{t("Edit targets")}</Button>}
                     </div>
-                    {error && <p className="food-error" role="alert">{error}</p>}
+                    {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                     {shown ? <NutrientBreakdown key={version} n={shown.n} coverage={shown.cover} targets={targets} date={date} headingId="food-nutrients" />
-                        : !error && <p className="tool-hint">{t("Loading…")}</p>}
+                        : !error && <SkeletonRows count={5} height="3rem" label={t("Loading")} />}
                 </>
             )}
         </Overlay>

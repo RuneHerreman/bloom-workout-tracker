@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Routes.ValueObjects;
 
 namespace Bloom.Application.Routes;
@@ -50,9 +51,19 @@ public static partial class BestEffortCatalogue
         _ => candidate.AvgSpeedMps > incumbent.AvgSpeedMps,
     };
 
-    /// <summary>Running or cycling, from the exercise's name ("Outdoor Run", "Trail Run", "Road Cycling", "E-Bike Ride", ...).</summary>
-    public static EffortSport SportOf(string sport)
+    /// <summary>
+    /// Running or cycling: what the exercise says it is, so an "Interval Run" and a "Duurloop" both count. Only an exercise that
+    /// doesn't say (made before that existed) goes by its name ("Outdoor Run", "Road Cycling", "E-Bike Ride", ...).
+    /// </summary>
+    public static EffortSport SportOf(string sport, CardioDiscipline? discipline = null)
     {
+        if (discipline is { } d)
+            return d switch
+            {
+                CardioDiscipline.Run => EffortSport.Running,
+                CardioDiscipline.Ride => EffortSport.Cycling,
+                _ => EffortSport.None,
+            };
         if (RunningName().IsMatch(sport)) return EffortSport.Running;
         if (CyclingName().IsMatch(sport)) return EffortSport.Cycling;
         return EffortSport.None;

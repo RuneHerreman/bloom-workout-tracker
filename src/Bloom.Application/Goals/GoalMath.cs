@@ -95,7 +95,7 @@ public static class GoalMath
         var rate = WeightTrend.WeeklyRate(recent, rule.MinEntries, rule.MinDays)?.KgPerWeek;
 
         DateOnly? projected = null;
-        var from = goal.Target.IsBody && trend.Count > 0 ? trend[^1] : current;
+        var from = goal.Target.IsBody && trend.Count > 0 ? WeightTrend.Current(weighIns, rate, rule.Alpha) : current;
         if (reachedOn is null && rate is { } r && from is { } f)
             projected = Met(f) ? today : Project(points[^1].Date, (target - f) / (r / 7), today);
 

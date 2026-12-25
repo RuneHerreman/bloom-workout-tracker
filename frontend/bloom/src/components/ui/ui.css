@@ -22,22 +22,21 @@
     .ui-back { min-width: 2.75rem; min-height: 2.75rem; margin-left: -0.75rem; }
 }
 
-/* ── Section header: title, optional link, a faint hairline ─────────────────────────────────────────────── */
+/* ── Headings, one step apart: page `--text-xl`, section `--text-lg`, card and tile `--text-md` ── */
+/* ── Section header: title, optional link ─────────────────────────────────────────────── */
 .ui-section-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0 0.25rem 0.25rem;
 }
 .ui-section-title { margin: 0; font-family: var(--title-font); font-size: var(--text-lg); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.3; color: var(--ink); }
 .ui-section-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
-.more-link { display: inline-flex; align-items: center; gap: 0.1rem; font-size: var(--text-sm); }
+.more-link { display: inline-flex; align-items: center; gap: 0.125rem; font-size: var(--text-sm); }
+.ui-change { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-muted); white-space: nowrap; }
+.ui-change.up { color: var(--change-up); }
+.ui-change.down { color: var(--change-down); }
 .ui-inline-arrow { display: inline-block; vertical-align: -0.15em; margin-inline: 0.2em; }
-
-@media (max-width: 768px) {
-    .ui-section-title { font-size: var(--text-lg); }
-}
 
 /* ── Card ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-card {
@@ -45,10 +44,10 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.625rem;
     min-width: 0;
     padding: var(--card-pad);
-    /* The shadow draws the edge; a clear outline keeps one in forced-colours mode (and takes no room, unlike a border). */
+    /* The faint shadow draws the edge; a clear outline keeps one in forced-colours mode (and takes no room, unlike a border). */
     border: 0;
     outline: 0.0625rem solid transparent;
     border-radius: var(--radius-lg);
@@ -60,62 +59,70 @@
     font: inherit;
     text-align: left;
 }
-.ui-card-interactive { cursor: pointer; transition: box-shadow var(--transition); }
-.ui-card-interactive:hover { box-shadow: var(--shadow-card-hover); }
+/* A quiet box in a card or on the page: a note, a suggestion, a small form. */
+.ui-panel { margin: 0; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: var(--surface-less-light); font-size: var(--text-sm); line-height: 1.45; color: var(--ink); }
+
+.ui-card-interactive { cursor: pointer; }
 .ui-card-interactive:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
 /* Card header: a sans title and muted subtitle, no hairline. The action is centred on the title's first line;
    the card's padding puts it --card-inset from the right edge, away from the corner curve. */
 .ui-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; min-width: 0; }
-.ui-card-titles { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.ui-card-titles { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.ui-card-title-row { display: flex; align-items: center; gap: 0.375rem; }
 .ui-card-title { margin: 0; font-family: var(--sans), sans-serif; font-size: var(--text-md); font-weight: 600; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
 .ui-card-subtitle { margin: 0; font-size: var(--text-sm); line-height: 1.3; color: var(--ink-muted); }
 .ui-card-action { flex-shrink: 0; display: flex; align-items: center; height: calc(var(--text-md) * 1.25); }
 
 /* ── Metric tile ──────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-tile { gap: 0; }
-.ui-tile-head { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.ui-tile-head { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
 .ui-tile-title { margin: 0; font-size: var(--text-md); font-weight: 600; color: var(--ink); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-tile-period { font-size: var(--text-sm); line-height: 1.3; color: var(--ink-muted); }
-.ui-tile-chart { display: flex; align-items: center; height: 3rem; margin: 0.65rem 0; }
+.ui-tile-chart { display: flex; align-items: center; height: 3rem; margin: 0.625rem 0; }
 .ui-tile-chart > * { flex: 1; min-width: 0; }
-/* The footer hairline is the only hairline in a tile. */
-.ui-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.6rem; }
+.ui-tile-foot { display: flex; align-items: center; margin-top: auto; }
 .ui-tile-value { min-width: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-tile-unit { font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
 /* A word ("Arms", "Deficit") reads far bigger than digits at the same size. */
 .ui-tile-value.is-word { font-size: var(--text-md); }
-.ui-tile-chevron { flex-shrink: 0; color: var(--ink-muted); }
+/* Loading: chart and number are one grey block, exactly as high as what comes. */
+.ui-tile-bones { display: flex; flex-direction: column; flex: 1; margin-top: 0.625rem; }
+.ui-tile .ui-tile-bones .ui-tile-chart { margin-top: 0; }
 .ui-tile-empty { font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* Compact: one number over a bar, for today's amounts. Same parts, no hairline, about half the height. */
 .ui-tile.compact .ui-tile-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .ui-tile.compact .ui-tile-period { flex-shrink: 0; font-size: var(--text-xs); }
-.ui-tile.compact .ui-tile-foot { order: 1; margin-top: 0.4rem; padding-top: 0; border-top: none; }
-.ui-tile.compact .ui-tile-chart { order: 2; height: 0.75rem; margin: 0.5rem 0 0.2rem; }
+.ui-tile.compact .ui-tile-foot { order: 1; margin-top: 0.375rem; }
+.ui-tile.compact .ui-tile-chart { order: 2; height: 0.75rem; margin: 0.5rem 0 0.25rem; }
 
 /* Tile grid: equal-height rows, footers pinned to the bottom. */
 .ui-tile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--grid-gap); align-items: stretch; }
 .ui-tile-grid > * { min-width: 0; }
 /* Three small tiles a row, or two wide cards: six tracks, small ones take two, wide ones three. */
-@media (max-width: 1300px) { .ui-tile-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ui-tile-grid > * { grid-column: span 2; } }
+@media (max-width: 81.25rem) { .ui-tile-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ui-tile-grid > * { grid-column: span 2; } }
 /* A cell holding a wider card (Today, Goals) spans two columns of four, and the whole row once there are three or two (no holes). */
 .ui-tile-cell { display: flex; flex-direction: column; min-width: 0; }
 .ui-tile-cell > * { flex: 1; min-width: 0; }
 .ui-tile-cell-wide { grid-column: span 2; }
 .ui-tile-cell-full { grid-column: 1 / -1; }
-@media (max-width: 1300px) { .ui-tile-grid > .ui-tile-cell-wide { grid-column: span 3; } .ui-tile-grid > .ui-tile-cell-full { grid-column: 1 / -1; } }
-@media (max-width: 1024px) {
+@media (max-width: 81.25rem) { .ui-tile-grid > .ui-tile-cell-wide { grid-column: span 3; } .ui-tile-grid > .ui-tile-cell-full { grid-column: 1 / -1; } }
+@media (max-width: 64rem) {
     .ui-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ui-tile-grid > * { grid-column: auto; }
     .ui-tile-grid > :is(.ui-tile-cell-wide, .ui-tile-cell-full) { grid-column: 1 / -1; }
 }
 /* Phones: still two across, with smaller tiles. */
-@media (max-width: 480px) {
+@media (max-width: 30rem) {
     .ui-tile-grid .ui-tile { --card-pad: 0.8rem; }
     .ui-tile-grid .ui-tile-chart { height: 2.5rem; margin: 0.5rem 0; }
-    .ui-tile-grid .ui-tile-value { font-size: var(--text-md); }
-    .ui-tile-grid .ui-tile-value.is-word { font-size: var(--text-base); }
+    .ui-tile-grid .ui-tile-bones { margin-top: 0.5rem; }
+    .ui-tile-value { white-space: normal; }
+    .ui-tile-unit { display: inline-block; }
+    .ui-tile-value.is-long { font-size: var(--text-base); letter-spacing: -0.02em; }
+    /* Half a phone wide: a long name takes a second line instead of being cut. */
+    .ui-tile-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
 
 /* ── Stat grid: every stat a tinted cell, so a short last row still looks intended ────────────────────────────── */
@@ -124,7 +131,7 @@
 .ui-stat-grid > .ui-stat { flex: 1 1 8rem; }
 @container (max-width: 28rem) { .ui-stat-grid > .ui-stat { flex-basis: calc(50% - 0.25rem); } }
 .ui-stat { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; padding: 0.625rem 0.75rem; border-radius: var(--radius-md); background: var(--surface-light); }
-.ui-stat dt { display: flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); line-height: 1.3; color: var(--ink-muted); }
+.ui-stat dt { display: flex; align-items: center; gap: 0.375rem; font-size: var(--text-xs); line-height: 1.3; color: var(--ink-muted); }
 .ui-stat dd { margin: 0; font-size: var(--text-md); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
 .ui-stat-unit { font-size: var(--text-sm); font-weight: 400; color: var(--ink-muted); }
 .ui-stat dd.ui-stat-note { margin-top: -0.125rem; font-size: var(--text-xs); font-weight: 400; color: var(--ink-muted); }
@@ -133,26 +140,34 @@
 .ui-stat.warn dd.ui-stat-note { color: var(--ink); }
 .ui-stat-dot { flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
 .ui-stat-groups { display: flex; flex-direction: column; gap: 1.25rem; }
-.ui-stat-group { display: flex; flex-direction: column; gap: 0.6rem; }
+.ui-stat-group { display: flex; flex-direction: column; gap: 0.625rem; }
 .ui-stat-group-label { margin: 0; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--ink); }
-.ui-share-bar { display: flex; gap: 0.125rem; height: 0.5rem; border-radius: 999px; overflow: hidden; }
+.ui-share-bar { display: flex; gap: 0.125rem; height: 0.5rem; border-radius: var(--radius-round); overflow: hidden; }
 .ui-share-bar > span { min-width: 0.25rem; }
 
 /* ── Legend ───────────────────────────────────────────────────────────────────────────────────────────────────── */
-.ui-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.1rem; margin: 0; padding: 0; list-style: none; }
-.ui-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); line-height: 1.3; color: var(--ink); }
+.ui-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 1.125rem; margin: 0; padding: 0; list-style: none; }
+.ui-legend-item { display: inline-flex; align-items: center; gap: 0.375rem; font-size: var(--text-sm); line-height: 1.3; color: var(--ink); }
 /* The label's box trimmed to its capitals, so flex centres the letters themselves on the swatch and the ⓘ (the font's
    own space above the letters left them a pixel low). */
 .ui-legend-item > span:not([class]) { text-box: trim-both cap alphabetic; }
 .ui-legend-item .info-hint { display: inline-grid; place-items: center; }
 .ui-legend-swatch { flex-shrink: 0; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-extra-sm); background: var(--swatch); }
+.ui-legend-swatch.line { width: 1rem; height: 0.1875rem; border-radius: var(--radius-round); }
+.ui-legend-swatch.dot { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; }
+.ui-legend-swatch.reading { width: 0.5rem; height: 0.5rem; box-sizing: border-box; border: 0.09375rem solid var(--swatch); border-radius: 50%; background: none; }
 .ui-legend-swatch.dashed { height: 0; width: 1.1rem; border-radius: 0; background: none; border-top: 0.125rem dashed var(--swatch); }
 
 /* ── Chart readout: the metric pages' headline, a small label over a big number, top left ────────────────────── */
 .ui-readout { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; min-height: 3.6rem; }
-.ui-readout-main, .ui-readout-side { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ui-readout-main, .ui-readout-side { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+/* The big number is never cut: the label on the right wraps first. */
+.ui-readout:not(.compact) .ui-readout-main { flex-shrink: 0; max-width: 75%; }
 .ui-readout-side { align-items: flex-end; text-align: right; }
+.ui-readout-side .ui-readout-label { white-space: normal; }
 .ui-readout-label { font-size: var(--text-sm); line-height: 1.3; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The "?" has a finger-sized hit box: clipped, a tap on it would scroll the label's first letter away. */
+.ui-readout-label:has(.info-hint) { overflow: visible; }
 .ui-readout-value { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-readout-unit { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
 .ui-readout-diff { font-size: var(--text-lg); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
@@ -168,21 +183,19 @@
 /* ── Skeletons ────────────────────────────────────────────────────────────────────────────────────────────────── */
 .skeleton-text { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
 /* A tile's mini chart on its way: bars, like most of them have. */
-.skeleton-bars { display: flex; align-items: flex-end; gap: 6%; height: 100%; }
-.skeleton-bars > .skeleton { flex: 1; min-width: 0; }
 
 /* ── List card: every row its own small card ──────────────────────────────────────────────────────────────────── */
 .ui-list-card { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .ui-list-card-row {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.75rem;
     width: 100%;
     min-width: 0;
-    padding: 0.55rem 0.85rem 0.55rem 0.65rem;
+    padding: 0.5rem 0.875rem 0.5rem 0.625rem;
     border: none;
-    border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
     box-sizing: border-box;
     background: var(--surface-lighter);
     color: inherit;
@@ -192,8 +205,7 @@
 .ui-list-card-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .ui-list-card-trailing { display: flex; align-items: center; align-self: center; flex-shrink: 0; }
 .ui-list-card-trailing > * { align-self: center; }
-button.ui-list-card-row { cursor: pointer; transition: box-shadow var(--transition); }
-button.ui-list-card-row:hover { box-shadow: var(--shadow-widget); }
+button.ui-list-card-row { cursor: pointer; }
 /* A row with a control of its own (edit) beside the button: that control is a sibling, never inside the button. */
 .ui-list-card-item { position: relative; }
 .ui-list-card.flat { gap: 0.125rem; }
@@ -202,43 +214,108 @@ button.ui-list-card-row:hover { box-shadow: var(--shadow-widget); }
 .ui-list-card-item.highlighted > .ui-list-card-row { box-shadow: var(--shadow-widget); }
 .ui-list-card-item.has-actions > .ui-list-card-row { padding-right: 3rem; }
 .ui-list-card-actions { position: absolute; top: 50%; right: 0.5rem; display: flex; align-items: center; transform: translateY(-50%); }
+/* What a row says: its name, a quiet line under it, a value on the right with its unit in grey. */
+.ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); font-weight: 500; line-height: 1.35; color: var(--ink); }
+.ui-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); line-height: 1.35; color: var(--ink-muted); }
+.ui-row-value { font-size: var(--text-xs); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ui-row-value b { font-size: var(--text-base); font-weight: 600; color: var(--ink); }
 button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
-/* ── Chip (and Segmented, in insights-shared.css, shares its tray colours and radii) ──────────────────────────────── */
+/* ── Segmented control ──────────────────────────────────────────────────────── */
+
+:root {
+    /* Every tray of choices (ranges, tabs, pickers) has one of these heights; what's in it is 0.25rem smaller all round
+       and never narrower than it is tall, so a single letter stays a circle. */
+    --tray:    var(--btn-height);
+    --tray-sm: 2rem;
+}
+@media (pointer: coarse) { :root { --tray-sm: 2.25rem; } }
+/* In a form it lines up with the field beside it. */
+.ui-field { --tray: var(--field-height); }
+
+.segmented {
+    --tray-item: calc(var(--tray) - 0.5rem);
+    display: inline-flex;
+    padding: 0.25rem;
+    gap: 0.125rem;
+    border-radius: var(--radius-control);
+    background: var(--surface-less-light);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.segmented::-webkit-scrollbar { display: none; }
+
+.segmented-item {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    min-width: var(--tray-item);
+    min-height: var(--tray-item);
+    padding: 0 0.75rem;
+    border: none;
+    border-radius: var(--radius-nested);
+    background: none;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition);
+}
+
+.segmented-item:hover { color: var(--ink); }
+.segmented-item.active { background: var(--selected); color: var(--ink); font-weight: 600; }
+.segmented-sm { --tray-item: calc(var(--tray-sm) - 0.5rem); }
+.segmented-sm .segmented-item { padding-inline: 0.625rem; font-size: var(--text-xs); }
+/* The usual pick: a small dot, so the choice stays yours. */
+.segmented-item.suggested { position: relative; }
+.segmented-item.suggested::after { content: ""; position: absolute; top: 0.25rem; right: 0.3rem; width: 0.3rem; height: 0.3rem; border-radius: 50%; background: var(--viz-1); }
+/* A second line under the label (kg a week, with its %). */
+.two-line > .segmented-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; line-height: 1.15; }
+.two-line small { font-size: var(--text-2xs); color: var(--ink-muted); }
+/* Stretched to its container, equal options: a form field or a sheet's toolbar. */
+.segmented-fill { display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: var(--tray); container-type: inline-size; }
+/* Eight choices on the narrowest phones: shorter, not taller than wide. */
+@container (max-width: 17rem) { .segmented-fill > .segmented-item { min-height: 1.75rem; } }
+.segmented-fill .segmented-item { flex: 1 1 auto; min-width: min-content; padding-inline: 0.375rem; white-space: normal; line-height: 1.2; }
+
+/* ── Chip ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.375rem;
     min-height: 1.75rem;
-    padding: 0.2rem 0.75rem;
-    border: 0.0625rem solid var(--border-light);
-    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    border: 0.0625rem solid transparent;
+    border-radius: var(--radius-control);
     box-sizing: border-box;
-    background: var(--surface-lighter);
+    background: var(--surface-less-light);
     color: var(--ink);
     font: inherit;
     font-size: var(--text-sm);
-    line-height: 1.3;
+    line-height: 1;
     white-space: nowrap;
 }
-button.ui-chip { cursor: pointer; transition: background var(--transition), border-color var(--transition); }
-button.ui-chip:hover { background: var(--surface-less-light); }
+button.ui-chip { color: var(--ink-muted); font-weight: 500; cursor: pointer; transition: background var(--transition), color var(--transition), box-shadow var(--transition); }
+button.ui-chip:hover { color: var(--ink); }
 button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
-.ui-chip.sub { min-height: 1.5rem; padding-inline: 0.55rem; border-style: dashed; font-size: var(--text-xs); }
+.ui-chip.sub { min-height: 1.5rem; padding-inline: 0.5rem; border-style: dashed; font-size: var(--text-xs); }
 .ui-chip.danger { border-color: transparent; background: var(--danger-lighter); color: var(--danger-text); }
-.ui-chip.selected { background: var(--surface-less-light); border-color: var(--ink-muted); font-weight: 600; }
+button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: var(--on-ink); font-weight: 600; }
 
 /* ── AddChip: plus · name · muted detail, on one line; the name gives way first ─────────────────────────────────────── */
 .ui-add-chip {
-    display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; min-height: 2rem; padding: 0 0.75rem 0 0.55rem;
-    border: 0; border-radius: 999px; background: var(--surface-less-light); color: var(--ink);
+    display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-height: 2rem; padding: 0 0.75rem 0 0.5rem;
+    border: 0; border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink);
     font: inherit; font-size: var(--text-sm); white-space: nowrap; cursor: pointer; transition: background var(--transition);
 }
 .ui-add-chip:hover:not(:disabled) { background: var(--border-light); }
 .ui-add-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 .ui-add-chip:disabled { cursor: default; opacity: 0.6; }
 .ui-add-chip svg { flex: none; width: 0.875rem; height: 0.875rem; color: var(--ink-muted); }
-.ui-add-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+.ui-add-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .ui-add-chip-detail { flex: none; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
 /* ── Sheet: the anchored popover (a bottom sheet at ≤768 is the Overlay) ──────────────────────────────────────────── */
@@ -253,7 +330,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     overflow-y: auto;
     padding: 0.75rem 0.875rem 0.875rem;
     border: 0.0625rem solid var(--border-light);
-    border-radius: 0.625rem;
+    border-radius: var(--radius-pop);
     box-sizing: border-box;
     background: var(--surface-lighter);
     color: var(--ink);
@@ -268,6 +345,23 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 @keyframes ui-sheet-in { from { opacity: 0; transform: translateY(-0.25rem) scale(0.98); } }
 @keyframes ui-sheet-in-up { from { opacity: 0; transform: translateY(0.25rem) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .ui-sheet-pop { animation: none; } }
+.ui-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.125rem; }
+.ui-sheet-head .overlay-close { --close: 1.75rem; margin: -0.125rem -0.25rem -0.125rem 0; }
+/* A popup's foot: the main button takes the width, a second action stays small on its left. */
+.ui-sheet-actions { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.ui-sheet-actions > .ui-btn { min-height: 2.75rem; justify-content: center; }
+.ui-sheet-actions > :is(.ui-btn.primary, .ui-btn.danger) { flex: 1 1 auto; }
+/* A form longer than its popup scrolls behind its button, which is always in view. */
+.overlay-content form > .ui-sheet-actions {
+    --pad: var(--food-pad, var(--card-pad));
+    position: sticky; bottom: calc(-1 * var(--pad)); z-index: 2;
+    margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 0.75rem var(--pad) var(--pad);
+    background: var(--surface-lighter);
+}
+.overlay-content form > .ui-sheet-actions::before {
+    content: ""; position: absolute; inset: -1rem 0 100%; pointer-events: none;
+    background: linear-gradient(to top, var(--surface-lighter), transparent);
+}
 .ui-sheet-title { margin: 0; font-family: var(--sans), sans-serif; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--ink); }
 .ui-sheet-body { font-size: var(--text-sm); line-height: 1.45; color: var(--ink-muted); }
 
@@ -276,7 +370,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-tip {
     position: fixed;
     z-index: 400;
-    padding: 0.4375rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     border-radius: var(--radius-md);
     background: var(--tooltip-bg);
     color: var(--tooltip-ink);
@@ -303,11 +397,11 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 /* Rows picked: the toolbar becomes one pill bar, the select-all box and count first, the actions at full size after it. */
 .ui-table-bar.bulk {
     flex-wrap: nowrap; gap: 0.5rem; padding: 0.375rem 0.375rem 0.375rem 1rem;
-    border-radius: var(--btn-radius); background: var(--surface-less-light); box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-control); background: var(--surface-less-light); box-shadow: var(--shadow-sm);
 }
 .ui-table-picked { margin-right: auto; min-width: 0; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .ui-table-picked .ui-check-label { gap: 0.625rem; }
-.ui-table-clear { display: flex; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink-muted); cursor: pointer; }
+.ui-table-clear { display: flex; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-muted); cursor: pointer; }
 .ui-table-clear:hover { color: var(--ink); background: var(--surface-less-light); }
 .ui-table-empty { padding: 1rem 0; }
 .ui-table-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2rem; padding-inline: 0.5rem; font-size: var(--text-xs); color: var(--ink-muted); }
@@ -315,8 +409,8 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-table-per-page { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: 1rem; }
 .ui-table-per-page .ui-select { width: auto; min-width: 4rem; }
 .ui-table-page { margin-right: 0.5rem; color: var(--ink); font-weight: 500; white-space: nowrap; }
-@media (max-width: 640px) { .ui-table-per-page { display: none; } }
-@media (max-width: 480px) { .ui-table-pager .hide-sm { display: none; } }
+@media (max-width: 40rem) { .ui-table-per-page { display: none; } }
+@media (max-width: 30rem) { .ui-table-pager .hide-sm { display: none; } }
 
 .ui-table-scroll { overflow-x: auto; }
 .ui-table-scroll.pinned { overflow-y: auto; }
@@ -382,11 +476,11 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-table tr.skeleton td { border-bottom-color: transparent; }
 .ui-table-bone { display: inline-block; width: 60%; height: 0.75rem; border-radius: var(--radius-sm); background: var(--skeleton-base); }
 .ui-table .end .ui-table-bone { width: 3rem; }
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
     .ui-table .hide-md { display: none; }
     .ui-table th, .ui-table td { padding-inline: 0.5rem; }
 }
-@media (max-width: 480px) {
+@media (max-width: 30rem) {
     .ui-table .hide-sm { display: none; }
 }
 
@@ -396,12 +490,18 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .ui-field.wide { grid-column: 1 / -1; }
 .ui-field-label { display: flex; align-items: center; gap: 0.25rem; height: 1rem; font-size: var(--text-xs); font-weight: 500; color: var(--ink-muted); line-height: 1.3; }
-.ui-field-hint { font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.35; }
+.ui-field-label em { margin-left: 0.25rem; font-style: normal; font-weight: 400; color: var(--ink-muted); }
+.ui-field-hint { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.35; }
 .ui-field-hint.error { color: var(--danger-text); }
+.ui-field-hint b { font-weight: 600; color: var(--ink); }
+.ui-field-hint a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.125rem; }
 .ui-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
 .ui-field-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 640px) { .ui-field-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .ui-field-grid, .ui-field-grid.cols-3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .ui-field-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Two short fields still share a row on a phone; only where a column would drop under 8rem do they stack. */
+@media (max-width: 30rem) { .ui-field-grid, .ui-field-grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(max(8rem, calc(50% - 0.375rem)), 1fr)); }
+    .ui-field.long, .ui-field-grid > .ui-field:has(> .segmented) { grid-column: 1 / -1; }
+}
 
 .ui-input, .ui-select {
     width: 100%;
@@ -451,16 +551,16 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-select.quiet { width: auto; height: 2rem; border-color: transparent; background-color: transparent; font-weight: 500; }
 .ui-select.quiet:hover { background-color: var(--surface-less-light); }
 
-@media (max-width: 768px) and (pointer: coarse) {
+@media (max-width: 48rem) and (pointer: coarse) {
     .ui-input, .ui-select { height: 2.75rem; font-size: 1rem; }
     .ui-input.sm, .ui-select.sm { height: 2.5rem; font-size: 1rem; }
 }
 
 /* ── Drawn select and date field: a button in the field's box (where the native list can't be styled, and on desktops) ── */
 .ui-select-drawn, .ui-date-drawn { display: flex; align-items: center; gap: 0.5rem; text-align: left; cursor: pointer; }
-.ui-select-drawn { padding-right: 2.25rem; background-image: var(--select-chevron); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1rem; }
+.ui-select-drawn { padding-right: 2.25rem; background-image: var(--select-chevron); background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 1.25rem; }
 .ui-select-drawn.quiet { padding-right: 2rem; }
-.ui-select.compact, .ui-select-drawn.compact { padding-left: 0.375rem; padding-right: 1.375rem !important; /* beats the global select rule in screen.css */ background-position: right 0.25rem center; background-size: 0.875rem; }
+.ui-select.compact, .ui-select-drawn.compact { padding-left: 0.375rem; padding-right: 1.375rem !important; /* beats the global select rule in screen.css */ background-position: right 0.0625rem center; background-size: 1.125rem; }
 .ui-select-value, .ui-date-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-date-value.empty { color: var(--ink-muted); }
 .ui-date-icon { flex: none; width: 1rem; height: 1rem; color: var(--ink-muted); }
@@ -474,7 +574,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-cal { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.25rem; }
 .ui-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .ui-cal-title {
-    min-height: 2rem; padding: 0 0.5rem; border: 0; border-radius: 999px; background: none;
+    min-height: 2rem; padding: 0 0.5rem; border: 0; border-radius: var(--radius-control); background: none;
     color: var(--ink); font: inherit; font-size: var(--text-base); font-weight: 600; cursor: pointer;
 }
 .ui-cal-title:hover:not(:disabled) { background: var(--surface-less-light); }
@@ -490,7 +590,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-cal-weekday { display: flex; align-items: center; justify-content: center; height: 1.75rem; font-size: var(--text-xs); color: var(--ink-muted); }
 .ui-cal-day, .ui-cal-cell {
     display: flex; align-items: center; justify-content: center; height: 2.25rem;
-    border: 0; border-radius: 999px; background: none; color: var(--ink);
+    border: 0; border-radius: var(--radius-control); background: none; color: var(--ink);
     font: inherit; font-size: var(--text-sm); font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .ui-cal-day:hover:not(:disabled), .ui-cal-cell:hover:not(:disabled) { background: var(--surface-less-light); }
@@ -504,8 +604,8 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-cal-days.week .ui-cal-day { width: 100%; }
 .ui-cal-days.week .ui-cal-day:is(.picked, .hovered) { border-radius: 0; }
 .ui-cal-days.week .ui-cal-day.hovered:not(.picked) { background: var(--surface-less-light); }
-.ui-cal-days.week .ui-cal-day:is(.picked, .hovered):nth-child(7n + 1) { border-radius: 999px 0 0 999px; }
-.ui-cal-days.week .ui-cal-day:is(.picked, .hovered):nth-child(7n) { border-radius: 0 999px 999px 0; }
+.ui-cal-days.week .ui-cal-day:is(.picked, .hovered):nth-child(7n + 1) { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.ui-cal-days.week .ui-cal-day:is(.picked, .hovered):nth-child(7n) { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 .ui-cal-days.week .ui-cal-day:is(.picked, .hovered).is-today { box-shadow: none; text-decoration: underline; text-underline-offset: 0.2em; }
 .ui-cal-day:disabled, .ui-cal-cell:disabled { color: var(--ink-muted); cursor: not-allowed; text-decoration: line-through; }
 .ui-cal-day:focus-visible, .ui-cal-cell:focus-visible, .ui-cal-title:focus-visible, .ui-cal-step:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
@@ -513,11 +613,38 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-cal-grid .ui-cal-cell { height: 2.75rem; }
 .ui-cal-foot { display: flex; justify-content: space-between; padding: 0.25rem 0.25rem 0; }
 .ui-cal-link {
-    min-height: 2rem; padding: 0 0.75rem; border: 0; border-radius: 999px; background: none;
+    min-height: 2rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius-control); background: none;
     color: var(--primary-light); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
 }
 .ui-cal-link:hover { background: var(--surface-less-light); }
 .ui-cal-link:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
+
+/* ── Time wheels (TimePicker, LengthPicker): the number in the middle, on the band, is the picked one ──────────────── */
+.ui-time {
+    --row: 2.25rem;
+    position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; padding: 0.25rem;
+}
+.ui-time::before {
+    content: ''; position: absolute; z-index: -1; inset: auto 0.25rem calc(0.25rem + 2 * var(--row)); height: var(--row);
+    border-radius: var(--radius-control); background: var(--surface-less-light);
+}
+.ui-time-head { padding-bottom: 0.25rem; font-size: var(--text-xs); color: var(--ink-muted); text-align: center; }
+.ui-wheel {
+    height: calc(5 * var(--row)); overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none;
+    padding-block: calc(2 * var(--row)); box-sizing: border-box; border-radius: var(--radius-md); cursor: pointer; outline: none;
+    mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+}
+.ui-wheel::-webkit-scrollbar { display: none; }
+.ui-wheel > span {
+    display: flex; align-items: center; justify-content: center; height: var(--row); scroll-snap-align: center;
+    font-size: var(--text-base); font-variant-numeric: tabular-nums; color: var(--ink-muted); user-select: none;
+}
+@media (hover: hover) { .ui-wheel > span:hover { color: var(--ink); } }
+.ui-wheel > span.picked { color: var(--ink); font-weight: 600; }
+/* The mask would fade a ring round the wheel: the number itself shows where the keyboard is. */
+.ui-wheel:focus-visible > span.picked { border-radius: var(--radius-control); box-shadow: inset 0 0 0 0.125rem var(--primary-light); }
+@media (pointer: coarse) { .ui-time { --row: 2.75rem; } }
+.ui-cal-foot { align-items: center; }
 
 /* ── Switch ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-switch {
@@ -526,7 +653,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     width: 2.375rem;
     height: 1.5rem;
     padding: 0;
-    border-radius: 100rem;
+    border-radius: var(--radius-round);
     border: 0.0625rem solid var(--border);
     background: color-mix(in srgb, var(--ink-muted) 25%, transparent);
     cursor: pointer;
@@ -555,11 +682,20 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-setting.stacked { flex-wrap: wrap; }
 .ui-setting.stacked .ui-setting-control { flex-basis: 100%; }
 .ui-setting-icon { display: flex; color: var(--ink-muted); flex-shrink: 0; }
-.ui-setting-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.ui-setting-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
 .ui-setting-label { display: flex; align-items: center; gap: 0.25rem; font-size: var(--text-base); color: var(--ink); line-height: 1.35; }
 .ui-setting-hint { font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.35; }
 .ui-setting-control { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 .ui-setting-control .ui-select { width: auto; min-width: 8rem; }
+
+/* ── KindIcon ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.ui-kind {
+    display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-round);
+    background: var(--kind-strength); color: var(--kind-strength-ink);
+}
+.ui-kind.cardio { background: var(--kind-cardio); color: var(--kind-cardio-ink); }
+.ui-kind.plain { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); } /* shows on a hovered or selected row too */
+.ui-kind.mix { background: linear-gradient(135deg, var(--kind-strength) 50%, var(--kind-cardio) 50%); }
 
 /* ── EmptyState ───────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-empty { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.4; }
@@ -571,12 +707,27 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     border-radius: 50%; background: var(--surface-less-light); color: var(--primary-muted);
 }
 .ui-empty.block .ui-empty-text { max-width: 22rem; }
+/* Nothing here yet: the shape of what will be, fading out, then the line and the button. */
+.ui-empty.ghost { padding: 0.25rem 0 0.5rem; gap: 0.75rem; }
+.ui-empty.ghost .ui-empty-text { color: var(--ink); font-size: var(--text-base); font-weight: 600; }
+.ui-empty-rows, .ui-empty-chart { align-self: stretch; mask-image: linear-gradient(#000, transparent); }
+.ui-empty-rows { display: grid; gap: 0.5rem; }
+.ui-empty-rows > span {
+    display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; gap: 0.375rem 0.75rem; padding: 0.625rem;
+    border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface-less-light) 45%, transparent);
+}
+.ui-empty-rows > span::before { content: ""; grid-row: 1 / 3; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface-less-light); }
+.ui-empty-rows :is(i, b) { height: 0.625rem; border-radius: var(--radius-round); background: var(--surface-less-light); }
+.ui-empty-rows i { width: min(60%, 14rem); align-self: end; }
+.ui-empty-rows b { width: min(35%, 8rem); align-self: start; }
+.ui-empty-chart { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; height: 9rem; }
+.ui-empty-chart i { flex: 1; max-width: 3rem; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--surface-less-light); }
 
 /* ── Toolbar + search ─────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .ui-toolbar-end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
 .ui-search { position: relative; flex: 1 1 12rem; min-width: 0; max-width: 22rem; }
-.ui-search .ui-input { height: var(--btn-height); padding-right: 2rem; border-radius: var(--btn-radius); }
+.ui-search .ui-input { height: var(--btn-height); padding-right: 2rem; border-radius: var(--radius-control); }
 .ui-search .ui-input-icon { left: 0.75rem; }
 .ui-search-clear {
     position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);
@@ -597,7 +748,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-combo-list {
     display: flex; flex-direction: column; gap: 0.125rem;
     max-height: 15rem; overflow-y: auto; margin: 0; padding: 0.375rem;
-    list-style: none; border-radius: var(--radius-md); background: var(--surface-light);
+    list-style: none; border-radius: var(--radius-pop); background: var(--surface-light);
 }
 .ui-combo-group {
     display: block; padding: 0.625rem 0.5rem 0.25rem;
@@ -615,16 +766,16 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-filter.active { --b-border: var(--ink-muted); --b-bg: var(--surface-less-light); }
 .ui-filter.icon-only { position: relative; }
 .ui-filter-count {
-    position: absolute; top: -0.3rem; right: -0.3rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem; border-radius: 1rem;
+    position: absolute; top: -0.3rem; right: -0.3rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem; border-radius: var(--radius-control);
     background: var(--primary-light); color: #fff; font-size: var(--text-2xs); font-weight: 600; line-height: 1rem; text-align: center;
 }
 .ui-filter-value { font-weight: 600; }
 /* In a Segmented tray: no border or fill of its own, the tray's corner radius, its height; tinted on hover/open. */
-.ui-btn.ui-filter-tray { --b-bg: transparent; --b-border: transparent; --b-hover: var(--surface-lighter); height: auto; min-height: 2rem; padding-inline: 0.7rem 0.55rem; border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 500; }
+.ui-btn.ui-filter-tray { --b-bg: transparent; --b-border: transparent; --b-hover: var(--surface-lighter); height: auto; min-height: 2rem; padding-inline: 0.75rem 0.5rem; font-size: var(--text-sm); font-weight: 500; }
 .ui-btn.ui-filter-tray[aria-expanded="true"] { background: var(--surface-lighter); }
 .ui-filter-tray .ui-filter-value { font-weight: 500; color: var(--ink-muted); }
-@media (max-width: 480px) {
-    .ui-btn.ui-filter-tray { padding-inline: 0.5rem 0.35rem; font-size: var(--text-xs); }
+@media (max-width: 30rem) {
+    .ui-btn.ui-filter-tray { padding-inline: 0.5rem 0.375rem; font-size: var(--text-xs); }
     .ui-filter-tray .ui-filter-key { display: none; }
     .ui-filter-tray .ui-filter-value { color: var(--ink); }
 }
@@ -633,7 +784,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-menu-trigger {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 2rem; min-height: 2rem; padding: 0 0.25rem;
-    border: 0; border-radius: 999px; background: none; color: var(--ink-muted); cursor: pointer;
+    border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-muted); cursor: pointer;
 }
 .ui-menu-trigger:hover, .ui-menu-trigger[aria-expanded="true"] { background: var(--surface-less-light); color: var(--ink); }
 
@@ -657,32 +808,18 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 }
 .ui-menu-check.radio { border-radius: 50%; }
 .ui-menu-check.on { background: var(--primary-light); border-color: var(--primary-light); }
-.ui-menu-clear { margin-top: 0.25rem; align-self: flex-start; padding: 0.375rem 0.5rem; margin-left: -0.5rem; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.ui-menu-clear { margin-top: 0.25rem; align-self: flex-start; padding: 0.375rem 0.5rem; margin-left: -0.5rem; border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .ui-menu-clear:hover { background: var(--surface-less-light); color: var(--ink); }
 @media (pointer: coarse) {
     .ui-menu-item { min-height: 2.75rem; }
     .ui-menu-trigger { min-width: 2.75rem; min-height: 2.75rem; }
 }
 
-/* ── Stepper: ‹ value › for weeks, months and years ───────────────────────────────────────────────────────────────── */
-.ui-stepper {
-    display: inline-flex; align-items: center; height: var(--btn-height);
-    border: 0.0625rem solid var(--border); border-radius: var(--btn-radius); background: var(--surface-lighter);
-}
-.ui-stepper button {
-    display: flex; align-items: center; justify-content: center; width: 2rem; height: 100%;
-    border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink); cursor: pointer;
-}
-.ui-stepper button:hover:not(:disabled) { background: var(--surface-less-light); }
-.ui-stepper button:disabled { color: var(--grey); cursor: default; }
-.ui-stepper button:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: -0.125rem; }
-.ui-stepper-value { min-width: 5.5rem; padding-inline: 0.25rem; text-align: center; font-size: var(--text-base); font-weight: 500; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-@media (pointer: coarse) { .ui-stepper button { width: 2.5rem; } }
 
 /* ── Badge ────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-badge {
     display: inline-flex; align-items: center; gap: 0.25rem;
-    height: 1.25rem; padding: 0 0.4rem; border-radius: 100rem;
+    height: 1.25rem; padding: 0 0.375rem; border-radius: var(--radius-control);
     background: var(--surface-less-light); color: var(--ink-muted);
     font-size: var(--text-2xs); font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
@@ -701,12 +838,14 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    height: var(--btn-height);
+    gap: 0.375rem;
+    /* One height per size; an icon-only button takes it as its width too, so it's always a circle. */
+    --b-size: var(--btn-height);
+    height: var(--b-size);
     padding: 0 0.875rem;
     box-sizing: border-box;
     border: 0.0625rem solid var(--b-border);
-    border-radius: var(--btn-radius);
+    border-radius: var(--radius-control);
     background: var(--b-bg);
     color: var(--b-fg);
     font-family: var(--sans), sans-serif;
@@ -726,9 +865,8 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .ui-btn.busy { cursor: progress; }
 .ui-btn.block { display: flex; width: 100%; }
-.ui-btn.sm { height: 1.875rem; padding: 0 0.625rem; gap: 0.3rem; font-size: var(--text-sm); }
-.ui-btn.icon-only { width: var(--btn-height); padding: 0; }
-.ui-btn.sm.icon-only { width: 1.875rem; }
+.ui-btn.sm { --b-size: 1.875rem; padding: 0 0.625rem; gap: 0.25rem; font-size: var(--text-sm); }
+.ui-btn.icon-only { width: var(--b-size); padding: 0; }
 
 .ui-btn.primary { --b-bg: var(--primary-light); --b-fg: white; --b-border: transparent; --b-hover: color-mix(in srgb, var(--primary-light) 85%, black); }
 .ui-btn.ghost { --b-bg: transparent; --b-border: transparent; --b-fg: var(--ink); }
@@ -743,15 +881,14 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-btn.link:hover:not(:disabled) .ui-btn-label { text-decoration: underline; text-underline-offset: 0.15em; }
 .dark .ui-btn.link { --b-fg: var(--primary-transparent); }
 @media (pointer: coarse) {
-    .ui-btn.sm { height: 2.25rem; }
-    .ui-btn.sm.icon-only { width: 2.25rem; }
+    .ui-btn.sm { --b-size: 2.25rem; }
     .ui-btn.link { padding: 0.5rem 0.25rem; margin: -0.5rem -0.25rem; }
 }
 
 /* ── Insight notes (InsightNote, InsightReach, InsightStack): one card on every page ─────────────────────────────── */
 .ui-notes { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .ui-note {
-    display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; padding: 0.9rem 1rem;
+    display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; padding: 0.875rem 1rem;
     border: 0.0625rem solid transparent; border-radius: var(--radius-lg); box-shadow: var(--shadow-card); background: var(--surface-lighter);
 }
 /* As tall as the first line, with the icon centred on it: that line is the note's text, or a muted line in a quieter note. */
@@ -759,12 +896,12 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-note:has(> .ui-note-body > .ui-note-meta:first-child) > .ui-note-icon { font-size: var(--text-xs); }
 .ui-note-body { flex: 1; min-width: 0; }
 .ui-note-text { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
-.ui-note-meta { margin: 0.15rem 0 0; font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
+.ui-note-meta { margin: 0.125rem 0 0; font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
 .ui-note-body > .ui-note-meta:first-child { margin-top: 0; }
-.ui-note-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.35rem; }
+.ui-note-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.375rem; }
 .ui-note-link {
     align-self: flex-start; padding: 0.375rem 0; border: none; background: none;
-    font: inherit; font-size: var(--text-sm); font-weight: 550; text-align: left; text-decoration: none; color: var(--primary); cursor: pointer;
+    font: inherit; font-size: var(--text-sm); font-weight: 600; text-align: left; text-decoration: none; color: var(--primary); cursor: pointer;
 }
 .dark .ui-note-link { color: var(--primary-muted); }
 .ui-note-link:hover { text-decoration: underline; }
@@ -772,12 +909,12 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 /* The row is as tall as the link's text: the thumbs and the link's padding (its hit box) reach into the card's padding,
    so the space under the last line is the same as in every other card. */
 .ui-note-body > .ui-note-actions:last-child { margin-bottom: -0.375rem; }
-.ui-note-thumbs { display: flex; gap: 0.25rem; margin-block: -0.15625rem; }
+.ui-note-thumbs { display: flex; gap: 0.25rem; margin-block: -0.125rem; }
 .ui-note-thumbs .ui-btn[aria-pressed="true"] { --b-bg: var(--surface-less-light); --b-fg: var(--primary-light); }
-.ui-note-x { flex-shrink: 0; margin: -0.35rem -0.35rem 0 0; }
-.ui-note-error { margin: 0.35rem 0 0; font-size: var(--text-xs); color: var(--danger-text); }
+.ui-note-x { flex-shrink: 0; margin: -0.375rem -0.375rem 0 0; }
+.ui-note-error { margin: 0.375rem 0 0; font-size: var(--text-xs); color: var(--danger-text); }
 .ui-note-list {
-    display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none;
     font-size: var(--text-sm); line-height: 1.45; color: var(--ink); text-wrap: pretty;
 }
 /* Dismissed: one row, the line and its actions. */
@@ -818,22 +955,18 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-check-label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--text-base); color: var(--ink); cursor: pointer; }
 @media (pointer: coarse) { .ui-check-label { min-height: 2.75rem; } }
 
-/* ── Optical centring ─────────────────────────────────────────────────────────────────────────────────────────────────
-   Archivo's ascent is taller than its descent, so a label centred by its line box sits ~0.5px high (at 14px: 2px of
-   line box above the capitals, 3px below the baseline). Labels shift down half that gap by uneven padding (text-box
-   trimming would clip descenders with the ellipsis), boxes that hold a native value (input, select) by padding-top.
-   Measured: capitals and baseline end up equally far from the box's edges. */
-.ui-btn-label, .ui-stepper-value { padding-block: 0.1em 0.03em; }
-.ui-input, .ui-select { padding-top: 0.0625rem; }
-/* The drawn select and date field hold a label and an icon: only the label moves, so the icon stays centred. */
-.ui-select-drawn, .ui-date-drawn { padding-top: 0; }
-.ui-select-value, .ui-date-value { padding-block: 0.1em 0.03em; }
+/* Labels are centred on their capitals (fonts.css). Labels that end in "…" clip what sticks out: even room for g and y. */
+.ui-btn-label, .ui-select-value, .ui-date-value { padding-block: 0.125em; }
+@supports (text-box: trim-both cap alphabetic) {
+    .ui-btn-label, .ui-select-value, .ui-date-value { padding-block: calc((1.25em - 1cap) / 2); }
+    .ui-label { padding-block: calc((1.125em - 1cap) / 2); }
+}
 
 /* ── PasswordInput: the show/hide button inside the box ──────────────────────────────────────────────────────────── */
 .ui-input-reveal {
     position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);
     display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
-    border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); cursor: pointer;
+    border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-muted); cursor: pointer;
 }
 .ui-input-reveal:hover { color: var(--ink); background: var(--surface-less-light); }
 .ui-input-reveal:focus-visible { outline: 0.125rem solid var(--primary-light); }
@@ -841,41 +974,49 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 /* ── SettingRow extras: an indented group of rows under a switch, a range of two selects ─────────────────────────── */
 .settings-rows { display: flex; flex-direction: column; }
 
-/* After the optical shift above: a textarea keeps its own even padding. */
 .ui-input.ui-textarea { padding: 0.625rem 0.75rem; }
 
 /* ── Soft buttons: a filled pill, or a circle when icon-only (Food's header chips). The page header gives every
    secondary action this look; the primary action stays the green button. ── */
-.ui-btn.soft { border-color: transparent; border-radius: 999px; background: var(--surface-less-light); color: var(--ink); font-weight: 600; }
+.ui-btn.soft { border-color: transparent; border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink); font-weight: 600; }
 .ui-btn.soft:hover:not(:disabled) { background: var(--border-light); }
-.ui-btn.soft.icon-only { width: var(--btn-height, 2.25rem); padding: 0; }
 .page-header-right { --header-btn: 2.5rem; }
-.page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .header-icon-btn, .food-header-chip, .food-icon-btn, .dash-settings-btn, .log-weight-trigger) {
-    height: var(--header-btn); min-height: var(--header-btn); border: 0; border-radius: 999px;
+/* Every button in a page header has one size and weight, the green one too; the variant only changes its colour. */
+.page-header-right .ui-btn:not(.link) { --b-size: var(--header-btn); font-weight: 600; }
+.page-header-right .ui-btn:not(.link, .icon-only) { padding-inline: 1rem; }
+.page-header-right .ui-btn:not(.link, .icon-only):has(> svg) { padding-inline: 0.875rem 1rem; }
+.page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .food-header-chip, .dash-settings-btn, .log-weight-trigger) {
+    height: var(--header-btn); min-height: var(--header-btn); border: 0; border-radius: var(--radius-control);
     background: var(--surface-less-light); color: var(--ink); font-weight: 600;
 }
-.page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft):not(.icon-only) { padding-inline: 0.875rem 1rem; }
-.page-header-right :is(.ui-btn.icon-only, .ui-menu-trigger, .shortcuts-info, .header-icon-btn, .food-icon-btn, .dash-settings-btn) { width: var(--header-btn); padding: 0; justify-content: center; display: inline-flex; align-items: center; }
-.page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .header-icon-btn, .food-header-chip, .food-icon-btn, .dash-settings-btn, .log-weight-trigger):hover:not(:disabled) { background: var(--border-light); color: var(--ink); }
-.page-header-right .header-add-btn { height: var(--header-btn); border-radius: 999px; }
-.page-header-right .log-weight-trigger { padding-inline: 0.875rem 1rem; box-shadow: none; }
+.page-header-right :is(.ui-btn.icon-only, .ui-menu-trigger, .shortcuts-info, .dash-settings-btn) { width: var(--header-btn); padding: 0; justify-content: center; display: inline-flex; align-items: center; }
+.page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .food-header-chip, .dash-settings-btn, .log-weight-trigger):hover:not(:disabled) { background: var(--border-light); color: var(--ink); }
 /* On a phone the add button is just its plus: as wide as it is tall, so it stays a circle beside the other round buttons. */
-@media (max-width: 768px) { .page-header-right { --header-btn: 2.75rem; } .page-header-right .header-add-btn { width: var(--header-btn); } }
+@media (max-width: 48rem) { .page-header-right { --header-btn: 2.75rem; } .page-header-right .ui-btn.header-add-btn:has(> svg) { width: var(--header-btn); padding: 0; } }
 .ui-menu-empty { margin: 0; padding: 0.5rem 0.625rem; font-size: var(--text-sm); color: var(--ink-muted); }
 .ui-menu-link { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
 
 /* ── PeriodSwitcher: arrows around the period on show, one pill as tall as the other header buttons ── */
-.ui-period { display: inline-flex; align-items: center; height: var(--header-btn, 2.25rem); border-radius: 999px; background: var(--surface-less-light); color: var(--ink); }
+.ui-period { display: inline-flex; align-items: center; height: var(--header-btn, 2.25rem); border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink); }
 .ui-period > span { min-width: 5rem; text-align: center; font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ui-period > button { display: grid; place-items: center; width: var(--header-btn, 2.25rem); height: 100%; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; transition: background var(--transition); }
+.ui-period > button { display: grid; place-items: center; width: var(--header-btn, 2.25rem); height: 100%; padding: 0; border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); cursor: pointer; transition: background var(--transition); }
 .ui-period > button:hover:not(:disabled) { background: var(--border-light); }
 .ui-period > button:disabled { opacity: 0.35; cursor: default; }
 .ui-period-jump { position: relative; display: inline-flex; justify-content: center; height: 100%; }
-.ui-period-jump > button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; height: 100%; padding: 0 0.5rem; border: 0; border-radius: 999px; background: none; color: var(--ink); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background var(--transition); }
+.ui-period-jump > button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; height: 100%; padding: 0 0.5rem; border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background var(--transition); }
 .ui-period-jump > button:hover, .ui-period-jump > button[aria-expanded="true"] { background: var(--border-light); }
 /* Only there to open the phone's date wheel from. */
-.ui-period .ui-period-jump > input[type="date"] { position: absolute; inset: auto auto 0 0; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.ui-period .ui-period-jump > input[type="date"] { position: absolute; inset: auto auto 0 0; width: 0.0625rem; min-width: 0; height: 0.0625rem; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .ui-period-jump > button:focus-visible, .ui-period > button:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: -0.125rem; }
+/* Beside a page title on a phone: only the arrows and the date, so the title keeps its line. */
+@media (max-width: 30rem) {
+    /* No room beside it: the picker takes its own row. */
+    .page-header:has(.ui-period) h1 { white-space: nowrap; }
+    .page-header-right .ui-period > button { width: 2rem; }
+    .page-header-right .ui-period-jump > button { padding-inline: 0.25rem; }
+    .page-header-right .ui-period-jump svg { display: none; }
+    .page-header-right .ui-period > span { min-width: 0; padding-inline: 0.25rem; }
+}
 
 /* ── ReorderList: rows on a tinted surface, a grip to drag by, no lines ── */
 .ui-reorder { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
@@ -915,7 +1056,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     .ui-list-actions:has([aria-expanded="true"]) { opacity: 1; }
 }
 .ui-table-chips { display: contents; }
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
     .ui-table-bar .ui-search { flex: 1 1 100%; max-width: none; }
     .ui-table-chips {
         display: flex; flex: 1 1 100%; flex-wrap: nowrap; gap: 0.5rem; min-width: 0;
@@ -945,7 +1086,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-list-row:hover .ui-list-lead-icon, .ui-list-lead:focus-within .ui-list-lead-icon, .ui-list.picking .ui-list-lead-icon, .ui-list-row[data-state="selected"] .ui-list-lead-icon { visibility: hidden; }
 
 /* A phone: the selection bar takes two lines, the count with its box above, the actions below at full width. */
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
     .ui-table-bar.bulk { flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 0.625rem 0.625rem 0.875rem; border-radius: var(--radius-lg); }
     .ui-table-bar.bulk .ui-table-picked { flex: 1 1 calc(100% - 3rem); order: -2; }
     .ui-table-bar.bulk > .ui-btn:not(.icon-only) { flex: 1 1 0; }

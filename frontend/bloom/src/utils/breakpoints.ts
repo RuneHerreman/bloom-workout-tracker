@@ -1,5 +1,5 @@
 /**
- * The breakpoint scale. Every `@media (max-width: …)` in src/assets/css uses one of these
+ * The breakpoint scale, in 1/16 rem. Every `@media (max-width: …rem)` uses one of these
  * values (breakpoints.test.ts fails otherwise), and the Playwright layout suite (e2e/) checks
  * every page at a viewport inside each band.
  *
@@ -26,4 +26,4 @@ export const BREAKPOINTS = {
 export type Breakpoint = keyof typeof BREAKPOINTS;
 
 /** `matchMedia` query for "at or below" a breakpoint, matching the CSS convention. */
-export const below = (bp: Breakpoint) => `(max-width: ${BREAKPOINTS[bp]}px)`;
+export const below = (bp: Breakpoint) => `(max-width: ${BREAKPOINTS[bp] / 16}rem)`;

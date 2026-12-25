@@ -26,13 +26,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // Never answer API calls (same-origin /api/ in production) with the app shell.
         navigateFallbackDenylist: [/^\/api\//],
-        // No runtime caching of API responses: only the Google Fonts the stylesheet pulls in.
+        // No runtime caching of API responses: only the font files the stylesheet pulls in.
         runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'google-fonts-css' },
-          },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.gstatic.com',
             handler: 'CacheFirst',

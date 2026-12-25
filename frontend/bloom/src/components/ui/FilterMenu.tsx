@@ -81,7 +81,7 @@ function FilterMenu<T extends string>({ label, options, selected, onChange, sing
                         })}
                     </ul>
                     {!single && selected.length > 0 && (
-                        <button type="button" className="ui-menu-clear" onClick={() => onChange([])}>{t("Clear")}</button>
+                        <button type="button" className="ui-menu-clear" onClick={() => onChange([])}><span className="ui-label">{t("Clear")}</span></button>
                     )}
                 </Sheet>
             )}

@@ -96,6 +96,11 @@ public static class UsersEndpoints
             .WithDescription("Pick the icon for one gear item, or clear it to use the one guessed from its name.")
             .RequireAuthorization();
 
+        userGroup.MapPut("/me/gear/limit", UpdateGearLimitController.Invoke)
+            .WithName(nameof(UpdateGearLimitController))
+            .WithDescription("Set after how many kilometres one gear item is due for replacement (0: never), or clear it to use the usual limit of its kind.")
+            .RequireAuthorization();
+
         userGroup.MapPost("/me/gear/rename", RenameUserGearController.Invoke)
             .WithName(nameof(RenameUserGearController))
             .WithDescription("Rename one gear item in the gear list and on every logged workout and template that uses it.")

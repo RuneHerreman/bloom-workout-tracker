@@ -1,3 +1,4 @@
+import Button from "../../components/ui/Button.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { FileSpreadsheet, FileText, Braces, Download, Check } from "../../components/icons/index.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
@@ -108,7 +109,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                                 >
                                     <Icon size={18} className="export-format-icon" />
                                     <span className="export-format-label">{f.label} <small>{f.ext}</small></span>
-                                    <span className="export-format-desc">{f.desc}</span>
+                                    <span className="ui-field-hint">{f.desc}</span>
                                     {active && <Check size={12} className="export-format-check" />}
                                 </button>
                             );
@@ -127,7 +128,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                                 aria-pressed={range === r}
                                 onClick={() => setRange(r)}
                             >
-                                {RANGE_LABELS[r]}
+                                <span className="ui-label">{RANGE_LABELS[r]}</span>
                             </button>
                         ))}
                     </div>
@@ -145,7 +146,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                     </label>
                 )}
 
-                <div className="export-summary">
+                <div className="ui-panel export-summary">
                     {data && ready ? (
                         selected.length || bodyIncluded || foodIncluded ? (
                             <p>
@@ -169,15 +170,12 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                     ) : null}
                 </div>
 
-                <button
-                    type="button"
-                    className="button-component green export-submit"
+                <Button variant="primary"
+                    className="export-submit"
                     disabled={!ready || (selected.length === 0 && !bodyIncluded && !foodIncluded && format !== "json")}
+                    icon={done ? <Check aria-hidden /> : <Download aria-hidden />}
                     onClick={handleExport}
-                >
-                    {done ? <Check size={14} /> : <Download size={14} />}
-                    {done ? t("Downloaded") : t("Download {value}", { value: exportFilename(format) })}
-                </button>
+                >{done ? t("Downloaded") : t("Download {value}", { value: exportFilename(format) })}</Button>
             </div>
         </Overlay>
     );

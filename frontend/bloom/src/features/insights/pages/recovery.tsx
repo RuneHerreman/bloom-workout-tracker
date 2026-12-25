@@ -138,7 +138,7 @@ function sleepModel(p: Period, health: HealthData | undefined, loading: boolean,
                 { label: t("Average"), value: minToHm(meanMin!) },
                 { label: t("Highest"), value: minToHm(Math.max(...mins)) },
                 { label: t("Lowest"), value: minToHm(Math.min(...mins)) },
-                { label: t("Nights of 7h+"), value: t("{count} of {count2}", { count: nights.filter(n => n.asleepMin >= 420).length, count2: nights.length }) },
+                { label: t("Nights of 7h+"), value: `${nights.filter(n => n.asleepMin >= 420).length}/${nights.length}` },
             ] },
             ...(shares.length ? [{ label: t("Stages"), stats: shares.map(s => ({
                 label: s.label, value: minToHm(s.avgMin), unit: `${fmt(s.sharePct)}%`,
@@ -238,7 +238,7 @@ export function Vo2MaxMetric({ def }: { def: MetricDef }) {
         return (
             <div className="metric-page">
                 <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
-                <div className="metric-body">{card}{peer}</div>
+                <div className="page-body reading metric-body">{card}{peer}</div>
             </div>
         );
     return <MetricPage title={def.title} model={{ ...model, refBand: band }} {...rangeProps(p)}>{card}{peer}</MetricPage>;
@@ -273,7 +273,7 @@ export function StepsMetric({ def }: { def: MetricDef }) {
         days: h => h.activity.filter(x => x.steps != null).map(x => ({ date: x.date, value: x.steps! })),
         kind: "bars", format: v => fmt(v), target: 10_000, targetLabel: t("10,000 steps"), upIsGood: true,
         legend: t("Steps"), note: t("From your preferred source for that day."), empty: noSource,
-        extraFacts: days => [{ label: t("Days over 10,000"), value: t("{count} of {count2}", { count: days.filter(d => d.value >= 10_000).length, count2: days.length }) }],
+        extraFacts: days => [{ label: t("Days over 10,000"), value: `${days.filter(d => d.value >= 10_000).length}/${days.length}` }],
     }), [p, data, loading, error, from]);
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }

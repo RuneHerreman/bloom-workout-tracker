@@ -18,6 +18,7 @@ function BaseMap() {
     useEffect(() => {
         const layer = maplibreGL({ style: mapStyle(), attributionControl: false });
         layer.addTo(map);
+        map.attributionControl?.setPrefix(false);
         map.attributionControl?.addAttribution(MAP_ATTRIBUTION);
         return () => {
             map.attributionControl?.removeAttribution(MAP_ATTRIBUTION);

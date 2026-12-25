@@ -67,7 +67,7 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
     const canMoveToToday = (slot: Slot) => mondayOf(slot.plannedOn) === mondayOf(date);
     return (
         <section className="up-next program-today" aria-label={t("Today's program")}>
-            <p className="up-next-label">{[t("Week {week} of {length}", { week: today.week, length }), today.deload ? t("Deload") : ""].filter(Boolean).join(" · ")}</p>
+            <p className="up-next-label">{[t("Week {week}/{length}", { week: today.week, length }), today.deload ? t("Deload") : ""].filter(Boolean).join(" · ")}</p>
             {today.missed.map(slot => (
                 <div key={slot.plannedOn} className="program-nudge" role="group" aria-label={t("Yesterday's session")}>
                     <p className="program-muted">{t("You didn't do “{name}” yesterday.", { name: nameOf(slot) || t("Template deleted") })}</p>

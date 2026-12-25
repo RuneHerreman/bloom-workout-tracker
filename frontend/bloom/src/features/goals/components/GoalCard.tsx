@@ -1,10 +1,13 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useId, useState, type FormEvent } from "react";
 import { ChevronDown } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import { archiveGoal, deleteGoal, extendGoal, type GoalData } from "../api.ts";
-import { formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText, shortEta } from "../goalText.ts";
+import { doneText, rowTitle, formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText, shortEta } from "../goalText.ts";
 import GoalBar from "./GoalBar.tsx";
 import GoalChart from "./GoalChart.tsx";
 import { dayFrom } from "../days.ts";
@@ -22,7 +25,7 @@ function facts(g: GoalData): { label: string; value: string }[] {
         ...(isPeriodic(g.kind)
             ? [
                 { label: t("This {value}", { value: periodWord(g.kind) }), value: formatValue(g.kind, p.current ?? 0) },
-                { label: t("In a row"), value: t("{value} of {value2}", { value: p.periodsDone ?? 0, value2: g.periods ?? 1 }) },
+                { label: t("In a row"), value: `${p.periodsDone ?? 0}/${g.periods ?? 1}` },
             ]
             : [
                 { label: t("Now"), value: p.current == null ? "—" : formatValue(g.kind, p.current) },
@@ -53,7 +56,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
     const [error, setError] = useState<string | null>(null);
     const bodyId = useId();
     const predictions = usePreferences().preferences.feedback.predictions;
-    const title = goalTitle(goal, exercise);
+    const title = rowTitle(g => goalTitle(g, exercise), goal);
     const done = goal.progress?.done ?? 0;
     const status = STATUS[goal.status];
     const missed = goal.status === "Missed";
@@ -83,26 +86,23 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
         <>
             {extending ? (
                 <form className="goal-extend" onSubmit={extend}>
-                    <div className="tool-field">
-                        <span aria-hidden>{t("New deadline")}</span>
+                    <Field label={t("New deadline")}>
                         <DatePicker value={deadline} min={dayFrom(1)} required onChange={setDeadline} aria-label={t("New deadline")} />
-                    </div>
-                    <button type="button" className="goal-text-btn" onClick={() => setExtending(false)}>{t("Cancel")}</button>
-                    <button type="submit" className="button-component green" disabled={busy}>{t("Save")}</button>
+                    </Field>
+                    <Button variant="ghost" onClick={() => setExtending(false)}>{t("Cancel")}</Button>
+                    <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
                 </form>
             ) : (
                 <div className="goal-actions">
-                    {canExtend && <button type="button" className={missed ? "button-component green" : "goal-text-btn"} disabled={busy} onClick={() => setExtending(true)}>{t("Extend")}</button>}
+                    {canExtend && <Button variant={missed ? "primary" : "ghost"} disabled={busy} onClick={() => setExtending(true)}>{t("Extend")}</Button>}
                     {goal.status !== "Archived" && (missed || open) &&
-                        <button type="button" className={missed ? "button-component modern" : "goal-text-btn"} disabled={busy} onClick={() => run(() => archiveGoal(goal.id))}>{t("Archive")}</button>}
+                        <Button variant={missed ? "secondary" : "ghost"} disabled={busy} onClick={() => run(() => archiveGoal(goal.id))}>{t("Archive")}</Button>}
                     {(open || goal.status === "Archived") &&
-                        <button type="button" className="goal-text-btn danger" disabled={busy} onBlur={() => setDeleting(false)}
-                            onClick={() => (deleting ? run(() => deleteGoal(goal.id)) : setDeleting(true))}>
-                            {deleting ? t("Delete for good?") : t("Delete")}
-                        </button>}
+                        <Button variant="danger-ghost" className="goal-delete" disabled={busy} onBlur={() => setDeleting(false)}
+                            onClick={() => (deleting ? run(() => deleteGoal(goal.id)) : setDeleting(true))}>{deleting ? t("Delete for good?") : t("Delete")}</Button>}
                 </div>
             )}
-            {error && <p className="goal-error" role="alert">{error}</p>}
+            {error && <p className="ui-field-hint error" role="alert">{error}</p>}
         </>
     );
 
@@ -121,7 +121,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
                 <button type="button" className="goal-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
                     <span className="goal-title">{title}</span>
                     {status && <Chip>{status}</Chip>}
-                    <span className="goal-done">{Math.floor(done * 100)}%</span>
+                    <span className="goal-done">{doneText(goal)}</span>
                     <ChevronDown size={16} className="goal-chevron" aria-hidden />
                 </button>
             </h2>
@@ -133,7 +133,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
                     <>
                         {goal.progress!.points.length > 0
                             ? <GoalChart goal={goal} title={title} />
-                            : <p className="goal-empty">{t("No data yet.")}</p>}
+                            : <EmptyState>{t("No data yet.")}</EmptyState>}
                         <StatGrid stats={facts(goal)} />
                     </>
                 )}

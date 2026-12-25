@@ -3,7 +3,7 @@ import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import Sparkline from "../../../components/viz/Sparkline.tsx";
-import MethodLink from "../../methods/MethodLink.tsx";
+import MethodHint from "../../methods/MethodHint.tsx";
 import { localToday } from "../../body/api.ts";
 import { getSleepTiming } from "../../health/api.ts";
 import { jetlagNote, jetlagValue, regularityNote } from "../../health/sleepTimingText.ts";
@@ -20,15 +20,19 @@ function SleepTimingCard() {
     const trend = r.trend.map(p => p.value).filter((v): v is number => v != null);
     return (
         <Card as="section" className="metric-panel sleep-timing" aria-label={t("Sleep timing")}>
-            <CardHeader title={t("Sleep timing")} />
+            <CardHeader title={t("Sleep timing")} info={
+                <MethodHint to="sleep-timing">
+                    {r.sri != null && <p><b>{t("Regularity")}</b>{" "}{regularityNote(r)}</p>}
+                    {j.minutes != null && <p><b>{t("Social jetlag")}</b>{" "}{jetlagNote(j)}</p>}
+                </MethodHint>
+            } />
             <StatGrid stats={[
                 {
                     label: t("Regularity"), value: r.sri == null ? "–" : Math.round(r.sri), unit: r.sri == null ? undefined : "/100",
-                    note: regularityNote(r), action: trend.length > 1 ? <Sparkline values={trend} /> : undefined,
+                    note: r.sri == null ? regularityNote(r) : undefined, action: trend.length > 1 ? <Sparkline values={trend} /> : undefined,
                 },
-                { label: t("Social jetlag"), value: jetlagValue(j), note: jetlagNote(j) },
+                { label: t("Social jetlag"), value: jetlagValue(j), note: j.minutes == null ? jetlagNote(j) : undefined },
             ]} />
-            <MethodLink to="sleep-timing" />
         </Card>
     );
 }

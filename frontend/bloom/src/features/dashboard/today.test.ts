@@ -54,7 +54,7 @@ describe("today", () => {
         expect(swings("Above")).toEqual(["a", "b", "c", "HRV is more up and down than usual: 12.4% from day to day over the last 7 days, normally about 3.1%."]);
         expect(swings("Within")).toEqual(["a", "b", "c"]);
         const normal = readinessReasons(readiness({ signals: [signal("Hrv", { note: "HRV now comes from Garmin." }), signal("Sleep")] }));
-        expect(normal).toEqual(["Nothing is off: HRV and sleep compared with your own normal.", "HRV now comes from Garmin."]);
+        expect(normal).toEqual(["Together normal for you: HRV and sleep.", "HRV now comes from Garmin."]);
     });
 
     it("rounds to whole minutes before splitting hours", () => {

@@ -133,8 +133,11 @@ public sealed class MigrationTests(PostgresFixture db)
         var user = TestData.NewUser();
         await SaveUserBeforeLanguages(ctx, user);
         var exercise = Exercise.CreateCustom(user.Id, "Chest Row", "Pull.", ExerciseType.Strength, ["Mid back", "Lats", "Biceps"]);
+        // The current model also writes a discipline, which this schema doesn't have yet.
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Exercises" ADD COLUMN "Discipline" text""");
         await new ExerciseRepository(ctx).Save(exercise);
         await ctx.SaveChangesAsync();
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Exercises" DROP COLUMN "Discipline" """);
         // As stored before #298: muscles without a main flag.
         await ctx.Database.ExecuteSqlRawAsync("""
             UPDATE "Exercises" SET "TargetMuscles" = (SELECT jsonb_agg(m - 'IsMain') FROM jsonb_array_elements("TargetMuscles") m)
@@ -200,12 +203,12 @@ public sealed class MigrationTests(PostgresFixture db)
         await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "TimeZone" """);
     }
 
-    /// <summary>The same for a schema that has time zones but no "Users"."Language" yet.</summary>
+    /// <summary>The same for a schema that has time zones but no "Users"."Language" yet (and so no "GearLimits").</summary>
     private static async Task SaveUserBeforeLanguages(DbContext ctx, User user)
     {
-        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "Language" character varying(8)""");
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "Language" character varying(8), ADD COLUMN "GearLimits" jsonb""");
         await new UserRepository((DomainDbContext)ctx).Save(user);
         await ctx.SaveChangesAsync();
-        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "Language" """);
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "Language", DROP COLUMN "GearLimits" """);
     }
 }

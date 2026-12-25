@@ -4,7 +4,7 @@ namespace Bloom.Domain.Routes.ValueObjects;
 
 /// <summary>
 /// Summary numbers of a track, calculated once when the route is processed. Distance, elevation and elapsed time
-/// follow the logbook's own GPX maths (haversine distance, raw sum of climbs), so the two agree.
+/// follow the logbook's own GPX maths (haversine distance, climbs above the noise), so the two agree.
 /// A number is null when the file carries no data for it (no clock, no elevation, no heart rate sensor).
 /// </summary>
 public record RouteStats : ValueObject

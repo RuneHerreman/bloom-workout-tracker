@@ -1,3 +1,4 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate, useParams } from "react-router-dom";
@@ -14,7 +15,7 @@ import { preload } from "../insights/metric/useLoad.ts";
 import { useInsightsOn } from "../insights/useInsights.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Button from "../../components/general/ButtonComponent.tsx";
+import Button from "../../components/ui/Button.tsx";
 import Menu from "../../components/ui/Menu.tsx";
 import InboxLink from "../activity-inbox/InboxLink.tsx";
 import LogSideBar from "./components/LogSideBar.tsx";
@@ -104,7 +105,9 @@ const LogbookPage = () => {
     const [userGear, setUserGear] = useState<string[]>(() => peekMe()?.gear ?? []);
     const [exportOpen, setExportOpen] = useState(false);
 
-    useEffect(() => {
+    const [failed, setFailed] = useState(false);
+    const loadLogs = useCallback(() => {
+        setFailed(false);
         getLogs().then(fetchedLogs => {
             const id = selectedIdRef.current;
             const shown = selectedLogRef.current, fresh = fetchedLogs.find(l => l.id === id);
@@ -112,12 +115,17 @@ const LogbookPage = () => {
             if (shown?.id === id && fresh && !dirtyRef.current && JSON.stringify(shown) !== JSON.stringify(fresh)) setRefreshed(n => n + 1);
             setLogs([...fetchedLogs].sort(newestFirst));
             setLoading(false);
-        }).catch(() => setLoading(false));
+        }).catch(() => { setLoading(false); setFailed(true); });
+    }, []);
+    const retryLogs = () => { setLoading(true); loadLogs(); };
+
+    useEffect(() => {
+        loadLogs();
         searchExercises().then(exs => {
             setExercises(Object.fromEntries(exs.map(e => [e.id, e])));
         }).catch(() => null).finally(() => setExercisesReady(true));
         getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
-    }, []);
+    }, [loadLogs]);
 
     // What a log shows besides its sets, fetched before it opens: for the newest few once the page is quiet, for any other
     // when the pointer rests on it (or the finger lands on it).
@@ -523,11 +531,15 @@ const LogbookPage = () => {
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <LogSideBar
                     logs={allLogs}
+                    exercises={exercises}
                     draft={draft}
                     selectedId={selectedId}
                     syncStates={syncStates}
                     loading={loading}
+                    failed={failed}
+                    onRetry={retryLogs}
                     onSelect={showLog}
+                    onStart={() => setStartOpen(true)}
                     onPreload={preloadById}
                     selecting={selecting}
                     onStopSelecting={() => setSelecting(false)}
@@ -535,7 +547,7 @@ const LogbookPage = () => {
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={leaveLog}>
-                        <ChevronLeft size={16} />{" "}{t("Logbook")}
+                        <ChevronLeft size={16} />{" "}<span className="ui-label">{t("Logbook")}</span>
                     </button>
                     {selectedLog && (exercisesReady || isDraftId(selectedLog.id)) ? (
                         <LogDetail
@@ -561,15 +573,17 @@ const LogbookPage = () => {
                         />
                     ) : selectedId && (loading || !exercisesReady) ? (
                         <DetailSkeleton />
+                    ) : failed && logs.length === 0 ? (
+                        <LoadFailed onRetry={retryLogs}>{t("Couldn't load your workouts.")}</LoadFailed>
                     ) : selectedId ? (
                         <div className="panel-empty">
                             <p>{t("That log isn't here. It may have been deleted.")}</p>
-                            <Button text={t("Back to the logbook")} style="green" onClick={leaveLog} />
+                            <Button variant="primary" onClick={leaveLog}>{t("Back to the logbook")}</Button>
                         </div>
                     ) : (
                         <div className="panel-empty">
                             <p>{t("Select a log, or start a new one.")}</p>
-                            <Button text={t("Log workout")} style="green" icon={<Plus size={14} />} onClick={() => setStartOpen(true)} />
+                            <Button variant="primary" icon={<Plus size={14} />} onClick={() => setStartOpen(true)}>{t("Log workout")}</Button>
                         </div>
                     )}
                 </div>

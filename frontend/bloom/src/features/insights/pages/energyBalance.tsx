@@ -10,8 +10,9 @@ import EmptyState from "../../../components/ui/EmptyState.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import StatGrid, { type Stat } from "../../../components/ui/StatGrid.tsx";
-import MethodLink from "../../methods/MethodLink.tsx";
-import PeriodNav from "../metric/PeriodNav.tsx";
+import MethodHint from "../../methods/MethodHint.tsx";
+import PeriodSwitcher from "../../../components/ui/PeriodSwitcher.tsx";
+import { isoWeekId } from "../../review/weeks.ts";
 import { useLoad } from "../metric/useLoad.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { getEnergyBalance } from "../../food/api.ts";
@@ -35,18 +36,12 @@ const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateStrin
 const signedKcal = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}`;
 
 function dayStat(d: EnergyDayData, hide: boolean): Stat {
-    const n = (v: number) => (hide ? HIDDEN : fmt(v));
-    const notes = [
-        d.burnKcal == null ? null : t("Burned {value}", { value: n(d.burnKcal) }),
-        d.intakeKcal == null ? null : t("Ate {value}", { value: n(d.intakeKcal) }),
-        d.inProgress ? t("In progress") : d.burnKcal != null && d.balanceKcal == null ? t("Food not complete") : null,
-        d.estimated ? t("Estimate") : null,
-    ].filter(Boolean);
+    // What was eaten and burned is in the chart above, one tap away; here only what makes a day not count.
     return {
         label: weekday(d.date),
         value: d.balanceKcal == null ? "–" : hide ? HIDDEN : signedKcal(d.balanceKcal),
         unit: d.balanceKcal == null || hide ? undefined : "kcal",
-        note: notes.length ? notes.join(" · ") : undefined,
+        note: d.inProgress ? t("In progress") : d.burnKcal != null && d.balanceKcal == null ? t("Food not complete") : undefined,
     };
 }
 
@@ -97,7 +92,7 @@ function WeekChart({ week, hide }: { week: EnergyWeekData; hide: boolean }) {
                 height={200} ticks={points.map((p, i) => ({ t: p.t, label: weekdayShort(week.days[i].date) }))} label={t("Eaten and burned per day. Use the arrow keys to read each day.")} />
             <Legend items={[
                 { label: t("Eaten"), color: "var(--chart-1)", hint: t("A faint bar is a day whose food isn't complete yet; it doesn't count.") },
-                { label: t("Burned"), color: "var(--chart-2)", dashed: true,
+                { label: t("Burned"), color: "var(--chart-2)", kind: "dashed",
                     hint: week.anchored ? t("Resting energy, steps and workouts, checked against your weight trend.")
                         : t("Resting energy, steps and workouts. Not checked against your weight yet.") },
             ]} />
@@ -117,15 +112,18 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
     const start = mondayOf(date);
     const { data, loading, error } = useLoad(on ? `energy-balance:${today}:${date}` : null, () => getEnergyBalance(today, date));
     const week = data?.weeks.at(-1);
+    // Replaces the entry, so Back leaves the page. This week has no date in the address.
+    const show = (day: string) => setParams(day < mondayOf(today) ? { week: day } : {}, { replace: true });
 
     return (
         <div className="metric-page">
-            <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
-            <div className="metric-body">
+            <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }}
+                actions={on && <PeriodSwitcher unit="week" value={isoWeekId(new Date(`${start}T00:00:00`)).replace("-", " ")}
+                    onPrevious={() => show(shiftDate(start, -1))} onNext={() => show(shiftDate(start, 13))} nextDisabled={shiftDate(start, 7) > today}
+                    jump={{ date: start, max: today, onPick: show }} />} />
+            <div className="page-body reading metric-body">
                 {!on || data === null ? <EmptyState variant="block" icon={<Scale size={20} />}>{t("The energy balance is turned off in Settings.")}</EmptyState>
                     : <>
-                        <PeriodNav range="1W" from={start} to={shiftDate(start, 6)} today={today}
-                            onEnd={end => setParams(end ? { week: end } : {}, { replace: true })} />
                         {error ? <p className="metric-empty">{error}</p>
                             : loading || !data ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
                             : data.missing.length > 0 || !week ? (
@@ -135,13 +133,11 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
                                 </EmptyState>
                             ) : <>
                                 <Card as="section" className="metric-panel" aria-label={t("Week")}>
-                                    <CardHeader
+                                    <CardHeader info={<MethodHint to="energy-balance" />}
                                         title={week.verdict ? VERDICTS[week.verdict] ?? week.verdict : t("No verdict yet")}
-                                        subtitle={week.verdict ? t("Based on {count} of 7 days", { count: week.countedDays })
-                                            : t("{count} of 7 days with complete food; a verdict needs 4.", { count: week.countedDays })} />
+                                        subtitle={t("{count}/7 days complete", { count: week.countedDays })} />
                                     <WeekChart week={week} hide={hide} />
                                     <StatGrid stats={totals(week, hide)} />
-                                    <MethodLink to="energy-balance" />
                                 </Card>
                                 <Card as="section" className="metric-panel" aria-label={t("Days")}>
                                     <CardHeader title={t("Days")} />

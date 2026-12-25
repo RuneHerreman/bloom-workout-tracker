@@ -1,0 +1,30 @@
+/* The drawn body: the workout summary shades it, the exercise form picks from it. */
+.body-map {
+    --bm-empty: var(--grey-light);
+    --bm-body: color-mix(in srgb, var(--grey-light) 55%, var(--surface-lighter));
+    --bm-gap: var(--surface-lighter);
+    display: flex;
+    gap: 0.75rem;
+}
+.dark .body-map { --bm-body: color-mix(in srgb, var(--grey-light) 70%, var(--surface-lighter)); }
+.bm-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+.bm-figure svg { width: 6.5rem; height: auto; display: block; overflow: visible; }
+.bm-figure figcaption { font-size: var(--text-2xs); color: var(--ink-muted); }
+/* Muscles sit on the card colour with a hairline gap, so the anatomy reads without lines of its own. */
+.bm-body path, .bm-hair path { fill: var(--bm-body); stroke: var(--bm-gap); stroke-width: 3; }
+.bm-hair path { fill: color-mix(in srgb, var(--bm-body) 70%, var(--ink-muted)); }
+.bm-muscle { fill: var(--bm-empty); transition: opacity var(--transition); }
+.bm-muscle path { stroke: var(--bm-gap); stroke-width: 3; stroke-linejoin: round; }
+.bm-muscle.trained { cursor: pointer; }
+.body-map.has-active .bm-muscle:not(.active) { opacity: 0.25; }
+/* The picked muscle lifts a little: each shape grows about its own centre, so left and right stay put. */
+.bm-muscle path { transform-box: fill-box; transform-origin: center; transition: transform 0.15s ease; }
+.bm-muscle.active path { transform: scale(1.08); }
+.bm-outline { fill: none; stroke: var(--border); stroke-width: 0.0625rem; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+/* Picking muscles: dark is what it mainly works, light is what helps. */
+.bm-muscle.pick { cursor: pointer; transition: fill var(--transition); }
+.bm-muscle.pick.on { fill: color-mix(in srgb, var(--primary-light) 45%, var(--bm-empty)); }
+.bm-muscle.pick.main { fill: var(--primary-light); }
+@media (hover: hover) { .bm-muscle.pick:not(.on, .main):hover { fill: color-mix(in srgb, var(--primary-light) 22%, var(--bm-empty)); } }
+@media (prefers-reduced-motion: reduce) { .bm-muscle, .bm-muscle path { transition: none; } }

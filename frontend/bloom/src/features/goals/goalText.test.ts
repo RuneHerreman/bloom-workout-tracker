@@ -43,44 +43,44 @@ describe("times and numbers", () => {
 
 describe("where it stands", () => {
     it("says where they are", () => {
-        expect(nowText(goal())).toBe("78 kg now · started at 80 kg");
+        expect(nowText(goal())).toBe("78 kg now");
         expect(nowText(goal({ progress: progress() }))).toBe("Nothing logged yet");
-        expect(nowText(goal({ kind: "Frequency", target: 3, periods: 4, progress: progress({ current: 1, periodsDone: 2 }) }))).toBe("1 session this week · 2 of 4 weeks");
+        expect(nowText(goal({ kind: "Frequency", target: 3, periods: 4, progress: progress({ current: 1, periodsDone: 2 }) }))).toBe("1/3 this week");
     });
 
     it("gives the projected date against the deadline", () => {
         const at = (projectedOn: string | null, deadline: string | null, ratePerWeek: number | null = -0.5) =>
             outlookText(goal({ deadline, progress: progress({ current: 78, projectedOn, ratePerWeek }) }), now);
-        expect(at("2027-01-20", "2027-06-30")).toBe("On track: around 20 Jan 2027, deadline 30 Jun 2027.");
-        expect(at("2027-07-20", "2027-06-30")).toBe("At this pace around 20 Jul 2027, after your deadline of 30 Jun 2027.");
-        expect(at("2026-12-20", null)).toBe("At this pace: around 20 Dec.");
-        expect(at(null, "2027-06-30")).toBe("Not moving toward it at this pace.");
-        expect(at(null, null, null)).toBe("A projected date shows after a few weeks of data.");
+        expect(at("2027-01-20", "2027-06-30")).toBe("On track · Around 20 Jan 2027");
+        expect(at("2027-07-20", "2027-06-30")).toBe("Behind · Around 20 Jul 2027, deadline 30 Jun 2027");
+        expect(at("2026-12-20", null)).toBe("Around 20 Dec");
+        expect(at(null, "2027-06-30")).toBe("Not on track");
+        expect(at(null, null, null)).toBe("Date after a few weeks of data");
     });
 
     it("gives a lift a range of dates", () => {
         const at = (eta: GoalProgressData["eta"], deadline: string | null = null) =>
             goal({ kind: "Lift", target: 140, deadline, lowerIsBetter: false, progress: progress({ current: 130, ratePerWeek: 0.5, eta }) });
         const range = { outlook: "OnTrend", from: "2027-01-05", to: "2027-02-20" } as const;
-        expect(outlookText(at(range), now)).toBe("Likely between 5 Jan 2027 and 20 Feb 2027.");
-        expect(outlookText(at(range, "2027-03-01"), now)).toBe("On track: likely between 5 Jan 2027 and 20 Feb 2027; deadline 1 Mar 2027.");
-        expect(outlookText(at(range, "2027-02-01"), now)).toBe("Likely between 5 Jan 2027 and 20 Feb 2027; deadline 1 Feb 2027.");
-        expect(outlookText(at(range, "2026-12-31"), now)).toBe("Likely between 5 Jan 2027 and 20 Feb 2027, after your deadline of 31 Dec.");
-        expect(outlookText(at({ ...range, to: null }), now)).toBe("Likely from 5 Jan 2027, but it may take more than 12 weeks.");
-        expect(outlookText(at({ outlook: "Later", from: null, to: null }), now)).toBe("More than 12 weeks away on your current trend.");
-        expect(outlookText(at({ outlook: "NotOnTrend", from: null, to: null }), now)).toBe("Not on your current trend.");
-        expect(outlookText(at(null), now)).toBe("Needs about 8 weeks of data for a date.");
+        expect(outlookText(at(range), now)).toBe("5 Jan 2027 – 20 Feb 2027");
+        expect(outlookText(at(range, "2027-03-01"), now)).toBe("On track · 5 Jan 2027 – 20 Feb 2027");
+        expect(outlookText(at(range, "2027-02-01"), now)).toBe("5 Jan 2027 – 20 Feb 2027, deadline 1 Feb 2027");
+        expect(outlookText(at(range, "2026-12-31"), now)).toBe("Behind · 5 Jan 2027 – 20 Feb 2027, deadline 31 Dec");
+        expect(outlookText(at({ ...range, to: null }), now)).toBe("From 5 Jan 2027");
+        expect(outlookText(at({ outlook: "Later", from: null, to: null }), now)).toBe("Over 12 weeks away");
+        expect(outlookText(at({ outlook: "NotOnTrend", from: null, to: null }), now)).toBe("Not on track");
+        expect(outlookText(at(null), now)).toBe("Date after 8 weeks of data");
         expect([shortOutlook(at(range), now), shortOutlook(at({ ...range, to: null }), now)]).toEqual(["5 Jan 2027 – 20 Feb 2027", "From 5 Jan 2027"]);
     });
 
     it("says nothing about when with predictions off", () => {
         expect(outlookText(goal({ kind: "Lift" }), now, false)).toBe("");
-        expect(outlookText(goal({ deadline: "2026-12-31" }), now, false)).toBe("Deadline 31 Dec.");
+        expect(outlookText(goal({ deadline: "2026-12-31" }), now, false)).toBe("By 31 Dec");
     });
 
     it("says it's reached or missed", () => {
         expect(outlookText(goal({ status: "Achieved", achievedOn: "2026-12-05" }), now)).toBe("Reached on 5 Dec");
-        expect(outlookText(goal({ status: "Missed", deadline: "2026-12-09" }), now)).toBe("The deadline was 9 Dec.");
+        expect(outlookText(goal({ status: "Missed", deadline: "2026-12-09" }), now)).toBe("Deadline was 9 Dec");
         expect(shortOutlook(goal({ status: "Missed", deadline: "2026-12-09" }), now)).toBe("Deadline passed");
         expect(shortOutlook(goal({ deadline: "2026-12-20" }), now)).toBe("By 20 Dec");
     });

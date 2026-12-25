@@ -1,14 +1,15 @@
 import { useRef, useState, useEffect } from "react";
-import { ArrowLeft, Trash2, Check } from "../../../components/icons/index.tsx";
+import { ArrowLeft, Trash2 } from "../../../components/icons/index.tsx";
 import type { ExerciseType } from "../../../types.ts";
 import type { Exercise } from "../api.ts";
 import { createCustomExercise, updateCustomExercise, deleteCustomExercise } from "../api.ts";
 import { mainFirst, normalizeMuscles } from "../muscles.ts";
-import MuscleTreePicker from "./MuscleTreePicker.tsx";
+import MusclePicker from "./MusclePicker.tsx";
 import "../exercises.css";
 import Button from "../../../components/ui/Button.tsx";
 import Field from "../../../components/ui/Field.tsx";
 import Input from "../../../components/ui/Input.tsx";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import Textarea from "../../../components/ui/Textarea.tsx";
 import SettingRow from "../../../components/ui/SettingRow.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
@@ -31,14 +32,13 @@ interface ExerciseFormProps {
     knownMuscles: string[];
     onSaved: (exercise: Exercise) => void;
     onDeleted?: (exerciseId: string) => void;
-    onCancel: () => void;
-    /** Text of the back link; the library is where the form usually opens from. */
-    backLabel?: string;
+    /** Back to the library it opened from; without it the popup around the form has the title and the ×. */
+    onCancel?: () => void;
     /** Button text when creating; in the library a new exercise is also added to the workout. */
     createLabel?: string;
 }
 
-function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDeleted, onCancel, backLabel = t("Back to library"), createLabel = t("Create & add") }: ExerciseFormProps) {
+function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDeleted, onCancel, createLabel = t("Create & add") }: ExerciseFormProps) {
     const editing = !!exercise;
     const [name, setName] = useState(exercise?.name ?? initialName);
     const [type, setType] = useState<ExerciseType>(exercise?.type ?? "Strength");
@@ -105,10 +105,12 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
 
     return (
         <form className="exercise-form" onSubmit={handleSubmit} noValidate aria-label={editing ? t("Edit exercise") : t("New exercise")}>
-            <div className="exercise-form-top">
-                <Button variant="ghost" size="sm" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>{backLabel}</Button>
-                <h3 className="exercise-form-title">{editing ? t("Edit exercise") : t("New exercise")}</h3>
-            </div>
+            {onCancel && (
+                <div className="exercise-form-top">
+                    <Button variant="ghost" size="sm" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>{t("Back to library")}</Button>
+                    <h3 className="ui-card-title">{editing ? t("Edit exercise") : t("New exercise")}</h3>
+                </div>
+            )}
 
             {error && <div className="error-banner">{error}</div>}
 
@@ -131,7 +133,7 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
                 </div>
             )}
 
-            <MuscleTreePicker value={muscles} onChange={setMuscles} otherSuggestions={knownMuscles} error={touched ? errors.muscles : null} />
+            <MusclePicker value={muscles} main={main} onChange={setMuscles} otherSuggestions={knownMuscles} error={touched ? errors.muscles : null} />
 
             {muscles.length > 1 && (
                 <div className="ui-field exercise-form-main" role="group" aria-labelledby="exercise-form-main-label">
@@ -151,22 +153,20 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
                 <Textarea value={description} maxLength={2000} rows={3} placeholder={t("How to do it, key cues")} onChange={e => setDescription(e.target.value)} />
             </Field>
 
-            <div className="exercise-form-actions">
-                {editing && onDeleted && (confirmDelete ? (
+            {confirmDelete && <p className="exercise-form-confirm" role="alert">{t("Logs using it will show “Unknown exercise”.")}</p>}
+            <SheetActions>
+                {confirmDelete ? (
                     <>
-                        <span className="exercise-form-confirm">{t("Logs using it will show “Unknown exercise”.")}</span>
                         <Button variant="ghost" onClick={() => setConfirmDelete(false)}>{t("Keep")}</Button>
-                        <Button variant="danger" icon={<Trash2 aria-hidden />} disabled={saving} onClick={handleDelete}>{t("Delete")}</Button>
+                        <Button variant="danger" busy={saving} onClick={handleDelete}>{t("Delete")}</Button>
                     </>
                 ) : (
-                    <Button variant="danger-ghost" icon={<Trash2 aria-hidden />} onClick={() => setConfirmDelete(true)}>{t("Delete")}</Button>
-                ))}
-                {!confirmDelete && (
-                    <Button type="submit" variant="primary" className="exercise-form-submit" icon={<Check aria-hidden />} busy={saving}>
-                        {editing ? t("Save changes") : createLabel}
-                    </Button>
+                    <>
+                        {editing && onDeleted && <Button variant="danger-ghost" iconOnly label={t("Delete exercise")} icon={<Trash2 aria-hidden />} onClick={() => setConfirmDelete(true)} />}
+                        <Button type="submit" variant="primary" busy={saving}>{editing ? t("Save") : createLabel}</Button>
+                    </>
                 )}
-            </div>
+            </SheetActions>
         </form>
     );
 }

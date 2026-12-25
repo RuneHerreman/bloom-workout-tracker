@@ -87,7 +87,7 @@ function NutrientBreakdown({ n, targets, date, coverage, items, headingId }: Nut
             {groups.map(({ group, title, cls, rows }) => (
                 <section key={group} className={`food-nutrients-group ${cls}`}
                     aria-labelledby={title ? `${headingId}-${group}` : undefined} aria-label={title ? undefined : group}>
-                    {title && <h3 id={`${headingId}-${group}`} className="food-nutrients-title">{title}</h3>}
+                    {title && <h3 id={`${headingId}-${group}`} className="ui-card-title">{title}</h3>}
                     <ul>
                         {rows.map(r => <NutrientRow key={r.key} row={r} />)}
                     </ul>

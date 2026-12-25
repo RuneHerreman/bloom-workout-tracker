@@ -11,6 +11,7 @@ const MAX_TRIES = 3;
 export function useSwr<T>(cache: SwrCache<T>, userId: string | undefined, load: () => Promise<T>, refetchOn: readonly unknown[] = []) {
     const [data, setData] = useState<T | undefined>(() => (userId ? cache.read(userId) : undefined));
     const [failed, setFailed] = useState(false);
+    const [tries, setTries] = useState(0);
 
     useEffect(() => {
         if (!userId) return;
@@ -33,7 +34,7 @@ export function useSwr<T>(cache: SwrCache<T>, userId: string | undefined, load: 
         return () => { live = false; };
         // `load` is rebuilt every render; `refetchOn` says when it means something new.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [cache, userId, ...refetchOn]);
+    }, [cache, userId, tries, ...refetchOn]);
 
-    return { data, loading: data === undefined && !failed, failed };
+    return { data, loading: data === undefined && !failed, failed, retry: () => { setFailed(false); setTries(n => n + 1); } };
 }

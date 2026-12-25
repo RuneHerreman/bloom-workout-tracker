@@ -1,11 +1,11 @@
 /* Insight notes themselves are the kit's InsightNote (components/ui); this is the logged workout's line and "How do we know?". */
-.workout-note { display: flex; gap: 0.6rem; margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
+.workout-note { display: flex; gap: 0.625rem; margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
 
 .insight-evidence { display: flex; flex-direction: column; gap: 1rem; }
 .insight-evidence-text { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
 .insight-chart { margin: 0; }
 .insight-chart svg { display: block; width: 100%; height: auto; margin-top: 0.5rem; }
-.insight-chart text { font-size: 0.6875rem; fill: var(--ink-muted); }
+.insight-chart text { font-size: var(--text-2xs); fill: var(--ink-muted); }
 .insight-chart-grid { stroke: var(--chart-grid); }
 .insight-chart-zero { stroke: var(--ink-muted); stroke-dasharray: 3 3; }
 .insight-chart-dot { fill: var(--chart-1); fill-opacity: 0.5; }

@@ -372,7 +372,7 @@ public class GetAssociations(
     private async Task<List<RouteEffort>> Runs(UserId userId, DateOnly from, DateOnly to, TimeZoneInfo zone, CancellationToken ct) =>
         [.. (await uow.Repo<IActivityRouteRepository>().EffortsOf(userId, ct))
             .Where(r => LocalDays.Of(r.StartedAt, zone) >= from && LocalDays.Of(r.StartedAt, zone) <= to
-                        && BestEffortCatalogue.SportOf(r.Sport) == EffortSport.Running
+                        && (r.EffortBasis ?? BestEffortCatalogue.SportOf(r.Sport).ToString()) == nameof(EffortSport.Running)
                         && r is { MovingSeconds: >= MinRunSeconds, DistanceM: >= MinRunMetres, AvgHr: > 0 })];
 
     private static Dictionary<DateOnly, double> Attempts(Dictionary<DateOnly, double> byDay) =>

@@ -4,6 +4,7 @@ import { Download, Share2, Sprout, Trophy } from "../../components/icons/index.t
 import ReviewTile, { ReviewTileSkeletons } from "../review/ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
+import LoadingCard from "../../components/ui/LoadingCard.tsx";
 import Button from "../../components/ui/Button.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
@@ -30,10 +31,10 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateStrin
 
 function YearSkeleton() {
     return (
-        <div className="review-body" role="status" aria-label={t("Loading your year")}>
-            <Skeleton height="11rem" radius="var(--radius-lg)" />
-            <ReviewTileSkeletons />
-            <Skeleton height="12rem" radius="var(--radius-lg)" />
+        <div className="page-body" role="status" aria-label={t("Loading your year")}>
+            <Skeleton height="8.25rem" radius="var(--radius-lg)" />
+            <ReviewTileSkeletons labels={[t("Lifted"), t("Time trained"), null, t("Working sets")]} />
+            <LoadingCard title={t("Your year, day by day")} height="9rem" />
         </div>
     );
 }
@@ -46,7 +47,7 @@ function Heatmap({ year, data }: { year: number; data: YearInReview }) {
 
     return (
         <Card as="section" aria-label={t("Your year, day by day")}>
-            <CardHeader title={t("Your year, day by day")} subtitle={t("{value} days with a workout", { value: formatNumber(days, 0) })} />
+            <CardHeader title={t("Your year, day by day")} />
                 <div className="year-heat-scroll" tabIndex={0} role="region" aria-label={t("Calendar of your workouts")}>
                     <div
                         className="year-heat"
@@ -87,9 +88,9 @@ function TopExercises({ data }: { data: YearInReview }) {
     const max = Math.max(1, ...data.topExercises.map(e => e.sessions));
     return (
         <Card as="section" aria-label={t("Top exercises")}>
-            <CardHeader title={t("Top exercises")} subtitle={t("Most sessions this year")} />
+            <CardHeader title={t("Top exercises")} />
             {data.topExercises.length === 0
-                ? <p className="review-empty">{t("No exercises logged this year.")}</p>
+                ? <EmptyState>{t("No exercises logged this year.")}</EmptyState>
                 : (
                     <ol className="year-top">
                         {data.topExercises.map((e, i) => (
@@ -114,7 +115,7 @@ function Months({ data }: { data: YearInReview }) {
     const best = data.bestMonth?.month;
     return (
         <Card as="section" aria-label={t("Month by month")}>
-            <CardHeader title={t("Month by month")} subtitle={t("Workouts per month")} />
+            <CardHeader title={t("Month by month")} />
                 <ol className="year-months">
                     {data.sessionsByMonth.map((n, i) => (
                         <li key={i} className={`year-month${best === i + 1 ? " best" : ""}`}>
@@ -144,7 +145,7 @@ function Records({ prs }: { prs: YearInReview["prs"] }) {
 
     return (
         <Card as="section" aria-label={t("Personal records")}>
-            <CardHeader title={t("Personal records")} subtitle={prs.length > TOP_GAINS && !all ? t("Your biggest gains") : undefined} />
+            <CardHeader title={t("Personal records")} />
             {prs.length === 0
                 ? <EmptyState icon={<Trophy size={18} />}>{t("No new records this year.")}</EmptyState>
                 : (
@@ -177,7 +178,7 @@ function Highlights({ facts }: { facts: Fact[] }) {
         <Card as="section" aria-label={t("Highlights")}>
             <CardHeader title={t("Highlights")} />
             {facts.length === 0
-                ? <p className="review-empty">{t("Nothing to highlight yet.")}</p>
+                ? <EmptyState>{t("Nothing to highlight yet.")}</EmptyState>
                 : <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />}
         </Card>
     );
@@ -228,7 +229,7 @@ function ShareImage({ data, showCardio }: { data: YearInReview; showCardio: bool
 
     return (
         <Card as="section" aria-label={t("Share your year")}>
-            <CardHeader title={t("Share your year")} subtitle={t("No maps, places or body weight on it")} />
+            <CardHeader title={t("Share your year")} />
             <div className="year-share">
                 {image
                     ? <img className="year-share-image" src={image.url} width={1080} height={1350} alt={`${card.title}: ${card.subtitle}`} />
@@ -264,8 +265,8 @@ function YearContent({ data }: { data: YearInReview }) {
 
     if (cur.sessions === 0) {
         return (
-            <div className="review-body">
-                <EmptyState variant="block" icon={<Sprout size={20} />} action={<Button variant="soft" to="/logbook">{t("Open the logbook")}</Button>}>{t("Nothing logged in {year}.", { year })}</EmptyState>
+            <div className="page-body">
+                <EmptyState ghost="rows" rows={4} action={<Button variant="soft" to="/logbook">{t("Open the logbook")}</Button>}>{t("Nothing logged in {year}", { year })}</EmptyState>
             </div>
         );
     }
@@ -273,11 +274,11 @@ function YearContent({ data }: { data: YearInReview }) {
     const facts: Fact[] = [];
     if (data.longestStreak.days > 0) {
         const range = data.longestStreak.from && data.longestStreak.to ? t("{value} to {value2}", { value: shortDate(data.longestStreak.from), value2: shortDate(data.longestStreak.to) }) : undefined;
-        facts.push({ label: t("Longest streak"), value: t("{days} {value} in a row", { days: data.longestStreak.days, value: data.longestStreak.days === 1 ? t("day") : t("days") }), caption: range });
+        facts.push({ label: t("Longest streak"), value: tn(data.longestStreak.days, "{count} day", "{count} days"), caption: range });
     }
     if (data.bestMonth) facts.push({ label: t("Best month"), value: monthName(data.bestMonth.month), caption: tn(data.bestMonth.sessions, "{count} workout", "{count} workouts") });
     if (showGoals && data.goalWeeks && data.goalWeeks.weeks > 0)
-        facts.push({ label: t("Weeks on goal"), value: t("{weeksReached} of {weeks}", { weeksReached: data.goalWeeks.weeksReached, weeks: data.goalWeeks.weeks }), caption: t("{weeklyActiveDays} workout days a week", { weeklyActiveDays: data.goalWeeks.weeklyActiveDays }) });
+        facts.push({ label: t("Weeks on goal"), value: `${data.goalWeeks.weeksReached}/${data.goalWeeks.weeks}` });
     if (showHealth && cur.health.avgSleepMinutes !== null)
         facts.push({ label: t("Sleep per night"), value: formatMinutes(cur.health.avgSleepMinutes), caption: t("average over the year") });
     if (showWeight && cur.health.weightKg !== null)
@@ -288,7 +289,7 @@ function YearContent({ data }: { data: YearInReview }) {
         });
 
     return (
-        <div className="review-body">
+        <div className="page-body">
             <Card as="section" className="year-hero" aria-labelledby="year-hero-title">
                 <Sprout size={28} aria-hidden className="year-hero-icon" />
                 <p className="year-hero-kicker">{t("Your {year} in bloom", { year })}</p>
@@ -296,9 +297,8 @@ function YearContent({ data }: { data: YearInReview }) {
                     <span className="year-hero-number">{formatNumber(cur.sessions, 0)}</span> {tn(cur.sessions, "workout", "workouts")}
                 </h2>
                 <p className="year-hero-text">
-                    {tn(cur.activeDays, "You trained on {count} day", "You trained on {count} days", formatNumber(cur.activeDays, 0))}
-                    {data.longestStreak.days > 1 && <>{t(", with {days} in a row at your best", { days: data.longestStreak.days })}</>}
-                    {data.prs.length > 0 && <>{" "}{tn(data.prs.length, "and set {count} personal record", "and set {count} personal records")}</>}.
+                    {[tn(cur.activeDays, "{count} day", "{count} days", formatNumber(cur.activeDays, 0)),
+                        data.prs.length > 0 && tn(data.prs.length, "{count} record", "{count} records")].filter(Boolean).join(" · ")}
                 </p>
             </Card>
 
@@ -307,7 +307,7 @@ function YearContent({ data }: { data: YearInReview }) {
                     <ReviewTile label={t("Lifted")} value={formatKg(cur.volumeKg)} change={change(cur.volumeKg, prev.volumeKg)} caption={cmp(prev.volumeKg, formatKg)} />
                 )}
                 {data.trainingMinutes > 0 && (
-                    <ReviewTile label={t("Time trained")} value={trainedTime(data)} caption={cur.sets > 0 ? t("at 3 minutes a strength set") : undefined} />
+                    <ReviewTile label={t("Time trained")} value={trainedTime(data)} />
                 )}
                 {showCardio && cur.cardio.distanceKm > 0 && (
                     <ReviewTile label={t("Distance")} value={formatNumber(cur.cardio.distanceKm)} unit="km" change={change(cur.cardio.distanceKm, prev.cardio.distanceKm)} caption={cmp(prev.cardio.distanceKm, n => `${formatNumber(n)} km`)} />
@@ -359,7 +359,6 @@ function YearInReviewPage() {
         <div className="review-page year-page">
             <HeaderComponent
                 title={t("{year} in review", { year })}
-                subtitle={year === thisYear ? t("Your year so far") : t("Your year in training")}
                 action={
                     <PeriodSwitcher unit="year" value={String(year)}
                         onPrevious={() => navigate(`/year/${year - 1}`, { replace: true })} previousDisabled={year <= MIN_YEAR}

@@ -111,9 +111,12 @@ test.describe("insights training load", () => {
             await expect(chart).toContainText("Form");
             const facts = p.getByRole("region", { name: "Insights" });
             await expect(facts.locator("dt")).toHaveText(["Fitness", "Fatigue", "Form", "Last 7 days", "Sessions with a load"]);
-            const about = p.getByRole("region", { name: "About these numbers" });
+            // The caveats are behind the "?" next to the headline.
+            await p.getByRole("button", { name: "About these numbers" }).click();
+            const about = p.getByRole("dialog");
             await expect(about).toContainText("7 of 42 sessions have no load (6 not rated, 1 without a time)");
             await expect(about).toContainText("3 minutes a set");
+            await p.keyboard.press("Escape");
             await expect(p.getByRole("region", { name: "Cardio load from heart rate" })).toBeVisible();
             await expect(p.locator("main")).not.toContainText(/injur|risk/i);
         });
@@ -146,7 +149,7 @@ test.describe("insights training load", () => {
         await mock(page, loadFixture(84, 12));
         await checkPage(page, "/insights/load", info, async p => {
             await open(p);
-            await expect(p.getByRole("region", { name: "About these numbers" })).toContainText("Fitness is still building: 12 of 28 days");
+            await expect(p.getByRole("region", { name: "Training load chart" })).toContainText("Form in 16 days");
             await expect(p.getByRole("region", { name: "Insights" }).locator("dd").nth(2)).toHaveText("–");
         });
     });
@@ -245,10 +248,12 @@ test.describe("predictions", () => {
             await mock(page);
             if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
             await checkPage(page, "/insights/best-efforts", info, async p => {
-                const panel = p.locator(".race-predictions");
+                const panel = p.getByRole("region", { name: "Race predictions" }).first();
                 await expect(panel).toContainText("52:07");
-                await expect(panel).toContainText("population default (exponent 1.06)");
                 await expect(panel).toContainText("Run a half marathon first");
+                await panel.getByRole("button", { name: "How it's worked out" }).click();
+                await expect(p.getByRole("dialog")).toContainText("population default (exponent 1.06)");
+                await p.keyboard.press("Escape");
             });
         });
 
@@ -259,7 +264,7 @@ test.describe("predictions", () => {
             // The projection is on the Est. 1RM view; the PRs page opens on PR.
             await checkPage(page, "/insights/lifts?show=e1rm", info, async p => {
                 await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
-                await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+L/);
+                await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+[LC]/);
                 await p.getByRole("button", { name: "About Projection" }).click();
                 await expect(p.getByRole("dialog")).toContainText("typically 2.1 kg (1.8%) off");
                 await p.keyboard.press("Escape");
@@ -288,7 +293,7 @@ test.describe("predictions", () => {
         asked.length = 0;
         await page.goto("/insights/best-efforts");
         await expect(page.locator(".ui-readout")).toContainText("26:25");
-        await expect(page.locator(".race-predictions")).toHaveCount(0);
+        await expect(page.getByRole("region", { name: "Race predictions" })).toHaveCount(0);
         expect(asked).toEqual([]);
     });
 });
@@ -552,8 +557,10 @@ test.describe("VO2 max estimate", () => {
             await checkPage(page, "/insights/vo2-max", info, async p => {
                 const card = p.locator(".vo2-estimate");
                 await expect(card).toContainText("38.3");
-                await expect(card).toContainText("all-out");
                 await expect(card.getByRole("link", { name: "View the run" })).toHaveAttribute("href", `/logbook/${run}`);
+                await card.getByRole("button", { name: "How it's worked out" }).click();
+                await expect(p.getByRole("dialog")).toContainText("all-out");
+                await p.keyboard.press("Escape");
             });
         });
     }
@@ -589,7 +596,9 @@ test.describe("how you compare", () => {
             const card = p.getByRole("region", { name: "How you compare" });
             await expect(card).toContainText("Strength training");
             await expect(card).toContainText("Steps");
-            await expect(card).toContainText("averages");
+            await card.getByRole("button", { name: "How it's worked out" }).click();
+            await expect(p.getByRole("dialog")).toContainText("averages");
+            await p.keyboard.press("Escape");
         });
     });
 });

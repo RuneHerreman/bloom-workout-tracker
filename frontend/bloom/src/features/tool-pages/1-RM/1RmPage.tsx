@@ -1,3 +1,4 @@
+import Field, { FieldGrid } from "../../../components/ui/Field.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LoggedWorkout } from "../../logbook/api.ts";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
@@ -127,43 +128,34 @@ function OneRepMaxPage() {
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title={t("1RM calculator")} subtitle={t("Estimate your max from a set, and see what to lift for any rep count")} />
+            <PageHeader title={t("1RM calculator")} />
 
-            <div className="tool-body">
+            <div className="page-body tool-body">
                 <div className={`tool-peek overlay${heroGone ? " shown" : ""}`} aria-hidden>
                     <span>{t("Estimated 1RM")}{liftName ? ` · ${liftName}` : ""}</span>
                     <b>{est ? fmtKg(est.estimate) : "—"}</b>
                 </div>
                 <Card as="aside" className="tool-rail" aria-label={t("Your set")}>
-                    <div className="tool-field">
-                        <span>{t("Exercise")}{" "}<em>{t("optional")}</em></span>
+                    <Field label={<>{t("Exercise")}{" "}<em>{t("optional")}</em></>}>
                         <LiftPicker options={options} value={exerciseId} onChange={pickExercise} />
                         {history && (
-                            <p className="tool-hint">
-                                {t("Filled in from your best set in the last {value} weeks:", { value: RECENT_DAYS / 7 })}{" "}<b>{fmtSet(history.recent)}</b>, {fmtDate(history.recent.date)}.
+                            <p className="ui-field-hint">
+                                {t("Your best recent set:")}{" "}<b>{fmtSet(history.recent)}</b>, {fmtDate(history.recent.date)}
                             </p>
                         )}
-                    </div>
-                    <div className="tool-field-row">
-                        <label className="tool-field">
-                            <span>{t("Weight")}</span>
+                    </Field>
+                    <FieldGrid>
+                        <Field label={t("Weight")}>
                             <StepInput label={t("Weight in kg")} unit="kg" decimal step={step} value={weight} onChange={setWeight} />
-                        </label>
-                        <label className="tool-field">
-                            <span>{t("Reps")}</span>
+                        </Field>
+                        <Field label={t("Reps")}>
                             <StepInput label={t("Reps")} step={1} min={1} max={30} value={reps} onChange={setReps} />
-                        </label>
-                    </div>
-                    <div className="tool-field">
-                        <span className="tool-label-hint">
-                            {t("Reps in reserve")}
-                            <InfoHint title={t("Reps in reserve")} label={t("What does RIR mean?")}>
-                                <p>{t("How many more reps you could have done. 0 means you went to failure.")}</p>
-                            </InfoHint>
-                        </span>
+                        </Field>
+                    </FieldGrid>
+                    <Field label={t("Reps in reserve")} info={t("How many more reps you could have done. 0 means you went to failure.")}>
                         <Segmented label={t("Reps in reserve")} fill value={String(rir)} onChange={x => setRir(Number(x))}
                             options={RIR_CHOICES.map(x => ({ value: String(x), label: x === 0 ? t("Failure") : x === 4 ? "4+" : String(x) }))} />
-                    </div>
+                    </Field>
                 </Card>
 
                 <div className="tool-main">
@@ -197,17 +189,16 @@ function OneRepMaxPage() {
                                 </div>
                             )}
                             {!est && !suggestion && (
-                                <p className="tool-muted">
+                                <p className="ui-field-hint">
                                     {!validInput
                                         ? t("Enter a weight and the reps you did.")
                                         : t("More than {MAX_REPS} reps to failure can't give a useful estimate. Use a heavier set.", { MAX_REPS })}
                                 </p>
                             )}
-                            {est?.reliability === "exact" && <p className="tool-muted">{t("A single rep to failure is your max.")}</p>}
                             {est?.reliability === "rough" && (
                                 <p className="tool-note">{t("Above {RELIABLE_REPS} reps to failure the estimate gets rough. Sets of 3–8 reps give the best one.", { RELIABLE_REPS })}</p>
                             )}
-                            {history?.rough && (
+                            {history?.rough && est?.reliability !== "rough" && (
                                 <p className="tool-note">{t("You only log this lift above {RELIABLE_REPS} reps, so every estimate for it is rough.", { RELIABLE_REPS })}</p>
                             )}
                         </div>
@@ -223,7 +214,7 @@ function OneRepMaxPage() {
                     )}
 
                     <Card as="section" className="tool-table-panel" aria-label={t("What to lift")}>
-                        <CardHeader title={t("What to lift")} subtitle={<>{t("For a set of so many reps, leaving so many in reserve. Rounded down to {value} kg.", { value: fmtStep(step) })}</>} action={<Segmented label={t("Round to")} size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
+                        <CardHeader title={t("What to lift")} action={<Segmented label={t("Round to")} size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
                                 options={STEPS.map(s => ({ value: String(s), label: `${fmtStep(s)} kg` }))} />} />
                         {oneRm ? (
                             <div className="tool-table-scroll" tabIndex={0} role="region" aria-label={t("Weight per rep count")}>
@@ -262,7 +253,7 @@ function OneRepMaxPage() {
                                 </table>
                             </div>
                         ) : (
-                            <p className="tool-muted">{t("Enter a set to see the weight for any rep count.")}</p>
+                            <p className="ui-field-hint">{t("Enter a set to see the weight for any rep count.")}</p>
                         )}
                     </Card>
 

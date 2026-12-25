@@ -1,3 +1,5 @@
+import { climb, type HeightAt } from "../../utils/climb.ts";
+
 export interface GpxTrackPoint {
     lat: number;
     lon: number;
@@ -37,8 +39,9 @@ function parseTcxStats(doc: Document): GpxStats | null {
     const points = Array.from(doc.getElementsByTagName("Trackpoint"));
     if (points.length < 2) return null;
 
-    let distanceM = 0, elevationGainM = 0;
-    let prevLat: number | null = null, prevLon: number | null = null, prevEle: number | null = null;
+    let distanceM = 0;
+    const heights: HeightAt[] = [];
+    let prevLat: number | null = null, prevLon: number | null = null;
 
     for (const pt of points) {
         const lat = parseFloat(pt.getElementsByTagName("LatitudeDegrees")[0]?.textContent ?? "");
@@ -46,11 +49,9 @@ function parseTcxStats(doc: Document): GpxStats | null {
         const ele = parseFloat(pt.getElementsByTagName("AltitudeMeters")[0]?.textContent ?? "");
         if (prevLat !== null && prevLon !== null && !isNaN(lat) && !isNaN(lon))
             distanceM += haversineM(prevLat, prevLon, lat, lon);
-        if (prevEle !== null && !isNaN(ele) && ele - prevEle > 0)
-            elevationGainM += ele - prevEle;
+        if (!isNaN(ele)) heights.push({ distanceM, eleM: ele });
         if (!isNaN(lat)) prevLat = lat;
         if (!isNaN(lon)) prevLon = lon;
-        if (!isNaN(ele)) prevEle = ele;
     }
 
     const firstTime = points[0].getElementsByTagName("Time")[0]?.textContent;
@@ -58,7 +59,7 @@ function parseTcxStats(doc: Document): GpxStats | null {
     const durationMs = firstTime && lastTime
         ? new Date(lastTime).getTime() - new Date(firstTime).getTime() : 0;
 
-    return { distanceKm: distanceM / 1000, elevationGainM, durationMs };
+    return { distanceKm: distanceM / 1000, elevationGainM: climb(heights).gainM, durationMs };
 }
 
 function parseTcxTrackPointsFromDoc(doc: Document): GpxTrackPoint[] {
@@ -132,8 +133,9 @@ export function parseGpx(xml: string): GpxStats | null {
         const points = Array.from(doc.querySelectorAll("trkpt"));
         if (points.length < 2) return null;
 
-        let distanceM = 0, elevationGainM = 0;
-        let prevLat: number | null = null, prevLon: number | null = null, prevEle: number | null = null;
+        let distanceM = 0;
+        const heights: HeightAt[] = [];
+        let prevLat: number | null = null, prevLon: number | null = null;
 
         for (const pt of points) {
             const lat = parseFloat(pt.getAttribute("lat") ?? "");
@@ -141,11 +143,9 @@ export function parseGpx(xml: string): GpxStats | null {
             const ele = parseFloat(pt.querySelector("ele")?.textContent ?? "");
             if (prevLat !== null && prevLon !== null && !isNaN(lat) && !isNaN(lon))
                 distanceM += haversineM(prevLat, prevLon, lat, lon);
-            if (prevEle !== null && !isNaN(ele) && ele - prevEle > 0)
-                elevationGainM += ele - prevEle;
+            if (!isNaN(ele)) heights.push({ distanceM, eleM: ele });
             if (!isNaN(lat)) prevLat = lat;
             if (!isNaN(lon)) prevLon = lon;
-            if (!isNaN(ele)) prevEle = ele;
         }
 
         const firstTime = points[0].querySelector("time")?.textContent;
@@ -153,7 +153,7 @@ export function parseGpx(xml: string): GpxStats | null {
         const durationMs = firstTime && lastTime
             ? new Date(lastTime).getTime() - new Date(firstTime).getTime() : 0;
 
-        return { distanceKm: distanceM / 1000, elevationGainM, durationMs };
+        return { distanceKm: distanceM / 1000, elevationGainM: climb(heights).gainM, durationMs };
     } catch { return null; }
 }
 

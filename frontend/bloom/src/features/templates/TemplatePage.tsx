@@ -24,6 +24,7 @@ import { importSharedTemplate, readShareFile, shareTemplate, type ImportSharedTe
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { useToast } from "../../context/ToastContext.tsx";
 import "./templates.css";
+import { useBelow } from "../../hooks/useBelow.ts";
 import {t} from "../../i18n/index.ts";
 
 const TemplatePage = () => {
@@ -31,6 +32,7 @@ const TemplatePage = () => {
     const navigate = useNavigate();
     const { showToast } = useToast();
     const programsOn = useFeature("programs");
+    const phone = useBelow("md");
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
     const [draft, setDraft] = useState<WorkoutTemplate | null>(loadTemplateDraft);
     const listed = useMemo(() => (draft ? [{ ...draft, name: draft.name.trim() || t("Untitled template") }, ...templates] : templates), [draft, templates]);
@@ -52,16 +54,19 @@ const TemplatePage = () => {
     const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
     const [userGear, setUserGear] = useState<string[]>(() => peekMe()?.gear ?? []);
 
-    useEffect(() => {
-        getTemplates().then(tpls => {
-            setTemplates(tpls);
-            setLoading(false);
-        });
+    const [failed, setFailed] = useState(false);
+    const loadTemplates = useCallback(() => {
+        setFailed(false);
+        getTemplates().then(setTemplates).catch(() => setFailed(true)).finally(() => setLoading(false));
         searchExercises().then(exs => {
             setExercises(Object.fromEntries(exs.map(e => [e.id, e])));
-        });
-        getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
+        }).catch(() => null);
     }, []);
+
+    useEffect(() => {
+        loadTemplates();
+        getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
+    }, [loadTemplates]);
 
     function exportTemplates(list: WorkoutTemplate[]) {
         downloadBlob(buildTemplatesJson(list, exercises), templatesFilename(list));
@@ -243,8 +248,9 @@ const TemplatePage = () => {
                 title={t("Templates")}
                 action={
                     <div className="header-action-group">
-                        {programsOn && <Button variant="ghost" to="/programs" icon={<CalendarRange size={16} aria-hidden />}>{t("Programs")}</Button>}
+                        {programsOn && !phone && <Button variant="ghost" to="/programs" icon={<CalendarRange size={16} aria-hidden />}>{t("Programs")}</Button>}
                         <Menu label={t("Template actions")} actions={[
+                            ...(programsOn && phone ? [{ label: t("Programs"), icon: <CalendarRange size={16} />, onSelect: () => navigate("/programs") }] : []),
                             { label: t("Import template"), icon: <FileInput size={16} />, onSelect: () => fileRef.current?.click() },
                             { label: t("Import from a backup"), icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: t("Export all templates"), icon: <Upload size={16} />, disabled: templates.length === 0, onSelect: () => exportTemplates(templates) },
@@ -282,13 +288,16 @@ const TemplatePage = () => {
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <TemplateSideBar
                     templates={listed}
+                    exercises={exercises}
                     selectedId={selectedId}
                     loading={loading}
+                    failed={failed}
+                    onRetry={() => { setLoading(true); loadTemplates(); }}
                     onSelect={handleSelect}
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={handleBack}>
-                        <ChevronLeft size={16} />{" "}{t("Templates")}
+                        <ChevronLeft size={16} />{" "}<span className="ui-label">{t("Templates")}</span>
                     </button>
                     {selectedTemplate ? (<> <TemplateDetail key={selectedTemplate.id} template={selectedTemplate} exercises={exercises} onDelete={handleDelete} onSave={handleSave} pendingExerciseId={pendingExerciseId} onExerciseAdded={() => setPendingExerciseId(null)} onDirtyChange={handleDirtyChange} onLogWorkout={handleLogWorkout} onExport={entry => exportTemplates([entry])} onShare={share} userGear={userGear} autoFocusTitle={selectedTemplate.id === newlyCreatedId} onExerciseCreated={e => setExercises(prev => ({ ...prev, [e.id]: e }))} isDraft={isTemplateDraft(selectedTemplate.id)} onDraftChange={d => { setDraft(d); saveTemplateDraft(d); }} onDraftSaved={id => void handleDraftSaved(id)} /> <AddExerciseButton onClick={() => setAddExerciseOpen(true)} /> </>)
                         : (

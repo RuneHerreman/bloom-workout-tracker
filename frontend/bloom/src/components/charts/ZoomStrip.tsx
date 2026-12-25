@@ -21,6 +21,8 @@ interface ZoomStripProps {
     onView: (view: [number, number]) => void;
     /** A point's name for the window's label ("06:35", "12 Mar"). */
     labelOf: (index: number) => string;
+    /** The name of where a point ends, when that differs from the point's own ("24:00" for the slot from 23:55). */
+    endLabelOf?: (index: number) => string;
     /** Sleep and sessions as small marks; tapping one zooms to it. In the points' `t` units. */
     activities?: ActivitySpan[];
     /** An arrow key moves a grip this many points (3 = 15 minutes on a day of 5-minute slots); the window is never narrower than `min`. */
@@ -36,7 +38,7 @@ type Grab = { part: "start" | "end" | "window"; x: number; view: [number, number
  * a sleep or session mark to zoom to it. Every grip is a slider for the keyboard. A drag follows the pointer exactly and
  * settles on whole points when let go; a tap glides there.
  */
-function ZoomStrip({ points, valueKey, view, onView, labelOf, activities, step = 1, min = 3 }: ZoomStripProps) {
+function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = labelOf, activities, step = 1, min = 3 }: ZoomStripProps) {
     const box = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
     const grab = useRef<Grab | null>(null);
@@ -156,7 +158,7 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, activities, step =
                                 role="slider" tabIndex={0}
                                 aria-label={part === "start" ? t("Zoom start") : t("Zoom end")}
                                 aria-valuemin={0} aria-valuemax={last} aria-valuenow={Math.round(part === "start" ? view[0] : view[1])}
-                                aria-valuetext={labelOf(Math.round(part === "start" ? view[0] : view[1]))}
+                                aria-valuetext={part === "start" ? labelOf(Math.round(view[0])) : endLabelOf(Math.round(view[1]))}
                                 onKeyDown={keys(part)}
                                 onPointerDown={onDown(part)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
                                 <span className="ui-zoomstrip-knob" aria-hidden />
@@ -168,7 +170,7 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, activities, step =
             {/* The chart's own axis shows the window's times; this only follows a drag, over the window. */}
             {active && (
                 <p className="ui-zoomstrip-label" style={{ left: Math.min(Math.max((x1 + x2) / 2, 48), width - 48) }}>
-                    {labelOf(Math.round(view[0]))} – {labelOf(Math.round(view[1]))}
+                    {labelOf(Math.round(view[0]))} – {endLabelOf(Math.round(view[1]))}
                 </p>
             )}
         </div>

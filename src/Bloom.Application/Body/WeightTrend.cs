@@ -15,7 +15,7 @@ public readonly record struct WeightRate(double KgPerWeek, double PctPerWeek);
 /// </summary>
 public static class WeightTrend
 {
-    /// <summary>Share of a new reading that goes into the trend (≈ 20-day lag).</summary>
+    /// <summary>Share of a new reading that goes into the trend (it trails a steady change by about 9 days: see <see cref="Current"/>).</summary>
     public const double Alpha = 0.1;
     public const int RateMinDays = 14;
     public const int RateMinEntries = 6;
@@ -43,6 +43,23 @@ public static class WeightTrend
             output.Add(trend);
         }
         return output;
+    }
+
+    /// <summary>
+    /// What someone weighs now if the change goes on: the last value of <see cref="Trend"/> plus the rate over the days it
+    /// trails behind. While losing 0.6 kg a week the trend alone reads about 0.8 kg high, so a projection from it is
+    /// more than a week late. How far it trails follows from the days of the weigh-ins: the same smoothing over the day
+    /// numbers themselves. Null without weigh-ins.
+    /// </summary>
+    public static double? Current(IReadOnlyList<WeighIn> points, double? kgPerWeek, double alpha = Alpha)
+    {
+        if (points.Count == 0) return null;
+        var trend = Trend(points, alpha)[^1];
+        if (kgPerWeek is not { } rate) return trend;
+        // From the first day on, so the numbers stay small enough to be exact.
+        var first = points.Min(p => p.Day);
+        var lag = points.Max(p => p.Day) - first - Trend(points.Select(p => new WeighIn(p.Day, p.Day - first)), alpha)[^1];
+        return trend + rate / 7 * lag;
     }
 
     /// <summary>

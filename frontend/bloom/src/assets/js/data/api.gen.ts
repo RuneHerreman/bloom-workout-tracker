@@ -194,6 +194,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/gear/limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Set after how many kilometres one gear item is due for replacement (0: never), or clear it to use the usual limit of its kind. */
+        put: operations["UpdateGearLimitController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/gear/rename": {
         parameters: {
             query?: never;
@@ -3325,6 +3342,7 @@ export interface components {
             minBpm: null | number | string;
             /** Format: int32 */
             maxBpm: null | number | string;
+            detail: null | (null | number | string)[];
         };
         GetHeartRateZonesOutput: {
             zones: null | components["schemas"]["HeartRateZonesData"];
@@ -4428,12 +4446,12 @@ export interface components {
         MusclePoint: {
             /** Format: date */
             start: string;
-            /** Format: int32 */
+            /** Format: double */
             sets: number | string;
         };
         MuscleSummary: {
             muscle: string;
-            /** Format: int32 */
+            /** Format: double */
             sets: number | string;
             /** Format: double */
             setsPerWeek: number | string;
@@ -4613,7 +4631,7 @@ export interface components {
         };
         OverviewMuscle: {
             muscle: string;
-            /** Format: int32 */
+            /** Format: double */
             sets: number | string;
             /** Format: double */
             setsPerWeek: number | string;
@@ -5640,6 +5658,11 @@ export interface components {
             name: string;
             kind: null | string;
         };
+        UpdateGearLimitBody: {
+            name: string;
+            /** Format: int32 */
+            km: null | number | string;
+        };
         UpdateHeartRateZonesBody: {
             method: components["schemas"]["HeartRateZoneMethod"];
             /** Format: int32 */
@@ -5768,6 +5791,9 @@ export interface components {
             sex: null | string;
             gearIcons: {
                 [key: string]: string;
+            };
+            gearLimits: {
+                [key: string]: number | string;
             };
         };
         UsualMealData: {
@@ -6218,6 +6244,28 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateGearIconBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateGearLimitController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGearLimitBody"];
             };
         };
         responses: {

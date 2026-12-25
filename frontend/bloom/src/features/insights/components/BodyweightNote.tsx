@@ -23,7 +23,7 @@ function BodyweightNote({ exerciseId }: { exerciseId: string | null }) {
     }
 
     return (
-        <div className="bodyweight-note" role="note">
+        <div className="ui-panel bodyweight-note" role="note">
             <p>
                 {t("These figures now count")}{" "}{share === 1 ? t("your body weight") : t("{value}% of your body weight", { value: Math.round(share * 100) })}{" "}{t("on that day, plus the weight you added or minus the assistance. Your estimates, records and volume moved because of it; what you logged didn't change.")}
             </p>

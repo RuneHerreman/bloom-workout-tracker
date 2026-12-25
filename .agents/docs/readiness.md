@@ -3,14 +3,16 @@
 `GET /api/health/readiness?date=` (#88): states with reasons, never a score. Worked out on request, nothing stored.
 
 - `Application/Health/ReadinessMath.cs` is the pure statistics: the **7-day mean** against the personal baseline mean ± SWC
-  (`Readiness:SwcFactor`, default 0.5 × the SD of the 7-day rolling mean). Baseline: 60 days (sleep: 30). HRV is computed
-  on lnRMSSD and shown in ms.
+  (`Readiness:SwcFactor`, default 1 × the SD of the 7-day rolling mean, so about two ordinary weeks in three are inside).
+  Baseline: 60 days (sleep: 30), **without the week being judged**. HRV is computed on lnRMSSD and shown in ms.
 - 14 days with a reading = provisional, 30 = stable; under 14 the signal has no state.
 - **One unusual day doesn't count**: a lone reading more than 2 robust SDs from the median is left out of the week; two or more
   are a pattern and all count.
 - **One baseline per source.** The preferred source (`HealthSourcePriority`) with at least 3 readings this week is used; a new
   source starts over, with a `Note`.
-- Combined: no signal on its worse side (HRV or sleep below, resting heart rate above) = Normal, one = Reduced, more = Low.
+- **Combined** (`ReadinessMath.Combined`): each signal's distance in SDs towards its worse side (HRV or sleep below, resting heart
+  rate above; at most 3), summed ÷ √signals. From 1.3 = Reduced (about 1 ordinary day in 10), from 2.15 with at least two signals
+  outside their range = Low (about 1 in 50). Counting signals that are off instead flagged most ordinary days.
 - **Day-to-day variation** (#253, `ReadinessMath.AssessVariation`, `ReadinessData.Variation`): the coefficient of variation of lnRMSSD
   over 7 days against the average of the rolling 7-day CVs of the last 60 days ± the same SWC; same baseline states, lone unusual
   day left out. Only a reason on the card when Above; it does **not** count towards Normal / Reduced / Low.
@@ -25,10 +27,11 @@ Off by default: Feedback → Weight suggestions, Prompts → Readiness check-in.
   quality and mood. `Score` turns them the same way round (5-25). Clearly below normal (`WellnessNorm`): at least
   1.5 SD and 3 points under the mean of the last 60 days, once there are 7 earlier ones. Predictors for an insight engine:
   `IWellnessCheckInRepository.ForUser`, a dated series per user.
-- **Low** (`GET /api/health/session-readiness`): objective readiness Low (two signals off), or the check-in clearly below
-  normal. One signal off isn't low, but it is named when the check-in is. Skipped check-in = objective data only.
-- **Suggested weight** (`features/logbook/suggestions.ts`, in the frontend so it works offline): the best RIR-adjusted one
-  rep max of the last 6 weeks (else the last session's) ÷ the mean of Epley and Brzycki at reps + RIR (`bodyMath.ts`),
+- **Low** (`GET /api/health/session-readiness`): objective readiness Low, or the check-in clearly below
+  normal. Reduced isn't low, but it is named when the check-in is. Skipped check-in = objective data only.
+- **Suggested weight** (`features/logbook/suggestions.ts`, in the frontend so it works offline): the RIR-adjusted one
+  rep max of the last 6 weeks (else the last session's; `SessionPlanner.Maxes`: the 75th percentile of the sessions' bests, each
+  brought to today by their trend, because the single best is mostly the luckiest day) ÷ the mean of Epley and Brzycki at reps + RIR (`bodyMath.ts`),
   rounded down to the exercise's weight step (below). The RIR is the template's target, else last time's. As % of the one rep max:
 
   | Reps + RIR | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12 | 15 |
@@ -48,11 +51,11 @@ Off by default: Feedback → Weight suggestions, Prompts → Readiness check-in.
 ## Sleep timing (#323) **(tested: `SleepTimingTests`, `GetSleepTimingTests`, `sleepTimingText.test.ts`)**
 `SleepTiming` (Application/Health, pure) works out two things from each sleep's start, end and stored UTC offset, so local times
 survive a flight or daylight saving: the **Sleep Regularity Index** (share of minutes in the same state, asleep or awake, as 24 h
-earlier, over the last 14 nights, 0 to 100; needs 5 nights and at most 2 missing in a row; naps are sleep, awake stage stretches are
+earlier, as 200 × share − 100, over the last 14 nights: 100 = the same every day, 0 = random; needs 5 nights and at most 2 missing in a row; naps are sleep, awake stage stretches are
 awake; days with no sleep are skipped, not counted as awake) and **social jetlag** (|mean mid-sleep on free days − on workdays| over
 28 days, free = nights ending on Saturday or Sunday, main night per date only, so naps never move it; needs 3 workday and 2 free
-nights). A sleep ending after local noon is a nap, as in `GetAssociations`. Unscaled SRI: an 8 h sleep moved by 12 h every other
-night scores about 33, not 0, because the awake hours still match. `GET /health/sleep-timing`; Feedback → **Sleep timing**
+nights). A sleep ending after local noon is a nap, as in `GetAssociations`. An 8 h sleep moved by 12 h every other
+night scores about −33, and by 1 h about 83. `GET /health/sleep-timing`; Feedback → **Sleep timing**
 (`feedback.sleepTiming`, default on) and Health data off: nothing is worked out. Not an insight predictor yet (follow-up).
 
 ## Unusual nights (#324) **(tested: `UnusualNightsTests`, `GetReadinessTests`, `unusualNightsText.test.ts`)**

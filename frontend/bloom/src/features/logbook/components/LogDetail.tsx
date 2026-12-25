@@ -31,24 +31,32 @@ import { useBodyWeight } from "../../body/useBodyWeight.ts";
 import { adviceLines } from "../suggestions.ts";
 import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import AddExerciseDialog from "../../templates/components/AddExerciseDialog.tsx";
 import SwapExerciseDialog from "../../templates/components/SwapExerciseDialog.tsx";
 import { getExercisePlan, getTemplate, updateTemplate } from "../../templates/api.ts";
 import { localToday } from "../../body/api.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { swapLogged } from "../swapExercise.ts";
-import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock } from "../../../components/icons/index.tsx";
-import UiButton from "../../../components/ui/Button.tsx";
+import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock, Calendar } from "../../../components/icons/index.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
+import TimePicker, { LengthPicker } from "../../../components/ui/TimePicker.tsx";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
+import { nativeDatePicker } from "../../../components/ui/pickers.ts";
+import TitleInput from "../../../components/ui/TitleInput.tsx";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
 
 const NO_LOGS: LoggedWorkout[] = [];
+
+/** "Thu 24 Dec", with the year only when it isn't this one. */
+const shortDate = (iso: string) => {
+    const d = new Date(`${iso}T00:00:00`);
+    return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+};
 
 interface LogDetailProps {
     log: LoggedWorkout;
@@ -102,7 +110,6 @@ function LogDetail({
     promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange,
 }: LogDetailProps) {
     const initialDate = toDateInputValue(log.loggedAt);
-    // The time is optional: it stays out of the way until you ask for it (most logs only need the day).
     const initialTime = new Date(log.loggedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
     // Not on the server yet: shown read-only, as the server has nothing to edit. Discard it, or wait for it to sync.
     const unsynced = syncState === "pending" || syncState === "failed";
@@ -122,8 +129,7 @@ function LogDetail({
     const [name, setName] = useState(log.name);
     const [date, setDate] = useState(initialDate);
     const [time, setTime] = useState(initialTime);
-    const [timeOpen, setTimeOpen] = useState(false);
-    const initialLength = String(sessionMinutes(log) ?? "");
+    const initialLength = sessionMinutes(log);
     const [length, setLength] = useState(initialLength);
     // True while the date input holds an impossible day/month (31 November mid-typing).
     const [dateIncomplete, setDateIncomplete] = useState(false);
@@ -209,7 +215,7 @@ function LogDetail({
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
-    const titleInputRef = useRef<HTMLInputElement>(null);
+    const titleInputRef = useRef<HTMLTextAreaElement>(null);
 
     useMountEffect(() => {
         if (!autoFocusTitle) return;
@@ -452,7 +458,7 @@ function LogDetail({
                 onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null, startedAt: null, endedAt: null, ...times }, result.status);
                 return;
             }
-            const minutes = length === initialLength ? undefined : Number(length);
+            const minutes = length === initialLength ? undefined : length ?? 0;
             await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe, minutes);
             // As the server does it: a moved workout takes its times along.
             const shift = Date.parse(loggedAt) - Date.parse(log.loggedAt);
@@ -460,7 +466,7 @@ function LogDetail({
             const times = minutes === undefined
                 ? { startedAt: moved(log.startedAt), endedAt: moved(log.endedAt) }
                 : withLength(moved(log.startedAt), loggedAt, minutes);
-            setLength(String(sessionMinutes(times) ?? ""));
+            setLength(sessionMinutes(times));
             setLogExercises(cleaned);
             onSave(log.id, finalName, loggedAt, note || null, loaded, times);
         } catch (e) {
@@ -497,64 +503,27 @@ function LogDetail({
 
             {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
-                    <Button text={t("Save")} style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    <Button variant="primary" icon={<Save size={14} />} disabled={saving} onClick={handleSave}>{t("Save")}</Button>
                     {/* The banner is out of sight here, and Save would seem to do nothing. */}
                     {error && <p className="error-banner sticky-save-error" aria-hidden>{error}</p>}
                 </div>
             )}
             <div className="detail-header">
-                <div className="log-detail-title-group">
-                    {readOnly ? (
-                        <h1 className="template-title-input log-read-title">{name || t("Untitled workout")}</h1>
-                    ) : (
-                        <input
-                            ref={titleInputRef}
-                            className="template-title-input"
-                            value={name}
-                            placeholder={t("Name this workout")}
-                            aria-label={t("Workout name")}
-                            onChange={e => setName(e.target.value)}
-                        />
-                    )}
-                    <div className="log-detail-meta">
-                        {readOnly ? (
-                            <span className="log-read-date">{formatDate(currentLoggedAt())}</span>
-                        ) : (
-                        <DatePicker bare required className="log-date-input" aria-label={t("Workout date")} value={date}
-                            onChange={v => { setDateIncomplete(!v); if (v) setDate(v); }} />
-                        )}
-                        {!readOnly && (timeOpen || time !== initialTime ? (
-                            <input type="time" className="log-date-input log-time-input" aria-label={t("Workout time")} value={time}
-                                autoFocus={timeOpen && time === initialTime} onChange={e => e.target.value && setTime(e.target.value)} />
-                        ) : (
-                            <UiButton variant="ghost" size="sm" icon={<Clock aria-hidden />} onClick={() => setTimeOpen(true)}>{t("Time")}</UiButton>
-                        ))}
-                        {!readOnly && !isDraft && logExercises.some(ex => ex.sets.some(s => s.type !== "Cardio")) && (
-                            <label className="log-length">
-                                <input type="number" inputMode="numeric" min={5} max={240} className="log-date-input log-length-input"
-                                    aria-label={t("Session length in minutes")} value={length} placeholder="–"
-                                    onChange={e => setLength(e.target.value)} />
-                                {t("min")}
-                            </label>
-                        )}
-                        {isDraft && (
-                            <span className="draft-badge" title={t("Kept on this device until you save")}>
-                                {t("Draft · not saved yet")}
-                            </span>
-                        )}
-                        {syncState && <SyncBadge state={syncState} />}
-                    </div>
-                </div>
+                {readOnly ? (
+                    <h1 className="template-title-input log-read-title">{name || t("Untitled workout")}</h1>
+                ) : (
+                    <TitleInput ref={titleInputRef} value={name} placeholder={t("Name this workout")} aria-label={t("Workout name")} onChange={setName} />
+                )}
                 <div className="actions-row" ref={actionsRef}>
                     {readOnly ? (
                         <>
-                            {canSave && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>{t("Save")}</UiButton>}
-                            {!unsynced && <UiButton icon={<Pencil aria-hidden />} onClick={() => setReadOnly(false)}>{t("Edit")}</UiButton>}
+                            {canSave && <Button variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>{t("Save")}</Button>}
+                            {!unsynced && <Button icon={<Pencil aria-hidden />} onClick={() => setReadOnly(false)}>{t("Edit")}</Button>}
                         </>
                     ) : (
                         <>
-                            {!isDraft && <UiButton variant="ghost" iconOnly label={t("Compact view")} icon={<Rows3 aria-hidden />} onClick={() => setReadOnly(true)} />}
-                            {(canSave || isDraft) && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>{t("Save")}</UiButton>}
+                            {!isDraft && <Button variant="ghost" iconOnly label={t("Compact view")} icon={<Rows3 aria-hidden />} onClick={() => setReadOnly(true)} />}
+                            {(canSave || isDraft) && <Button variant="primary" icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>{t("Save")}</Button>}
                         </>
                     )}
                     <Menu actions={[
@@ -564,16 +533,47 @@ function LogDetail({
                 </div>
             </div>
 
+            {/* When and how long, as pills under the title. */}
+            <div className="log-detail-meta">
+                {readOnly ? (
+                    <span className="log-read-date">{formatDate(currentLoggedAt())}</span>
+                ) : (
+                    <>
+                        <span className="log-pill">
+                            {nativeDatePicker() && <><Calendar aria-hidden /><span aria-hidden>{date ? shortDate(date) : t("Pick a date")}</span></>}
+                            <DatePicker bare required className={nativeDatePicker() ? "log-pill-input over" : "log-pill-input"} aria-label={t("Workout date")} value={date}
+                                onChange={v => { setDateIncomplete(!v); if (v) setDate(v); }} />
+                        </span>
+                        <span className="log-pill">
+                            {nativeDatePicker() && <Clock aria-hidden />}
+                            <TimePicker bare required className="log-pill-input" aria-label={t("Workout time")} value={time} onChange={setTime} />
+                        </span>
+                        {!isDraft && logExercises.some(ex => ex.sets.some(s => s.type !== "Cardio")) && (
+                            <span className="log-pill">
+                                <LengthPicker bare className="log-pill-input" aria-label={t("Length")} value={length} min={5} max={240}
+                                    format={m => t("{count} min", { count: m })} onChange={setLength} />
+                            </span>
+                        )}
+                    </>
+                )}
+                {isDraft && (
+                    <span className="draft-badge" title={t("Kept on this device until you save")}>
+                        <Pencil size={16} aria-hidden />{t("Draft")}
+                    </span>
+                )}
+                {syncState && <SyncBadge state={syncState} />}
+            </div>
+
             {/* Wide screens put these beside the exercises; narrower ones stack them above. */}
             <div className="log-columns">
                 <div className="log-side">
                     {suggestionsOn && log.advice && (
-                        <div className="session-advice" role="note">
+                        <div className="ui-panel session-advice" role="note">
                             {adviceLines(log.advice).map(line => <p key={line}>{line}</p>)}
                         </div>
                     )}
 
-                    <LogSummary name={name} minutes={isDraft ? null : Number(length) || null} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
+                    <LogSummary name={name} minutes={isDraft ? null : length} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
                         routeTiles={routeTiles}
                         routeLoading={route.loading}
                         extraStat={rpeEnabled ? (
@@ -654,7 +654,7 @@ function LogDetail({
                             <p>{t("Add one and last time's numbers show in grey; leave a field empty to keep them.")}</p>
                         </div>
                     )}
-                    <Button text={t("Add exercise")} style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
+                    <Button variant="secondary" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)}>{t("Add exercise")}</Button>
                     </>)}
                 </div>
             </div>

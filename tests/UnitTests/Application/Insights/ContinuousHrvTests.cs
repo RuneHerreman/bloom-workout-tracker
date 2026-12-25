@@ -9,6 +9,8 @@ public sealed class ContinuousHrvTests
 {
     private static readonly DateOnly Start = new(2026, 1, 5);
     private const int People = 200;
+    /// <summary>In these people a small drop already weakens a lift: from half the range the readiness card calls normal.</summary>
+    private static readonly ReadinessOptions HalfRange = new(SwcFactor: 0.5);
 
     /// <summary>One person's training days: how far HRV was from normal then, what readiness said, and a lift.</summary>
     /// <param name="BelowEffect">What a day with HRV below normal does to the lift, in ln.</param>
@@ -35,7 +37,7 @@ public sealed class ContinuousHrvTests
 
             for (var date = Start; VsNormal.Count < 60; date = date.AddDays(random.Next(2, 4)))
             {
-                var now = ReadinessMath.Assess(readings.Where(r => r.Date <= date), date, new ReadinessOptions());
+                var now = ReadinessMath.Assess(readings.Where(r => r.Date <= date), date, HalfRange);
                 var percent = (now.Week!.Value - now.Mean!.Value) * 100;
                 VsNormal[date] = percent;
                 Above[date] = now.State == SignalState.Above ? 1 : 0;

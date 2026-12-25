@@ -50,13 +50,11 @@ function parse(param: string | undefined): Date | null {
 const day = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric" });
 const dayMonth = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
-/** "9–15 Mar 2026", "30 Mar – 5 Apr 2026" or "29 Dec 2025 – 4 Jan 2026". */
+/** "9–15 Mar" or "30 Mar – 5 Apr". No year: the week picker beside it says it. */
 export function formatWeekRange(monday: Date): string {
     const sunday = addDays(monday, 6);
-    const year = sunday.getFullYear();
-    if (monday.getFullYear() !== year) return `${dayMonth(monday)} ${monday.getFullYear()} – ${dayMonth(sunday)} ${year}`;
-    if (monday.getMonth() === sunday.getMonth()) return `${day(monday)}–${dayMonth(sunday)} ${year}`;
-    return `${dayMonth(monday)} – ${dayMonth(sunday)} ${year}`;
+    if (monday.getMonth() === sunday.getMonth()) return `${day(monday)}–${dayMonth(sunday)}`;
+    return `${dayMonth(monday)} – ${dayMonth(sunday)}`;
 }
 
 /** "This week", "Last week" or "Week 11". */

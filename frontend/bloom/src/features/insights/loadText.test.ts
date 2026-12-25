@@ -18,7 +18,7 @@ describe("coverageNote", () => {
 });
 
 it("names the estimated lengths", () => {
-    expect(estimateNote(coverage, 3)).toContain("8 sessions is estimated at 3 minutes a set");
+    expect(estimateNote(coverage, 3)).toContain("8 strength sessions without a recorded length: estimated at 3 minutes a set");
     expect(estimateNote({ ...coverage, estimatedLength: 0 }, 3)).toBeNull();
 });
 

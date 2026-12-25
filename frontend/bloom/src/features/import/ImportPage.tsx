@@ -247,7 +247,7 @@ function ImportPage() {
                 action={<Button variant="soft" to="/docs/import" newTab icon={<BookOpen aria-hidden />}>{t("Import guide")}</Button>}
             />
 
-            <div className="imp-body">
+            <div className="page-body">
                 {step !== "done" && step !== "importing" && (
                     <ol className="imp-stepper" aria-label={t("Steps")}>
                         {steps.map((s, i) => (

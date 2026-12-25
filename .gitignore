@@ -4,6 +4,8 @@
 copilot*xml
 appsettings.*.json
 .claude/**
+!.claude/skills/
+!.claude/skills/**
 # Shared Claude Code settings (keeps agents out of generated files); settings.local.json stays personal.
 !.claude/settings.json
 backups/

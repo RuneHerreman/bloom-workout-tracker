@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&display=swap');
+@import './fonts.css';
 @import './shared.css';
 @import './components.css';
 @import './pwa.css';
@@ -34,14 +34,14 @@ html, body {
     --btn-pad-y: 0.5rem;
     --btn-pad-x: 1rem;
     --btn-gap: 0.4rem;
-    --btn-radius: 999px;   /* every button is a pill (RULES.md) */
+    --btn-radius: var(--radius-control);
     --btn-font-size: var(--text-base);
     --btn-font-weight: 400;
     /* Text and number fields in a form: one height, so fields side by side (and a unit picker beside them) line up. */
     --field-height: 2.5rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
     :root {
         --btn-height: 2.5rem;       /* a thumb-sized target */
         --btn-font-size: var(--text-base);
@@ -49,109 +49,8 @@ html, body {
 }
 
 /* An icon beside the label scales with it (a 13px icon next to 15px text looks lost). */
-:where(.button-component) > svg {
-    width: 1.15em;
-    height: 1.15em;
-    flex-shrink: 0;
-}
 
 /* :where() = zero specificity, so any variant or page rule can override a single property. */
-:where(.button-component) {
-    /* The border is part of the box: padding gives it back, so a button with a thicker
-       border (.modern sets --btn-border) is still exactly --btn-height with the same text position. */
-    --btn-border: 0.0625rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--btn-gap);
-    min-height: var(--btn-height);
-    box-sizing: border-box;
-    padding: calc(var(--btn-pad-y) - var(--btn-border)) calc(var(--btn-pad-x) - var(--btn-border));
-    border: var(--btn-border) solid transparent;
-    border-radius: var(--btn-radius);
-    font-family: inherit;
-    font-size: var(--btn-font-size);
-    font-weight: var(--btn-font-weight);
-    line-height: normal;
-    white-space: nowrap;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.button-component:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-}
-
-.button-component:active:not(:disabled) {
-    transform: scale(0.96);
-    transition: transform 0.08s ease;
-}
-
-.button-component.white {
-    color: var(--ink);
-    background: var(--surface-lighter);
-    box-shadow: inset 0 0 0 0.075rem var(--border);
-}
-
-.button-component.white:hover:not(:disabled) {
-    background: var(--surface-less-light);
-    transition: var(--transition);
-}
-
-.button-component.red {
-    box-shadow: var(--danger) inset 0 0 0 0.075rem ;
-    background: var(--danger-lighter);
-    color: var(--danger);
-}
-
-
-.button-component.modern {
-    position: relative;
-    color: var(--primary-muted);
-    background: var(--surface-lighter);
-    --btn-border: 0.12rem;
-    border-color: var(--primary-light);
-    transition: var(--transition);
-}
-
-.dark .button-component.modern {
-    color: var(--ink-muted);
-}
-
-
-
-.button-component.modern:hover {
-    border-color: var(--primary-muted);
-    background: var(--surface-light);
-}
-
-
-
-.button-component.green {
-    color: white;
-    background: var(--primary-light);
-    transition: background var(--transition);
-}
-
-.button-component.green:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--primary-light) 85%, black);
-}
-
-.button-component.grey {
-    background: var(--surface-lighter);
-    color: var(--ink);
-    box-shadow: var(--border) inset 0 0 0 0.075rem ;
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-    margin-top: 0.75rem;
-}
-
-.button-component.grey:hover {
-    background: var(--surface-less-light);
-    transition: var(--transition);
-}
 
 .general-main-section {
     margin: 0 auto;
@@ -166,34 +65,34 @@ html, body {
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
 
-/* Selects draw their own chevron, inset to match the text padding (the native one
+/* Selects show Bloom's ChevronDown (Material Symbols, as in the menus), its tip inset to match the text padding (the native one
    hugs the edge and differs per browser). The colour follows the theme. */
-:root { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2373685e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.dark { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+:root { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 -960 960 960' fill='%2373685e'%3E%3Cpath d='M465.04-349.52q-7.26-3.13-13.39-9.26L254.22-556.22q-11.83-11.82-11.33-28.28t12.33-28.28q11.82-11.83 28.28-11.83t28.28 11.83L480-443.57l169.22-169.21q11.82-11.83 27.78-11.33t27.78 12.33q11.83 11.82 11.83 28.28t-11.83 28.28L508.35-358.78q-6.13 6.13-13.39 9.26-7.26 3.13-14.96 3.13-7.7 0-14.96-3.13Z'/%3E%3C/svg%3E"); }
+.dark { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 -960 960 960' fill='%23a3a3a3'%3E%3Cpath d='M465.04-349.52q-7.26-3.13-13.39-9.26L254.22-556.22q-11.83-11.82-11.33-28.28t12.33-28.28q11.82-11.83 28.28-11.83t28.28 11.83L480-443.57l169.22-169.21q11.82-11.83 27.78-11.33t27.78 12.33q11.83 11.82 11.83 28.28t-11.83 28.28L508.35-358.78q-6.13 6.13-13.39 9.26-7.26 3.13-14.96 3.13-7.7 0-14.96-3.13Z'/%3E%3C/svg%3E"); }
 
 select:not([multiple]) {
     appearance: none;
     -webkit-appearance: none;
     background-image: var(--select-chevron);
     background-repeat: no-repeat;
-    background-position: right 0.75rem center;
-    background-size: 1rem;
+    background-position: right 0.5rem center;
+    background-size: 1.25rem;
     padding-right: 2.25rem !important;
     cursor: pointer;
 }
 
 /* Boxed date fields get the same chevron, at the same inset, as selects; the native
    picker icon stays clickable but invisible across the whole field. */
-input[type="date"]:not(.log-date-input) {
+input[type="date"]:not(.log-pill-input) {
     position: relative;
     background-image: var(--select-chevron);
     background-repeat: no-repeat;
-    background-position: right 0.75rem center;
-    background-size: 1rem;
+    background-position: right 0.5rem center;
+    background-size: 1.25rem;
     padding-right: 2.25rem !important;
     cursor: pointer;
 }
-input[type="date"]:not(.log-date-input)::-webkit-calendar-picker-indicator {
+input[type="date"]:not(.log-pill-input)::-webkit-calendar-picker-indicator {
     position: absolute;
     inset: 0;
     width: auto;
@@ -226,7 +125,7 @@ input[type="date"]:not(.log-date-input)::-webkit-calendar-picker-indicator {
         min-width: anchor-size(width);
         max-height: min(20rem, 60dvh);
         border: 0.0625rem solid var(--border-light);
-        border-radius: 0.625rem;
+        border-radius: var(--radius-pop);
         background: var(--surface-lighter);
         color: var(--ink);
         box-shadow: var(--shadow-pop);
@@ -292,8 +191,8 @@ input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible, text
    shouldn't leave a ring; keyboard focus still gets a quiet one. */
 .recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
 .recharts-wrapper:focus-visible, .recharts-surface:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary-light) 60%, transparent);
-    outline-offset: 2px;
+    outline: 0.125rem solid color-mix(in srgb, var(--primary-light) 60%, transparent);
+    outline-offset: 0.125rem;
     border-radius: var(--radius-sm);
 }
 

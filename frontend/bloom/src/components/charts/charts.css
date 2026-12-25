@@ -3,17 +3,17 @@
 /* Holds the chart and what lies on it (activity icons, reset). */
 .tchart-box { position: relative; }
 .tchart > svg { display: block; overflow: visible; cursor: crosshair; }
-.tchart:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 4px; }
+.tchart:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.25rem; }
 .tchart-grid { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
-.tchart-axis { fill: var(--ink-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.tchart-axis { fill: var(--ink-muted); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
 .tchart-cursor { stroke: var(--ink-muted); stroke-width: 1; shape-rendering: crispEdges; }
 .tchart-refband { fill: var(--chart-1-wash); }
 .tchart-target { stroke: var(--chart-target); stroke-width: 1.25; stroke-dasharray: 5 4; }
-.tchart-line { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-.tchart-dashed { stroke-dasharray: 5 4; }
+.tchart-line { stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.tchart-dashed { stroke-width: 1.75; stroke-dasharray: 5 4; }
 .tchart-dot { stroke: var(--surface-lighter); stroke-width: 2; }
 .tchart-dot-small { stroke-width: 1.25; }
-.tchart-quiet { opacity: 0.45; }
+.tchart-quiet { fill: var(--surface-lighter); stroke-width: 1.25; opacity: 0.65; }
 .tchart-dim { opacity: 0.4; }
 .hypno-step { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 @media (prefers-reduced-motion: no-preference) {
@@ -23,7 +23,7 @@
 /* Numbered pins on a trace (which peak is which set). */
 .tchart-pin line { stroke: var(--ink-muted); stroke-width: 1; }
 .tchart-pin circle { fill: var(--surface-lighter); stroke: var(--ink-muted); stroke-width: 1; }
-.tchart-pin text { font-size: 0.625rem; font-weight: 600; fill: var(--ink); }
+.tchart-pin text { font-size: var(--text-2xs); font-weight: 600; fill: var(--ink); }
 .tchart-pin.active circle { fill: var(--primary-light); stroke: var(--primary-light); }
 .tchart-pin.active text { fill: var(--surface-lighter); }
 
@@ -34,7 +34,7 @@
 .ui-activity.sleep { --activity: var(--chart-sleep-deep); }
 .ui-activity.strength { --activity: var(--chart-1); }
 .ui-activity.cardio { --activity: var(--chart-2); }
-.ui-activity-line { position: absolute; left: 0; right: 0; bottom: 3px; height: 3px; border-radius: 999px; background: var(--activity); }
+.ui-activity-line { position: absolute; left: 0; right: 0; bottom: 0.1875rem; height: 0.1875rem; border-radius: var(--radius-round); background: var(--activity); }
 /* The icon (inside its tooltip anchor when it's a link) centred just above the line. */
 .ui-activity > .ui-tip-anchor, .ui-activity > span.ui-activity-icon { position: absolute; left: calc(50% - 0.75rem); bottom: 0.4rem; display: block; width: 1.5rem; height: 1.5rem; pointer-events: auto; }
 .ui-activity .ui-activity-icon, .ui-activity .ui-activity-icon.ui-btn.sm.icon-only { width: 1.5rem; height: 1.5rem; margin: 0; padding: 0;
@@ -44,14 +44,14 @@
 .tchart-veil { fill: var(--surface-lighter); opacity: 0.7; }
 .tchart-brush-edge { stroke: var(--ink-muted); stroke-width: 1; shape-rendering: crispEdges; }
 .tchart-brush-pill { fill: var(--surface-less-light); }
-.tchart-brush-text { fill: var(--ink); font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tchart-brush-text { fill: var(--ink); font-size: var(--text-2xs); font-weight: 600; font-variant-numeric: tabular-nums; }
 .tchart-reset { position: absolute; top: 0.25rem; left: 0.5rem; z-index: 1; }
 .tchart-behind { opacity: 0.5; }
 .tchart-behind.tchart-dim { opacity: 0.2; }
 
 /* A night known only by its stage totals: one bar from bedtime to wake time, split by share. */
 .stage-share { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.5rem 0 0.5rem; }
-.stage-share-bar { display: flex; gap: 0.1875rem; height: 3.5rem; border-radius: var(--radius-md); overflow: hidden; cursor: default; }
+.stage-share-bar { display: flex; gap: 0.25rem; height: 3.5rem; border-radius: var(--radius-md); overflow: hidden; cursor: default; }
 .stage-share-bar:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 .stage-share-seg { display: flex; align-items: center; justify-content: center; min-width: 0.25rem; transition: opacity 120ms ease; }
 .stage-share-seg.dim { opacity: 0.35; }
@@ -70,13 +70,13 @@
 .ui-zoomstrip-mark.strength { fill: var(--chart-1); }
 .ui-zoomstrip-mark.cardio { fill: var(--chart-2); }
 .ui-zoomstrip-veil { fill: var(--surface-lighter); opacity: 0.65; pointer-events: none; }
-.ui-zoomstrip-window { position: absolute; top: 0; bottom: 0; border-radius: 0.5rem; box-shadow: inset 0 0 0 1.5px var(--chart-1); cursor: grab; touch-action: none; }
+.ui-zoomstrip-window { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-md); box-shadow: inset 0 0 0 0.09375rem var(--chart-1); cursor: grab; touch-action: none; }
 .ui-zoomstrip.is-active .ui-zoomstrip-window { cursor: grabbing; }
 /* A slim pill to look at, a finger-sized box to grab (WCAG 2.5.8, 44 px on touch). */
-.ui-zoomstrip-grip { position: absolute; top: 50%; width: 1.5rem; height: 2.75rem; transform: translate(-50%, -50%); display: grid; place-items: center; cursor: ew-resize; touch-action: none; border-radius: 999px; }
-.ui-zoomstrip-knob { width: 0.5rem; height: 1.75rem; border-radius: 999px; background: var(--surface-lighter); box-shadow: 0 0 0 1.5px var(--chart-1), var(--shadow-sm); }
-.ui-zoomstrip-grip:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 0; }
+.ui-zoomstrip-grip { position: absolute; top: 50%; width: 1.5rem; height: 2.75rem; transform: translate(-50%, -50%); display: grid; place-items: center; cursor: ew-resize; touch-action: none; border-radius: var(--radius-round); }
+.ui-zoomstrip-knob { width: 0.5rem; height: 1.75rem; border-radius: var(--radius-round); background: var(--surface-lighter); box-shadow: 0 0 0 0.09375rem var(--chart-1), var(--shadow-sm); }
+.ui-zoomstrip-grip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0; }
 @media (pointer: coarse) { .ui-zoomstrip-grip { width: 2.75rem; } }
 .ui-zoomstrip-label { position: absolute; bottom: calc(100% + 0.375rem); transform: translateX(-50%); margin: 0; padding: 0.125rem 0.5rem;
-    border-radius: 999px; background: var(--surface-lighter); box-shadow: var(--shadow-sm); white-space: nowrap; pointer-events: none;
+    border-radius: var(--radius-control); background: var(--surface-lighter); box-shadow: var(--shadow-sm); white-space: nowrap; pointer-events: none;
     font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--ink); }

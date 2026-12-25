@@ -92,7 +92,7 @@ public sealed class GetReadinessTests : ApplicationTestBase
         var hrv = Signal(r, "Hrv");
         Assert.Equal(("Below", "Stable", 48.0), (hrv.State, hrv.Baseline, hrv.WeekMean!.Value));
         Assert.Equal("Reduced", r.State);
-        Assert.Matches(@"^HRV is 18% below your normal: 48 ms over the last 7 days \(normal \d+ ms to \d+ ms\)\.$", Assert.Single(r.Reasons));
+        Assert.Matches(@"^HRV is 20% below your normal: 48 ms over the last 7 days \(normal \d+ ms to \d+ ms\)\.$", Assert.Single(r.Reasons));
     }
 
     [Fact]

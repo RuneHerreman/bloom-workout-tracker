@@ -1,6 +1,8 @@
+import InfoHint from "../../../components/general/InfoHint.tsx";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Ruler } from "../../../components/icons/index.tsx";
+import { CircleHelp, Ruler } from "../../../components/icons/index.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import InsightNote, { InsightNoteGone, InsightNoteLink, InsightReach, InsightStack, InsightThumbs } from "../../../components/ui/InsightNote.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { saveInsightFeedback, type InsightData } from "../api.ts";
@@ -50,7 +52,10 @@ function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded, label }: 
             {waiting && <InsightReach title={tn(needed, "Insights can start after {count} more training day.", "Insights can start after {count} more training days.")} />}
             {smallest.length > 0 && (
                 <InsightReach icon={<Ruler size={16} />} label={t("What your data could have shown")}
-                    title={t("Nothing found yet. The smallest link that would show:")} items={smallest.map(detectableText)} />
+                    title={<>{t("No links found yet")}{" "}
+                        <InfoHint help size={14} title={t("The smallest link that would show")} label={t("What your data could have shown")}>
+                            <ul className="ui-note-list">{smallest.map(s => detectableText(s)).map(text => <li key={text}>{text}</li>)}</ul>
+                        </InfoHint></>} />
             )}
         </InsightStack>
     );
@@ -110,7 +115,7 @@ function Note({ insight: i }: { insight: InsightData }) {
     return (
         <>
             <InsightNote meta={evidence(i)} error={error} onDismiss={() => save(useful, true)} dismissLabel={t("Dismiss this insight")} actions={<>
-                <InsightNoteLink aria-haspopup="dialog" onClick={() => setOpen(true)}>{t("How do we know?")}</InsightNoteLink>
+                <Button variant="ghost" size="sm" iconOnly label={t("How do we know?")} icon={<CircleHelp aria-hidden />} aria-haspopup="dialog" onClick={() => setOpen(true)} />
                 <InsightThumbs value={useful} onChange={v => save(v, false)} />
             </>}>{headline(i)}</InsightNote>
             {open && createPortal(<InsightEvidence insight={i} onClose={() => setOpen(false)} />, document.body)}

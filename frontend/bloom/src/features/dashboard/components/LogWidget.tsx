@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import { useNavigate } from "react-router-dom";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
 import Card from "../../../components/ui/Card.tsx";
@@ -20,7 +21,7 @@ function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loadin
             <CardHeader title={t("Recent workouts")} action={<MoreLink to="/logbook">{t("View all")}</MoreLink>} />
             {loading ? <Skeleton height={`${RECENT_ROWS * 3.6}rem`} radius="var(--radius-md)" />
                 : entries.length === 0
-                    ? <p className="widget-empty">{t("Your logged workouts show up here.")}</p>
+                    ? <EmptyState ghost="rows" rows={3}>{t("No workouts yet")}</EmptyState>
                     : (
                         <ul className="log-list">
                             {entries.map(e => (

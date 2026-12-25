@@ -1,5 +1,6 @@
 import { locale } from "../i18n/index.ts";
 import {t} from "../i18n/index.ts";
+import type { Exercise } from "../features/exercises/api.ts";
 export type WorkoutFilterType = "Cardio" | "Strength" | "Plyometric";
 
 export function dominantType(sets: { type: string }[]): "cardio" | "strength" | "plyometric" | "mix" {
@@ -10,6 +11,12 @@ export function dominantType(sets: { type: string }[]): "cardio" | "strength" | 
     if (cardio >= strength && cardio >= plyo) return "cardio";
     if (plyo > strength) return "plyometric";
     return "strength";
+}
+
+/** Which cardio a workout is: its first cardio exercise, past any stretching before it. */
+export function mainCardio(exercises: { exerciseId: string }[], byId: Record<string, Exercise>): Exercise | null {
+    const cardio = exercises.map(e => byId[e.exerciseId]).filter(e => e?.type === "Cardio");
+    return cardio.find(e => !/stretch|foam roll/i.test(e.name)) ?? cardio[0] ?? null;
 }
 
 export function parseDuration(raw: string | null): [number, number, number] {

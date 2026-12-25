@@ -61,6 +61,8 @@ export interface GetHeartRateDayOutput {
     minutes: number;
     /** `minute`: minutes after local midnight where a five-minute slot starts. */
     slots: { minute: number; bpm: number }[];
+    /** Every reading: one value per five seconds from local midnight, null where there is none. */
+    detail: (number | null)[] | null;
     avgBpm: number | null;
     minBpm: number | null;
     maxBpm: number | null;
@@ -234,7 +236,7 @@ export async function saveCheckIn(body: SaveWellnessCheckInBody): Promise<void> 
 }
 
 export interface SleepRegularity {
-    /** Sleep Regularity Index, 0 to 100, over the last 14 nights. Null when there is none (see `gap`). */
+    /** Sleep Regularity Index (100 perfectly regular, 0 random) over the last 14 nights. Null when there is none (see `gap`). */
     sri: number | null;
     nights: number;
     nightsNeeded: number;

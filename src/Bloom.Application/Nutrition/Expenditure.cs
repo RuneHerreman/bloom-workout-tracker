@@ -26,6 +26,8 @@ public sealed record FormulaInputs(double WeightKg, double HeightCm, int Age, Se
 /// <item>Move <see cref="DailyBlend"/> of the way toward it, scaled by how full the window is (complete days,
 /// weigh-ins): slow with little data, following the data with plenty.</item>
 /// <item>Never more than <see cref="MaxDailyChange"/> kcal in a day.</item>
+/// <item>After a lasting change in intake of <see cref="IntakeChangeKcal"/> or more it goes back to the estimate from before
+/// it and starts a new window <see cref="WaterDays"/> days in, so the water of the first week isn't read as tissue.</item>
 /// <item>Under <see cref="MinCompleteDays"/> complete days or <see cref="MinWeighIns"/> weigh-ins in the window it holds
 /// still (on its starting point until there has been enough data) and says why.</item>
 /// </list>
@@ -47,6 +49,17 @@ public static class Expenditure
     /// <summary>An imported estimate this many days before the first day still counts as where to start.</summary>
     public const int ImportedMaxAgeDays = 14;
 
+    /// <summary>A lasting change in intake of at least this many kcal a day moves water and gut content, not only tissue.</summary>
+    public const double IntakeChangeKcal = 300;
+    /// <summary>Weigh-ins this many days after such a change still hold that water, so they are left out.</summary>
+    public const int WaterDays = 8;
+    /// <summary>Complete days since the change it takes to call it one: more than a weekend.</summary>
+    private const int MinChangedDays = 5;
+    private const int ChangeLookBackDays = 14;
+    /// <summary>The change has to stand out this many standard errors from the day-to-day differences.</summary>
+    private const double ChangeSigmas = 3;
+
+    public const string WaterSettling = "your intake changed, so it waits for water weight to settle";
     public const string NeedsLogging = "needs a week of logging";
     public const string NeedsWeighIns = "needs more weigh-ins";
 
@@ -112,9 +125,23 @@ public static class Expenditure
         var startQuality = start is null ? EstimateQuality.Formula : EstimateQuality.Imported;
         var estimate = Math.Clamp(start?.Kcal ?? formulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
         var hadData = false;
+        var quality = EstimateQuality.Low;
+        DateOnly? changed = null;
+        // What counts: everything, or since the last big change in intake only what came after the water settled.
+        var usable = first.AddDays(-WindowDays);
         for (var day = first; day <= through; day = day.AddDays(1))
         {
+            if (IntakeChange(complete, day, changed ?? first) is { } since)
+            {
+                changed = since;
+                usable = since.AddDays(WaterDays);
+                weights = [.. weights.Where(w => w.Date >= usable)];
+                trend = WeightTrend.Trend(weights.Select(w => new WeighIn(WeighIn.DayIndex(w.Date), w.Kg)));
+                // The days since the change already pulled the estimate the wrong way: back to what it was before.
+                if (output.FindLast(d => d.Date < since) is { } before) (estimate, quality) = (before.Kcal, before.Quality);
+            }
             var from = day.AddDays(-(WindowDays - 1));
+            if (from < usable) from = usable;
             var days = Enumerable.Range(0, WindowDays).Select(from.AddDays).Where(complete.ContainsKey).ToList();
             var inWindow = Enumerable.Range(0, weights.Count).Where(i => weights[i].Date >= from && weights[i].Date <= day).ToList();
 
@@ -125,7 +152,9 @@ public static class Expenditure
 
             if (reason is not null)
             {
-                output.Add(new DailyExpenditure(day, estimate, hadData ? EstimateQuality.Low : startQuality, reason));
+                // Waiting for water to settle keeps a number that was worked out from good data, so it stays as good.
+                var settling = changed is not null && day < usable.AddDays(WindowDays);
+                output.Add(new DailyExpenditure(day, estimate, !hadData ? startQuality : settling ? quality : EstimateQuality.Low, settling ? WaterSettling : reason));
                 continue;
             }
 
@@ -139,9 +168,42 @@ public static class Expenditure
             var step = Math.Clamp(DailyBlend * fullness * (data - estimate), -MaxDailyChange, MaxDailyChange);
             estimate = Math.Clamp(estimate + step, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
             hadData = true;
-            output.Add(new DailyExpenditure(day, estimate, QualityOf(fullness), null));
+            quality = QualityOf(fullness);
+            output.Add(new DailyExpenditure(day, estimate, quality, null));
         }
         return output;
+    }
+
+    /// <summary>
+    /// The day a lasting change in intake began (a diet, a bulk, back to normal), once <paramref name="day"/> has enough
+    /// days after it to tell; null when there is none after <paramref name="after"/>. The first week of a diet loses one or
+    /// two kilos of water, and read as fat that is hundreds of kcal a day that aren't burned.
+    /// </summary>
+    private static DateOnly? IntakeChange(Dictionary<DateOnly, double> complete, DateOnly day, DateOnly after)
+    {
+        List<double> Between(DateOnly from, DateOnly to)
+        {
+            var values = new List<double>();
+            for (var d = from; d <= to; d = d.AddDays(1)) if (complete.TryGetValue(d, out var kcal)) values.Add(kcal);
+            return values;
+        }
+
+        (DateOnly On, double Size)? best = null;
+        for (var on = day.AddDays(1 - ChangeLookBackDays); on <= day.AddDays(1 - MinChangedDays); on = on.AddDays(1))
+        {
+            if (on <= after) continue;
+            var earliest = on.AddDays(-ChangeLookBackDays);
+            var before = Between(earliest < after ? after : earliest, on.AddDays(-1));
+            var since = Between(on, day);
+            if (before.Count < MinCompleteDays || since.Count < MinChangedDays) continue;
+            var (b, s) = (before.Average(), since.Average());
+            var size = Math.Abs(s - b);
+            if (size < IntakeChangeKcal) continue;
+            var spread = Math.Sqrt((before.Sum(v => (v - b) * (v - b)) + since.Sum(v => (v - s) * (v - s))) / (before.Count + since.Count - 2));
+            var error = Math.Max(1, spread * Math.Sqrt(1.0 / before.Count + 1.0 / since.Count));
+            if (size >= ChangeSigmas * error && (best is null || size / error > best.Value.Size)) best = (on, size / error);
+        }
+        return best?.On;
     }
 
     private static EstimateQuality QualityOf(double fullness) => fullness switch

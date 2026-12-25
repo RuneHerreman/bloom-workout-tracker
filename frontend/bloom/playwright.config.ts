@@ -28,6 +28,8 @@ export default defineConfig({
     // CI runs the suite in parts (--shard) and merges their blob reports into one HTML report.
     reporter: CI ? [["github"], ["blob", { outputDir: "blob-report" }]] : [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]],
     globalSetup: "./e2e/global-setup.ts",
+    // Vite compiles a page on its first visit, which takes longer than the default 5 s with every worker busy.
+    expect: { timeout: 15_000 },
     use: {
         baseURL: APP_URL,
         storageState: "e2e/.auth/user.json",

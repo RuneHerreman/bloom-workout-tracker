@@ -409,6 +409,18 @@ public sealed class RouteTests(PostgresFixture db)
         Assert.Equal(new[] { counted.Id.Value, stale.Id.Value }.Order(), (await routes.NeedingZoneTimes(user.Id, null, 10)).Select(r => r.LoggedWorkoutId.Value).Order());
         Assert.Single(await routes.NeedingZoneTimes(user.Id, zones.Fingerprint, 1));
         Assert.Equal(178, (await routes.HeartRatePeaks(user.Id)).Max(p => p.MaxHr));
+        Assert.All(await routes.HeartRatePeaks(user.Id), p => Assert.Null(p.SessionRpe));
+
+        // Rated afterwards, the peak carries how hard the session was; that is what may lower the automatic max.
+        await TestData.Save(db, async save =>
+        {
+            var workouts = new LoggedWorkoutRepository(save);
+            var workout = (await workouts.ById(counted.Id)).Value;
+            workout.RateSession(SessionRpe.Create(9));
+            await workouts.Save(workout);
+        });
+        Assert.Equal(9, Assert.Single(await routes.HeartRatePeaks(user.Id), p => p.SessionRpe is not null).SessionRpe);
+        Assert.Equal(3, (await routes.OfSport(user.Id, routeCounted.Sport)).Count);
     }
 
     [SkippableFact]

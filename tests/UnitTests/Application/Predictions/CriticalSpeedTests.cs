@@ -88,6 +88,14 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
         await ActivityRouteRepository.Save(route);
     }
 
+    /// <summary>An all-out 1 km, mile and 3 km, each its own run.</summary>
+    private async Task Efforts(int daysAgo)
+    {
+        await Run(daysAgo, ("1k", 200));
+        await Run(daysAgo, ("1mi", 343.2));
+        await Run(daysAgo, ("3k", 670.6));
+    }
+
     private async Task<GetCriticalSpeedOutput> Get(bool predictions = true, bool cardio = true)
     {
         if (!predictions) _user.UpdatePreferences(new PreferenceChanges { Predictions = false });
@@ -99,7 +107,7 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
     [Fact]
     public async Task The_best_efforts_of_the_last_twelve_weeks_give_a_pace_and_a_d_prime()
     {
-        await Run(10, ("1k", 200), ("1mi", 343.2), ("3k", 670.6));
+        await Efforts(10);
 
         var output = await Get();
 
@@ -124,7 +132,7 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
     [Fact]
     public async Task Efforts_older_than_twelve_weeks_do_not_count()
     {
-        await Run(100, ("1k", 200), ("1mi", 343.2), ("3k", 670.6));
+        await Efforts(100);
 
         Assert.Equal("NeedsEfforts", (await Get()).Gap);
     }
@@ -134,7 +142,7 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
     [InlineData(true, false)]
     public async Task With_predictions_or_cardio_off_nothing_is_worked_out(bool predictions, bool cardio)
     {
-        await Run(10, ("1k", 200), ("1mi", 343.2), ("3k", 670.6));
+        await Efforts(10);
 
         var output = await Get(predictions, cardio);
 
@@ -145,12 +153,12 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
     [Fact]
     public async Task The_backtest_compares_critical_speed_with_riegel_on_the_persons_own_5k_records()
     {
-        // Four 5 km runs, each a record, each after a run with 1 km, 1 mile and 3 km efforts and a 10 km: CS is steady, Riegel is off.
+        // Four 5 km runs, each a record, each after separate 1 km, 1 mile and 3 km efforts and a 10 km: CS is steady, Riegel is off.
         var fiveK = new[] { 1160, 1150, 1145, 1140 };
         for (var i = 0; i < fiveK.Length; i++)
         {
             var prDay = 300 - i * 60;
-            await Run(prDay + 20, ("1k", 200), ("1mi", 343.2), ("3k", 670.6));
+            await Efforts(prDay + 20);
             await Run(prDay + 15, ("10k", 2450));
             await Run(prDay, ("5k", fiveK[i]));
         }
@@ -166,10 +174,34 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
     [Fact]
     public async Task Without_enough_records_there_is_no_comparison()
     {
-        await Run(30, ("1k", 200), ("1mi", 343.2), ("3k", 670.6));
+        await Efforts(30);
         await Run(10, ("5k", 1140));
         var routes = await ActivityRouteRepository.BestEffortsOf(_user.Id, CancellationToken.None);
 
         Assert.Empty(CriticalSpeed.Backtest(routes, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public async Task One_steady_run_is_one_effort_however_many_distances_are_in_it()
+    {
+        await Run(10, ("1k", 355), ("1mi", 575), ("2k", 716));
+
+        var output = await Get();
+
+        Assert.Equal((null, "NeedsEfforts"), (output.Data, output.Gap));
+        Assert.Single(output.Used);
+    }
+
+    [Theory]
+    [InlineData(12)]
+    [InlineData(700)]
+    public void A_d_prime_no_runner_has_makes_it_provisional(double dPrime)
+    {
+        CsEffort At(double seconds) => Effort($"{seconds}", 3 * seconds + dPrime, seconds);
+
+        var fit = CriticalSpeed.From([At(250), At(500), At(850)]).Fit!;
+
+        Assert.Equal(dPrime, fit.DPrimeM, 0.001);
+        Assert.True(fit.Provisional);
     }
 }

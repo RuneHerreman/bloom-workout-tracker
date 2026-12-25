@@ -147,4 +147,20 @@ public sealed class ExpenditureTests
         // Katch-McArdle with 20% body fat: 370 + 21.6 × 64 = 1752.4; no sessions = sedentary (1.2).
         Assert.Equal(1_752.4 * 1.2, Expenditure.Formula(new FormulaInputs(80, 180, 30, null, 20, 0)), 6);
     }
+
+    [Fact]
+    public void The_water_lost_in_the_first_week_of_a_diet_is_not_read_as_burned_fat()
+    {
+        // Burns 2,600. Eats that for five weeks, then 2,000: 1.5 kg of water goes in days, fat at 600 kcal a day.
+        const int change = 35;
+        var intake = Enumerable.Range(0, 77).Select(i => new IntakeDay(Start.AddDays(i), (i < change ? 2_600 : 2_000) + (i % 3 - 1) * 90, Complete: true)).ToList();
+        var weights = Weighing(77, i => i < change ? 80 : 80 - 600.0 / 7_700 * (i - change) - 1.5 * (1 - Math.Exp(-(i - change) / 3.0)));
+
+        var days = Expenditure.Calculate(intake, weights, 2_600, Start.AddDays(76));
+
+        Assert.All(days.Skip(21), d => Assert.InRange(d.Kcal, 2_450, 2_750));
+        Assert.Contains(days.Skip(change), d => d.Reason == Expenditure.WaterSettling);
+        Assert.Null(days[^1].Reason);
+        Assert.All(days.Take(change), d => Assert.NotEqual(Expenditure.WaterSettling, d.Reason));
+    }
 }

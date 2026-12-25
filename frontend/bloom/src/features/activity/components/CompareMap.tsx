@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { CircleMarker, MapContainer, Polyline, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Polyline, useMap, ZoomControl } from "react-leaflet";
 import type { LatLngTuple, LeafletMouseEvent } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import BaseMap from "../../../components/map/BaseMap.tsx";
@@ -41,8 +41,9 @@ function CompareMap({ current, other, cursor, onCursor }: Props) {
 
     return (
         <div className="activity-route-map" data-testid="compare-map">
-            <MapContainer center={mine[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
+            <MapContainer center={mine[0]} zoom={13} zoomControl={false} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
                 <BaseMap />
+                <ZoomControl position="bottomright" />
                 <Polyline positions={mine} className="activity-map-route" pathOptions={{ weight: 5, opacity: 0.9 }} interactive={false} />
                 {/* On top and thinner: on a shared road both stay visible. */}
                 <Polyline positions={theirs} className="activity-map-other" pathOptions={{ weight: 2, opacity: 1, dashArray: "6 8" }} interactive={false} />

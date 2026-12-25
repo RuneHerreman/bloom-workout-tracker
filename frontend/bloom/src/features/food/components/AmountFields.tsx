@@ -45,7 +45,7 @@ function AmountFields({ quantity, onQuantity, unit, onUnit, servings, onNewPorti
                     ...(onNewPortion ? [{ value: "new", label: servings.length === 0 ? t("piece") : t("New portion…") }] : []),
                 ]} />
             </div>
-            {error && <span id={`${id}-error`} className="food-field-error food-amount-error" role="alert">{error}</span>}
+            {error && <span id={`${id}-error`} className="ui-field-hint error food-amount-error" role="alert">{error}</span>}
         </div>
     );
 }

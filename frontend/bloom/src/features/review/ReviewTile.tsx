@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import ChangeArrow from "../../components/ui/ChangeArrow.tsx";
+import Change from "../../components/ui/Change.tsx";
 import Card from "../../components/ui/Card.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 
@@ -20,22 +20,21 @@ function ReviewTile({ label, value, unit, change, caption, children }: TileProps
             <div className="review-tile-value">{value}{unit && <span className="review-tile-unit">{unit}</span>}</div>
             {children}
             <p className="review-tile-caption">
-                {change !== undefined && <span className="review-change"><ChangeArrow change={change} />{Math.abs(change)}%</span>}
+                {change !== undefined && <Change percent={change} />}
                 {caption}
             </p>
         </Card>
     );
 }
 
-/** Four tiles of the same size while a review loads. */
-export function ReviewTileSkeletons() {
+/** The tiles while a review loads: their label and one block. `null`: which tile comes here isn't known yet. */
+export function ReviewTileSkeletons({ labels }: { labels: (string | null)[] }) {
     return (
         <div className="review-tiles">
-            {[0, 1, 2, 3].map(i => (
-                <Card key={i} className="review-tile">
-                    <Skeleton width="6rem" height="0.6rem" />
-                    <Skeleton width="4rem" height="1.6rem" />
-                    <Skeleton width="8rem" height="0.6rem" />
+            {labels.map((label, i) => (
+                <Card key={i} className="review-tile" aria-busy="true">
+                    <span className="review-tile-label">{label ?? "\u00a0"}</span>
+                    <Skeleton height="var(--tile-bones)" />
                 </Card>
             ))}
         </div>

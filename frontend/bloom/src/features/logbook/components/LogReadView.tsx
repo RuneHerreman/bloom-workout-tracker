@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import type { LoggedExercise } from "../api.ts";
 import { describeGroup, groupSets } from "../groupSets.ts";
@@ -19,17 +20,19 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
     Failure: { short: "F", cls: "marker-f", title: t("To failure") },
 };
 
-/** Dense, read-only page of a log or template: a ruled line per exercise with its sets summed up. */
+/** Dense, read-only page of a log or template: the sets of an exercise under its name, warm-ups on their own row. */
 function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewProps) {
-    if (exercises.length === 0) return <p className="log-read-empty">{t("No exercises yet.")}</p>;
+    if (exercises.length === 0) return <EmptyState>{t("No exercises yet.")}</EmptyState>;
     const ordered = [...exercises].sort((a, b) => a.order - b.order);
     return (
-        <ol className="log-read-list">
+        <ol className="ui-card log-read-list">
             {ordered.map((ex, i) => {
                 const grouping = groupAttrs(ex.group, groupFlags(ordered, i));
                 const info = exerciseInfo[ex.exerciseId];
                 const name = info?.name ?? t("Unknown exercise");
-                const sets = [...ex.sets].sort((a, b) => a.order - b.order);
+                const bodyweight = !!info?.bodyweightShare;
+                const groups = groupSets([...ex.sets].sort((a, b) => a.order - b.order));
+                const warmUps = groups.filter(g => g.set.marker === "WarmUp"), working = groups.filter(g => g.set.marker !== "WarmUp");
                 return (
                     <li key={ex.order} className="log-read-item" {...grouping.data}>
                         <span className="log-read-index" aria-hidden={!groupLabel(ex)} title={groupLabel(ex) ? t("Superset / circuit") : undefined}><span>{groupLabel(ex) ?? i + 1}</span></span>
@@ -42,26 +45,36 @@ function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewPro
                             >
                                 {name}
                             </button>
-                            {(ex.gpxData || ex.hasRoute) && <MapPin size={12} className="log-read-gpx" aria-label={t("Has a GPS track")} />}
+                            {(ex.gpxData || ex.hasRoute) && <MapPin size={18} className="log-read-gpx" aria-label={t("Has a GPS track")} />}
                             {ex.note?.trim() && <span className="log-read-note">{ex.note}</span>}
                         </div>
-                        <ul className="log-read-sets" aria-label={t("{name} sets", { name })}>
-                            {groupSets(sets).map((g, j) => {
-                                const m = g.set.marker ? MARKER[g.set.marker] : undefined;
-                                const d = describeGroup(g, !!info?.bodyweightShare);
-                                return (
-                                    <li key={j} className={`log-read-set${m ? ` ${m.cls}` : ""}`} title={m?.title}>
-                                        {m && <b className="log-read-marker">{m.short}</b>}
-                                        <span className="log-read-value">{d.main}</span>
-                                        {d.side && <span className="log-read-unit">{d.side}</span>}
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                        <div className="log-read-sets">
+                            {warmUps.length > 0 && <SetChips groups={warmUps} label={t("Warm-up")} bodyweight={bodyweight} />}
+                            {working.length > 0 && <SetChips groups={working} label={t("{name} sets", { name })} bodyweight={bodyweight} />}
+                        </div>
                     </li>
                 );
             })}
         </ol>
+    );
+}
+
+/** One row of chips, a chip per run of equal sets. */
+function SetChips({ groups, label, bodyweight }: { groups: ReturnType<typeof groupSets>; label: string; bodyweight: boolean }) {
+    return (
+        <ul className="log-read-chips" aria-label={label}>
+            {groups.map((g, i) => {
+                const m = g.set.marker ? MARKER[g.set.marker] : undefined;
+                const d = describeGroup(g, bodyweight);
+                return (
+                    <li key={i} className={`log-read-set${m ? ` ${m.cls}` : ""}`} title={m?.title}>
+                        {m && <b className="log-read-marker">{m.short}</b>}
+                        <span className="log-read-value">{d.main}</span>
+                        {d.side && <span className="log-read-unit">{d.side}</span>}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 

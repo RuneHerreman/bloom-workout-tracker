@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { onSwrInvalidated } from "../../../utils/swrCache.ts";
 import {t} from "../../../i18n/index.ts";
 
@@ -27,6 +27,12 @@ export async function preload(what: { key: string; load: () => Promise<unknown> 
     if (what && !seen.has(what.key)) await fetchOnce(what.key, what.load).catch(() => {});
 }
 
+/** "Try again" on a page whose loads failed: every one of them asks again; what did load stays. */
+let attempt = 0;
+const waiting = new Set<() => void>();
+export function retryLoads() { attempt++; waiting.forEach(f => f()); }
+const onRetry = (f: () => void) => { waiting.add(f); return () => { waiting.delete(f); }; };
+
 interface Loaded<T> { key: string; data?: T; error?: string }
 
 /**
@@ -36,16 +42,18 @@ interface Loaded<T> { key: string; data?: T; error?: string }
  */
 export function useLoad<T>(key: string | null, load: () => Promise<T>, initial?: () => T | undefined, keep = false) {
     const [state, setState] = useState<Loaded<T>>(() => ({ key: key ?? "", data: key ? initial?.() : undefined }));
+    const tries = useSyncExternalStore(onRetry, () => attempt);
     useEffect(() => {
         if (!key || seen.has(key)) return;
         let live = true;
+        setState(prev => (prev.error ? { ...prev, key: "", error: undefined } : prev));
         fetchOnce(key, load).then(
             data => { if (live) setState({ key, data }); },
             e => { if (live) setState({ key, error: e instanceof Error ? e.message : t("Couldn't load this.") }); });
         return () => { live = false; };
         // `load` is rebuilt every render; the key says when it means something new.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
+    }, [key, tries]);
     const current = state.key === key;
     const known = key != null && seen.has(key);
     const memo = known ? (seen.get(key) as T) : undefined;

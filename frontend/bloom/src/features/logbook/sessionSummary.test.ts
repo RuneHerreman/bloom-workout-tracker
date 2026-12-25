@@ -72,6 +72,13 @@ describe("summarizeSession", () => {
         expect(s.records).toEqual([{ exerciseId: "row", name: "Barbell Row", weightKg: 65, previousKg: 60 }]);
     });
 
+    it("doesn't call weighing more a record on a bodyweight exercise", () => {
+        const history = [log("a", "Pull", "2026-11-01T18:00:00Z", [ex("pulldown", [set(8, 10, { loadKg: 90 })])])];
+        const today = (added: number, loadKg: number) => summarizeSession("Pull", "2026-11-10T18:00:00Z", [ex("pulldown", [set(8, added, { loadKg })])], info, history).records;
+        expect(today(10, 91)).toEqual([]);
+        expect(today(12.5, 92.5)).toMatchObject([{ weightKg: 92.5, previousKg: 90 }]);
+    });
+
     it("totals cardio distance and time", () => {
         const s = summarizeSession("Run", "2026-11-10T18:00:00Z", [
             ex("run", [{ ...set(0, 0), type: "Cardio", reps: null, weight: null, distance: 5, distanceUnit: "km", duration: "00:25:30" }]),
@@ -89,30 +96,30 @@ describe("summarizeSession", () => {
             ex("twoArm", [set(10, 10), set(10, 10)]),
             ex("custom", [set(15, 5)]),
         ], info, []);
-        expect(s.areas.map(a => [a.area, a.sets])).toEqual([["Back", 5], ["Arms", 2], ["Chest", 1], ["Neck", 1]]);
+        expect(s.areas.map(a => [a.area, a.sets])).toEqual([["Back", 5], ["Arms", 2], ["Neck", 1], ["Chest", 0.5]]);
         expect(s.areas[0].parts).toEqual([{ muscle: "Mid back", sets: 2 }, { muscle: "Traps", sets: 2 }, { muscle: "Lats", sets: 1 }]);
         // Biceps and triceps from one exercise: 2 sets for Arms, not 4.
-        expect(s.areas[1].parts.map(p => p.sets)).toEqual([2, 2]);
+        expect(s.areas[1].parts.map(p => p.sets)).toEqual([2, 1]);
     });
 
-    it("counts every listed muscle fully, and each area once", () => {
+    it("counts a main muscle fully and a helping one half, and each area once", () => {
         const s = summarizeSession("Push", "2026-11-10T18:00:00Z", [
             ex("bench", [set(5, 100), set(5, 100), set(5, 100)]),
         ], info, []);
-        expect(s.muscles).toEqual([{ muscle: "Chest", sets: 3 }, { muscle: "Front delts", sets: 3 }, { muscle: "Triceps", sets: 3 }]);
-        expect(s.areas.map(a => [a.area, a.sets])).toEqual([["Chest", 3], ["Shoulders", 3], ["Arms", 3]]);
+        expect(s.muscles).toEqual([{ muscle: "Chest", sets: 3 }, { muscle: "Front delts", sets: 1.5 }, { muscle: "Triceps", sets: 1.5 }]);
+        expect(s.areas.map(a => [a.area, a.sets])).toEqual([["Chest", 3], ["Shoulders", 1.5], ["Arms", 1.5]]);
         expect(s.workingSets).toBe(3);
     });
 
     it("counts an area once even when the exercise lists several muscles in it", () => {
         const s = summarizeSession("Pull", "2026-11-10T18:00:00Z", [ex("tRow", [set(8, 60), set(8, 60)])], info, []);
-        expect(s.areas.map(a => [a.area, a.sets])).toEqual([["Back", 2], ["Shoulders", 2], ["Arms", 2]]);
-        expect(s.areas[0].parts).toEqual([{ muscle: "Lats", sets: 2 }, { muscle: "Lower back", sets: 2 }, { muscle: "Mid back", sets: 2 }]);
+        expect(s.areas.map(a => [a.area, a.sets])).toEqual([["Back", 2], ["Shoulders", 1], ["Arms", 1]]);
+        expect(s.areas[0].parts).toEqual([{ muscle: "Mid back", sets: 2 }, { muscle: "Lats", sets: 1 }, { muscle: "Lower back", sets: 1 }]);
     });
 
     it("reads older names through the tree", () => {
         const s = summarizeSession("Mixed", "2026-11-10T18:00:00Z", [ex("old", [set(8, 60)])], info, []);
-        expect(s.muscles).toEqual([{ muscle: "Mid back", sets: 1 }, { muscle: "Quads", sets: 1 }]);
+        expect(s.muscles).toEqual([{ muscle: "Mid back", sets: 1 }, { muscle: "Quads", sets: 0.5 }]);
         expect(s.areas.map(a => a.area)).toEqual(["Back", "Legs"]);
     });
 });

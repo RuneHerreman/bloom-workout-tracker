@@ -18,7 +18,7 @@ public sealed record GetReadinessOutput(ReadinessData? Readiness, UnusualNightsD
 /// <param name="Signals">RestingHr, RespiratoryRate and/or SkinTemperature: higher than usual on those nights.</param>
 public sealed record UnusualNightsData(IReadOnlyList<string> Signals);
 
-/// <param name="State">NoData, Building (the baseline), Normal, Reduced (one signal is off) or Low (two or more are).</param>
+/// <param name="State">NoData, Building (the baseline), Normal, Reduced or Low: the signals taken together against your own normal (<see cref="ReadinessMath.Combined"/>).</param>
 /// <param name="Baseline">NoData, Building, Provisional or Stable: the least settled baseline that counts.</param>
 /// <param name="Reasons">Why, in words: what's off, or that nothing is.</param>
 /// <param name="Variation">
@@ -105,7 +105,7 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
     /// <summary>Readiness on a day from the measurements of the 60 days up to it. Pure, so insights can ask it of every day (#254).</summary>
     internal static ReadinessData From(IReadOnlyList<HeartMetrics> heart, IReadOnlyList<SleepSession> sleep, DateOnly date, ReadinessOptions options)
     {
-        ReadinessSignalData[] signals =
+        (ReadinessSignalData Data, double? Worse)[] signals =
         [
             Assess(Hrv, BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options),
             Assess(RestingHr, BySource(heart, h => h.RestingHr), date, options),
@@ -140,10 +140,11 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
 
     private static readonly SignalKind[] Kinds = [Hrv, RestingHr, Sleep];
 
-    private static ReadinessSignalData Assess(SignalKind kind, Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date, ReadinessOptions options)
+    /// <returns>The signal, and how many SDs it is towards its worse side (negative: the better one).</returns>
+    private static (ReadinessSignalData Data, double? Worse) Assess(SignalKind kind, Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date, ReadinessOptions options)
     {
         if (Preferred(bySource, date) is not { } source)
-            return new ReadinessSignalData(kind.Key, null, null, nameof(BaselineState.NoData), 0, null, null, null, null, $"No {Lower(kind.Name)} data.", null);
+            return (new ReadinessSignalData(kind.Key, null, null, nameof(BaselineState.NoData), 0, null, null, null, null, $"No {Lower(kind.Name)} data.", null), null);
 
         var readings = bySource[source];
         var a = ReadinessMath.Assess(readings, date, options, kind.BaselineDays);
@@ -152,9 +153,9 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
 
         var first = readings.Min(r => r.Date);
         var switched = a.Baseline is not BaselineState.Stable && bySource.Any(s => s.Key != source && s.Value.Any(r => r.Date < first));
-        return new ReadinessSignalData(kind.Key, source.ToString(), a.State?.ToString(), a.Baseline.ToString(), a.Days,
+        return (new ReadinessSignalData(kind.Key, source.ToString(), a.State?.ToString(), a.Baseline.ToString(), a.Days,
             Show(latest), Show(a.Week), Show(a.Low), Show(a.High), Reason(kind, a, latest),
-            switched ? $"{kind.Name} now comes from {source}, so its baseline started over." : null);
+            switched ? $"{kind.Name} now comes from {source}, so its baseline started over." : null), kind.Worse == SignalState.Below ? -a.Z : a.Z);
     }
 
     /// <summary>
@@ -192,8 +193,9 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
               + $"{kind.Format(shownWeek)} over the last {ReadinessMath.WeekDays} days ({range}).{lastNight}";
     }
 
-    private static ReadinessData Combine(DateOnly date, IReadOnlyList<ReadinessSignalData> signals)
+    private static ReadinessData Combine(DateOnly date, IReadOnlyList<(ReadinessSignalData Data, double? Worse)> assessed)
     {
+        var signals = assessed.Select(a => a.Data).ToList();
         var judged = signals.Where(s => s.State is not null).ToList();
         if (judged.Count == 0)
         {
@@ -206,9 +208,13 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
         }
 
         var off = judged.Where(s => s.State == Kinds.Single(k => k.Key == s.Signal).Worse.ToString()).ToList();
-        var state = off.Count switch { 0 => "Normal", 1 => "Reduced", _ => "Low" };
+        var score = ReadinessMath.Combined([.. assessed.Select(a => a.Worse).OfType<double>()]);
+        // One signal alone never makes it low, however far off: it can be the device, or one long flight.
+        var state = score >= ReadinessMath.LowFrom && off.Count >= 2 ? "Low" : score >= ReadinessMath.ReducedFrom ? "Reduced" : "Normal";
         var baseline = judged.Any(s => s.Baseline == nameof(BaselineState.Provisional)) ? BaselineState.Provisional : BaselineState.Stable;
-        IReadOnlyList<string> reasons = off.Count > 0 ? [.. off.Select(s => s.Reason)] : [.. judged.Select(s => s.Reason)];
+        IReadOnlyList<string> reasons = off.Count > 0 ? [.. off.Select(s => s.Reason)]
+            : state == "Normal" ? [.. judged.Select(s => s.Reason)]
+            : ["Nothing is far off on its own, but together your signals are on the low side.", .. judged.Select(s => s.Reason)];
         return new ReadinessData(date, state, baseline.ToString(), reasons, signals, null);
     }
 

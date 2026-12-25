@@ -41,7 +41,7 @@ export function coverageNote(c: LoadCoverage): string | null {
 
 export function estimateNote(c: LoadCoverage, minutesPerSet: number): string | null {
     if (c.estimatedLength === 0) return null;
-    return tn(c.estimatedLength, "Strength sessions don't record how long they took, so the length of {count} session is estimated at {minutes} minutes a set.", "Strength sessions don't record how long they took, so the length of {count} sessions is estimated at {minutes} minutes a set.").replace("{minutes}", String(minutesPerSet));
+    return tn(c.estimatedLength, "{count} strength session without a recorded length: estimated at {minutes} minutes a set.", "{count} strength sessions without a recorded length: estimated at {minutes} minutes a set.").replace("{minutes}", String(minutesPerSet));
 }
 
 export const buildingNote = (dataDays: number) =>

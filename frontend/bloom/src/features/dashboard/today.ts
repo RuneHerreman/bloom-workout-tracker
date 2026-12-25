@@ -22,7 +22,7 @@ export const HEADLINES: Record<ReadinessData["state"], string> = {
 export function readinessReasons(r: ReadinessData): string[] {
     const notes = r.signals.flatMap(s => s.note ?? []);
     const reasons = r.state === "Normal"
-        ? [t("Nothing is off: {value} compared with your own normal.", { value: list(r.signals.filter(s => s.state).map(s => NAMES[s.signal])) })]
+        ? [t("Together normal for you: {value}.", { value: list(r.signals.filter(s => s.state).map(s => NAMES[s.signal])) })]
         : r.state === "NoData" && !r.signals.some(s => s.source)
             ? [t("HRV, resting heart rate and sleep show up here once an app sends them.")]
             : r.reasons;

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { isResetLinkUsable, resetPassword } from "./api.ts";
 import type { ApiError } from "../../assets/js/data/apiClient.ts";
 import AuthShell from "./components/AuthShell.tsx";
-import PasswordInput from "./components/PasswordInput.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Field from "../../components/ui/Field.tsx";
+import PasswordInput from "../../components/ui/PasswordInput.tsx";
 import { t } from "../../i18n/index.ts";
 
 const MIN_LENGTH = 8;
@@ -19,9 +21,7 @@ function LinkNotUsable() {
     return (
         <AuthShell title={t("This link doesn't work any more")}>
             <p>{t("A reset link works once, for an hour, and a newer one replaces it.")}</p>
-            <div id="login-action">
-                <div><NavLink to="/forgot-password">{t("Get a new link")}</NavLink></div>
-            </div>
+            <p className="auth-switch"><Link to="/forgot-password">{t("Get a new link")}</Link></p>
         </AuthShell>
     );
 }
@@ -63,14 +63,13 @@ function ChoosePassword({ token }: { token: string }) {
         <AuthShell title={t("Choose a new password")}>
             <p>{t("Use at least {count} characters. Other devices will have to log in again.", { count: MIN_LENGTH })}</p>
             <form onSubmit={save}>
-                <PasswordInput id="new-password" autoComplete="new-password" placeholder={t("New password")} required
-                               value={password} onChange={e => setPassword(e.target.value)} />
-                <PasswordInput id="new-password-again" autoComplete="new-password" placeholder={t("Repeat password")} required
-                               value={again} onChange={e => setAgain(e.target.value)} />
-                {error && <p className="error-message" role="alert">{error}</p>}
-                <div id="login-action">
-                    <button type="submit" disabled={busy}>{busy ? t("Saving…") : t("Change password")}</button>
-                </div>
+                <Field label={t("New password")}>
+                    <PasswordInput name="new-password" autoComplete="new-password" required value={password} onChange={e => setPassword(e.target.value)} />
+                </Field>
+                <Field label={t("Repeat password")} error={error}>
+                    <PasswordInput name="new-password-again" autoComplete="new-password" required value={again} onChange={e => setAgain(e.target.value)} />
+                </Field>
+                <Button type="submit" variant="primary" block busy={busy}>{busy ? t("Saving…") : t("Change password")}</Button>
             </form>
         </AuthShell>
     );

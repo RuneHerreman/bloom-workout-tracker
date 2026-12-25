@@ -1,3 +1,5 @@
+import Button from "../../../components/ui/Button.tsx";
+import { below } from "../../../utils/breakpoints.ts";
 import { useEffect, useRef, useState } from "react";
 import { CloudOff, Copy, Plus, ScanBarcode, Search, Trash2 } from "../../../components/icons/index.tsx";
 import type { FoodEntryData } from "../types.ts";
@@ -61,7 +63,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
         const target = list.current.querySelector<HTMLElement>(".food-hour.has-food, .food-hour.is-now");
         if (!target && entries.length === 0 && nowHour == null) return;
         opened.current = day;
-        if (target && window.matchMedia("(max-width: 768px)").matches) target.scrollIntoView({ block: "start" });
+        if (target && window.matchMedia(below("md")).matches) target.scrollIntoView({ block: "start" });
     }, [day, entries.length, nowHour]);
 
     // Just logged: bring the first new row into view (under the pinned totals), once per batch.
@@ -81,20 +83,18 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
     return (
         <section className="food-timeline" aria-labelledby="food-day-heading">
             <header className="food-timeline-head">
-                <h2 id="food-day-heading" className="food-timeline-title">{t("Food log")}</h2>
+                <h2 id="food-day-heading" className="ui-section-title food-timeline-title">{t("Food log")}</h2>
                 <span className="food-muted food-timeline-count">
                     {entries.length === 0 ? t("Nothing logged yet") : `${entries.length} ${entries.length === 1 ? "food" : "foods"}`}
                 </span>
                 {selecting ? (
-                    <button type="button" className="food-text-btn food-timeline-more" onClick={stopSelecting}>{t("Cancel")}</button>
+                    <Button variant="ghost" className="food-timeline-more" onClick={stopSelecting}>{t("Cancel")}</Button>
                 ) : known.length > 0 && (
                     <>
                         {/* The day's actions sit with Select: copy or save everything, or pick entries first. */}
-                        <button type="button" className="food-icon-btn food-timeline-more food-copy-day" aria-label={t("Copy or save the day")} title={t("Copy or save the day")}
-                            onClick={() => onActions(known, true)}>
-                            <Copy size={16} aria-hidden />
-                        </button>
-                        <button type="button" className="food-text-btn" onClick={() => setSelecting(true)}>{t("Select")}</button>
+                        <Button variant="ghost" iconOnly icon={<Copy size={16} aria-hidden />} className="food-timeline-more food-copy-day" label={t("Copy or save the day")}
+                            onClick={() => onActions(known, true)} />
+                        <Button variant="ghost" onClick={() => setSelecting(true)}>{t("Select")}</Button>
                     </>
                 )}
             </header>
@@ -105,7 +105,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                 <div className="food-search-dock">
                     <div className="food-search-pill">
                         <button type="button" className="food-search-pill-btn" onClick={() => onAdd(null)}>
-                            <Search size={18} aria-hidden />{" "}{t("Search for a food")}
+                            <Search size={18} aria-hidden />{" "}<span className="ui-label">{t("Search for a food")}</span>
                         </button>
                         {onScan && (
                             <button type="button" className="food-search-pill-scan" aria-label={t("Scan a barcode")} onClick={onScan}>
@@ -140,7 +140,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                             className={`food-entry${e.pending && e.pending !== "sending" ? " is-pending" : ""}${isNew(e) ? " is-new" : ""}`}>
                                             <span className="food-entry-time">{time === prev ? "" : time}</span>
                                             {e.pending ? (
-                                                <div className="food-entry-card">
+                                                <div className="ui-card food-entry-card">
                                                     <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
                                                     {e.pending !== "sending" && (
                                                         <span className={`food-sync-tag${e.pending === "failed" ? " failed" : ""}`}>
@@ -148,17 +148,17 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                                         </span>
                                                     )}
                                                     {e.pending === "failed" && (
-                                                        <button type="button" className="food-text-btn" onClick={() => onDiscard(e.outboxId ?? e.id)}>{t("Discard")}</button>
+                                                        <Button variant="ghost" onClick={() => onDiscard(e.outboxId ?? e.id)}>{t("Discard")}</Button>
                                                     )}
                                                 </div>
                                             ) : selecting ? (
-                                                <label className="food-entry-card food-entry-pick">
+                                                <label className="ui-card food-entry-card food-entry-pick">
                                                     <input type="checkbox" checked={picked.has(e.id)} onChange={() => toggle(e.id)} />
                                                     <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
                                                 </label>
                                             ) : (
                                                 <>
-                                                    <button type="button" className="food-entry-card food-entry-btn" onClick={() => onOpen(e)}>
+                                                    <button type="button" className="ui-card food-entry-card food-entry-btn" onClick={() => onOpen(e)}>
                                                         <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
                                                     </button>
                                                     {/* With a mouse: hover a card for a quick remove. Touch: swipe the card left. */}
@@ -179,10 +179,8 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
             {selecting ? (
                 <div className="food-select-bar">
                     <span className="food-muted">{t("{count} selected", { count: chosen.length })}</span>
-                    <button type="button" className="button-component green food-primary" disabled={chosen.length === 0}
-                        onClick={() => { onActions(chosen, chosen.length === known.length); stopSelecting(); }}>
-                        {t("Copy or save")}
-                    </button>
+                    <Button variant="primary" disabled={chosen.length === 0}
+                        onClick={() => { onActions(chosen, chosen.length === known.length); stopSelecting(); }}>{t("Copy or save")}</Button>
                 </div>
             ) : null}
         </section>
@@ -199,7 +197,7 @@ function EntryText({ entry, icon }: { entry: FoodEntryData; icon?: string }) {
                 <span className="food-entry-text">
                     <span className="food-entry-name"><FoodName name={entry.name} brand={entry.brand} /></span>
                 </span>
-                <span className="food-entry-kcal"><b>{formatMl(entry.grams)}</b></span>
+                <span className="food-entry-kcal"><b className="ui-label">{formatMl(entry.grams)}</b></span>
             </>
         );
     }
@@ -214,7 +212,7 @@ function EntryText({ entry, icon }: { entry: FoodEntryData; icon?: string }) {
                     <span className="food-entry-amount">· {describeAmount(entry, { source: false })}{entry.source ? ` · ${entry.source}` : ""}</span>
                 </span>
             </span>
-            <span className="food-entry-kcal"><b>{formatKcal(n.kcal)}</b><KcalMark /></span>
+            <span className="food-entry-kcal"><b className="ui-label">{formatKcal(n.kcal)}</b><KcalMark /></span>
         </>
     );
 }
