@@ -135,7 +135,6 @@ function ActivityInboxPage() {
         <div className="insights-page inbox-page">
             <HeaderComponent
                 title={t("Workouts waiting")}
-                subtitle={items ? t("{count} from your connected apps", { count: all.length }) : undefined}
                 back={{ to: "/logbook", label: t("Logbook") }}
             />
             <div className="page-body">

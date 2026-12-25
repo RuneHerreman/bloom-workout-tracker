@@ -1,3 +1,4 @@
+import InfoHint from "../../components/general/InfoHint.tsx";
 import Button from "../../components/ui/Button.tsx";
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -328,7 +329,7 @@ function FoodContent() {
     );
     const barsFoot = (
         <>
-            {incomplete && <p className="food-muted food-bars-note">{t("Not everything is logged; this day doesn't count for expenditure.")}</p>}
+            {incomplete && <p className="food-muted food-bars-note">{t("Not fully logged")}{" "}<InfoHint label={t("Not fully logged")}><p>{t("Not everything is logged; this day doesn't count for expenditure.")}</p></InfoHint></p>}
             {!phone && goalLines}
         </>
     );

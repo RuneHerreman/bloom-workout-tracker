@@ -14,7 +14,7 @@ const lift: LiftPredictionData = {
 describe("race predictions", () => {
     it("gives the range and where it comes from", () => expect(raceDetail(race())).toBe("49:31–54:43 · from your 5 km in 25:00"));
     it("refuses what's too far", () =>
-        expect(raceDetail(race({ key: "marathon", seconds: null, fastSeconds: null, slowSeconds: null, neededLabel: "Half marathon" }))).toBe("Too far to say. Run a half marathon first."));
+        expect(raceDetail(race({ key: "marathon", seconds: null, fastSeconds: null, slowSeconds: null, neededLabel: "Half marathon" }))).toBe("Run a half marathon first"));
     it("labels the population default, and the personal exponent", () => {
         expect(raceNote({ exponent: 1.06, personal: false, typicalErrorPct: null, checks: 0, races: [] })).toMatch(/population default \(exponent 1\.06\).*too few records/);
         expect(raceNote({ exponent: 1.093, personal: true, typicalErrorPct: 2.3, checks: 7, races: [] })).toBe(

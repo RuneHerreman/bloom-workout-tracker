@@ -23,7 +23,7 @@ import type { UpNextData } from "../../templates/api.ts";
 import {t, tn} from "../../../i18n/index.ts";
 
 /** The notes that say nothing is going on: left out, so the ones that matter stand out. */
-const QUIET = new Set(["normal", t("week normal"), t("last night"), t("so far")]);
+const QUIET = new Set(["normal", t("week normal"), t("last night"), t("so far"), t("not in yet")]);
 /** The direction that's bad news for recovery, per number. */
 const WORSE: Record<string, string> = { Sleep: "below", HRV: "below", "Resting heart rate": "above" };
 
@@ -84,6 +84,9 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
         );
     }
 
+    // How far along a baseline is belongs behind the "?", not under every number.
+    const building = new Set((readiness?.signals ?? []).map(s => t("baseline: day {days} of 14", { days: s.days })));
+    const quiet = (note: string) => QUIET.has(note) || building.has(note);
     return (
         <div className="today-health">
             {unusual}
@@ -91,10 +94,10 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
                 <div className="today-readiness">
                     <p className={`today-state ${readiness.state.toLowerCase()}`}>
                         {HEADLINES[readiness.state]}
-                        {readiness.baseline === "Provisional" && <span className="today-provisional">{t("provisional")}</span>}
                     </p>
                     <InfoHint label={t("Why?")} size={16}>
                         <ul className="today-reasons">
+                            {readiness.baseline === "Provisional" && <li>{t("Provisional: your baseline is still being built.")}</li>}
                             {readinessReasons(readiness).map(r => <li key={r}>{r}</li>)}
                         </ul>
                         <MethodLink to="readiness" />
@@ -112,7 +115,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
                                     ? <Link to={metricPath("sleep")} className="today-fact-link" aria-label={t("Sleep, {value}: open sleep insights", { value: f.value })}>{f.value}</Link>
                                     : (f.value ?? "—")}
                             </dd>
-                            {!QUIET.has(f.note) && <dd className="today-note">{f.note.replace(/^week /, "")}</dd>}
+                            {!quiet(f.note) && <dd className="today-note">{f.note.replace(/^week /, "")}</dd>}
                         </div>
                     );
                 })}

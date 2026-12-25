@@ -70,28 +70,26 @@ export function goalTitle(g: GoalData, name = t("Exercise")): string {
 export const privateTitle = (g: GoalData, name?: string) =>
     g.kind === "BodyWeight" ? t("Body weight goal") : g.kind === "BodyFat" ? t("Body fat goal") : goalTitle(g, name);
 
+/** For a row that also shows how far along it is: "3 sessions a week", without the "for 8 weeks" that `doneText` counts. */
+export const rowTitle = (title: (g: GoalData) => string, g: GoalData) => title({ ...g, periods: null });
+
+/** How far along: "2/8 weeks" when it has to hold for a while, else "25%". */
+export const doneText = (g: GoalData) => isPeriodic(g.kind) && (g.periods ?? 1) > 1
+    ? `${g.progress?.periodsDone ?? 0}/${periods(g.periods!, g.kind)}` : `${Math.floor((g.progress?.done ?? 0) * 100)}%`;
+
 /** Where they are, for the line under the title. */
 export function nowText(g: GoalData): string {
     const p = g.progress;
     if (!p) return "";
     if (isPeriodic(g.kind)) {
-        const now = g.kind === "Frequency" ? t("{value} this week", { value: formatValue(g.kind, p.current ?? 0) }) : t("{value} this month", { value: formatValue(g.kind, p.current ?? 0) });
-        return (g.periods ?? 1) > 1 ? t("{now} · {value} of {value2}", { now, value: p.periodsDone ?? 0, value2: periods(g.periods!, g.kind) }) : now;
+        const count = `${num(p.current ?? 0)}/${num(g.target)}`;
+        return g.kind === "Frequency" ? t("{value} this week", { value: count }) : t("{value} km this month", { value: count });
     }
     if (p.current == null) return t("Nothing logged yet");
-    return `${t("{value} now", { value: formatValue(g.kind, p.current) })}${g.startValue != null ? t(" · started at {value}", { value: formatValue(g.kind, g.startValue) }) : ""}`;
+    return t("{value} now", { value: formatValue(g.kind, p.current) });
 }
 
-/** When a lift is likely reached: "between 5 May and 20 Jun". Null without dates. */
-function etaRange(g: GoalData, now: Date): string | null {
-    const eta = g.progress?.eta;
-    if (!eta?.from) return null;
-    const from = formatGoalDate(eta.from, now);
-    if (!eta.to) return t("from {from}, but it may take more than 12 weeks", { from });
-    return eta.to === eta.from ? t("around {from}", { from }) : t("between {from} and {to}", { from, to: formatGoalDate(eta.to, now) });
-}
-
-/** The same for a tight spot: "5 May – 20 Jun", "Around 5 May". Null without a date. */
+/** When it is likely reached: "5 May – 20 Jun", "Around 5 May". Null without a date. */
 export function shortEta(g: GoalData, now = new Date()): string | null {
     const eta = g.progress?.eta;
     if (eta?.from) {
@@ -102,34 +100,31 @@ export function shortEta(g: GoalData, now = new Date()): string | null {
 }
 
 function liftOutlook(g: GoalData, now: Date): string {
-    const eta = g.progress?.eta, deadline = g.deadline && formatGoalDate(g.deadline, now);
-    if (!eta) return t("Needs about 8 weeks of data for a date.");
-    if (eta.outlook === "NotOnTrend") return t("Not on your current trend.");
-    const when = etaRange(g, now);
-    if (!when) return t("More than 12 weeks away on your current trend.");
-    if (!deadline) return t("Likely {when}.", { when });
-    if (eta.from! > g.deadline!) return t("Likely {when}, after your deadline of {deadline}.", { when, deadline });
-    return eta.to && eta.to <= g.deadline! ? t("On track: likely {when}; deadline {deadline}.", { when, deadline }) : t("Likely {when}; deadline {deadline}.", { when, deadline });
+    const eta = g.progress?.eta, when = shortEta(g, now);
+    if (!eta) return t("Date after 8 weeks of data");
+    if (eta.outlook === "NotOnTrend") return t("Not on track");
+    if (!eta.from || !when) return t("Over 12 weeks away");
+    if (!g.deadline) return when;
+    const deadline = formatGoalDate(g.deadline, now);
+    if (eta.from > g.deadline) return t("Behind · {when}, deadline {deadline}", { when, deadline });
+    return eta.to && eta.to <= g.deadline ? t("On track · {when}", { when }) : t("{when}, deadline {deadline}", { when, deadline });
 }
 
-/** When it's going to happen, in a sentence. `predictions`: whether they're on in Settings. */
+/** When it's going to happen, in a few words. `predictions`: whether they're on in Settings. */
 export function outlookText(g: GoalData, now = new Date(), predictions = true): string {
     const p = g.progress;
     if (g.status === "Achieved") return t("Reached on {value}", { value: formatGoalDate(g.achievedOn!, now) });
     if (!p || g.status === "Archived") return "";
-    const when = p.projectedOn ? formatGoalDate(p.projectedOn, now) : null;
-    if (g.status === "Missed") {
-        const there = etaRange(g, now) ?? (when && t("around {from}", { from: when }));
-        return there ? t("The deadline was {date}; at this pace you get there {there}.", { date: formatGoalDate(g.deadline!, now), there }) : t("The deadline was {date}.", { date: formatGoalDate(g.deadline!, now) });
-    }
-    if (!predictions) return g.deadline ? t("Deadline {date}.", { date: formatGoalDate(g.deadline, now) }) : "";
+    const when = shortEta(g, now), deadline = g.deadline && formatGoalDate(g.deadline, now);
+    if (g.status === "Missed") return when ? t("Deadline was {deadline} · {when}", { deadline: deadline!, when }) : t("Deadline was {deadline}", { deadline: deadline! });
+    if (!predictions) return deadline ? t("By {date}", { date: deadline }) : "";
     if (g.kind === "Lift") return liftOutlook(g, now);
     if (when) {
-        if (g.deadline && p.projectedOn! > g.deadline) return t("At this pace around {when}, after your deadline of {value}.", { when, value: formatGoalDate(g.deadline, now) });
-        return g.deadline ? t("On track: around {when}, deadline {date}.", { when, date: formatGoalDate(g.deadline, now) }) : t("At this pace: around {when}.", { when });
+        if (!deadline) return when;
+        return p.projectedOn! > g.deadline! ? t("Behind · {when}, deadline {deadline}", { when, deadline }) : t("On track · {when}", { when });
     }
-    if (isPeriodic(g.kind)) return t("It takes more than your usual {value}.", { value: periodWord(g.kind) });
-    return p.ratePerWeek == null ? t("A projected date shows after a few weeks of data.") : t("Not moving toward it at this pace.");
+    if (isPeriodic(g.kind)) return t("Above your usual");
+    return p.ratePerWeek == null ? t("Date after a few weeks of data") : t("Not on track");
 }
 
 /** For a row on the dashboard. */

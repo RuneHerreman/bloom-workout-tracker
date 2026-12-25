@@ -46,6 +46,9 @@ take something away.
 - **A page styles its layout, the kit styles the parts**: buttons are `Button`, labels and fields `Field` + `Input`, a white box `.ui-card`, a quiet box `.ui-panel`,
   headings `.ui-section-title` / `.ui-card-title` / `.ui-stat-group-label`, a small grey line `.ui-field-hint` (`.error` when it went wrong), nothing here yet `EmptyState`.
 - **Weights are 400, 500, 600, 700**; padding, margin and gap are steps of 0.125rem.
+- **A count is a number**: `4/3`, `2/8 weeks`, never "4 days this week, 1 over your goal". Dots or a bar still get their fraction next to the title.
+- **No subtitle that restates the title, no sentence under a control its label explains.** How a number was worked out and how far to trust it goes behind a "?" (`CardHeader info`, `MethodHint`), not in a line under the card. A setting that depends on another uses `needs` in the registry.
+- **Text that stays**: errors, warnings before something is lost, and why a number is missing.
 - **A tray of choices has one height**: `--tray` (a button's; a field's inside a `Field`) or `--tray-sm`. What's in it is never
   taller than it is wide.
 - A kit component imports its own stylesheet, so it never depends on which page was opened before.

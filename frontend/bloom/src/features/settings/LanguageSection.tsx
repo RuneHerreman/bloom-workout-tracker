@@ -21,14 +21,14 @@ function LanguageSection() {
         <Card as="section" className="profile-section" id="language">
             <CardHeader title={t("Language")} />
             <div className="settings-rows">
-                <SettingRow label={t("App language")} hint={t("Emails and some server messages are still in English.")} control={id =>
+                <SettingRow label={t("App language")} control={id =>
                     <Select size="sm" aria-labelledby={id} value={currentLanguage()} onChange={v => setLanguage(v as Language)}
                         options={LANGUAGES.map(l => ({ value: l.value, label: l.label }))} />} />
-                <SettingRow label={t("Location")} hint={t("Food search lists products sold here first.")} control={id =>
+                <SettingRow label={t("Location")} hint={t("For the food search.")} control={id =>
                     <Select size="sm" aria-labelledby={id} value={country}
                         onChange={v => { void update({ loggingAids: { foodCountry: String(v) } }).catch(() => undefined); }}
                         options={FOOD_REGIONS.map(r => ({ value: r.tag, label: regionName(r.code) }))} />} />
-                <SettingRow label={t("Time zone")} hint={t("Decides when your day starts, and when emails arrive.")} control={id =>
+                <SettingRow label={t("Time zone")} control={id =>
                     <Select size="sm" aria-labelledby={id} value={zone}
                         onChange={v => { setTimeZone(String(v)); setZone(String(v)); void update({}).catch(() => undefined); }}
                         options={[{ value: "", label: t("Automatic (this device)") }, ...ZONES.map(z => ({ value: z, label: z.replaceAll("_", " ") }))]} />} />

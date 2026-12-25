@@ -57,9 +57,8 @@ function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, c
     const rulesButton = useRef<HTMLButtonElement>(null);
     const [rulesOpen, setRulesOpen] = useState(false);
     const kinds = categories.length === 0 ? t("every kind") : categories.map(c => CATEGORIES.find(x => x.value === c)?.label ?? c).join(", ").toLowerCase();
-    const hint = mode === "Inbox" ? t("They wait under Workouts waiting")
-        : mode === "Auto" ? t("{value}{value2}, {minMinutes}+ min; the rest wait", { value: kinds[0].toUpperCase(), value2: kinds.slice(1), minMinutes })
-        : t("Not fetched");
+    const hint = mode === "Auto" ? t("{value}{value2}, {minMinutes}+ min; the rest wait", { value: kinds[0].toUpperCase(), value2: kinds.slice(1), minMinutes })
+        : undefined;
 
     return (
         <>

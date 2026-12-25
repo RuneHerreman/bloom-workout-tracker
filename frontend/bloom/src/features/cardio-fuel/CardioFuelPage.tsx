@@ -124,7 +124,7 @@ function CardioFuelContent() {
 
     return (
         <div className="insights-page tool-page cardio-fuel-page">
-            <PageHeader title={t("Cardio fuel")} subtitle={t("What to eat and drink for long sessions and races")}
+            <PageHeader title={t("Cardio fuel")}
                 actions={<Button variant="primary" onClick={e => edit("new", e.currentTarget as HTMLElement)}>{t("Add a race")}</Button>} />
 
             <div className="page-body">
@@ -159,7 +159,7 @@ function CardioFuelContent() {
                 </div>
             </div>
 
-            <p className="fuel-muted">{t("General guidance, not medical advice. Try everything in training first, never for the first time on race day.")}</p>
+            <p className="fuel-muted">{t("Not medical advice. Try it in training first.")}</p>
             </div>
 
             {editing && (

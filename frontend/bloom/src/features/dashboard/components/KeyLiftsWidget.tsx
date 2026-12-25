@@ -76,7 +76,7 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
         <Card className="key-lifts-widget" aria-busy={loading || undefined}>
             <CardHeader
                 title={t("Key lifts")}
-                subtitle={t("Your most-trained lifts, heaviest set per session over 6 months")}
+                subtitle={t("Last 6 months")}
                 action={<MoreLink to={metricPath("lifts")}>{t("All lifts")}</MoreLink>}
             />
             {loading ? <div className="lift-table"><Skeleton height="1.5rem" /><Skeleton height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>

@@ -111,9 +111,12 @@ test.describe("insights training load", () => {
             await expect(chart).toContainText("Form");
             const facts = p.getByRole("region", { name: "Insights" });
             await expect(facts.locator("dt")).toHaveText(["Fitness", "Fatigue", "Form", "Last 7 days", "Sessions with a load"]);
-            const about = p.getByRole("region", { name: "About these numbers" });
+            // The caveats are behind the "?" next to the headline.
+            await p.getByRole("button", { name: "About these numbers" }).click();
+            const about = p.getByRole("dialog");
             await expect(about).toContainText("7 of 42 sessions have no load (6 not rated, 1 without a time)");
             await expect(about).toContainText("3 minutes a set");
+            await p.keyboard.press("Escape");
             await expect(p.getByRole("region", { name: "Cardio load from heart rate" })).toBeVisible();
             await expect(p.locator("main")).not.toContainText(/injur|risk/i);
         });
@@ -146,7 +149,7 @@ test.describe("insights training load", () => {
         await mock(page, loadFixture(84, 12));
         await checkPage(page, "/insights/load", info, async p => {
             await open(p);
-            await expect(p.getByRole("region", { name: "About these numbers" })).toContainText("Fitness is still building: 12 of 28 days");
+            await expect(p.getByRole("region", { name: "Training load chart" })).toContainText("Form in 16 days");
             await expect(p.getByRole("region", { name: "Insights" }).locator("dd").nth(2)).toHaveText("–");
         });
     });

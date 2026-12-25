@@ -1,3 +1,4 @@
+import InfoHint from "../../../components/general/InfoHint.tsx";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleHelp, Ruler } from "../../../components/icons/index.tsx";
@@ -51,7 +52,10 @@ function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded, label }: 
             {waiting && <InsightReach title={tn(needed, "Insights can start after {count} more training day.", "Insights can start after {count} more training days.")} />}
             {smallest.length > 0 && (
                 <InsightReach icon={<Ruler size={16} />} label={t("What your data could have shown")}
-                    title={t("Nothing found yet. The smallest link that would show:")} items={smallest.map(detectableText)} />
+                    title={<>{t("No links found yet")}{" "}
+                        <InfoHint help size={14} title={t("The smallest link that would show")} label={t("What your data could have shown")}>
+                            <ul className="ui-note-list">{smallest.map(s => detectableText(s)).map(text => <li key={text}>{text}</li>)}</ul>
+                        </InfoHint></>} />
             )}
         </InsightStack>
     );

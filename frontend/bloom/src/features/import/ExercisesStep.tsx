@@ -116,7 +116,7 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                     <div className="imp-queue-head">
                         <div className="imp-queue-title">
                             <h2>{t("Exercises")}</h2>
-                            <span>{t("{done} of {count} done", { done, count: keys.length })}</span>
+                            <span>{`${done}/${keys.length}`}</span>
                         </div>
                         <div className="imp-progress" aria-hidden><span style={{ width: `${keys.length ? (done / keys.length) * 100 : 100}%` }} /></div>
                         <Segmented label={t("Show")} size="sm" fill value={filter} onChange={setFilter}

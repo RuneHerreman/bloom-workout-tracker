@@ -124,7 +124,7 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targe
                 )}
                 {!bloom && <p className="ui-field-hint">
                     {save
-                        ? t("These apply from today; earlier days keep their targets.")
+                        ? t("From today on")
                         : <>{t("Not sure? The")}{" "}<Link to="/tools/macro-calculator">{t("macro calculator")}</Link>{" "}{t("works them out from your weight trend and goal.")}</>}
                 </p>}
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}

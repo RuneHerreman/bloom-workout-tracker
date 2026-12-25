@@ -301,7 +301,7 @@ function MacroPage() {
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title={t("Macro calculator")} subtitle={t("A daily calorie and macro target, worked out from your own numbers")} />
+            <PageHeader title={t("Macro calculator")} />
 
             <div className="page-body tool-body">
                 <div className={`tool-peek overlay${heroShown ? "" : " shown"}`} aria-hidden>

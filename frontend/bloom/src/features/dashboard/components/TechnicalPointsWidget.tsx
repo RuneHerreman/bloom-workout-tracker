@@ -91,7 +91,6 @@ function TechnicalPointsWidget({ initialContent, onSave }: TechnicalPointsWidget
         <Card className="notes-widget">
             <CardHeader
                 title={t("Technique notes")}
-                subtitle={t("Cues to keep in mind while you train")}
                 action={<span className={`notes-status ${state}`} aria-live="polite">{SAVE_LABEL[state]}</span>}
             />
                 <div className="technical-points">

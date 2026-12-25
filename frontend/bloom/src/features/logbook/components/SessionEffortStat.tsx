@@ -68,7 +68,7 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
             <dd className="ui-stat-note">
                 {value === null ? t("How hard was it?") : describeSessionRpe(value)}
                 {shown && (
-                    <Sheet title={title} subtitle={t("The whole session, 0 to 10. You can change it later.")} anchor={tileRef} onClose={close}
+                    <Sheet title={title} anchor={tileRef} onClose={close}
                         width={19} panelClassName="effort-sheet"
                         phoneChildren={<EffortSliderBody value={value} prompt={prompt} onSave={save} onClose={close} />}>
                         <SessionRpePicker label={title} value={value} onChange={(n, picked) => (picked ? save(n) : undefined)} />

@@ -74,7 +74,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
     return (
         <Card as="section" className="program-run" aria-label={t("{name}, running", { name: program.name })}>
             <CardHeader title={program.name} action={<Menu label={t("{name} actions", { name: program.name })} actions={actions} />}
-                subtitle={current ? [t("Week {week} of {length}", { week: current.number, length }), current.plan.deload ? t("Deload") : "",
+                subtitle={current ? [t("Week {week}/{length}", { week: current.number, length }), current.plan.deload ? t("Deload") : "",
                     cardio && current.plan.cardioKm ? t("{km} km planned", { km: current.plan.cardioKm }) : "",
                     race ? countdown(race, today) : ""].filter(Boolean).join(" · ") : t("Starts {value}", { value: atTime(program.startDate!, 12).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "short" }) })} />
 

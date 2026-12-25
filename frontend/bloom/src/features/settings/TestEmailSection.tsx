@@ -30,12 +30,11 @@ function TestEmailSection() {
 
     return (
         <Card as="section" className="profile-section" id="test-email">
-            <CardHeader title={t("Email")} subtitle={t("Check that Bloom can reach your inbox.")} />
+            <CardHeader title={t("Email")} />
             {error && <div className="error-banner" role="alert">{error}</div>}
             <div className="profile-toggle-row">
                 <div className="profile-toggle-text">
                     <span className="profile-toggle-label">{t("Test email")}</span>
-                    <span className="profile-toggle-hint">{t("Sends a short message to the address on your account.")}</span>
                 </div>
                 <Button variant="secondary" icon={<Mail size={14} />} disabled={busy} onClick={send}>{busy ? t("Sending…") : t("Send test email")}</Button>
             </div>

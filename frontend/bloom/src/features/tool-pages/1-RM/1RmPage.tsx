@@ -128,7 +128,7 @@ function OneRepMaxPage() {
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title={t("1RM calculator")} subtitle={t("Estimate your max from a set, and see what to lift for any rep count")} />
+            <PageHeader title={t("1RM calculator")} />
 
             <div className="page-body tool-body">
                 <div className={`tool-peek overlay${heroGone ? " shown" : ""}`} aria-hidden>
@@ -140,7 +140,7 @@ function OneRepMaxPage() {
                         <LiftPicker options={options} value={exerciseId} onChange={pickExercise} />
                         {history && (
                             <p className="ui-field-hint">
-                                {t("Filled in from your best set in the last {value} weeks:", { value: RECENT_DAYS / 7 })}{" "}<b>{fmtSet(history.recent)}</b>, {fmtDate(history.recent.date)}.
+                                {t("Your best recent set:")}{" "}<b>{fmtSet(history.recent)}</b>, {fmtDate(history.recent.date)}
                             </p>
                         )}
                     </Field>
@@ -195,11 +195,10 @@ function OneRepMaxPage() {
                                         : t("More than {MAX_REPS} reps to failure can't give a useful estimate. Use a heavier set.", { MAX_REPS })}
                                 </p>
                             )}
-                            {est?.reliability === "exact" && <p className="ui-field-hint">{t("A single rep to failure is your max.")}</p>}
                             {est?.reliability === "rough" && (
                                 <p className="tool-note">{t("Above {RELIABLE_REPS} reps to failure the estimate gets rough. Sets of 3–8 reps give the best one.", { RELIABLE_REPS })}</p>
                             )}
-                            {history?.rough && (
+                            {history?.rough && est?.reliability !== "rough" && (
                                 <p className="tool-note">{t("You only log this lift above {RELIABLE_REPS} reps, so every estimate for it is rough.", { RELIABLE_REPS })}</p>
                             )}
                         </div>
@@ -215,7 +214,7 @@ function OneRepMaxPage() {
                     )}
 
                     <Card as="section" className="tool-table-panel" aria-label={t("What to lift")}>
-                        <CardHeader title={t("What to lift")} subtitle={<>{t("For a set of so many reps, leaving so many in reserve. Rounded down to {value} kg.", { value: fmtStep(step) })}</>} action={<Segmented label={t("Round to")} size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
+                        <CardHeader title={t("What to lift")} action={<Segmented label={t("Round to")} size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
                                 options={STEPS.map(s => ({ value: String(s), label: `${fmtStep(s)} kg` }))} />} />
                         {oneRm ? (
                             <div className="tool-table-scroll" tabIndex={0} role="region" aria-label={t("Weight per rep count")}>

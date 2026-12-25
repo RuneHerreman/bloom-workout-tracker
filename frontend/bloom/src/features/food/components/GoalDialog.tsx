@@ -106,7 +106,7 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                             options={(PROTEIN_OPTIONS.includes(value.proteinPerKg) ? PROTEIN_OPTIONS : [...PROTEIN_OPTIONS, value.proteinPerKg].sort())
                                 .map(p => ({ value: String(p), label: t("{value} g per kg", { value: num(p) }) }))} />
                     </Field>
-                    <Field label={t("Check-in day")}>
+                    <Field label={t("Check-in day")} info={t("Every {checkInDay} Bloom suggests calories and macros from what you actually burn and your goal. You accept, edit or skip it; nothing changes on its own.", { checkInDay: weekdayName(WEEKDAYS.indexOf(value.checkInDay)) })}>
                         <Select aria-labelledby={`${uid}-checkin`} value={value.checkInDay} onChange={d => setValue(v => ({ ...v, checkInDay: d as Weekday }))}
                             options={WEEKDAYS.map((d, i) => ({ value: d, label: weekdayName(i) }))} />
                     </Field>
@@ -124,18 +124,14 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                                 options={[{ value: "same", label: t("Same every day") }, { value: "training", label: t("More on training days") }]} />
                         </Field>
                         {shift > 0 && (
-                            <Field label={<>{t("On training days")}{" "}<em>{t("rest days get less")}</em></>}>
+                            <Field label={<>{t("On training days")}{" "}<em>{t("rest days get less")}</em></>} info={t("The week adds up to the same. A day counts as a training day once you log a workout.")}>
                                 <Segmented label={t("Extra on training days")} fill value={String(shift)} onChange={x => setValue(v => ({ ...v, trainingShiftPct: Number(x) }))}
                                     options={SHIFTS.map(x => ({ value: String(x), label: `+${x}%` }))} />
-                                <p className="ui-field-hint">{t("The week adds up to the same. A day counts as a training day once you log a workout.")}</p>
                             </Field>
                         )}
                     </>
                 )}
 
-                <p className="ui-field-hint">
-                    {t("Every {checkInDay} Bloom suggests calories and macros from what you actually burn and your goal. You accept, edit or skip it; nothing changes on its own.", { checkInDay: weekdayName(WEEKDAYS.indexOf(value.checkInDay)) })}
-                </p>
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 <div className="food-actions">
                     <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>

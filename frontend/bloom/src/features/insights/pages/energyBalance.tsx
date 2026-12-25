@@ -10,7 +10,7 @@ import EmptyState from "../../../components/ui/EmptyState.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import StatGrid, { type Stat } from "../../../components/ui/StatGrid.tsx";
-import MethodLink from "../../methods/MethodLink.tsx";
+import MethodHint from "../../methods/MethodHint.tsx";
 import PeriodNav from "../metric/PeriodNav.tsx";
 import { useLoad } from "../metric/useLoad.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
@@ -35,18 +35,12 @@ const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateStrin
 const signedKcal = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}`;
 
 function dayStat(d: EnergyDayData, hide: boolean): Stat {
-    const n = (v: number) => (hide ? HIDDEN : fmt(v));
-    const notes = [
-        d.burnKcal == null ? null : t("Burned {value}", { value: n(d.burnKcal) }),
-        d.intakeKcal == null ? null : t("Ate {value}", { value: n(d.intakeKcal) }),
-        d.inProgress ? t("In progress") : d.burnKcal != null && d.balanceKcal == null ? t("Food not complete") : null,
-        d.estimated ? t("Estimate") : null,
-    ].filter(Boolean);
+    // What was eaten and burned is in the chart above, one tap away; here only what makes a day not count.
     return {
         label: weekday(d.date),
         value: d.balanceKcal == null ? "–" : hide ? HIDDEN : signedKcal(d.balanceKcal),
         unit: d.balanceKcal == null || hide ? undefined : "kcal",
-        note: notes.length ? notes.join(" · ") : undefined,
+        note: d.inProgress ? t("In progress") : d.burnKcal != null && d.balanceKcal == null ? t("Food not complete") : undefined,
     };
 }
 
@@ -135,13 +129,11 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
                                 </EmptyState>
                             ) : <>
                                 <Card as="section" className="metric-panel" aria-label={t("Week")}>
-                                    <CardHeader
+                                    <CardHeader info={<MethodHint to="energy-balance" />}
                                         title={week.verdict ? VERDICTS[week.verdict] ?? week.verdict : t("No verdict yet")}
-                                        subtitle={week.verdict ? t("Based on {count} of 7 days", { count: week.countedDays })
-                                            : t("{count} of 7 days with complete food; a verdict needs 4.", { count: week.countedDays })} />
+                                        subtitle={t("{count}/7 days complete", { count: week.countedDays })} />
                                     <WeekChart week={week} hide={hide} />
                                     <StatGrid stats={totals(week, hide)} />
-                                    <MethodLink to="energy-balance" />
                                 </Card>
                                 <Card as="section" className="metric-panel" aria-label={t("Days")}>
                                     <CardHeader title={t("Days")} />

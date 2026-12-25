@@ -151,7 +151,6 @@ function LeaderboardContent() {
                         return { value: m.value, label: <span className="lb-tab"><Icon size={14} aria-hidden /> {m.label}</span> };
                     })} />
                     <span className="lb-toolbar-hint">
-                        {metricInfo.describe}
                         <InfoHint title={t("How it's scored")} label={t("How the leaderboard is scored")}>
                             <ul className="info-hint-scale">
                                 <li><b>{t("Volume")}</b>{" "}{t("reps × weight, warm-ups excluded, lbs converted to kg")}</li>

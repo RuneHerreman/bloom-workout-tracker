@@ -106,7 +106,7 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
                     {cursor != null
                         ? <>{at && <b>{at} · </b>}{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
                             {axis === "time" ? t(" · {value} km", { value: (streams.distanceM[cursor] / 1000).toFixed(2) }) : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
-                        : t("Hover or tap a chart")}
+                        : "\u00a0"}
                 </p>
                 {canTime && (
                     <Segmented size="sm" label={t("Chart x axis")} value={axis} onChange={setMode}

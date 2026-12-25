@@ -9,7 +9,7 @@ interface Reading {
 
 interface ChartReadoutProps {
     /** At rest: what the chart shows and its headline number ("Average", "81.9 kg"). */
-    rest: Reading;
+    rest: Reading & { /** A small "?" behind the label. */ hint?: ReactNode };
     /** The hovered point; it swaps in place of `rest` (the date as label, the point's value). */
     hovered?: Reading | null;
     /** A smaller stat on the right ("Change", "+0.4 kg"); it stays while hovering. */
@@ -24,7 +24,7 @@ function ChartReadout({ rest, hovered, side, compact }: ChartReadoutProps) {
     return (
         <div className={`ui-readout${compact ? " compact" : ""}`}>
             <div className="ui-readout-main" data-active={hovered ? true : undefined}>
-                <span className="ui-readout-label">{shown.label}</span>
+                <span className="ui-readout-label">{shown.label}{!hovered && rest.hint}</span>
                 <span className="ui-readout-value">{shown.value}{shown.unit && <span className="ui-readout-unit"> {shown.unit}</span>}</span>
             </div>
             {side && (

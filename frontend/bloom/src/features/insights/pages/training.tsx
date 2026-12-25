@@ -77,7 +77,7 @@ export function WorkoutsMetric({ def }: { def: MetricDef }) {
                 const best = pts.reduce<TrainingPoint | null>((b, x) => (!b || x.workouts > b.workouts ? x : b), null);
                 return [
                     { label: t("Training days"), value: fmt(pts.reduce((a, x) => a + x.activeDays, 0)) },
-                    ...(goal && p.bucket === "Week" ? [{ label: t("Weeks at goal"), value: t("{count} of {count2}", { count: pts.filter(x => x.activeDays >= goal).length, count2: pts.length }) }] : []),
+                    ...(goal && p.bucket === "Week" ? [{ label: t("Weeks at goal"), value: `${pts.filter(x => x.activeDays >= goal).length}/${pts.length}` }] : []),
                     { label: t("Busiest {value}", { value: p.bucket.toLowerCase() }), value: best && best.workouts ? `${best.workouts} · ${bucketLabel(best.start, p.bucket).replace(t("Week of "), "")}` : "–" },
                     { label: t("Sets per workout"), value: weeks.length ? fmt(pts.reduce((a, x) => a + x.sets, 0) / Math.max(1, pts.reduce((a, x) => a + x.workouts, 0)), 1) : "–" },
                 ];

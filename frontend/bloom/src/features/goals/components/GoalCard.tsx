@@ -7,7 +7,7 @@ import Card from "../../../components/ui/Card.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import { archiveGoal, deleteGoal, extendGoal, type GoalData } from "../api.ts";
-import { formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText, shortEta } from "../goalText.ts";
+import { doneText, rowTitle, formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText, shortEta } from "../goalText.ts";
 import GoalBar from "./GoalBar.tsx";
 import GoalChart from "./GoalChart.tsx";
 import { dayFrom } from "../days.ts";
@@ -25,7 +25,7 @@ function facts(g: GoalData): { label: string; value: string }[] {
         ...(isPeriodic(g.kind)
             ? [
                 { label: t("This {value}", { value: periodWord(g.kind) }), value: formatValue(g.kind, p.current ?? 0) },
-                { label: t("In a row"), value: t("{value} of {value2}", { value: p.periodsDone ?? 0, value2: g.periods ?? 1 }) },
+                { label: t("In a row"), value: `${p.periodsDone ?? 0}/${g.periods ?? 1}` },
             ]
             : [
                 { label: t("Now"), value: p.current == null ? "—" : formatValue(g.kind, p.current) },
@@ -56,7 +56,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
     const [error, setError] = useState<string | null>(null);
     const bodyId = useId();
     const predictions = usePreferences().preferences.feedback.predictions;
-    const title = goalTitle(goal, exercise);
+    const title = rowTitle(g => goalTitle(g, exercise), goal);
     const done = goal.progress?.done ?? 0;
     const status = STATUS[goal.status];
     const missed = goal.status === "Missed";
@@ -121,7 +121,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
                 <button type="button" className="goal-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
                     <span className="goal-title">{title}</span>
                     {status && <Chip>{status}</Chip>}
-                    <span className="goal-done">{Math.floor(done * 100)}%</span>
+                    <span className="goal-done">{doneText(goal)}</span>
                     <ChevronDown size={16} className="goal-chevron" aria-hidden />
                 </button>
             </h2>

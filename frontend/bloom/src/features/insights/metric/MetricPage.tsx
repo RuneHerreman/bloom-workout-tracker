@@ -46,6 +46,8 @@ interface MetricPageProps {
     picker?: ReactNode;
     /** Under the chart, before the legend (e.g. a Distance / Time / Pace switch). */
     controls?: ReactNode;
+    /** A "?" behind the headline's label: how far to trust the number. */
+    about?: ReactNode;
     /** A panel of its own, before the facts (e.g. race predictions). */
     children?: ReactNode;
     /** The page's insight notes (`InsightNotes`): always last, so when they arrive nothing under them moves. */
@@ -69,7 +71,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
 /** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
 const ZOOM_MIN_POINTS = 48;
 
-function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, children, insights, chart }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, about, children, insights, chart }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
     // mouse zooms too, and opens the strip on what you picked.
@@ -108,7 +110,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
 
                 <Card as="section" className="metric-panel metric-main" aria-label={t("{title} chart", { title })}>
                     <div aria-live="polite">
-                        <ChartReadout rest={rest} hovered={point ? head : null}
+                        <ChartReadout rest={{ ...rest, hint: about }} hovered={point ? head : null}
                             side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone, hint: point ? undefined : <ChangeNoiseHint clear={model.changeClear} /> } : undefined} />
                     </div>
 

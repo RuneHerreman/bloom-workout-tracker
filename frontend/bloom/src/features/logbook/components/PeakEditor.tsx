@@ -108,7 +108,7 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
 
                 <div className="peak-editor-nav">
                     <Button size="sm" variant="ghost" icon={<ChevronLeft aria-hidden />} disabled={step === 0} onClick={() => setStep(step - 1)}>{t("Back")}</Button>
-                    <span className="peak-editor-count">{t("{value} of {count}", { value: step + 1, count: tiles.length })}</span>
+                    <span className="peak-editor-count">{`${step + 1}/${tiles.length}`}</span>
                     <Button size="sm" variant="ghost" iconEnd={<ChevronRight aria-hidden />} disabled={step + 1 >= tiles.length} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
                 </div>
 

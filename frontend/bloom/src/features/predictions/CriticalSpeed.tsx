@@ -3,7 +3,7 @@ import CardHeader from "../../components/ui/CardHeader.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import StatGrid from "../../components/ui/StatGrid.tsx";
-import MethodLink from "../methods/MethodLink.tsx";
+import MethodHint from "../methods/MethodHint.tsx";
 import { getCriticalSpeed } from "./api.ts";
 import { csComparison, csDetail, csGap, csNote, paceText } from "./predictionText.ts";
 import { t } from "../../i18n/index.ts";
@@ -16,20 +16,23 @@ function CriticalSpeed() {
     const fit = data.data;
     return (
         <Card as="section" className="metric-panel" aria-label={t("Critical speed")}>
-            <CardHeader title={t("Critical speed")} />
+            <CardHeader title={t("Critical speed")} info={
+                <MethodHint to="critical-speed">
+                    {fit && <>
+                        <p>{csDetail(fit, data.used.length)}. {csNote(fit)}</p>
+                        <p><b>{t("D′")}</b>{" "}{t("what you can run above it")}</p>
+                        {fit.comparisons.map(c => <p key={c.key}>{csComparison(c)}</p>)}
+                    </>}
+                </MethodHint>
+            } />
             {fit
                 ? (
-                    <>
-                        <StatGrid stats={[
-                            { label: t("Critical speed"), value: paceText(fit.paceSecondsPerKm), note: csDetail(fit, data.used.length) },
-                            { label: t("D′"), value: t("{value} m", { value: fit.dPrimeM }), note: t("what you can run above it") },
+                    <StatGrid stats={[
+                            { label: t("Critical speed"), value: paceText(fit.paceSecondsPerKm), note: fit.provisional || fit.stdErrPct == null ? t("Provisional") : undefined },
+                            { label: t("D′"), value: t("{value} m", { value: fit.dPrimeM }) },
                         ]} />
-                        <p className="metric-note">{csNote(fit)}</p>
-                        {fit.comparisons.map(c => <p key={c.key} className="metric-note">{csComparison(c)}</p>)}
-                    </>
                 )
                 : <p className="metric-note">{csGap(data.gap!)}</p>}
-            <MethodLink to="critical-speed" />
         </Card>
     );
 }

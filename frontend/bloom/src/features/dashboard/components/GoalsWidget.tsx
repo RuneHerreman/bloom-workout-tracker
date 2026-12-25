@@ -7,7 +7,7 @@ import MoreLink from "../../../components/ui/MoreLink.tsx";
 import GoalBar from "../../goals/components/GoalBar.tsx";
 import type { GoalData } from "../../goals/api.ts";
 import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
-import { isBody, nowText, shortOutlook, sortGoals } from "../../goals/goalText.ts";
+import { doneText, rowTitle, isBody, nowText, shortOutlook, sortGoals } from "../../goals/goalText.ts";
 import {t} from "../../../i18n/index.ts";
 
 const SHOWN = 3;
@@ -27,7 +27,7 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
     const { ref, height } = useRememberedHeight<HTMLDivElement>("goals", !!goals && !failed, 146);
     return (
         <Card className="goals-widget" aria-busy={!goals && !failed ? true : undefined}>
-            <CardHeader title={t("Goals")} action={<MoreLink to="/insights">{open.length > SHOWN ? t("All {count} goals", { count: open.length }) : t("Goals")}</MoreLink>} />
+            <CardHeader title={t("Goals")} action={<MoreLink to="/insights">{open.length > SHOWN ? t("All {count} goals", { count: open.length }) : t("All")}</MoreLink>} />
             <div ref={ref}>
             {failed ? <EmptyState>{t("Couldn't load your goals.")}</EmptyState>
                     : !goals ? (
@@ -42,10 +42,10 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
                                 <ul className="goal-rows">
                                     {open.slice(0, SHOWN).map(g => (
                                         <li key={g.id}>
-                                            <span className="goal-row-head"><span>{titleOf(g)}</span><span>{Math.floor((g.progress?.done ?? 0) * 100)}%</span></span>
+                                            <span className="goal-row-head"><span>{rowTitle(titleOf, g)}</span><span>{doneText(g)}</span></span>
                                             <GoalBar done={g.progress?.done ?? 0} />
                                             <span className="goal-row-foot">
-                                                <span>{hideNumbers && isBody(g.kind) ? "" : nowText(g).split(" · started")[0]}</span>
+                                                <span>{hideNumbers && isBody(g.kind) ? "" : nowText(g)}</span>
                                                 <span>{shortOutlook(g)}</span>
                                             </span>
                                         </li>

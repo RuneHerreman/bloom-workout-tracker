@@ -70,7 +70,7 @@ function amountModel(p: Period, r: ReturnType<typeof useFood>, o: {
         ],
         facts: vals.length ? [
             { label: t("Days logged"), value: fmt(days.length) },
-            ...(targeted.length ? [{ label: t("Within 10% of target"), value: t("{near} of {count}", { near, count: targeted.length }) }] : []),
+            ...(targeted.length ? [{ label: t("Within 10% of target"), value: `${near}/${targeted.length}` }] : []),
             { label: t("Highest"), value: `${f(Math.max(...vals))}${unit ? ` ${unit}` : ""}` },
             { label: t("Lowest"), value: `${f(Math.min(...vals))}${unit ? ` ${unit}` : ""}` },
         ] : [],

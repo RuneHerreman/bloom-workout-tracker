@@ -34,21 +34,21 @@ function ReviewSkeleton() {
     );
 }
 
-/** Sets per muscle group: this week as the bar, last week as a tick, the numbers spelled out underneath. */
-function MuscleSets({ current, previous, average, hasAverage }: { current: Groups; previous: Groups; average: Groups; hasAverage: boolean }) {
+/** Sets per muscle group: this week as the bar, last week as a tick, and the difference. */
+function MuscleSets({ current, previous }: { current: Groups; previous: Groups }) {
     const rows = useMemo(() => {
-        const names = new Set([...current, ...previous, ...average].map(g => g.muscleGroup));
+        const names = new Set([...current, ...previous].map(g => g.muscleGroup));
         const sets = (list: Groups, name: string) => list.find(g => g.muscleGroup === name)?.sets ?? 0;
         return [...names]
-            .map(name => ({ name, now: sets(current, name), before: sets(previous, name), avg: sets(average, name) }))
+            .map(name => ({ name, now: sets(current, name), before: sets(previous, name) }))
             .sort((a, b) => b.now - a.now || b.before - a.before || a.name.localeCompare(b.name));
-    }, [current, previous, average]);
+    }, [current, previous]);
     const max = Math.max(1, ...rows.flatMap(r => [r.now, r.before]));
     const pct = (v: number) => `${(v / max) * 100}%`;
 
     return (
         <Card as="section" aria-label={t("Sets per muscle group")}>
-            <CardHeader title={t("Sets per muscle group")} subtitle={t("Working sets vs last week")} />
+            <CardHeader title={t("Sets per muscle group")} subtitle={t("vs last week")} />
             {rows.length === 0
                 ? <EmptyState>{t("No strength sets this week.")}</EmptyState>
                 : (
@@ -62,7 +62,7 @@ function MuscleSets({ current, previous, average, hasAverage }: { current: Group
                                 </span>
                                 <span className="review-muscle-value">{formatNumber(r.now)}</span>
                                 <span className="review-muscle-compare">
-                                    {signed(r.now - r.before)} · {against(formatNumber(r.before), hasAverage ? formatNumber(r.avg) : null)}
+                                    {signed(r.now - r.before)}
                                 </span>
                             </li>
                         ))}
@@ -115,23 +115,18 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
     const showHealth = preferences.modules.healthData;
     const showWeight = !preferences.privacy.hideSensitiveNumbers;
 
-    const { current: cur, previous: prev, average: avg, goal } = data;
-    const hasAverage = data.averagePeriods > 0;
-    const isCurrentWeek = toIsoDate(startOfWeek(new Date())) === data.from;
+    const { current: cur, previous: prev, goal } = data;
     // Insights are about the year up to now, so they'd be out of place in an old review.
     const recent = monday >= addDays(startOfWeek(new Date()), -7);
-    const cmp = (previous: number, average: number, fmt: (n: number) => string = formatNumber) =>
-        against(fmt(previous), hasAverage ? fmt(average) : null);
-
-    const compareOptional = (previous: number | null, average: number | null, fmt: (n: number) => string) =>
-        against(previous === null ? t("no data") : fmt(previous), hasAverage && average !== null ? fmt(average) : null);
+    const cmp = (previous: number, fmt: (n: number) => string = formatNumber) => against(fmt(previous), null);
+    const compareOptional = (previous: number | null, fmt: (n: number) => string) => previous === null ? undefined : cmp(previous, fmt);
 
     const health: Fact[] = [];
     if (showHealth) {
-        const h = cur.health, p = prev.health, a = avg.health;
-        if (h.avgSleepMinutes !== null) health.push({ label: t("Sleep per night"), value: formatMinutes(h.avgSleepMinutes), caption: compareOptional(p.avgSleepMinutes, a.avgSleepMinutes, formatMinutes) });
-        if (h.avgRestingHr !== null) health.push({ label: t("Resting heart rate"), value: `${formatNumber(h.avgRestingHr, 0)} bpm`, caption: compareOptional(p.avgRestingHr, a.avgRestingHr, n => formatNumber(n, 0)) });
-        if (h.avgSteps !== null) health.push({ label: t("Steps per day"), value: formatNumber(h.avgSteps, 0), caption: compareOptional(p.avgSteps, a.avgSteps, n => formatNumber(n, 0)) });
+        const h = cur.health, p = prev.health;
+        if (h.avgSleepMinutes !== null) health.push({ label: t("Sleep per night"), value: formatMinutes(h.avgSleepMinutes), caption: compareOptional(p.avgSleepMinutes, formatMinutes) });
+        if (h.avgRestingHr !== null) health.push({ label: t("Resting heart rate"), value: `${formatNumber(h.avgRestingHr, 0)} bpm`, caption: compareOptional(p.avgRestingHr, n => formatNumber(n, 0)) });
+        if (h.avgSteps !== null) health.push({ label: t("Steps per day"), value: formatNumber(h.avgSteps, 0), caption: compareOptional(p.avgSteps, n => formatNumber(n, 0)) });
     }
     const healthMissing = showHealth && health.length === 0;
     if (showWeight && cur.health.weightKg !== null) {
@@ -139,11 +134,10 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
         health.push({
             label: t("Weight"),
             value: `${formatNumber(cur.health.weightKg)} kg`,
-            caption: change === null ? t("first weigh-in in a while") : t("{value} kg since the weigh-in before", { value: signed(change, 1) }),
+            caption: change === null ? undefined : `${signed(change, 1)} kg`,
         });
     }
 
-    const remaining = goal ? goal.periodTarget - goal.activeDays : 0;
     const cardioIdle = cur.cardio.sessions === 0;
 
     return (
@@ -154,26 +148,25 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                     value={formatNumber(cur.sessions)}
                     unit={cur.sessions === 1 ? t("workout") : t("workouts")}
                     change={percentChange(cur.sessions, prev.sessions)}
-                    caption={cmp(prev.sessions, avg.sessions)}
+                    caption={cmp(prev.sessions)}
                 />
                 <ReviewTile
                     label={t("Volume")}
                     value={formatKg(cur.volumeKg)}
                     change={percentChange(cur.volumeKg, prev.volumeKg)}
-                    caption={cmp(prev.volumeKg, avg.volumeKg, formatKg)}
+                    caption={cmp(prev.volumeKg, formatKg)}
                 />
                 <ReviewTile
                     label={t("Working sets")}
                     value={formatNumber(cur.sets)}
                     change={percentChange(cur.sets, prev.sets)}
-                    caption={cmp(prev.sets, avg.sets)}
+                    caption={cmp(prev.sets)}
                 />
                 {goal ? (
                     <ReviewTile
                         label={t("Weekly goal")}
                         value={`${goal.activeDays} / ${goal.periodTarget}`}
                         unit={t("days")}
-                        caption={goal.reached ? t("Goal reached") : isCurrentWeek ? t("{remaining} more to reach your goal", { remaining }) : t("{remaining} short of the goal", { remaining })}
                     >
                         <span className="review-goal" aria-hidden>
                             <span style={{ width: `${Math.min(100, (goal.activeDays / goal.periodTarget) * 100)}%` }} />
@@ -185,22 +178,22 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                         value={formatNumber(cur.activeDays)}
                         unit={cur.activeDays === 1 ? t("day") : t("days")}
                         change={percentChange(cur.activeDays, prev.activeDays)}
-                        caption={cmp(prev.activeDays, avg.activeDays)}
+                        caption={cmp(prev.activeDays)}
                     />
                 )}
             </div>
 
             <div className="review-grid">
-                <MuscleSets current={cur.setsByMuscleGroup} previous={prev.setsByMuscleGroup} average={avg.setsByMuscleGroup} hasAverage={hasAverage} />
+                <MuscleSets current={cur.setsByMuscleGroup} previous={prev.setsByMuscleGroup} />
                 <div className="review-stack">
                     <Records prs={data.prs} />
                     {showCardio && (
                         <Facts
                             title={t("Cardio")}
                             facts={cardioIdle ? [] : [
-                                { label: t("Distance"), value: `${formatNumber(cur.cardio.distanceKm)} km`, caption: cmp(prev.cardio.distanceKm, avg.cardio.distanceKm, n => `${formatNumber(n)} km`) },
-                                { label: t("Time"), value: formatMinutes(cur.cardio.durationMinutes), caption: cmp(prev.cardio.durationMinutes, avg.cardio.durationMinutes, formatMinutes) },
-                                { label: t("Sessions"), value: formatNumber(cur.cardio.sessions), caption: cmp(prev.cardio.sessions, avg.cardio.sessions) },
+                                { label: t("Distance"), value: `${formatNumber(cur.cardio.distanceKm)} km`, caption: cmp(prev.cardio.distanceKm, n => `${formatNumber(n)} km`) },
+                                { label: t("Time"), value: formatMinutes(cur.cardio.durationMinutes), caption: cmp(prev.cardio.durationMinutes, formatMinutes) },
+                                { label: t("Sessions"), value: formatNumber(cur.cardio.sessions), caption: cmp(prev.cardio.sessions) },
                             ]}
                             empty={cardioIdle && <EmptyState>{t("No cardio this week.")}</EmptyState>}
                         />
@@ -220,10 +213,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                 </div>
             </div>
             {recent && <InsightNotes page="review" max={2} />}
-            <p className="ui-field-hint">
-                {t("Weeks run Monday to Sunday (UTC), compared with the week before and the four before that.")}{" "}
-                <Link to={`/year/${monday.getFullYear()}`} className="review-link">{t("See your {value} in review", { value: monday.getFullYear() })}</Link>
-            </p>
+            <p className="ui-field-hint"><Link to={`/year/${monday.getFullYear()}`} className="review-link">{t("See your {value} in review", { value: monday.getFullYear() })}</Link></p>
         </div>
     );
 }

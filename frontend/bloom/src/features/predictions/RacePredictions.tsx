@@ -5,7 +5,7 @@ import { formatTime } from "../goals/goalText.ts";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getRacePredictions } from "./api.ts";
 import { raceDetail, raceNote } from "./predictionText.ts";
-import MethodLink from "../methods/MethodLink.tsx";
+import MethodHint from "../methods/MethodHint.tsx";
 import DataTable, { type Columns } from "../../components/ui/DataTable.tsx";
 import {t} from "../../i18n/index.ts";
 
@@ -22,10 +22,8 @@ function RacePredictions() {
     if (!on || !data) return null;
     return (
         <Card as="section" className="metric-panel" aria-label={t("Race predictions")}>
-            <CardHeader title={t("Race predictions")} />
+            <CardHeader title={t("Race predictions")} info={<MethodHint to="predictions"><p>{raceNote(data)}</p></MethodHint>} />
             <DataTable label={t("Race predictions")} columns={COLUMNS} data={data.races} getRowId={r => r.key} density="compact" />
-            <p className="metric-note">{raceNote(data)}</p>
-            <MethodLink to="predictions" />
         </Card>
     );
 }

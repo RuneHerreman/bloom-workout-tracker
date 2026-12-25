@@ -68,9 +68,9 @@ function AccountSection({
             <Card as="section" className="profile-section" id="data">
                 <CardHeader title={t("Your data")} />
                 <div className="settings-rows">
-                    <SettingRow label={t("Export everything")} hint={t("Workouts, food and body data as a file")} control={<Button size="sm" icon={<Download aria-hidden />} onClick={onExport}>{t("Export")}</Button>} />
-                    <SettingRow label={t("Import")} hint={t("From a CSV, Excel, Bloom backup or MacroFactor")} control={<Button size="sm" icon={<Upload aria-hidden />} to="/import">{t("Import")}</Button>} />
-                    <SettingRow label={t("Delete account")} hint={t("Deletes everything. This can't be undone.")} control={<Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} onClick={onDelete}>{t("Delete")}</Button>} />
+                    <SettingRow label={t("Export everything")} control={<Button size="sm" icon={<Download aria-hidden />} onClick={onExport}>{t("Export")}</Button>} />
+                    <SettingRow label={t("Import")} control={<Button size="sm" icon={<Upload aria-hidden />} to="/import">{t("Import")}</Button>} />
+                    <SettingRow label={t("Delete account")} control={<Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} onClick={onDelete}>{t("Delete")}</Button>} />
                 </div>
             </Card>
         </>

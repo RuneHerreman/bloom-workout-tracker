@@ -34,13 +34,6 @@ export interface WeekView {
 const WEEKDAYS = Array.from({ length: 7 }, (_, day) => weekdayName(day, "narrow"));
 const DAY_NAMES = Array.from({ length: 7 }, (_, day) => weekdayName(day));
 
-function weekLine({ trained, goal, todayIndex }: WeekView): string {
-    const left = goal - trained;
-    if (left <= 0) return trained > goal ? t("{trained} days this week, {value} over your goal", { trained, value: trained - goal }) : t("Weekly goal reached");
-    const daysLeft = 7 - todayIndex;
-    return t("{left} more {value} to reach {goal}{value2}", { left, value: left === 1 ? t("day") : t("days"), goal, value2: left > daysLeft ? t(" (not this week)") : "" });
-}
-
 /** The top of the dashboard: today's rings (or bars), then this week's training days against the goal; `week` is null while it loads. */
 function TodayCard({ rings, style, week }: { rings: RingView[]; style: DashboardTodayStyle; week: WeekView | null }) {
     return (
@@ -79,7 +72,7 @@ function TodayCard({ rings, style, week }: { rings: RingView[]; style: Dashboard
                 <div className="today-week">
                     <span className="today-week-text">
                         <span className="today-week-title">{t("Training this week")}</span>
-                        <span className="today-week-line"><Skeleton width="9rem" height="1em" /></span>
+                        <span className="today-week-line"><Skeleton width="1.75rem" height="1em" /></span>
                     </span>
                     <ol className="week-days skeleton-pulse" aria-hidden>{WEEKDAYS.map((d, i) => <li key={i}>{d}</li>)}</ol>
                 </div>
@@ -87,7 +80,7 @@ function TodayCard({ rings, style, week }: { rings: RingView[]; style: Dashboard
                 <Link to="/review/week" className="today-week">
                     <span className="today-week-text">
                         <span className="today-week-title">{t("Training this week")}</span>
-                        <span className="today-week-line">{weekLine(week)}</span>
+                        <span className="today-week-line">{week.trained}/{week.goal}</span>
                     </span>
                     <ol className="week-days" aria-label={t("Days trained this week")}>
                         {WEEKDAYS.map((d, i) => (

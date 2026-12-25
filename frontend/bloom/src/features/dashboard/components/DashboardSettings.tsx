@@ -46,7 +46,7 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     const labelOf = (ring: DashboardRing) => RINGS.find(r => r.key === ring)?.label ?? ring;
 
     return (
-        <Overlay title={t("Dashboard")} subtitle={t("Saved to your account")} onClose={onClose} panelClassName="dash-settings">
+        <Overlay title={t("Dashboard")} onClose={onClose} panelClassName="dash-settings">
             {error && <p className="ui-field-hint error" role="alert">{error}</p>}
 
             <section className="dash-settings-group" aria-labelledby="dash-settings-today">
@@ -78,7 +78,6 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
                                 <li key={c.key} className="dash-settings-card">
                                     <span className="dash-settings-card-text">
                                         <span id={id} className="dash-settings-card-label">{c.label}</span>
-                                        <span className="ui-field-hint">{c.hint}</span>
                                     </span>
                                     <button type="button" className="dash-pin" aria-pressed={pinned} onClick={() => togglePin(c.key)}
                                         aria-label={`${pinned ? "Unpin" : "Pin"} ${c.label}`} title={pinned ? t("Unpin from the top") : t("Pin to the top")}>

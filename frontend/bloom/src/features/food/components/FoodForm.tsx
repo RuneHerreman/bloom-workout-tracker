@@ -266,7 +266,6 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
                                     <Button variant="soft" className="food-barcode-scan" icon={<ScanBarcode aria-hidden />} onClick={() => setScanningBarcode(true)}>{t("Scan")}</Button>
                                 )}
                             </div>
-                            <span className="ui-field-hint">{t("Scanning it later finds this food first, before the food databases.")}</span>
                         </div>
                     )}
                 </>
@@ -281,8 +280,7 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
                         <>
                             <h4 className="ui-stat-group-label">{t("Describe this serving")}</h4>
                             <div className="food-wizard-field">
-                                <NumberField label={t("Serving weight")} unit="g" value={servingGrams} onChange={setServingGrams} placeholder={t("Enter serving weight")}
-                                    hint={t("With the weight, you can log this food in grams too.")} />
+                                <NumberField label={t("Serving weight")} unit="g" value={servingGrams} onChange={setServingGrams} placeholder={t("Enter serving weight")} />
                             </div>
                             <div className="food-wizard-field">
                                 <span className="ui-field-label" id="food-serving-size">{t("Serving size")}{" "}<em>{t("Required")}</em></span>

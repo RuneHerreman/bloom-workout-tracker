@@ -72,7 +72,6 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
                     </Field>
                     <Button variant="primary" type="submit" disabled={!!busy}>{busy === "copy" ? t("Copying…") : t("Copy")}</Button>
                 </div>
-                <p className="ui-field-hint">{t("New entries with your foods' current values;")}{" "}{all ? t("this day stays") : t("these stay")}{" "}{t("as")}{" "}{all ? t("it is") : t("they are")}.</p>
             </form>
 
             <form className="food-form" onSubmit={save} noValidate>
@@ -83,7 +82,6 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
                         </Field>
                         <Button variant="secondary" type="submit" disabled={!!busy}>{busy === "save" ? t("Saving…") : t("Save")}</Button>
                     </div>
-                    <p className="ui-field-hint">{t("Log it again in one tap from Add.")}</p>
                 </form>
 
             {error && <p className="ui-field-hint error" role="alert">{error}</p>}

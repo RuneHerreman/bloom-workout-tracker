@@ -664,7 +664,7 @@ test.describe("expenditure estimate", () => {
                     return;
                 }
                 await expect(p.getByRole("heading", { name: "Deficit" })).toBeVisible();
-                await expect(p.getByText("Based on 5 of 7 days")).toBeVisible();
+                await expect(p.getByText("5/7 days complete")).toBeVisible();
                 await expect(p.getByText("In progress")).toBeVisible();
                 await p.getByRole("button", { name: "About Burned" }).click();
                 await expect(p.getByText(/Not checked against your weight yet/)).toBeVisible();

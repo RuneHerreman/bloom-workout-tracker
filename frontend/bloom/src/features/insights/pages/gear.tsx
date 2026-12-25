@@ -43,7 +43,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
 
     const model = useMemo((): MetricModel => {
         if (!gear) return { ...loadingModel(p.bucket), loading, error };
-        if (!item) return { ...loadingModel(p.bucket), loading: false, error, empty: t("No gear yet. Add shoes, a bike or a belt in your profile, then pick it on exercises in your logbook.") };
+        if (!item) return { ...loadingModel(p.bucket), loading: false, error, empty: t("No gear yet") };
         const sessions = item.sessions.filter(s => s.date.slice(0, 10) >= gear.from && s.date.slice(0, 10) <= p.today);
         const byKm = item.total.km > 0;
         const b = bucketize(sessions, s => s.date.slice(0, 10), s => (byKm ? s.km : s.sets), gear.from, p.today, p.bucket, vs => vs.reduce((a, v) => a + v, 0));

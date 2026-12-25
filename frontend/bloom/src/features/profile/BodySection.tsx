@@ -38,7 +38,7 @@ function BodySection({
 }: BodySectionProps) {
     return (
         <Card as="section" className="profile-section" id="body">
-            <CardHeader title={t("Body")} subtitle={t("For calorie and macro targets")} />
+            <CardHeader title={t("Body")} />
             <FieldGrid>
                 <Field long label={t("Weight")} hint={lastWeighIn ? (lastWeighIn.date === localToday() ? t("Logged today") : t("Logged {value}", { value: formatEntryDate(lastWeighIn.date) })) : undefined}>
                     <div className="profile-weight">
