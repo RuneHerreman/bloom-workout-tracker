@@ -13,12 +13,12 @@ rules"), `.agents/skills/bloom-ui/SKILL.md` and `RULES.md`, the brief, the refer
    detail. Fix the big ones first; polish never hides a structural problem.
 2. **Every blocking finding gets handled**: fixed, or answered in your notes with a reason (it breaks a rule, the
    brief says otherwise). Non-blocking ones: fix what's cheap and right.
-3. **Design with a system, not per element.**
-   - One spacing scale (multiples of 0.25rem) and the type scale in `shared.css` (`--text-*`); the same thing
+3. **Design with a system, not per element.** `RULES.md` wins where this list is shorter.
+   - One spacing scale (steps of 0.125rem) and the type scale in `shared.css` (`--text-*`); the same thing
      looks the same everywhere (a macro is shown one way on the page, in lists and in dialogs).
    - Align to a few edges; equal gaps between siblings; numbers in `tabular-nums`, right-aligned in columns.
    - One emphasis per region; secondary information muted (`--ink-muted`), never faded with opacity.
-   - Tokens only: colours, radii, shadows from `shared.css`; macro colours `--viz-1/2/3`. No new colours.
+   - Tokens only: colours, radii, shadows from `shared.css`; macro colours `--macro-protein`, `--macro-fat`, `--macro-carbs`. No new colours.
    - Desktop-first CSS with `@media (max-width: …)` on the breakpoint scale only; `rem` sizes.
    - Touch: ≥2.75rem targets on phones, ≥24px everywhere; nothing sticky that covers focusable content.
    - Validation sits on the field it's about (message under the field, `aria-invalid`, `aria-describedby`), and

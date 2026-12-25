@@ -25,19 +25,20 @@ Read `RULES.md` first: it is the design system. This file is how to work.
 
 Type check (`npx tsc -p tsconfig.app.json --noEmit`) and `eslint` on the touched folders are fine while working.
 
-## 3. Checklist
-- [ ] **Level:** no colour, size, corner or shadow in feature CSS; nothing in the kit done twice; old classes deleted.
-- [ ] **`rem` only**, tokens only, headings one step apart.
-- [ ] **Flat:** only the faint `--shadow-card`, no hover look on cards, no hairlines, selected without shadow.
-- [ ] **Text:** every line earns its place; counts are numbers; explanations behind "?".
-- [ ] **Weight:** one green primary, one emphasis; side controls small, quiet, as wide as their content.
-- [ ] **Loading:** real titles, one block per thing, same height as the result.
-- [ ] **Sizes:** all widths and dark looked at; no sideways scroll; cut text ends in an ellipsis.
+## 3. Before you show it
+`RULES.md` is the list. These are the ones that went wrong before:
+- [ ] **Hover, press and focus** tried with a real mouse, light and dark.
+- [ ] **320 wide:** no title wraps beside a control, no number is cut.
+- [ ] **Loading:** slow the API down and look: real titles, one block per thing, nothing jumps.
+- [ ] **Text:** read every new word again and take out what isn't missed.
+- [ ] **Nothing extra:** go through `git diff`; whatever wasn't asked for goes out. Say what changed from the diff, not from memory.
 
 ## 4. Choices are the user's
 - More than one sensible look (a new part, a popup, where a control lives)? Look at how good apps solve it, then show **pictures of the
   options on the real screens**, today's next to A, B and C, with your pick. Moving things between pages or changing a flow: ask too.
-- Read the answer literally. "Keep as is" means untouched. Change nothing they didn't ask for; propose it instead.
+- **Before proposing a redesign**, open the page and its settings: is it still wrong, and can the user already change it themselves?
+  (What the dashboard shows is a setting.) An old audit note is not proof.
+- Read the answer literally. "Keep as is" means untouched. Add nothing they didn't ask for, no hover, no extra state; propose it instead.
 - Don't propose live workout sessions (ticking off sets, rest timers).
 - `docs/ui-audit/tools/` draws options on real pages without touching the source.
 
@@ -51,8 +52,9 @@ Type check (`npx tsc -p tsconfig.app.json --noEmit`) and `eslint` on the touched
 - A label hidden at small widths still needs a name (`aria-label`), or axe fails it.
 - Fonts come from Google Fonts; both nginx CSPs must allow them.
 - New route: `App.tsx` **and** `e2e/routes.ts`. New setting: `features/settings/registry.ts` and `defaults.ts`.
-- Changed a label an e2e test clicks, or a field the frontend reads? Update that spec and its mocks in the same change.
-- A test that fails in the full run but passes with `--workers=1` is a slow first load: give that wait `{ timeout: 15_000 }`.
+- Moved, renamed or removed a text? `grep` it in `e2e/` and update that spec, and its mocks, in the same change. Text behind a "?" is only
+  there after a click.
+- Don't edit `src/` or open many pages while the e2e suite runs: Vite reloads and slow first loads make tests fail that are fine.
 - Two sessions in one checkout: agree who commits which files.
 
 ## 6. Done

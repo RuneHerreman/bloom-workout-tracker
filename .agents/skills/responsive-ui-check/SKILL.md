@@ -1,6 +1,6 @@
 ---
 name: responsive-ui-check
-description: Verify that a Bloom frontend change lays out correctly on phone, tablet and desktop and meets the accessibility rules, using the Playwright layout suite, then fix what it reports. Use after any change to pages, components or CSS, or when a layout bug is reported on a device.
+description: Verify that a Bloom frontend change lays out correctly on phone, tablet and desktop and meets the accessibility rules, using the Playwright layout suite, then fix what it reports. Use when the user asks for the tests or a commit at the end of UI work, or when a layout bug is reported on a device; while designing, look live (bloom-ui).
 ---
 
 # Responsive UI check
@@ -12,7 +12,8 @@ npm run e2e:db            # once per session: Postgres for the API (Docker)
 npm run e2e               # API (dev seed data) + Vite on :5174, every page × 8 viewports
 npm run e2e:report        # screenshots per page and viewport, traces for failures
 ```
-Quicker loops: `npm run e2e -- --project=phone --grep "/insights"`.
+The whole suite runs once, at the end, when the user asks. While working, one page at one width:
+`npm run e2e -- --project=phone --grep "/insights"`. Leave `src/` alone while it runs.
 New page? Add it to `e2e/routes.ts` first.
 
 Viewports (one per breakpoint band): 320, 390, 600, 768, 1024 (touch), 1280, 1440, 1920.
@@ -31,7 +32,7 @@ Each failure names the page, viewport, rule and element (`tag#id.class > … "te
 
 ## Fix rules
 - Use only the breakpoints in `src/utils/breakpoints.ts`; desktop-first `max-width` queries.
-- Fix the component's CSS, not the test. If a check is genuinely wrong, fix the checker in `e2e/layout.ts`
+- Fix the component's CSS, not the test. A test that looks for a text or look that was changed on purpose is updated instead. If a check is genuinely wrong, fix the checker in `e2e/layout.ts`
   and prove it still catches real breakage.
 - Look at the report screenshots for phone, tablet and desktop before calling it done: the suite catches
   breakage, not ugliness.

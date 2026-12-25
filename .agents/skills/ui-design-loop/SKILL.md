@@ -1,6 +1,6 @@
 ---
 name: ui-design-loop
-description: Improve a Bloom screen in rounds with two agents, a designer that builds and a reviewer that critiques, until the reviewer has no blocking findings. Use for a redesign or "make it look like X" request on a frontend feature, not for a one-line style fix.
+description: Improve a Bloom screen in rounds with two agents, a designer that builds and a reviewer that critiques, until the reviewer has no blocking findings. Use only when the user asks for this loop or for agents; a redesign is otherwise done live with the user (bloom-ui).
 ---
 
 # Designer ↔ reviewer loop
