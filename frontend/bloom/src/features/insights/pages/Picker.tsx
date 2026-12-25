@@ -57,7 +57,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
                 {leading}
                 {shown.map(i => (
                     <button key={i.id} type="button" className={`metric-chip${i.id === selected ? " active" : ""}`}
-                        aria-current={i.id === selected ? "true" : undefined} onClick={() => go(i.id)}>{i.name}</button>
+                        aria-current={i.id === selected ? "true" : undefined} onClick={() => go(i.id)}><span className="ui-label">{i.name}</span></button>
                 ))}
             </div>
             {open && (

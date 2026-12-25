@@ -27,7 +27,7 @@ function ProfileRail({ section, fullName, username, navRef }: ProfileRailProps) 
                         className={() => `nav-item profile-nav-item${section === s.id ? " active" : ""}`}
                         aria-current={section === s.id ? "page" : undefined}>
                         <s.icon size={16} aria-hidden />
-                        {t(s.label)}
+                        <span className="ui-label">{t(s.label)}</span>
                     </NavLink>
                 ))}
             </nav>

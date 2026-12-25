@@ -360,10 +360,11 @@ function FormsDemo() {
                 <div className="gallery-row"><Badge>3</Badge><Badge tone="accent">New</Badge><Badge tone="danger">Undone</Badge><Badge tone="warn">Draft</Badge><Badge icon={<Dumbbell size={11} />}>Custom</Badge></div>
             </Demo>
 
-            <Demo name="KindIcon" note="what kind of training a row is; the discipline picks the cardio icon">
+            <Demo name="KindIcon" note="what kind of training a row is; the sport picks the cardio icon">
                 <div className="gallery-row">
                     <KindIcon kind="strength" /><KindIcon kind="mix" />
-                    {(["Run", "Walk", "Ride", "Swim", null] as const).map(d => <KindIcon key={d ?? "other"} kind="cardio" discipline={d} />)}
+                    <KindIcon kind="plyometric" />
+                    {["Snowboarding", "Swimming", "Tennis", "Yoga", "Something else"].map(name => <KindIcon key={name} kind="cardio" exercise={{ name, discipline: null }} />)}
                 </div>
             </Demo>
 

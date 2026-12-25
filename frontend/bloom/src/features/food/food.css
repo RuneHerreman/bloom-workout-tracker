@@ -350,7 +350,8 @@
 /* ── Dialogs ── */
 
 /* Big, soft corners like the chips and fields inside; the padding is one variable so the bars that run edge to edge
-   (top bar, tabs, the pinned foot) bleed by exactly as much. */
+   (top bar, tabs, the pinned foot) bleed by exactly as much, and what sits in a corner is as far from the top or the
+   bottom as from the side. */
 .overlay-panel.food-dialog { --food-pad: 1.25rem; --panel-width: 32rem; overflow: hidden; }
 .food-dialog .overlay-content { display: flex; flex-direction: column; gap: 1rem; padding: var(--food-pad); overflow-y: auto; }
 /* the content scrolls; nothing in it gets squashed */
@@ -362,9 +363,7 @@
 /* One fixed size for every step, so clicking through the sheet never makes it jump. */
 .overlay-panel.food-sheet { position: relative; height: min(85vh, 46rem); max-height: none; }
 .overlay-panel.food-entry-dialog { position: relative; }
-.food-sheet .overlay-header, .food-entry-dialog .overlay-header { position: absolute; top: 0.75rem; left: var(--food-pad); z-index: 3; padding: 0; border: none; }
-/* The add sheet's close button sits on its top bar, inset as far from the rounded corner as the sides. */
-.food-sheet .overlay-header { top: calc(var(--food-pad) - 0.25rem); }
+.food-sheet .overlay-header, .food-entry-dialog .overlay-header { position: absolute; top: var(--food-pad); left: var(--food-pad); z-index: 3; padding: 0; border: none; }
 .food-sheet .overlay-header > div, .food-entry-dialog .overlay-header > div {
     position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
@@ -439,7 +438,7 @@
     gap: 0.5rem;
     min-width: 0;
     margin: calc(-1 * var(--food-pad)) calc(-1 * var(--food-pad)) 0;
-    padding: calc(var(--food-pad) - 0.25rem) var(--food-pad) 0.75rem calc(var(--food-pad) + 3.5rem);
+    padding: var(--food-pad) var(--food-pad) 0.75rem calc(var(--food-pad) + 3.5rem);
     background: var(--surface-lighter);
 }
 .food-sheet-time { position: relative; flex-shrink: 0; height: 2.5rem; }
@@ -534,7 +533,7 @@
     flex-direction: column;
     gap: 0.625rem;
     margin: auto calc(-1 * var(--food-pad)) calc(-1 * var(--food-pad));
-    padding: 0.75rem var(--food-pad);
+    padding: 0.75rem var(--food-pad) var(--food-pad);
     background: var(--surface-lighter);
 }
 /* Like SheetActions: the main button takes the width, the others stay small on its left. */
@@ -562,9 +561,6 @@
 .food-amount-foot > .food-foot-buttons { flex: 1 1 100%; }
 .food-entry-fields { display: flex; align-items: flex-start; gap: 0.5rem; }
 .food-entry-fields > .food-amount { flex: 1; min-width: 0; }
-.food-entry-fields .food-time-field { flex: 0 0 auto; gap: 0; }
-.food-entry-fields .food-time-field > span { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.food-entry-fields .food-time-field .ui-input { height: 2.75rem; width: 7rem; }
 
 /* The amount as one field: "1 | medium (118 g)". */
 .food-amount { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
@@ -873,7 +869,6 @@
 .food-impact-item.fat .food-impact-fill { stroke: var(--macro-fat); }
 .food-impact-item.carbs .food-impact-fill { stroke: var(--macro-carbs); }
 
-.food-time-field { max-width: 12rem; }
 
 /* ── Weekly check-in (#111) ── */
 
@@ -954,7 +949,8 @@
     flex-shrink: 0;
     width: 2.5rem;
     height: 2.5rem;
-    margin-right: 0.125rem;
+    /* The icon as far from the edge as the magnifier on the other side. */
+    margin-right: 0.5rem;
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -1020,8 +1016,8 @@
         border-radius: 0;
     }
     .food-sheet .overlay-content, .food-entry-dialog .overlay-content { flex: 1; min-height: 0; padding-top: calc(var(--food-pad) + env(safe-area-inset-top)); }
-    .food-sheet .overlay-header, .food-entry-dialog .overlay-header { top: calc(0.75rem + env(safe-area-inset-top)); }
-    .food-sheet-foot { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    .food-sheet .overlay-header, .food-entry-dialog .overlay-header { top: calc(var(--food-pad) + env(safe-area-inset-top)); }
+    .food-sheet-foot { padding-bottom: calc(var(--food-pad) + env(safe-area-inset-bottom)); }
     /* Search sits at the bottom, a slim bar right above the tab bar (MacroFactor). The page keeps room under its last
        row and scrolls focused controls clear of it, so nothing you can tap stays under the bar. */
     .food-body { padding-bottom: 4.5rem; }
@@ -1038,7 +1034,7 @@
     }
     .food-search-pill { max-width: 42rem; margin: 0 auto; box-shadow: var(--shadow-sm); }
     .food-search-pill-btn { height: 2.75rem; padding: 0 1rem; }
-    .food-search-pill-scan { width: 2.75rem; height: 2.75rem; margin-right: 0; }
+    .food-search-pill-scan { width: 2.75rem; height: 2.75rem; margin-right: 0.25rem; }
 }
 
 @media (max-width: 30rem) {
@@ -1059,7 +1055,8 @@
     .food-sheet-kcal { gap: 0.25rem; padding: 0 0.625rem 0 0.375rem; }
     .food-sheet-plate-word { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* A food's bar: the amount on top, Add to plate and Log under it. */
-    .food-amount-foot { flex-direction: column; align-items: stretch; }
+    .food-amount-foot { flex-flow: column nowrap; align-items: stretch; }
+    .food-amount-foot > .ui-field-hint { flex: none; }
     .food-amount-foot > .food-foot-buttons { flex: none; }
     .food-amount-foot > .food-amount, .food-amount-foot > .food-entry-fields { flex: none; }
 }
@@ -1074,10 +1071,11 @@
     .food-sheet-time, .food-sheet-plate, .food-sheet-kcal { height: 2.75rem; }
     .food-sheet .overlay-close, .food-entry-dialog .overlay-close { width: 2.75rem; height: 2.75rem; }
     .food-sheet-bar { padding-left: 4.5rem; }
+    .food-entry-dialog .food-sheet-bar .log-pill { height: 2.75rem; }
     .food-plate-amount { min-height: 2.75rem; }
     .food-plate-quick-edit { min-height: 2.75rem; }
     .food-scan-btn { width: 2.5rem; height: 2.5rem; }
-    .food-hour-add { width: 2.3rem; height: var(--btn-height); margin: -0.5rem -0.5rem -0.5rem -0.25rem; padding: 0.5rem; }
+    .food-hour-add { width: var(--btn-height); height: var(--btn-height); margin: -0.5rem -0.5rem -0.5rem -0.25rem; padding: 0.5rem; }
     .food-hour-row { min-height: 2.75rem; }
     .food-entry-pick input { width: 1.25rem; height: 1.25rem; }
 }
@@ -1161,7 +1159,7 @@
 /* ── Library ── */
 .food-library-bar { display: flex; align-items: center; gap: 0.75rem; }
 .food-library-kinds { flex: 1; max-width: 20rem; }
-.food-round-add { display: grid; place-items: center; flex-shrink: 0; width: 2.4rem; height: var(--btn-height); margin-left: auto; padding: 0; border: none; border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink); cursor: pointer; }
+.food-round-add { display: grid; place-items: center; flex-shrink: 0; width: var(--btn-height); height: var(--btn-height); margin-left: auto; padding: 0; border: none; border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink); cursor: pointer; }
 .food-round-add:hover { background: var(--border-light); }
 .food-library-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .food-library-head .food-pick-heading { margin: 0.25rem 0 0; }
@@ -1306,6 +1304,7 @@
     text-align: center;
 }
 .food-detail-title .food-step-name { flex: 0 1 auto; font-weight: 400; }
+.food-detail-title .food-step-name:focus { outline: none; }
 .food-detail-title .food-brand { color: var(--ink); }
 .food-detail > .food-detail-actions { grid-row: 1; grid-column: 2; z-index: 3; align-self: center; display: flex; gap: 0.5rem; }
 .food-detail-actions .food-round-action { font-size: 0; }
@@ -1313,15 +1312,13 @@
 /* Remove last, furthest from the name. */
 .food-detail-actions .food-danger { order: 1; }
 .food-detail > .food-facts { padding-bottom: 1rem;}
-/* An entry is its own popup: its title bar stays put while it scrolls, under the close button and the actions. The body
-   starts at the top edge so the bar covers what scrolls past. */
+/* An entry is its own popup, with the add sheet's bar on top: (close) · time · the actions. It stays put while the rest
+   scrolls; the body starts at the top edge so the bar covers what scrolls past. */
 .food-entry-dialog .overlay-content { padding-top: 0; }
-.food-entry-dialog .food-detail-title {
-    position: sticky; top: 0; z-index: 2;
-    margin: 0 calc(-1 * var(--food-pad)); padding: 0.75rem 6rem; min-height: 4rem; box-sizing: border-box;
-    background: var(--surface-lighter);
-}
-.food-entry-dialog .food-detail > .food-detail-actions { position: sticky; top: 0.75rem; align-self: start; margin-top: 0.75rem; }
+.food-entry-dialog .food-sheet-bar { grid-row: 1; top: 0; margin-top: 0; }
+.food-entry-dialog .food-sheet-bar .log-pill { height: 2.5rem; }
+.food-entry-dialog .food-detail-title { grid-row: 2; min-height: 0; padding: 0; }
+.food-entry-dialog .food-detail > .food-detail-actions { position: sticky; top: var(--food-pad); align-self: start; margin-top: var(--food-pad); }
 @media (max-width: 48rem) {
     .food-detail { display: flex; }
     .food-detail-title { padding: 0 3.25rem; }
@@ -1330,11 +1327,8 @@
     .food-detail-actions .food-round-action { font-size: var(--text-xs); }
     .food-detail-actions .food-round-action > span { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-control); }
     .food-detail-actions .food-danger { order: 0; }
-    .food-entry-dialog .food-detail > .food-detail-actions { position: static; align-self: stretch; margin-top: 0.25rem; }
-    .food-entry-dialog .food-detail-title {
-        padding: calc(0.75rem + env(safe-area-inset-top)) 3.75rem 0.75rem;
-        min-height: calc(4.25rem + env(safe-area-inset-top));
-    }
+    .food-entry-dialog .food-detail > .food-detail-actions { position: static; z-index: auto; align-self: stretch; margin-top: 0.25rem; }
+    .food-entry-dialog .food-sheet-bar { padding-top: calc(var(--food-pad) + env(safe-area-inset-top)); }
 }
 
 /* Goal dialog: the two long options share the width and wrap instead of scrolling on a narrow phone (#130). */

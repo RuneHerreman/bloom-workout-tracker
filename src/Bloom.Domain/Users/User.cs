@@ -24,6 +24,12 @@ public class User : AggregateRoot<UserId>
     /// Items without an entry get an icon guessed from their name.
     /// </summary>
     public Dictionary<string, string> GearIcons { get; private set; } = [];
+    /// <summary>
+    /// After how many kilometres a gear item is due for replacement, by item name; 0 means never.
+    /// Items without an entry have the usual limit of their kind (running shoes) or none.
+    /// </summary>
+    public Dictionary<string, int> GearLimits { get; private set; } = [];
+    public const int MaxGearLimitKm = 100_000;
     /// <summary>Whether other users can see this user on the monthly leaderboard. Opt-out: visible by default.</summary>
     public bool ShowOnLeaderboard { get; private set; } = true;
     /// <summary>Optional; only asked for by the macro calculator.</summary>
@@ -101,9 +107,11 @@ public class User : AggregateRoot<UserId>
     {
         Asserts.EnsureTrue(gear.All(g => !string.IsNullOrWhiteSpace(g)));
         Gear = gear;
-        // A removed item takes its icon with it.
+        // A removed item takes its icon and limit with it.
         if (GearIcons.Keys.Any(k => !gear.Contains(k)))
             GearIcons = GearIcons.Where(kv => gear.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (GearLimits.Keys.Any(k => !gear.Contains(k)))
+            GearLimits = GearLimits.Where(kv => gear.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
         RaiseDomainEvent(new UserUpdated(Id));
     }
 
@@ -122,6 +130,21 @@ public class User : AggregateRoot<UserId>
         return true;
     }
 
+    /// <summary>
+    /// Sets after how many kilometres an item is due (0: never), or clears it (null) to go back
+    /// to the usual limit of its kind. Returns false when the user has no such item.
+    /// </summary>
+    public bool SetGearLimit(string name, int? km)
+    {
+        if (km is not null) Asserts.EnsureTrue(km is >= 0 and <= MaxGearLimitKm);
+        if (!Gear.Contains(name)) return false;
+        var next = new Dictionary<string, int>(GearLimits);
+        if (km is null) next.Remove(name); else next[name] = km.Value;
+        GearLimits = next;
+        RaiseDomainEvent(new UserUpdated(Id));
+        return true;
+    }
+
     /// <summary>Renames one gear item in place, keeping its position. Returns false when the user has no such item.</summary>
     public bool RenameGear(string from, string to)
     {
@@ -134,6 +157,13 @@ public class User : AggregateRoot<UserId>
             icons.Remove(from);
             icons[to] = kind;
             GearIcons = icons;
+        }
+        if (GearLimits.TryGetValue(from, out var limit))
+        {
+            var limits = new Dictionary<string, int>(GearLimits);
+            limits.Remove(from);
+            limits[to] = limit;
+            GearLimits = limits;
         }
         RaiseDomainEvent(new UserUpdated(Id));
         return true;

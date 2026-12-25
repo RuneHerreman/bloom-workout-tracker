@@ -66,7 +66,7 @@ export function MealOffers({ date, at, onPick }: {
         && sameFoods(ids, s.items.map(i => i.food?.id ?? ""))) ?? null : null;
 
     const icon = <span className="food-pick-icon"><FoodIcon name={meal.items[0].food.name} icon={meal.items[0].food.icon} /></span>;
-    const kcalCell = (value: number) => <span className="food-pick-kcal"><b>{formatKcal(value)}</b><KcalMark /></span>;
+    const kcalCell = (value: number) => <span className="food-pick-kcal"><b className="ui-label">{formatKcal(value)}</b><KcalMark /></span>;
     const fit = scaled && fitting;
     const pick = () => onPick(fit ? scaled.items.filter(i => i.food).map(i => ({ food: i.food!, grams: i.grams })) : meal.items);
     return (

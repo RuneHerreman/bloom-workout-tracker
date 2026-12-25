@@ -47,7 +47,7 @@ function RoutePreview({ gpx, line, analysisTo }: RoutePreviewProps) {
                 <Polyline positions={positions} className="log-route-line" pathOptions={{ weight: 4, opacity: 0.95 }} interactive={false} />
                 <FitBounds positions={positions} />
             </MapContainer>
-            {analysisTo && <Link to={analysisTo} className="log-route-open">{t("Analysis")}{" "}<ChevronRight size={16} aria-hidden /></Link>}
+            {analysisTo && <Link to={analysisTo} className="log-route-open"><span className="ui-label">{t("Analysis")}</span>{" "}<ChevronRight size={16} aria-hidden /></Link>}
         </div>
     );
 }

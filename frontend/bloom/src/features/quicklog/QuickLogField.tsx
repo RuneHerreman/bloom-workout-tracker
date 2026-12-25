@@ -181,7 +181,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                                         {others.length > 0 && (
                                             <button type="button" className="quicklog-change" aria-expanded={changing === i}
                                                 onClick={() => setChanging(c => c === i ? null : i)}>
-                                                {changing === i ? t("Done") : t("Not this?")}
+                                                <span className="ui-label">{changing === i ? t("Done") : t("Not this?")}</span>
                                             </button>
                                         )}
                                     </div>

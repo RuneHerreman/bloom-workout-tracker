@@ -8,7 +8,7 @@ import Checkbox from "../../../components/ui/Checkbox.tsx";
 import { Check, Link2, MapPin, Plus, Trash2 } from "../../../components/icons/index.tsx";
 import { logHasRoute, type LoggedWorkout } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
-import { mainDiscipline } from "../../../utils/workoutUtils.ts";
+import { mainCardio } from "../../../utils/workoutUtils.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import LogSidebarCard from "./LogSidebarCard.tsx";
 import type { SyncState } from "./SyncBadge.tsx";
@@ -198,7 +198,7 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
                     <LogSidebarCard
                         log={draft}
                         kind={dominantTypeFromLog(draft)}
-                        discipline={mainDiscipline(draft.exercises, exercises)}
+                        cardio={mainCardio(draft.exercises, exercises)}
                         isActive={draft.id === selectedId}
                         isDraft
                         onSelect={select}
@@ -226,7 +226,7 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
                                     key={l.id}
                                     log={l}
                                     kind={dominantTypeFromLog(l)}
-                                    discipline={mainDiscipline(l.exercises, exercises)}
+                                    cardio={mainCardio(l.exercises, exercises)}
                                     isActive={l.id === selectedId}
                                     sync={syncStates?.get(l.id)}
                                     onSelect={select}

@@ -2,8 +2,9 @@ import Input from "../../../components/ui/Input.tsx";
 import Field from "../../../components/ui/Field.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import TimePicker from "../../../components/ui/TimePicker.tsx";
+import { nativeDatePicker } from "../../../components/ui/pickers.ts";
 import { useEffect, useState, type FormEvent } from "react";
-import { Copy, Trash2 } from "../../../components/icons/index.tsx";
+import { Clock, Copy, Trash2 } from "../../../components/icons/index.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { FoodDayData, FoodEntryData, NutrientsData, NutritionTargetsData, ServingSizeData } from "../types.ts";
 import { deleteFoodEntry, getFoods, updateFoodEntry } from "../api.ts";
@@ -132,15 +133,14 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
     const n = entry.nutrients;
     const rest = addNutrients(dayTotals, { kcal: -n.kcal, proteinG: -n.proteinG, carbsG: -n.carbsG, fatG: -n.fatG, fibreG: null });
 
-    const timeField = (
-        <Field label={t("Eaten at")} className="food-time-field">
-            <TimePicker required aria-label={t("Eaten at")} value={time} onChange={setTime} />
-        </Field>
-    );
-
     return (
         <Overlay title={entry.name} onClose={onClose} panelClassName="food-dialog food-entry-dialog">
-            <FoodDetail name={entry.name} brand={entry.brand} n={shown} day={rest} targets={targets} date={date} onSubmit={save}
+            <FoodDetail bar={
+                <span className="log-pill">
+                    {nativeDatePicker() && <Clock aria-hidden />}
+                    <TimePicker bare required className="log-pill-input" aria-label={t("Eaten at")} value={time} onChange={setTime} />
+                </span>
+            } name={entry.name} brand={entry.brand} n={shown} day={rest} targets={targets} date={date} onSubmit={save}
                 breakdownId={quick ? undefined : "food-entry-nutrients"}
                 actions={<>
                     <RoundAction danger icon={<Trash2 size={18} />} label={t("Remove")} onClick={remove} disabled={busy} />
@@ -148,16 +148,15 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
                 </>}
                 foot={<>
                     {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                    <div className="food-entry-fields">
-                        {!quick && (
+                    {!quick && (
+                        <div className="food-entry-fields">
                             <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} servings={servings} error={amountError} autoFocus={false}
                                 onUnit={u => {
                                     setUnit(u);
                                     setQuantity(u.kind === "grams" ? str(grams ?? entry.grams) : "1");
                                 }} />
-                        )}
-                        {timeField}
-                    </div>
+                        </div>
+                    )}
                     <div className="food-foot-buttons">
                         <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Saving…") : t("Save")}</Button>
                     </div>

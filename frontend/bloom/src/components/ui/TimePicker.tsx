@@ -119,8 +119,8 @@ function TimeSheet({ anchor, title, value, start, min = 0, max, length, onPick, 
                 <Wheel label={t("Minutes")} count={60} value={at % 60} onPick={m => pick(Math.floor(at / 60), m)} />
             </div>
             <div className="ui-cal-foot">
-                {onClear && value != null ? <button type="button" className="ui-cal-link" onClick={() => { onClear(); onClose(); }}>{t("Clear")}</button>
-                    : !length ? <button type="button" className="ui-cal-link" onClick={() => onPick(now())}>{t("Now")}</button> : <span />}
+                {onClear && value != null ? <button type="button" className="ui-cal-link" onClick={() => { onClear(); onClose(); }}><span className="ui-label">{t("Clear")}</span></button>
+                    : !length ? <button type="button" className="ui-cal-link" onClick={() => onPick(now())}><span className="ui-label">{t("Now")}</span></button> : <span />}
                 <Button variant="primary" size="sm" onClick={done}>{t("Done")}</Button>
             </div>
         </Sheet>

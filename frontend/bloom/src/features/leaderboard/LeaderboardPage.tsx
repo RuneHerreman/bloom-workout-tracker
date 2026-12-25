@@ -148,7 +148,7 @@ function LeaderboardContent() {
                 <div className="lb-toolbar">
                     <Segmented label={t("Ranking metric")} value={metric} onChange={setMetric} options={METRICS.map(m => {
                         const Icon = METRIC_ICONS[m.value];
-                        return { value: m.value, label: <span className="lb-tab"><Icon size={14} aria-hidden /> {m.label}</span> };
+                        return { value: m.value, label: <span className="lb-tab"><Icon size={14} aria-hidden /> <span className="ui-label">{m.label}</span></span> };
                     })} />
                     <span className="lb-toolbar-hint">
                         <InfoHint title={t("How it's scored")} label={t("How the leaderboard is scored")}>

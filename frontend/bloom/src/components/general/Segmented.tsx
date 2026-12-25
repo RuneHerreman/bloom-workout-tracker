@@ -24,7 +24,7 @@ function Segmented<T extends string>({ label, options, value, onChange, size, fi
                 <button key={o.value} type="button" role="radio" aria-checked={value === o.value}
                     aria-description={o.suggested ? t("Suggested") : undefined}
                     className={`segmented-item${value === o.value ? " active" : ""}${o.suggested ? " suggested" : ""}`} onClick={() => onChange(o.value)}>
-                    {o.label}
+                    {typeof o.label === "string" ? <span className="ui-label">{o.label}</span> : o.label}
                 </button>
             ))}
         </div>

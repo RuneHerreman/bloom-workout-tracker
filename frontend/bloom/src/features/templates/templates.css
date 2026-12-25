@@ -192,15 +192,17 @@ li.exercise-library-row.has-actions > .ui-list-card-row { padding-right: 0.875re
 }
 .template-actions { flex-wrap: wrap; }
 
-/* Phones: with a template open, the "‹ Templates" link is the header (as in the logbook). */
+/* Phones: the header holds the name and its options; what you do with the template starts the page. */
+.template-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.template-start .ui-btn.primary { flex: 1; max-width: 24rem; }
 @media (max-width: 48rem) {
-    .templates-page:has(.panel-body.has-selection) > .page-header { display: none; }
-    .templates-page .panel-detail { padding: 1rem 1rem 1.5rem; }
-    .templates-page .detail-header { gap: 1rem; }
+    .detail-body.is-cardio .set-grid-header, .detail-body.is-cardio .set-row { grid-template-columns: 2.75rem minmax(4.25rem, 1fr) minmax(0, 1.4fr) 3.5rem; }
 }
 
 /* ── The add-exercise dialog ── */
-.exercise-sheet .overlay-content { padding-top: 0.5rem; }
+.exercise-sheet .overlay-content { padding-top: 1.125rem; }
+/* The button beside the search field is as tall as the field. */
+.exercise-library-search-wrap .ui-btn { height: auto; align-self: stretch; }
 .exercise-sheet .exercise-library { gap: 0.875rem; }
 @media (max-width: 48rem) {
     .overlay-panel.exercise-sheet { height: 85vh; height: 85dvh; }
@@ -211,7 +213,7 @@ li.exercise-library-row.has-actions > .ui-list-card-row { padding-right: 0.875re
 /* The same centred column as a workout in the logbook. */
 .template-detail-view { width: 100%; max-width: 56rem; margin-inline: auto; }
 /* The add button follows the detail view, so it takes the same column. */
-.templates-page .template-detail-view ~ button { width: 100%; max-width: 56rem; margin-inline: auto; }
+.templates-page .template-detail-view ~ button { width: 100%; max-width: 56rem; margin: 1rem auto 0; }
 
 /* ── Import a shared template ─────────────────────────────────────────────── */
 .template-import { display: flex; flex-direction: column; gap: 0.75rem; }

@@ -27,6 +27,7 @@ import { useLoad } from "../metric/useLoad.ts";
 import { toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, rangeProps, usePeriod, type Period } from "./shared.ts";
+import { heartRateCloseUps } from "./closeUps.ts";
 import Picker from "./Picker.tsx";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
@@ -59,6 +60,8 @@ interface DayChart {
     activities?: MetricModel["activities"];
     zoomStart?: MetricModel["zoomStart"];
     zoomStep?: number;
+    closeUps?: MetricModel["closeUps"];
+    moment?: MetricModel["moment"];
 }
 
 /** Marks side by side in order, not placed by date. */
@@ -66,15 +69,17 @@ function dayModel(day: string, c: DayChart): MetricModel {
     // At most about six labels, so they don't run into each other.
     const every = Math.ceil(c.marks.filter(m => m.tick).length / 6);
     let named = 0;
+    const ticks = c.marks.flatMap((m, i) => (m.tick && named++ % every === 0 ? [{ t: i, label: m.tick }] : []));
+    if (c.moment && ticks.length) ticks.push({ t: c.marks.length - 0.5, label: c.moment(c.marks.length) });
     return {
         loading: false, bucket: "Day", day,
         empty: c.marks.length ? null : c.empty,
         starts: c.marks.map(() => day),
         points: c.marks.map((m, i) => ({ t: i, values: m.values })),
         span: 1,
-        ticks: c.marks.flatMap((m, i) => (m.tick && named++ % every === 0 ? [{ t: i, label: m.tick }] : [])),
+        ticks,
         series: c.series, target: c.target, fromZero: c.fromZero, invert: c.invert, hideValues: c.hideValues,
-        activities: c.activities, zoomStart: c.zoomStart, zoomStep: c.zoomStep,
+        activities: c.activities, zoomStart: c.zoomStart, zoomStep: c.zoomStep, closeUps: c.closeUps, moment: c.moment,
         summary: c.summary,
         pointHeadline: i => ({ label: c.marks[i].label, value: c.marks[i].value, unit: c.marks[i].unit }),
         legend: c.legend, facts: [],
@@ -376,7 +381,12 @@ function HeartRateDay({ def }: { def: MetricDef }) {
         // Midnight to midnight on your clock; a day the clocks change is an hour shorter or longer.
         const slots = Math.round(readings.data.minutes / SLOT);
         const midnight = new Date(`${day}T00:00:00`).getTime();
-        const at = (slot: number) => hhmm(new Date(midnight + slot * SLOT * 60_000));
+        /** "06:35", with seconds only off the minute; the end of the day is 24:00, not the next day's 00:00. */
+        const at = (slot: number) => {
+            if (slot >= slots) return "24:00";
+            const d = new Date(midnight + Math.round(slot * SLOT * 60) * 1000);
+            return d.getSeconds() ? d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : hhmm(d);
+        };
         // The day's activity row: every sleep that touches it (last night's end, tonight's start, a nap) and every
         // session with a known start and length, in slots. Each opens its own page.
         const slotOf = (ms: number) => (ms - midnight) / (SLOT * 60_000);
@@ -388,16 +398,18 @@ function HeartRateDay({ def }: { def: MetricDef }) {
             `${metricPath("sleep")}?range=1D&day=${localDate(z.endUtc)}`));
         const sessions = (logs.data ?? []).map(l => sessionSpan(l, span));
         const activities = [...sleeps, ...sessions].filter((a): a is ActivitySpan => a != null);
-        const asleep = (slot: number) => activities.some(a => a.kind === "sleep" && slot + 0.5 >= a.start && slot + 0.5 < a.end);
+        const asleep = (slot: number) => activities.some(a => a.kind === "sleep" && slot >= a.start && slot < a.end);
         // The strip opens on the first session, else around the day's highest reading.
         const session = activities.find(a => a.kind !== "sleep");
         const peak = readings.data.slots.reduce<{ minute: number; bpm: number } | null>((m, r) => (!m || r.bpm > m.bpm ? r : m), null);
         const around = (from: number, to: number): [number, number] => [Math.max(0, Math.floor(from) - 6), Math.min(slots - 1, Math.ceil(to) + 6)];
         const zoomStart = session ? around(session.start, session.end) : peak ? around(peak.minute / SLOT - 18, peak.minute / SLOT + 18) : undefined;
+        const reading = (slot: number, bpm: number | null) => ({
+            label: at(slot), value: bpm == null ? "–" : fmt(bpm),
+            unit: [bounds && bpm != null ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bpm)]}` : "bpm", asleep(slot) ? t("asleep") : null].filter(Boolean).join(" · "),
+        });
         const marks: Mark[] = !bySlot.size ? [] : Array.from({ length: slots }, (_, i) => ({
-            tick: i % 72 === 0 ? at(i) : "", label: at(i), values: { v: bySlot.get(i) ?? null },
-            value: bySlot.has(i) ? fmt(bySlot.get(i)!) : "–",
-            unit: [bounds && bySlot.has(i) ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bySlot.get(i)!)]}` : "bpm", asleep(i) ? t("asleep") : null].filter(Boolean).join(" · "),
+            tick: i % 72 === 0 ? at(i) : "", values: { v: bySlot.get(i) ?? null }, ...reading(i, bySlot.get(i) ?? null),
         }));
         model = dayModel(day, {
             marks,
@@ -409,10 +421,11 @@ function HeartRateDay({ def }: { def: MetricDef }) {
             },
             legend: bounds
                 ? zoneRanges(bounds).map(r => ({ label: ZONE_NAMES[r.zone], color: zoneColourVar(r.zone), kind: "line" as const, note: `${formatRange(r)} bpm` }))
-                : [{ label: t("Heart rate"), color: "var(--chart-1)", kind: "line", note: t("Averaged per five minutes. A break is time without readings.") }],
+                : [{ label: t("Heart rate"), color: "var(--chart-1)", kind: "line", note: t("Averaged per five minutes; zoom in for every reading. A break is time without readings.") }],
             empty: t("No heart-rate readings on this day."),
             rows: [],
-            activities, zoomStart, zoomStep: 3,
+            activities, zoomStart, zoomStep: 3, moment: at,
+            closeUps: readings.data.detail ? heartRateCloseUps(readings.data.detail, SLOT, reading) : undefined,
         });
     }
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;

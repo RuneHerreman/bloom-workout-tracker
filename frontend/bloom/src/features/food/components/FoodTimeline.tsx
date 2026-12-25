@@ -105,7 +105,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                 <div className="food-search-dock">
                     <div className="food-search-pill">
                         <button type="button" className="food-search-pill-btn" onClick={() => onAdd(null)}>
-                            <Search size={18} aria-hidden />{" "}{t("Search for a food")}
+                            <Search size={18} aria-hidden />{" "}<span className="ui-label">{t("Search for a food")}</span>
                         </button>
                         {onScan && (
                             <button type="button" className="food-search-pill-scan" aria-label={t("Scan a barcode")} onClick={onScan}>
@@ -197,7 +197,7 @@ function EntryText({ entry, icon }: { entry: FoodEntryData; icon?: string }) {
                 <span className="food-entry-text">
                     <span className="food-entry-name"><FoodName name={entry.name} brand={entry.brand} /></span>
                 </span>
-                <span className="food-entry-kcal"><b>{formatMl(entry.grams)}</b></span>
+                <span className="food-entry-kcal"><b className="ui-label">{formatMl(entry.grams)}</b></span>
             </>
         );
     }
@@ -212,7 +212,7 @@ function EntryText({ entry, icon }: { entry: FoodEntryData; icon?: string }) {
                     <span className="food-entry-amount">· {describeAmount(entry, { source: false })}{entry.source ? ` · ${entry.source}` : ""}</span>
                 </span>
             </span>
-            <span className="food-entry-kcal"><b>{formatKcal(n.kcal)}</b><KcalMark /></span>
+            <span className="food-entry-kcal"><b className="ui-label">{formatKcal(n.kcal)}</b><KcalMark /></span>
         </>
     );
 }

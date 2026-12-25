@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Polyline, CircleMarker, Tooltip, useMap, ZoomControl } from "react-leaflet";
 import type { LatLngTuple, LeafletMouseEvent, Tooltip as LeafletTooltip } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import BaseMap from "../../../components/map/BaseMap.tsx";
@@ -74,8 +74,9 @@ function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
                 {metric && colouring && <RouteLegend info={infos[metric]} range={colouring.range} scale={colouring.scale} />}
             </div>
             <div className="activity-route-map" data-testid="activity-map">
-                <MapContainer center={positions[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
+                <MapContainer center={positions[0]} zoom={13} zoomControl={false} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
                     <BaseMap />
+                    <ZoomControl position="bottomright" />
                     {selection && (
                         <Polyline
                             positions={positions.slice(selection.start, selection.end + 1)}

@@ -297,7 +297,7 @@ const TemplatePage = () => {
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={handleBack}>
-                        <ChevronLeft size={16} />{" "}{t("Templates")}
+                        <ChevronLeft size={16} />{" "}<span className="ui-label">{t("Templates")}</span>
                     </button>
                     {selectedTemplate ? (<> <TemplateDetail key={selectedTemplate.id} template={selectedTemplate} exercises={exercises} onDelete={handleDelete} onSave={handleSave} pendingExerciseId={pendingExerciseId} onExerciseAdded={() => setPendingExerciseId(null)} onDirtyChange={handleDirtyChange} onLogWorkout={handleLogWorkout} onExport={entry => exportTemplates([entry])} onShare={share} userGear={userGear} autoFocusTitle={selectedTemplate.id === newlyCreatedId} onExerciseCreated={e => setExercises(prev => ({ ...prev, [e.id]: e }))} isDraft={isTemplateDraft(selectedTemplate.id)} onDraftChange={d => { setDraft(d); saveTemplateDraft(d); }} onDraftSaved={id => void handleDraftSaved(id)} /> <AddExerciseButton onClick={() => setAddExerciseOpen(true)} /> </>)
                         : (

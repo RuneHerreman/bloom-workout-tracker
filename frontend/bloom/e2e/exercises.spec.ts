@@ -15,11 +15,8 @@ test.describe("custom exercise main muscles", () => {
         await checkPage(page, "/profile/training", info, async p => {
             await p.getByRole("button", { name: "New exercise" }).click();
             await p.getByPlaceholder("e.g. Weighted pistol squat").fill("E2E chest supported row");
-            await p.getByRole("button", { name: "Show muscles in Back" }).click();
-            await p.getByRole("checkbox", { name: "Lats" }).click();
-            await p.getByRole("checkbox", { name: /^(Mid back|Rhomboids)/ }).click();
-            await p.getByRole("button", { name: "Show muscles in Arms" }).click();
-            await p.getByRole("checkbox", { name: "Biceps" }).click();
+            const muscles = p.getByRole("group", { name: /^Muscles/ });
+            for (const m of ["Lats", "Mid back", "Biceps"]) await muscles.getByRole("button", { name: m, exact: true }).click();
 
             // The first picked is main until you choose; two at most.
             const main = p.getByRole("group", { name: "Mainly works" });
@@ -32,7 +29,7 @@ test.describe("custom exercise main muscles", () => {
             await p.getByPlaceholder("How to do it, key cues").fill("Chest on the pad, pull.");
             await p.getByRole("button", { name: "Create exercise" }).click();
             await expect(p.getByRole("status")).toContainText("E2E chest supported row");
-            await expect(p.locator(".custom-ex-list li", { hasText: "E2E chest supported row" })).toContainText("Mid back, Lats, Biceps");
+            await expect(p.locator("#exercises li", { hasText: "E2E chest supported row" })).toContainText("Mid back, Lats, Biceps");
         });
 
         expect(sent).toMatchObject({ targetMuscles: ["Mid back", "Lats", "Biceps"], mainMuscles: ["Mid back"] });

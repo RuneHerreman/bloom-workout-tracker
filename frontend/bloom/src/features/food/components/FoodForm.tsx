@@ -405,7 +405,7 @@ export function IconPicker({ current, onPick, onCancel }: { current: string | nu
             <h3 className="ui-card-title">{t("Choose icon")}</h3>
             <div className="food-tabs" role="tablist" aria-label={t("Icon groups")}>
                 {["All", ...ICON_GROUPS.map(g => g.name)].map(g => (
-                    <button key={g} type="button" role="tab" aria-selected={group === g} className="food-tab" onClick={() => setGroup(g)}>{g}</button>
+                    <button key={g} type="button" role="tab" aria-selected={group === g} className="food-tab" onClick={() => setGroup(g)}><span className="ui-label">{g}</span></button>
                 ))}
             </div>
             <div className="food-icon-grid" role="radiogroup" aria-label={t("Icons")}>

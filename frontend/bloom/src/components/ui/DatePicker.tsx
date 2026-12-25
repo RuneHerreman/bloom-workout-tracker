@@ -86,7 +86,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
         <div className="ui-cal">
             <div className="ui-cal-head">
                 <button type="button" className="ui-cal-title" aria-live="polite" disabled={view === "years"}
-                    onClick={() => setView(view === "days" ? "months" : "years")}>{heading}</button>
+                    onClick={() => setView(view === "days" ? "months" : "years")}><span className="ui-label">{heading}</span></button>
                 <span className="ui-cal-steps">
                     <button type="button" className="ui-cal-step" aria-label={stepLabel(-1)} onClick={() => shift(-1)}><ChevronLeft aria-hidden /></button>
                     <button type="button" className="ui-cal-step" aria-label={stepLabel(1)} onClick={() => shift(1)}><ChevronRight aria-hidden /></button>
@@ -101,7 +101,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
                             className={`ui-cal-day${picked(c) ? " picked" : ""}${week && !out(c) && hovered === mondayOf(c) ? " hovered" : ""}${c === today ? " is-today" : ""}`}
                             aria-pressed={picked(c)} aria-label={formatDate(c)} onClick={() => onPick(c)} onFocus={() => setFocus(c)}
                             onMouseEnter={week ? () => setHovered(mondayOf(c)) : undefined}>
-                            {parts(c).d}
+                            <span className="ui-label">{parts(c).d}</span>
                         </button>
                     ))}
                 </div>
@@ -112,7 +112,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
                         const off = (valid(min) && iso(y, i, daysIn(y, i)) < min) || (valid(max) && iso(y, i, 1) > max);
                         return (
                             <button key={name} type="button" className={`ui-cal-cell${i === m ? " picked" : ""}`} disabled={!!off}
-                                onClick={() => { move(iso(y, i, Math.min(parts(focus).d, daysIn(y, i)))); setView("days"); }}>{name}</button>
+                                onClick={() => { move(iso(y, i, Math.min(parts(focus).d, daysIn(y, i)))); setView("days"); }}><span className="ui-label">{name}</span></button>
                         );
                     })}
                 </div>
@@ -123,7 +123,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
                         const off = (valid(min) && `${year}-12-31` < min) || (valid(max) && `${year}-01-01` > max);
                         return (
                             <button key={year} type="button" className={`ui-cal-cell${year === y ? " picked" : ""}`} disabled={!!off}
-                                onClick={() => { move(addMonths(focus, (year - y) * 12)); setView("months"); }}>{year}</button>
+                                onClick={() => { move(addMonths(focus, (year - y) * 12)); setView("months"); }}><span className="ui-label">{year}</span></button>
                         );
                     })}
                 </div>
@@ -146,8 +146,8 @@ export function DateSheet({ anchor, title, value, onPick, onClose, min, max, wee
         <Sheet title={title} anchor={anchor} onClose={onClose} width={17.5} menu>
             <Calendar value={value} min={min} max={max} week={week} onPick={d => { onPick(d); onClose(); }} />
             <div className="ui-cal-foot">
-                {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}>{t("Clear")}</button> : <span />}
-                {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}>{t("Today")}</button>}
+                {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}><span className="ui-label">{t("Clear")}</span></button> : <span />}
+                {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}><span className="ui-label">{t("Today")}</span></button>}
             </div>
         </Sheet>
     );

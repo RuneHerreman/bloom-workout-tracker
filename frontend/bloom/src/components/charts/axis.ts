@@ -56,8 +56,7 @@ export function dateTicks(from: number, to: number, count = 5): number[] {
 }
 
 /** A label every so many of `count` points, at most five: steps that land on round times for five-minute slots (15 min, 1 h, 6 h). */
-export function tickStep(count: number, most = 5): number {
-    const steps = [1, 2, 3, 6, 12, 24, 36, 72, 144];
+export function tickStep(count: number, most = 5, steps: number[] = [1, 2, 3, 6, 12, 24, 36, 72, 144]): number {
     return steps.find(s => count / s <= most) ?? Math.ceil(count / most);
 }
 

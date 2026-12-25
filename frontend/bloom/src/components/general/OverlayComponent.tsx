@@ -23,10 +23,10 @@ function Overlay({ title, subtitle, children, onClose, noPadding, panelClassName
     const { panel: panelRef, full, toggle, handlers } = useSheetDrag({ grow, onClose });
     const titleId = useId();
     const pressedOutside = useRef(false);
-    // Start on the first control in the body, not the close button in the header.
+    // Start on the first control in the body, not the close button in the header; `data-start` names another place.
     useFocusTrap(panelRef, onClose, root => {
         const content = root.querySelector<HTMLElement>(".overlay-content");
-        return content ? focusables(content)[0] : null;
+        return content ? content.querySelector<HTMLElement>("[data-start]") ?? focusables(content)[0] : null;
     });
     return (
         // Only a click that starts and ends beside the panel closes it, not a drag (or a text selection) that ends there.

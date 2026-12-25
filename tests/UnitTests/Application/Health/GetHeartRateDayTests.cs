@@ -28,6 +28,18 @@ public sealed class GetHeartRateDayTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Every_reading_comes_along_only_when_asked_for()
+    {
+        await HeartRateDayRepository.Save(HeartRateDay.Create(_user, Day, HealthDataSource.GoogleHealth, HeartRateSamples.Create([0, 6, 86_399], [60, 70, 80])));
+
+        var output = await new GetHeartRateDay(UnitOfWork, StubCurrentUser.With(_user)).Execute(new GetHeartRateDayInput(Day, Detail: true));
+
+        Assert.Equal(17_280, output.Detail!.Count);
+        Assert.Equal((60, 70, null, 80), (output.Detail[0], output.Detail[1], output.Detail[2], output.Detail[^1]));
+        Assert.Null((await Get(_user)).Detail);
+    }
+
+    [Fact]
     public async Task A_local_day_runs_midnight_to_midnight_on_your_clock_across_two_utc_days()
     {
         // Brussels in June is UTC+2: 10 June local is 9 June 22:00 to 10 June 22:00 UTC.

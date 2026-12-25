@@ -6,7 +6,7 @@ import type { LoggedWorkout } from "../api.ts";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import UiButton from "../../../components/ui/Button.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
-import { Plus, PenLine } from "../../../components/icons/index.tsx";
+import { Pencil, Plus } from "../../../components/icons/index.tsx";
 import {t, tn} from "../../../i18n/index.ts";
 
 interface StartSessionOverlayProps {
@@ -31,12 +31,14 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
             <div className="start-session-content">
                 {draft && (
                     <button type="button" className="start-session-draft" onClick={onResumeDraft}>
-                        <PenLine size={16} />
+                        <span className="ui-kind plain" aria-hidden><Pencil size={18} /></span>
                         <span>
                             <span className="start-session-card-name">{t("Continue draft")}{draft.name ? `: ${draft.name}` : ""}</span>
-                            <span className="start-session-card-meta">
-                                {(draft.exercises.length === 1 ? t("{count} exercise", { count: draft.exercises.length }) : t("{count} exercises", { count: draft.exercises.length }))}{" · "}{(draftSets === 1 ? t("{draftSets} set", { draftSets }) : t("{draftSets} sets", { draftSets }))}{" "}{t("· not saved yet")}
-                            </span>
+                            {draft.exercises.length > 0 && (
+                                <span className="start-session-card-meta">
+                                    {(draft.exercises.length === 1 ? t("{count} exercise", { count: draft.exercises.length }) : t("{count} exercises", { count: draft.exercises.length }))}{" · "}{(draftSets === 1 ? t("{draftSets} set", { draftSets }) : t("{draftSets} sets", { draftSets }))}
+                                </span>
+                            )}
                         </span>
                     </button>
                 )}

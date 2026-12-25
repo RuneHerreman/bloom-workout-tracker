@@ -79,8 +79,19 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
     // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
     // mouse zooms too, and opens the strip on what you picked.
     const [zoom, setZoom] = useState<[number, number] | null>(null);
-    const onZoom = useCallback((z: [number, number] | null) => setZoom(z), []);
     const n = model.points.length;
+    // Zoomed far enough in, the chart takes its closer points; the zoom itself stays in the model's.
+    const wide = zoom ? zoom[1] - zoom[0] + 1 : Infinity;
+    const close = model.closeUps?.filter(c => wide <= c.upTo).at(-1);
+    const per = close?.per ?? 1;
+    const points = close?.points ?? model.points;
+    const onZoom = (z: [number, number] | null) => {
+        if (!z) { setZoom(null); return; }
+        const [a, b] = [z[0] / per, (z[1] + 1) / per - 1];
+        // Never narrower than one of the model's points.
+        const from = Math.min(a, Math.max(0, (a + b) / 2));
+        setZoom(b < a ? [from, from] : [a, b]);
+    };
     const zoomable = !chart && !model.loading && !model.error && !model.empty && n >= ZOOM_MIN_POINTS;
     const zoomButton = !zoomable ? null : zoom
         ? <Button variant="soft" size="sm" iconOnly label={t("Reset zoom")} icon={<RotateCcw size={16} aria-hidden />} onClick={() => setZoom(null)} />
@@ -89,8 +100,8 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
     const select = useCallback((i: number | null) => setSelected(i), []);
 
     const headAt = (i: number) => {
-        const h = model.pointHeadline(i);
-        return { ...h, label: h.label ?? bucketLabel(model.starts[i], model.bucket), diff: h.diff ?? null };
+        const h = close ? close.pointHeadline(i) : model.pointHeadline(i);
+        return { ...h, label: h.label ?? bucketLabel(model.starts[Math.floor(i / per)], model.bucket), diff: h.diff ?? null };
     };
     const isDay = range === "1D";
     // 1D on one value a day: the asked day is the window's last point, else the latest one with a value.
@@ -100,7 +111,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
     const average = model.summary.label.startsWith("Average")
         ? { label: t("31-day average"), value: `${model.summary.value}${model.summary.unit ? ` ${model.summary.unit}` : ""}`, tone: "neutral" as const } : null;
     const rest = focus != null ? { ...headAt(focus), diff: headAt(focus).diff ?? average } : model.summary;
-    const point = selected != null && model.starts[selected] ? headAt(selected) : null;
+    const point = selected != null && points[selected] ? headAt(selected) : null;
     const head = point ?? rest;
     const daily = !isDay && model.bucket === "Day";
     const openDay = (r: DataRow) => r.day ?? (daily && /^\d{4}-\d{2}-\d{2}$/.test(r.key) ? r.key : null);
@@ -126,14 +137,16 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                         : model.empty ? <div className="metric-empty"><EmptyState ghost="chart">{model.empty}</EmptyState></div>
                         : chart ? chart({ selected, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
                         : (
-                            <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target} refBand={model.refBand}
+                            <TimeChart points={points} span={(model.span ?? bucketMs(model.bucket)) / per} series={close ? model.series.map(s => ({ ...s, gaps: close.bridge })) : model.series} target={model.target} refBand={model.refBand}
                                 invert={model.invert} fromZero={model.fromZero} axis={model.axis} hideValues={model.hideValues} selected={selected} onSelect={select}
-                                focus={focus} ticks={model.ticks} activities={model.activities} pointLabel={model.ticks ? (i => headAt(i).label) : undefined} zoom={zoom} onZoom={onZoom} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
+                                focus={focus} ticks={model.ticks} activities={model.activities} pointLabel={model.ticks ? (i => headAt(i).label) : undefined} moment={model.moment} tickSteps={close?.tickSteps}
+                                dataKey={model.closeUps ? `${model.day}:${n}` : undefined} zoom={zoom && close ? [zoom[0] * per, (zoom[1] + 1) * per - 1] : zoom} onZoom={onZoom} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
                                 label={t("{title}, {value}. Use the arrow keys to read each point.", { title, value: BUCKET_LABEL[model.bucket].toLowerCase() })} />
                         )}
                     {zoomable && zoom && model.series[0] && (
                         <ZoomStrip points={model.points} valueKey={model.series[0].key} view={zoom} onView={setZoom}
-                            labelOf={i => headAt(i).label} activities={model.activities} step={model.zoomStep ?? 1}
+                            labelOf={i => model.moment?.(i) ?? headAt(i).label} endLabelOf={model.moment && (i => model.moment!(i + 1))}
+                            activities={model.activities} step={model.zoomStep ?? 1}
                             min={Math.max(3, (model.zoomStep ?? 1) * 2)} />
                     )}
 

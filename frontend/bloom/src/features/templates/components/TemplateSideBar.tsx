@@ -3,7 +3,7 @@ import LoadFailed from "../../../components/ui/LoadFailed.tsx";
 import { useState } from "react";
 import type { WorkoutTemplate } from "../api.ts";
 import { type FilterType, dominantType, matchesFilter } from "../templateUtils.ts";
-import { mainDiscipline } from "../../../utils/workoutUtils.ts";
+import { mainCardio } from "../../../utils/workoutUtils.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import TemplateSidebarCard from "./TemplateSidebarCard.tsx";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
@@ -58,7 +58,7 @@ function TemplateSideBar({ templates, exercises, selectedId, loading, failed, on
                             key={entry.id}
                             template={entry}
                             kind={dominantType(entry)}
-                            discipline={mainDiscipline(entry.exercises, exercises)}
+                            cardio={mainCardio(entry.exercises, exercises)}
                             isActive={entry.id === selectedId}
                             onSelect={() => onSelect(entry.id)}
                         />

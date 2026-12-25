@@ -283,7 +283,7 @@ function ProfilePage() {
                     </>}
 
                     {section === "training" && <TrainingSection
-                        openReadOnly={openReadOnly} gear={user?.gear ?? []} gearIcons={user?.gearIcons ?? {}} setOpenReadOnly={setOpenReadOnly}
+                        openReadOnly={openReadOnly} gear={user?.gear ?? []} gearIcons={user?.gearIcons ?? {}} gearLimits={user?.gearLimits ?? {}} setOpenReadOnly={setOpenReadOnly}
                     />}
 
                     {section === "connections" && <>

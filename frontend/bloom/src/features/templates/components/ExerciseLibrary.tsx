@@ -1,12 +1,13 @@
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback, useDeferredValue, memo } from "react";
 import { createPortal } from "react-dom";
-import type { Exercise } from "../../exercises/api.ts";
+import { peekExercises, searchExercises, type Exercise } from "../../exercises/api.ts";
 import { X, Info, Search, Plus, Pencil, UserRound } from "../../../components/icons/index.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Input from "../../../components/ui/Input.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import KindIcon, { type TrainingKind } from "../../../components/ui/KindIcon.tsx";
+import { SkeletonRows } from "../../../components/general/Skeleton.tsx";
 import ExerciseForm from "../../exercises/components/ExerciseForm.tsx";
 import { useRecentExercises } from "../hooks/useRecentExercises.ts";
 import { useLoggedExerciseUsage } from "../hooks/useLoggedExerciseUsage.ts";
@@ -120,7 +121,7 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
             className="exercise-library-row"
             highlighted={highlighted}
             onClick={() => onSelect(e)}
-            leading={<KindIcon kind={e.type.toLowerCase() as TrainingKind} discipline={e.discipline} />}
+            leading={<KindIcon kind={e.type.toLowerCase() as TrainingKind} exercise={e} />}
             // An empty slot without a description, so the pencil (left of it) never lands on the name.
             trailing={e.description ? <InfoTooltip description={e.description} /> : <span className="exercise-library-row-info" />}
             actions={e.isCustom && onEdit ? (
@@ -147,6 +148,12 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested
     const [view, setView] = useState<View>({ mode: "browse" });
     const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
     const [onlyCustom, setOnlyCustom] = useState(false);
+    // The page that opened this is still fetching the same (shared) list: an empty one isn't "nothing found" yet.
+    const [fetched, setFetched] = useState(() => peekExercises() !== undefined);
+    useEffect(() => {
+        if (!fetched) searchExercises().catch(() => null).finally(() => setFetched(true));
+    }, [fetched]);
+    const loading = !fetched && allExercises.length === 0;
     const exercises = useMemo(
         () => allExercises.filter(e => !deletedIds.has(e.id)),
         [allExercises, deletedIds]
@@ -335,7 +342,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested
                     <p className="exercise-library-section-label">{t("All exercises")}</p>
                 </>
             )}
-            {filtered.length === 0 ? (
+            {loading ? <SkeletonRows count={8} height="3.25rem" label={t("Loading")} /> : filtered.length === 0 ? (
                 <div className="exercise-library-empty">
                     <p>{t("No exercises found")}</p>
                     <button
@@ -344,7 +351,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested
                         onClick={() => setView({ mode: "create", name: search.trim() })}
                     >
                         <Plus size={13} />
-                        {search.trim() ? <>{t("Create “{value}”", { value: search.trim() })}</> : t("Create a custom exercise")}
+                        <span className="ui-label">{search.trim() ? <>{t("Create “{value}”", { value: search.trim() })}</> : t("Create a custom exercise")}</span>
                     </button>
                 </div>
             ) : (

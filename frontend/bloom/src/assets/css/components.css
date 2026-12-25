@@ -524,7 +524,36 @@
    DRAFTS, EMPTY STATES, SMALL BUTTONS
    ============================================================================= */
 
-.sync-badge svg { flex-shrink: 0; }
+/* Where a workout stands (a draft, saved on this device, refused): an icon and quiet words, no pill, since you can't press it. */
+.draft-badge { display: inline-flex; align-items: center; gap: 0.375rem; font-size: var(--text-sm); font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+.sidebar-card-meta .draft-badge { gap: 0.25rem; font-size: inherit; font-weight: inherit; vertical-align: top; }
+.sync-badge.synced { color: var(--primary); }
+.sync-badge.failed { color: var(--danger-text); }
+.draft-badge svg { flex-shrink: 0; }
+
+/* When something was (a workout, a food): one pill per value, the whole pill opens its field. */
+.log-pill {
+    display: inline-flex; align-items: center; gap: 0.375rem; height: var(--btn-height); padding: 0 0.875rem 0 0.75rem; box-sizing: border-box;
+    border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink);
+    font-size: var(--text-base); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.log-pill svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--ink-muted); }
+.log-pill:hover { background: color-mix(in srgb, var(--ink) 6%, var(--surface-less-light)); }
+.log-pill:has(:focus-visible) { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
+.log-pill-input {
+    height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit;
+    font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+/* The pill's own icon stands in for the browser's; the picker still opens from anywhere in the pill. */
+.log-pill { position: relative; }
+.log-pill input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.log-pill input::-webkit-datetime-edit { padding: 0; }
+.log-pill .ui-date-drawn { gap: 0.375rem; }
+/* On a phone the pill shows the date in words; the native field lies over it, unseen, and opens the phone's wheel. */
+@media (pointer: coarse) {
+    .log-pill { padding: 0 0.75rem 0 0.625rem; font-size: 1rem; }
+}
+.log-pill-input.over { position: absolute; inset: 0; width: 100%; opacity: 0; }
 
 .panel-empty { flex-direction: column; gap: 1rem; }
 
@@ -540,7 +569,7 @@
 
 .overlay-subtitle { font-size: var(--text-sm); color: var(--ink-muted); }
 
-.start-session-draft > span { display: flex; flex-direction: column; gap: 0.25rem; }
+.start-session-draft > span:last-child { display: flex; flex-direction: column; gap: 0.25rem; }
 
 /* =============================================================================
    BASE MAP (shared by every Leaflet map; the style itself is utils/mapStyle.ts)
@@ -548,17 +577,33 @@
 
 /* The container takes the land's tone, so a map still loading doesn't flash grey. */
 .leaflet-container { background: var(--map-land); }
-.leaflet-control-attribution { font-size: var(--text-2xs); }
-.dark .leaflet-container .leaflet-control-attribution { background: rgb(0 0 0 / 0.55); color: var(--ink-muted); }
-.dark .leaflet-container .leaflet-control-attribution a { color: var(--ink); }
+/* The credits the map data asks for: quiet, in the corner. (Selectors this deep because Leaflet's own sheet loads later.) */
+.leaflet-container .leaflet-control-attribution.leaflet-control {
+    margin: 0; padding: 0.125rem 0.5rem; border-top-left-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--map-land) 80%, transparent);
+    font: 400 var(--text-2xs)/1.5 var(--sans); color: var(--ink-muted);
+}
+.leaflet-container .leaflet-control-attribution a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-underline-offset: 0.15em; }
+.leaflet-container .leaflet-control-attribution a:hover { color: var(--ink); }
+/* Zoom: one pill, + over −, drawn as lines so they sit dead centre. */
+.leaflet-container .leaflet-control-zoom.leaflet-bar {
+    margin: 0.75rem; padding: 0.125rem; border: 0; border-radius: var(--radius-control);
+    background: var(--surface-lighter); box-shadow: var(--shadow-sm);
+}
+.leaflet-container .leaflet-control-container .leaflet-control-zoom.leaflet-bar a {
+    position: relative; display: block; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%;
+    background: none; color: var(--ink); font-size: 0; transition: background var(--transition);
+}
+.leaflet-container .leaflet-control-zoom a::before, .leaflet-container .leaflet-control-zoom-in::after {
+    content: ""; position: absolute; inset: 0; margin: auto; width: 0.8125rem; height: 0.125rem; border-radius: 0.0625rem; background: currentcolor;
+}
+.leaflet-container .leaflet-control-zoom-in::after { width: 0.125rem; height: 0.8125rem; }
+.leaflet-container .leaflet-control-container .leaflet-control-zoom.leaflet-bar a:hover { background: var(--surface-less-light); }
+.leaflet-container .leaflet-control-container .leaflet-control-zoom.leaflet-bar a:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: -0.125rem; }
+.leaflet-container .leaflet-control-container .leaflet-control-zoom.leaflet-bar a.leaflet-disabled { background: none; color: var(--grey); cursor: default; }
+@media (pointer: coarse) { .leaflet-container .leaflet-control-container .leaflet-control-zoom.leaflet-bar a { width: 2.75rem; height: 2.75rem; } }
 .import-sheet table { border-collapse: collapse; font-size: var(--text-2xs); color: var(--ink); white-space: nowrap; }
 .import-sheet td, .import-sheet th { border: 0.0625rem solid var(--border); padding: 0.25rem 0.5rem; text-align: left; font-weight: 400; min-width: 2.2rem; height: 1.45rem; }
-.muscle-tree-muscle small { color: var(--ink-muted); font-size: var(--text-2xs); }
-.muscle-tree-muscle.selected {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-    border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-}
 
 /* =============================================================================
    TOUCH TARGETS — every control has at least a 24×24 px hit box (WCAG 2.5.8), checked by

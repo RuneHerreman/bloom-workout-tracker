@@ -203,12 +203,12 @@ public sealed class MigrationTests(PostgresFixture db)
         await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "TimeZone" """);
     }
 
-    /// <summary>The same for a schema that has time zones but no "Users"."Language" yet.</summary>
+    /// <summary>The same for a schema that has time zones but no "Users"."Language" yet (and so no "GearLimits").</summary>
     private static async Task SaveUserBeforeLanguages(DbContext ctx, User user)
     {
-        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "Language" character varying(8)""");
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "Language" character varying(8), ADD COLUMN "GearLimits" jsonb""");
         await new UserRepository((DomainDbContext)ctx).Save(user);
         await ctx.SaveChangesAsync();
-        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "Language" """);
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "Language", DROP COLUMN "GearLimits" """);
     }
 }

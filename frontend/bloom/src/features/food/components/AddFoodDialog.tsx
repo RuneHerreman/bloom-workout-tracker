@@ -193,7 +193,7 @@ function bySource(products: ProductData[]): { source: ProductData["source"]; ite
 function Kcal({ value }: { value: number | null | undefined }) {
     return value == null
         ? <span className="food-pick-kcal"><span aria-hidden>–</span><span className="sr-only">{t("no calories")}</span></span>
-        : <span className="food-pick-kcal"><b>{formatKcal(value)}</b><KcalMark /></span>;
+        : <span className="food-pick-kcal"><b className="ui-label">{formatKcal(value)}</b><KcalMark /></span>;
 }
 
 /**
@@ -601,25 +601,25 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <div className="food-tabs-list" role="tablist" aria-label={t("How to add")}>
                         {scanning && (
                             <button type="button" role="tab" aria-selected={tab === "scan"} className="food-tab" onClick={() => setTab("scan")}>
-                                <ScanBarcode size={16} aria-hidden />{" "}{t("Scan")}
+                                <ScanBarcode size={16} aria-hidden />{" "}<span className="ui-label">{t("Scan")}</span>
                             </button>
                         )}
                         <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
-                            <Search size={16} aria-hidden />{" "}{t("Search")}
+                            <Search size={16} aria-hidden />{" "}<span className="ui-label">{t("Search")}</span>
                         </button>
                         {/* A recipe or meal is built from picked foods: nothing to describe or quick add. */}
                         {describeMeal && !picker && (
                             <button type="button" role="tab" aria-selected={tab === "describe"} className="food-tab" onClick={() => { setTab("describe"); setQuery(""); }}>
-                                <MessageSquareText size={16} aria-hidden />{" "}{t("Describe")}
+                                <MessageSquareText size={16} aria-hidden />{" "}<span className="ui-label">{t("Describe")}</span>
                             </button>
                         )}
                         {!picker && (
                             <button type="button" role="tab" aria-selected={tab === "quick"} className="food-tab" onClick={() => setTab("quick")}>
-                                <Rocket size={16} aria-hidden />{" "}{t("Quick add")}
+                                <Rocket size={16} aria-hidden />{" "}<span className="ui-label">{t("Quick add")}</span>
                             </button>
                         )}
                         <button type="button" role="tab" aria-selected={tab === "library"} className="food-tab" onClick={() => setTab("library")}>
-                            <BookOpen size={16} aria-hidden />{" "}{t("Library")}
+                            <BookOpen size={16} aria-hidden />{" "}<span className="ui-label">{t("Library")}</span>
                         </button>
                     </div>
                 </div>

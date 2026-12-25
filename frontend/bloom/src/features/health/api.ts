@@ -61,6 +61,8 @@ export interface GetHeartRateDayOutput {
     minutes: number;
     /** `minute`: minutes after local midnight where a five-minute slot starts. */
     slots: { minute: number; bpm: number }[];
+    /** Every reading: one value per five seconds from local midnight, null where there is none. */
+    detail: (number | null)[] | null;
     avgBpm: number | null;
     minBpm: number | null;
     maxBpm: number | null;

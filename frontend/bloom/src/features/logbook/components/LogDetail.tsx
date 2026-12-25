@@ -558,7 +558,7 @@ function LogDetail({
                 )}
                 {isDraft && (
                     <span className="draft-badge" title={t("Kept on this device until you save")}>
-                        {t("Draft · not saved yet")}
+                        <Pencil size={16} aria-hidden />{t("Draft")}
                     </span>
                 )}
                 {syncState && <SyncBadge state={syncState} />}

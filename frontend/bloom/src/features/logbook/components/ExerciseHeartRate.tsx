@@ -35,7 +35,7 @@ function ExerciseHeartRate({ exerciseOrder, name }: { exerciseOrder: number; nam
         <>
             <button ref={ref} type="button" className="exercise-hr-btn" aria-haspopup="dialog" aria-expanded={open}
                 aria-label={t("{name} heart rate, set peaks {range} bpm", { name, range })} onClick={() => setOpen(true)}>
-                <HeartPulse size={14} aria-hidden />{range}
+                <HeartPulse size={14} aria-hidden /><span className="ui-label">{range}</span>
             </button>
             {open && (
                 <Sheet title={t("{name} · heart rate", { name })} anchor={ref} onClose={() => setOpen(false)} width={28} panelClassName="exercise-hr-sheet">

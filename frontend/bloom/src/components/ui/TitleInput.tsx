@@ -9,7 +9,7 @@ interface TitleInputProps {
 }
 
 /** The name of a workout or template, edited in place: the page's title, on as many lines as it needs. Enter leaves the field.
- *  In a phone's header (`.log-detail-view`) it is one line ending in "…" until you tap it. */
+ *  In a phone's header it is one line ending in "…" until you tap it. */
 const TitleInput = forwardRef<HTMLTextAreaElement, TitleInputProps>(function TitleInput({ value, onChange, ...rest }, ref) {
     const own = useRef<HTMLTextAreaElement>(null);
     useImperativeHandle(ref, () => own.current!);

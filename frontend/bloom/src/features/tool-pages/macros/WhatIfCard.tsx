@@ -137,9 +137,9 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                                             { label: t("Range"), value: `${num(r.band[0])}–${num(r.band[1])} kg` },
                                         ]} />;
                                     }} />
-                                <Area type="monotone" dataKey="band" stroke="none" fill="var(--viz-1)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
+                                <Area type="linear" dataKey="band" stroke="none" fill="var(--viz-1)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
                                 <Line type="linear" dataKey="plan" stroke="var(--viz-axis)" strokeWidth={2} strokeDasharray="6 5" dot={false} activeDot={false} isAnimationActive={false} />
-                                <Line type="monotone" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round" dot={false}
+                                <Line type="linear" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round" dot={false}
                                     activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
                             </ComposedChart>
                         </ResponsiveContainer>

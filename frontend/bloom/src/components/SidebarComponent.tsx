@@ -38,7 +38,7 @@ function SidebarComponent() {
                     {g.title && <span className="sidebar-section-label" id={`nav-${g.title}`}>{t(g.title)}</span>}
                     {g.pages.map(p => (
                         <NavLink key={p.to} to={p.to} className={navClass} onPointerEnter={() => prefetchRoute(p.to)} onFocus={() => prefetchRoute(p.to)}>
-                            {({ isActive }) => <><p.icon size={16} filled={isActive} /> {t(p.label)}</>}
+                            {({ isActive }) => <><p.icon size={16} filled={isActive} /> <span className="ui-label">{t(p.label)}</span></>}
                         </NavLink>
                     ))}
                 </div>

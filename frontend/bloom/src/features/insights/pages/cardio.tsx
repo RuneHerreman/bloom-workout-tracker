@@ -82,7 +82,7 @@ export function CardioMetric({ def }: { def: MetricDef }) {
             picker={data && data.activities.length > 0 ? (
                 <Picker base={metricPath("cardio")} selected={data.selected ?? null} allLabel={t("All activities")}
                     leading={<Link to={{ pathname: metricPath("cardio"), search: params.toString() }} replace
-                        className={`metric-chip${data.selected ? "" : " active"}`} aria-current={data.selected ? undefined : "true"}>{t("All cardio")}</Link>}
+                        className={`metric-chip${data.selected ? "" : " active"}`} aria-current={data.selected ? undefined : "true"}><span className="ui-label">{t("All cardio")}</span></Link>}
                     items={data.activities.map(a => ({ id: a.exerciseId, name: a.name, meta: t("{sessions} sessions · {value} km", { sessions: a.sessions, value: fmt(a.distanceKm, 1) }) }))} />
             ) : null}
             insights={<InsightNotes page="cardio" outcomes={["RunningPace"]} max={2} reach />} />

@@ -49,7 +49,7 @@ function LiftChart({ lift }: { lift: KeyLift }) {
                         }}
                     />
                     <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="value"
                         stroke="var(--viz-1)"
                         strokeWidth={2}

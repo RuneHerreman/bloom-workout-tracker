@@ -7,7 +7,7 @@ import "./ui.css";
 function MoreLink({ to, state, children }: { to: string; state?: unknown; children: ReactNode }) {
     return (
         <Link to={to} state={state} className="widget-link more-link">
-            {children}<ChevronRight size={14} aria-hidden />
+            <span className="ui-label">{children}</span><ChevronRight size={14} aria-hidden />
         </Link>
     );
 }

@@ -214,6 +214,11 @@ button.ui-list-card-row { cursor: pointer; }
 .ui-list-card-item.highlighted > .ui-list-card-row { box-shadow: var(--shadow-widget); }
 .ui-list-card-item.has-actions > .ui-list-card-row { padding-right: 3rem; }
 .ui-list-card-actions { position: absolute; top: 50%; right: 0.5rem; display: flex; align-items: center; transform: translateY(-50%); }
+/* What a row says: its name, a quiet line under it, a value on the right with its unit in grey. */
+.ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); font-weight: 500; line-height: 1.35; color: var(--ink); }
+.ui-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); line-height: 1.35; color: var(--ink-muted); }
+.ui-row-value { font-size: var(--text-xs); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ui-row-value b { font-size: var(--text-base); font-weight: 600; color: var(--ink); }
 button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
 /* ── Segmented control ──────────────────────────────────────────────────────── */
@@ -243,6 +248,7 @@ button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-li
 .segmented::-webkit-scrollbar { display: none; }
 
 .segmented-item {
+    display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0;
     min-width: var(--tray-item);
     min-height: var(--tray-item);
@@ -289,7 +295,7 @@ button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-li
     color: var(--ink);
     font: inherit;
     font-size: var(--text-sm);
-    line-height: 1.3;
+    line-height: 1;
     white-space: nowrap;
 }
 button.ui-chip { color: var(--ink-muted); font-weight: 500; cursor: pointer; transition: background var(--transition), color var(--transition), box-shadow var(--transition); }
@@ -345,6 +351,17 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
 .ui-sheet-actions { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
 .ui-sheet-actions > .ui-btn { min-height: 2.75rem; justify-content: center; }
 .ui-sheet-actions > :is(.ui-btn.primary, .ui-btn.danger) { flex: 1 1 auto; }
+/* A form longer than its popup scrolls behind its button, which is always in view. */
+.overlay-content form > .ui-sheet-actions {
+    --pad: var(--food-pad, var(--card-pad));
+    position: sticky; bottom: calc(-1 * var(--pad)); z-index: 2;
+    margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 0.75rem var(--pad) var(--pad);
+    background: var(--surface-lighter);
+}
+.overlay-content form > .ui-sheet-actions::before {
+    content: ""; position: absolute; inset: -1rem 0 100%; pointer-events: none;
+    background: linear-gradient(to top, var(--surface-lighter), transparent);
+}
 .ui-sheet-title { margin: 0; font-family: var(--sans), sans-serif; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--ink); }
 .ui-sheet-body { font-size: var(--text-sm); line-height: 1.45; color: var(--ink-muted); }
 
@@ -677,6 +694,7 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
     background: var(--kind-strength); color: var(--kind-strength-ink);
 }
 .ui-kind.cardio { background: var(--kind-cardio); color: var(--kind-cardio-ink); }
+.ui-kind.plain { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); } /* shows on a hovered or selected row too */
 .ui-kind.mix { background: linear-gradient(135deg, var(--kind-strength) 50%, var(--kind-cardio) 50%); }
 
 /* ── EmptyState ───────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -821,7 +839,9 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    height: var(--btn-height);
+    /* One height per size; an icon-only button takes it as its width too, so it's always a circle. */
+    --b-size: var(--btn-height);
+    height: var(--b-size);
     padding: 0 0.875rem;
     box-sizing: border-box;
     border: 0.0625rem solid var(--b-border);
@@ -845,9 +865,8 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
 .ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .ui-btn.busy { cursor: progress; }
 .ui-btn.block { display: flex; width: 100%; }
-.ui-btn.sm { height: 1.875rem; padding: 0 0.625rem; gap: 0.25rem; font-size: var(--text-sm); }
-.ui-btn.icon-only { width: var(--btn-height); padding: 0; }
-.ui-btn.sm.icon-only { width: 1.875rem; }
+.ui-btn.sm { --b-size: 1.875rem; padding: 0 0.625rem; gap: 0.25rem; font-size: var(--text-sm); }
+.ui-btn.icon-only { width: var(--b-size); padding: 0; }
 
 .ui-btn.primary { --b-bg: var(--primary-light); --b-fg: white; --b-border: transparent; --b-hover: color-mix(in srgb, var(--primary-light) 85%, black); }
 .ui-btn.ghost { --b-bg: transparent; --b-border: transparent; --b-fg: var(--ink); }
@@ -862,8 +881,7 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
 .ui-btn.link:hover:not(:disabled) .ui-btn-label { text-decoration: underline; text-underline-offset: 0.15em; }
 .dark .ui-btn.link { --b-fg: var(--primary-transparent); }
 @media (pointer: coarse) {
-    .ui-btn.sm { height: 2.25rem; }
-    .ui-btn.sm.icon-only { width: 2.25rem; }
+    .ui-btn.sm { --b-size: 2.25rem; }
     .ui-btn.link { padding: 0.5rem 0.25rem; margin: -0.5rem -0.25rem; }
 }
 
@@ -937,15 +955,12 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
 .ui-check-label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--text-base); color: var(--ink); cursor: pointer; }
 @media (pointer: coarse) { .ui-check-label { min-height: 2.75rem; } }
 
-/* ── Optical centring ─────────────────────────────────────────────────────────────────────────────────────────────────
-   Archivo's ascent is taller than its descent, so a label centred by its line box sits ~0.5px high (at 14px: 2px of
-   line box above the capitals, 3px below the baseline). Labels shift down half that gap by uneven padding (text-box
-   trimming would clip descenders with the ellipsis), boxes that hold a native value (input, select) by padding-top.
-   Measured: capitals and baseline end up equally far from the box's edges. */
-.ui-btn-label, .ui-input, .ui-select { padding-top: 0.0625rem; }
-/* The drawn select and date field hold a label and an icon: only the label moves, so the icon stays centred. */
-.ui-select-drawn, .ui-date-drawn { padding-top: 0; }
-.ui-select-value, .ui-date-value { padding-block: 0.1em 0.03em; }
+/* Labels are centred on their capitals (fonts.css). Labels that end in "…" clip what sticks out: even room for g and y. */
+.ui-btn-label, .ui-select-value, .ui-date-value { padding-block: 0.125em; }
+@supports (text-box: trim-both cap alphabetic) {
+    .ui-btn-label, .ui-select-value, .ui-date-value { padding-block: calc((1.25em - 1cap) / 2); }
+    .ui-label { padding-block: calc((1.125em - 1cap) / 2); }
+}
 
 /* ── PasswordInput: the show/hide button inside the box ──────────────────────────────────────────────────────────── */
 .ui-input-reveal {
@@ -959,26 +974,25 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
 /* ── SettingRow extras: an indented group of rows under a switch, a range of two selects ─────────────────────────── */
 .settings-rows { display: flex; flex-direction: column; }
 
-/* After the optical shift above: a textarea keeps its own even padding. */
 .ui-input.ui-textarea { padding: 0.625rem 0.75rem; }
 
 /* ── Soft buttons: a filled pill, or a circle when icon-only (Food's header chips). The page header gives every
    secondary action this look; the primary action stays the green button. ── */
 .ui-btn.soft { border-color: transparent; border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink); font-weight: 600; }
 .ui-btn.soft:hover:not(:disabled) { background: var(--border-light); }
-.ui-btn.soft.icon-only { width: var(--btn-height, 2.25rem); padding: 0; }
 .page-header-right { --header-btn: 2.5rem; }
+/* Every button in a page header has one size and weight, the green one too; the variant only changes its colour. */
+.page-header-right .ui-btn:not(.link) { --b-size: var(--header-btn); font-weight: 600; }
+.page-header-right .ui-btn:not(.link, .icon-only) { padding-inline: 1rem; }
+.page-header-right .ui-btn:not(.link, .icon-only):has(> svg) { padding-inline: 0.875rem 1rem; }
 .page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .food-header-chip, .dash-settings-btn, .log-weight-trigger) {
     height: var(--header-btn); min-height: var(--header-btn); border: 0; border-radius: var(--radius-control);
     background: var(--surface-less-light); color: var(--ink); font-weight: 600;
 }
-.page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft):not(.icon-only) { padding-inline: 0.875rem 1rem; }
 .page-header-right :is(.ui-btn.icon-only, .ui-menu-trigger, .shortcuts-info, .dash-settings-btn) { width: var(--header-btn); padding: 0; justify-content: center; display: inline-flex; align-items: center; }
 .page-header-right :is(.ui-btn.secondary, .ui-btn.ghost, .ui-btn.soft, .ui-menu-trigger, .shortcuts-info, .food-header-chip, .dash-settings-btn, .log-weight-trigger):hover:not(:disabled) { background: var(--border-light); color: var(--ink); }
-.page-header-right .header-add-btn { height: var(--header-btn); border-radius: var(--radius-control); }
-.page-header-right .log-weight-trigger { padding-inline: 0.875rem 1rem; box-shadow: none; }
 /* On a phone the add button is just its plus: as wide as it is tall, so it stays a circle beside the other round buttons. */
-@media (max-width: 48rem) { .page-header-right { --header-btn: 2.75rem; } .page-header-right .header-add-btn { width: var(--header-btn); } }
+@media (max-width: 48rem) { .page-header-right { --header-btn: 2.75rem; } .page-header-right .ui-btn.header-add-btn:has(> svg) { width: var(--header-btn); padding: 0; } }
 .ui-menu-empty { margin: 0; padding: 0.5rem 0.625rem; font-size: var(--text-sm); color: var(--ink-muted); }
 .ui-menu-link { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
 

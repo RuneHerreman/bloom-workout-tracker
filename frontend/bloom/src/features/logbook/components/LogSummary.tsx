@@ -198,7 +198,7 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                             {(["body", "list"] as const).map(v => (
                                 <button key={v} type="button" role="tab" aria-selected={view === v}
                                     className={view === v ? "active" : undefined} onClick={() => pickView(v)}>
-                                    {v === "body" ? t("Body") : t("List")}
+                                    <span className="ui-label">{v === "body" ? t("Body") : t("List")}</span>
                                 </button>
                             ))}
                         </div>
@@ -229,7 +229,7 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                             {hidden > 1 && (
                                 <li>
                                     <button type="button" className="log-summary-more" onClick={() => setShowAll(v => !v)}>
-                                        {showAll ? t("Show fewer") : t("Show all {count}", { count: s.muscles.length })}
+                                        <span className="ui-label">{showAll ? t("Show fewer") : t("Show all {count}", { count: s.muscles.length })}</span>
                                     </button>
                                 </li>
                             )}

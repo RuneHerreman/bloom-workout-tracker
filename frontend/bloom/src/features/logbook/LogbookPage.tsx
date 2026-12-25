@@ -547,7 +547,7 @@ const LogbookPage = () => {
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={leaveLog}>
-                        <ChevronLeft size={16} />{" "}<span>{t("Logbook")}</span>
+                        <ChevronLeft size={16} />{" "}<span className="ui-label">{t("Logbook")}</span>
                     </button>
                     {selectedLog && (exercisesReady || isDraftId(selectedLog.id)) ? (
                         <LogDetail

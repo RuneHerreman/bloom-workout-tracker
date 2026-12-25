@@ -142,28 +142,6 @@
    DRAFTS, EMPTY STATES, SMALL BUTTONS
    ============================================================================= */
 
-.draft-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.625rem;
-    border-radius: var(--radius-control);
-    font-size: var(--text-2xs);
-    font-weight: 600;
-    color: var(--marker-warmup);
-    background: color-mix(in srgb, var(--marker-warmup) 13%, transparent);
-}
-
-/* Sync state of a session logged on this device (offline logging): same pill as the draft badge, other colours. */
-.sync-badge { gap: 0.25rem; }
-/* The draft badge's amber is below 4.5:1 on the light card, so the pending state is neutral. */
-.sync-badge.pending { color: var(--ink); background: var(--surface-less-light); }
-.sync-badge.synced { color: var(--primary); background: color-mix(in srgb, var(--primary) 13%, transparent); }
-.sync-badge.failed { color: var(--danger-text); background: color-mix(in srgb, var(--danger-text) 13%, transparent); }
-
-/* The unsaved session: its own small card above the months, with room around the name and badge. */
-.sidebar-card.draft { border: 0.0625rem dashed var(--border); padding: 0.625rem 0.875rem; row-gap: 0.25rem; margin-bottom: 0.5rem; }
-.sidebar-card.draft .draft-badge { padding: 0.125rem 0.5rem; }
-
 .log-detail-meta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
 .log-empty-exercises {
@@ -186,40 +164,17 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    border: 0.0625rem dashed var(--marker-warmup);
+    padding: 0.75rem;
+    border: 0;
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--marker-warmup) 7%, var(--surface-lighter));
-    color: var(--marker-warmup);
+    background: var(--surface-light);
+    color: var(--ink);
     text-align: left;
     cursor: pointer;
     transition: background var(--transition);
 }
 
-.start-session-draft:hover { background: color-mix(in srgb, var(--marker-warmup) 12%, var(--surface-lighter)); }
-/* Date, time and length: one pill each, the whole pill opens its field. */
-.log-pill {
-    display: inline-flex; align-items: center; gap: 0.375rem; height: var(--btn-height); padding: 0 0.875rem 0 0.75rem; box-sizing: border-box;
-    border-radius: var(--radius-control); background: var(--surface-less-light); color: var(--ink);
-    font-size: var(--text-base); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer;
-}
-.log-pill svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--ink-muted); }
-.log-pill:hover { background: color-mix(in srgb, var(--ink) 6%, var(--surface-less-light)); }
-.log-pill:focus-within { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
-.log-pill-input {
-    height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit;
-    font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
-}
-/* The pill's own icon stands in for the browser's; the picker still opens from anywhere in the pill. */
-.log-pill { position: relative; }
-.log-pill input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-.log-pill input::-webkit-datetime-edit { padding: 0; }
-.log-pill .ui-date-drawn { gap: 0.375rem; }
-/* On a phone the pill shows the date in words; the native field lies over it, unseen, and opens the phone's wheel. */
-@media (pointer: coarse) {
-    .log-pill { padding: 0 0.75rem 0 0.625rem; font-size: 1rem; }
-}
-.log-pill-input.over { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.start-session-draft:hover { background: var(--surface-less-light); }
 
 /* ── Note area ───────────────────────────────────────────────────────────────── */
 
@@ -324,45 +279,9 @@
     white-space: nowrap;
 }
 
-/* ── Phone: more of the workout on screen while logging ──────────────────────── */
+/* ── Phone: more of the workout on screen while logging (the header and rows it shares with templates: shared.css) ── */
 
 @media (max-width: 48rem) {
-    /* With a log open, its name is the page header: back arrow, one line, actions; export/import live on the list. */
-    .logbook-page:has(.panel-body.has-selection) > .page-header { display: none; }
-
-    .logbook-page .panel-detail { padding: 1rem 1rem 1.5rem; }
-    .logbook-page .detail-view { gap: 1rem; }
-    .logbook-page .panel-detail { position: relative; }
-    .logbook-page .panel-back-btn {
-        position: absolute; z-index: 1; left: 0.25rem; top: calc(0.75rem + env(safe-area-inset-top, 0rem));
-        justify-content: center; width: 2.75rem; margin: 0; padding: 0; color: var(--ink);
-    }
-    .logbook-page .panel-back-btn svg { width: 1.375rem; height: 1.375rem; }
-    .logbook-page .panel-back-btn > span { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    /* Nothing open yet (loading, not found): the content starts under the arrow. */
-    .logbook-page .panel-back-btn + :not(.log-detail-view), .logbook-page .log-detail-view:not(:has(> .detail-header)) { margin-top: 3.5rem; }
-    .logbook-page .detail-header {
-        order: -1; flex-wrap: nowrap; align-items: center; gap: 0.5rem; box-sizing: border-box; min-height: 4.25rem;
-        margin: -1rem -1rem 0; padding: calc(0.75rem + env(safe-area-inset-top, 0rem)) 1rem 0.75rem 3.25rem; border-bottom: 0.0625rem solid var(--border);
-    }
-    .logbook-page .detail-header > :first-child { flex: 1 1 0; min-width: 0; }
-    .logbook-page .detail-header .actions-row { flex: none; }
-    .logbook-page .log-read-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .logbook-page .title-input:not(:focus-within) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
-    .logbook-page .title-input:not(:focus-within) .title-input-line {
-        position: absolute; inset: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
-        font-family: var(--title-font); font-size: var(--text-xl); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.25; color: var(--ink);
-    }
-
-    /* One line until you write more. */
-    .logbook-page .exercise-card header { padding: 0.75rem 0.875rem 0.75rem; }
-    .logbook-page .set-grid-header > * { padding: 0.375rem 0.375rem; font-size: var(--text-2xs); letter-spacing: 0.02em; }
-    /* Numbers at body size, not a step above it: 16px still keeps phones from zooming in. */
-    .logbook-page .set-row input { font-size: 1rem; font-weight: 400; }
-    .logbook-page .set-row > * { padding-block: 0.125rem; }
-    .logbook-page .set-row .unit-label { font-size: var(--text-2xs); }
-    .logbook-page .exercise-footer { padding: 0.5rem 0.875rem; gap: 0.5rem; }
-
     .logbook-page .log-body.is-strength .set-grid-header,
     .logbook-page .log-body.is-strength .set-row {
         grid-template-columns: 2.75rem 1fr 1fr 1fr 3.5rem;
@@ -531,30 +450,7 @@
     .log-summary-areas { flex: 1 1 auto; max-width: 26rem; align-self: center; }
 }
 
-/* ── Body map ── */
-.body-map {
-    --bm-empty: var(--grey-light);
-    --bm-body: color-mix(in srgb, var(--grey-light) 55%, var(--surface-lighter));
-    --bm-gap: var(--surface-lighter);
-    display: flex;
-    gap: 0.75rem;
-}
-.dark .body-map { --bm-body: color-mix(in srgb, var(--grey-light) 70%, var(--surface-lighter)); }
-.bm-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.bm-figure svg { width: 6.5rem; height: auto; display: block; overflow: visible; }
-.bm-figure figcaption { font-size: var(--text-2xs); color: var(--ink-muted); }
-/* Muscles sit on the card colour with a hairline gap, so the anatomy reads without lines of its own. */
-.bm-body path, .bm-hair path { fill: var(--bm-body); stroke: var(--bm-gap); stroke-width: 3; }
-.bm-hair path { fill: color-mix(in srgb, var(--bm-body) 70%, var(--ink-muted)); }
-.bm-muscle { fill: var(--bm-empty); transition: opacity var(--transition); }
-.bm-muscle path { stroke: var(--bm-gap); stroke-width: 3; stroke-linejoin: round; }
-.bm-muscle.trained { cursor: pointer; }
-.body-map.has-active .bm-muscle:not(.active) { opacity: 0.25; }
-/* The picked muscle lifts a little: each shape grows about its own centre, so left and right stay put. */
-.bm-muscle path { transform-box: fill-box; transform-origin: center; transition: transform 0.15s ease; }
-.bm-muscle.active path { transform: scale(1.08); }
-.bm-outline { fill: none; stroke: var(--border); stroke-width: 0.0625rem; vector-effect: non-scaling-stroke; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .bm-muscle, .bm-muscle path, .log-summary-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .log-summary-row { transition: none; } }
 
 @media (max-width: 48rem) {
     /* Tighter tiles on a phone; the numbers step down a size. */

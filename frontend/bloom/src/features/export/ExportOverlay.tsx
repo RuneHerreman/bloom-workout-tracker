@@ -128,7 +128,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                                 aria-pressed={range === r}
                                 onClick={() => setRange(r)}
                             >
-                                {RANGE_LABELS[r]}
+                                <span className="ui-label">{RANGE_LABELS[r]}</span>
                             </button>
                         ))}
                     </div>

@@ -88,119 +88,33 @@
 }
 
 
+/* Rows in a card: text and values line up with its title, the tint on hover runs a little past them. */
+.profile-section > .ui-list-card.flat { margin-inline: -0.625rem; }
+.profile-section > .ui-list-card.flat .ui-list-card-row { padding: 0.5rem 0.5625rem; }
+
 /* ── Gear ─────────────────────────────────────────────────────────────────────── */
 
-/* The kind of item, read from its name. */
-.gear-item-icon {
-    width: 2.25rem;
-    height: 2.25rem;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-md);
-    color: var(--primary-light);
-    background: color-mix(in srgb, var(--primary-faded) 70%, transparent);
-}
-.dark .gear-item-icon { color: var(--primary); }
-
-/* The icon is a button: it opens a grid to pick another. */
-.gear-icon-picker { position: relative; flex-shrink: 0; }
-.gear-item-icon-btn { border: none; padding: 0; cursor: pointer; transition: box-shadow var(--transition); }
-.gear-item-icon-btn:hover:not(:disabled), .gear-item-icon-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 0.0625rem var(--primary-light); }
-.gear-item-icon-btn:disabled { cursor: default; }
-.gear-icon-menu { display: flex; flex-direction: column; gap: 0.25rem; }
-.gear-icon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
-.gear-icon-choice {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.25rem 0.5rem;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--ink-muted);
-    font-family: inherit;
-    font-size: var(--text-2xs);
-    line-height: 1.2;
-    text-align: center;
-    cursor: pointer;
+.gear-form { display: flex; flex-direction: column; gap: 1rem; }
+.gear-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.gear-kind {
+    display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding: 0.375rem 0.75rem; border: 0; border-radius: var(--radius-md);
+    background: var(--surface-light); color: var(--ink); font: inherit; font-size: var(--text-sm); font-weight: 500; line-height: 1.2; text-align: left; cursor: pointer;
     transition: background var(--transition), color var(--transition);
 }
-.gear-icon-choice:hover { background: var(--surface-less-light); color: var(--ink); }
-.gear-icon-choice.active { background: color-mix(in srgb, var(--primary-faded) 80%, transparent); color: var(--primary-transparent); font-weight: 600; }
-.gear-icon-auto {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    width: 100%;
-    margin-top: 0.375rem;
-    padding: 0.5rem 0.5rem;
-    border: none;
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-    background: none;
-    color: var(--ink-muted);
-    font-family: inherit;
-    font-size: var(--text-xs);
-    cursor: pointer;
-}
-.gear-icon-auto:hover { color: var(--ink); background: var(--surface-less-light); }
-.gear-icon-auto.active { color: var(--primary-transparent); font-weight: 600; }
-
-.gear-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
-.gear-item-name { font-size: var(--text-base); font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gear-item-meta { font-size: var(--text-xs); color: var(--ink-muted); }
-.gear-item-meta b { color: var(--ink); font-weight: 600; }
-
-/* Running shoes: how much of a usual life they've done. */
-.gear-wear { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; font-size: var(--text-2xs); color: var(--ink-muted); }
-.gear-wear.due { color: var(--marker-warmup); }
-.gear-wear.due .gear-wear-track span { background: var(--marker-warmup); }
-.gear-wear.worn { color: var(--danger-text); }
-.gear-wear.worn .gear-wear-track span { background: var(--danger-base); }
-
-.gear-item-actions { display: flex; gap: 0.125rem; flex-shrink: 0; }
-.gear-icon-btn {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    flex-shrink: 0;
-    border: none;
-    border-radius: var(--radius-control);
-    background: none;
-    color: var(--ink-muted);
-    cursor: pointer;
-    transition: background var(--transition), color var(--transition);
-}
-.gear-icon-btn:hover:not(:disabled) { background: var(--surface-less-light); color: var(--ink); }
-.gear-icon-btn.danger:hover:not(:disabled) { background: var(--danger-lighter); color: var(--danger); }
-.gear-icon-btn.confirm { color: var(--primary-light); }
-.gear-icon-btn:disabled { opacity: 0.4; cursor: default; }
-
-.gear-item-edit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.25rem; }
-
-.gear-confirm { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; font-size: var(--text-xs); color: var(--ink-muted); }
-
-.gear-notice { margin: 0; font-size: var(--text-sm); color: var(--primary-transparent); }
-
-.gear-add-field { position: relative; flex: 1; display: flex; min-width: 0; }
-.gear-add-field input { padding-left: 2.25rem; }
-.gear-add-icon { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); display: grid; color: var(--ink-muted); pointer-events: none; }
-
-.gear-suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: var(--text-xs);
-    color: var(--ink-muted);
+.gear-kind svg { flex: none; }
+.gear-kind span { min-width: 0; overflow-wrap: anywhere; }
+.gear-kind:hover { background: var(--surface-less-light); }
+.gear-kind[aria-pressed="true"] { background: var(--on-bg); color: var(--on-ink); }
+.gear-kind:focus-visible { outline: 0.125rem solid var(--primary-light); }
+@media (max-width: 30rem) {
+    .gear-kind { flex-direction: column; justify-content: center; gap: 0.375rem; min-height: 4rem; padding: 0.5rem 0.25rem; font-size: var(--text-xs); text-align: center; }
 }
 
-/* ── My exercises ────────────────────────────────────────────────────────────── */
-
-.custom-ex-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.custom-ex-form { padding-top: 0.25rem; }
+/* How far an item is towards its limit. */
+.gear-wear { display: flex; flex-direction: column; gap: 0.375rem; min-width: 5.5rem; }
+.gear-wear-bar { height: 0.25rem; border-radius: var(--radius-round); background: var(--border-light); overflow: hidden; }
+.gear-wear-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary-light); }
+.gear-wear-bar.due > span { background: var(--marker-warmup); }
 
 /* The whole secret, wrapped: it is copied from here, so none of it may hide off the edge. */
 .token-secret {
@@ -210,11 +124,6 @@
     background: var(--surface-less-light);
 }
 .token-secret code { font-size: var(--text-sm); color: var(--ink); overflow-wrap: anywhere; }
-
-@media (max-width: 64rem) {
-    .gear-item { flex-wrap: wrap; }
-    .gear-confirm { width: 100%; justify-content: flex-end; }
-    }
 
 /* ── Weight (read-only; it comes from the body log) ──────────────────────────── */
 
@@ -268,10 +177,6 @@
     .ui-setting:has(.ui-btn + .ui-btn) .ui-setting-control { flex-basis: 100%; justify-content: flex-end; }
 }
 ul.settings-rows { list-style: none; margin: 0; padding: 0; }
-.gear-item .gear-item-edit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.25rem; }
-.gear-add { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-.gear-add .ui-input-wrap { flex: 1; }
-.gear-suggestions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
 
 .delete-account { display: flex; flex-direction: column; gap: 1rem; }
 .delete-account p { margin: 0; color: var(--ink); }

@@ -26,6 +26,20 @@ export interface Fact { label: string; value: string }
 /** `onOpen` makes the row a button (e.g. to edit a weigh-in). */
 export interface DataRow { key: string; label: string; value: string; sub?: string; onOpen?: () => void; openLabel?: string; day?: string }
 
+/** The same series with more points, for a zoomed window. */
+export interface CloseUp {
+    /** Points here per point of the model. */
+    per: number;
+    /** Shown when the window is at most this many of the model's points wide. */
+    upTo: number;
+    points: ChartPoint[];
+    pointHeadline: MetricModel["pointHeadline"];
+    /** This many missing points in a row don't break the line yet. */
+    bridge: number;
+    /** An axis label every so many points: the choices, smallest first. */
+    tickSteps: number[];
+}
+
 /** Everything a metric page shows, built by the metric's data hook. */
 export interface MetricModel {
     loading: boolean;
@@ -67,6 +81,10 @@ export interface MetricModel {
     zoomStart?: [number, number];
     /** The zoom strip moves in steps of this many points (3 = 15 minutes of 5-minute slots). */
     zoomStep?: number;
+    /** More detail as you zoom in, widest window first. */
+    closeUps?: CloseUp[];
+    /** What a moment is called ("06:35"; "24:00" at the end), in the points' `t` units: names where a zoomed window starts and ends. */
+    moment?: (t: number) => string;
     /** One point's width on the x axis, when the points aren't dates. */
     span?: number;
 }

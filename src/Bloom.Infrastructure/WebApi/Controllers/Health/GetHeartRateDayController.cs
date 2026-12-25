@@ -18,5 +18,5 @@ public sealed record GetHeartRateDayRequest(
 public static class GetHeartRateDayController
 {
     public static async Task<Ok<GetHeartRateDayOutput>> Invoke([AsParameters] GetHeartRateDayRequest request, CancellationToken ct) =>
-        TypedResults.Ok(await request.UseCase.Execute(new GetHeartRateDayInput(request.Date, request.Tz), ct));
+        TypedResults.Ok(await request.UseCase.Execute(new GetHeartRateDayInput(request.Date, request.Tz, Detail: true), ct));
 }

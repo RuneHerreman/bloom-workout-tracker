@@ -68,7 +68,7 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                         </ul>
                     )}
                     <NavLink to="/profile/training#gear" className="ui-menu-clear ui-menu-link" onClick={() => setOpen(false)}>
-                        <Settings2 size={14} aria-hidden />{" "}{t("Manage gear")}
+                        <Settings2 size={14} aria-hidden />{" "}<span className="ui-label">{t("Manage gear")}</span>
                     </NavLink>
                 </Sheet>
             )}

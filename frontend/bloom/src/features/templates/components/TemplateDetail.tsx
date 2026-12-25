@@ -20,6 +20,7 @@ import { Save, Trash2, Play, Upload, Rows3, Pencil, Share2 } from "../../../comp
 import TitleInput from "../../../components/ui/TitleInput.tsx";
 import Menu, { type MenuAction } from "../../../components/ui/Menu.tsx";
 import LogReadView from "../../logbook/components/LogReadView.tsx";
+import { useBelow } from "../../../hooks/useBelow.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import {t} from "../../../i18n/index.ts";
 
@@ -65,6 +66,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const [lastAddedId, setLastAddedId] = useState<string | null>(null);
     const [swapId, setSwapId] = useState<string | null>(null);
     const { showToast } = useToast();
+    const phone = useBelow("md");
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
@@ -233,6 +235,14 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
 
     // Today's weights per set, for those who want them on the template itself (off by default).
     const weightsOn = preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions && preferences.feedback.templateWeightSuggestions;
+    const draftBadge = isDraft && <span className="draft-badge" title={t("Kept on this device until you save")}><Pencil size={16} aria-hidden />{t("Draft")}</span>;
+    // Beside the title's options where there is room, first on the page on a phone.
+    const start = !isDraft && (<>
+        {weightsOn && !hasChanges && templateExercises.length > 0 && <TemplateWeightsButton templateId={template.id} name={name || template.name} />}
+        {onLogWorkout && (
+            <Button variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>{t("Log workout")}</Button>
+        )}
+    </>);
 
     return (
         <div className="detail-view template-detail-view">
@@ -248,12 +258,9 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     {compact
                         ? <Button icon={<Pencil aria-hidden />} onClick={() => showCompact(false)}>{t("Edit")}</Button>
                         : <Button variant="ghost" iconOnly label={t("Compact view")} icon={<Rows3 aria-hidden />} onClick={() => showCompact(true)} />}
-                    {isDraft && <span className="draft-badge" title={t("Kept on this device until you save")}>{t("Draft · not saved yet")}</span>}
+                    {!phone && draftBadge}
                     {(hasChanges || isDraft) && <Button variant={isDraft ? "primary" : "secondary"} icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>{t("Save")}</Button>}
-                    {weightsOn && !isDraft && !hasChanges && templateExercises.length > 0 && <TemplateWeightsButton templateId={template.id} name={name || template.name} />}
-                    {onLogWorkout && !isDraft && (
-                        <Button variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>{t("Log workout")}</Button>
-                    )}
+                    {!phone && start}
                     <Menu actions={[
                         ...(onShare && !isDraft ? [{ label: t("Share"), icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
                         ...(onExport && !isDraft ? [{ label: t("Export this template"), icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
@@ -261,6 +268,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     ]} />
                 </div>
             </div>
+            {phone && (start || draftBadge) && <div className="template-start">{draftBadge}{start}</div>}
 
             {swapId && exercises[swapId] && (
                 <SwapExerciseDialog

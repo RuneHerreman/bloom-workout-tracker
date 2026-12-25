@@ -359,7 +359,7 @@ function FacetsMenu<T>({ table, facets }: { table: Table<T>; facets: { column: s
                             </div>
                         );
                     })}
-                    {active > 0 && <button type="button" className="ui-menu-clear" onClick={() => table.resetColumnFilters()}>{t("Clear all")}</button>}
+                    {active > 0 && <button type="button" className="ui-menu-clear" onClick={() => table.resetColumnFilters()}><span className="ui-label">{t("Clear all")}</span></button>}
                 </Sheet>
             )}
         </>

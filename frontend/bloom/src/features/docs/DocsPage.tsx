@@ -107,7 +107,7 @@ function DocsPage({ sections, children, ...header }: DocsPageProps) {
                                 aria-current={active === id ? "location" : undefined}
                                 onClick={e => { e.preventDefault(); jumpTo(id); }}
                             >
-                                {label}
+                                <span className="ui-label">{label}</span>
                             </a>
                         ))}
                     </nav>

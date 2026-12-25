@@ -82,7 +82,7 @@ function PlanChart({ points, kgPerWeek, weeks, targetKg = null }: { points: Seri
                             dot={(p: { cx?: number; cy?: number; index?: number }) => p.cx == null || p.cy == null
                                 ? <g key={p.index} />
                                 : <circle key={p.index} cx={p.cx} cy={p.cy} r={2.25} fill="var(--viz-surface)" stroke="var(--viz-1)" strokeWidth={1.25} opacity={0.65} />} />
-                        <Line type="monotone" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round"
+                        <Line type="linear" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round"
                             dot={false} activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} connectNulls={false} isAnimationActive={false} />
                         <Line type="linear" dataKey="plan" stroke="var(--viz-axis)" strokeWidth={2} strokeDasharray="6 5"
                             dot={false} activeDot={false} connectNulls isAnimationActive={false} />

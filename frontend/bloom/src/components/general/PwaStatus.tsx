@@ -31,7 +31,7 @@ function PwaStatus() {
                 <div className="toast update-toast" role="status" aria-live="polite">
                     <span className="toast-message">{t("New version available")}</span>
                     <button type="button" className="toast-action" onClick={() => updateServiceWorker(true)}>
-                        {t("Reload")}
+                        <span className="ui-label">{t("Reload")}</span>
                     </button>
                     <button type="button" className="toast-close" aria-label={t("Dismiss")} onClick={() => setNeedRefresh(false)}>
                         <X size={14} />

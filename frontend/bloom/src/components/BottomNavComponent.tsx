@@ -124,19 +124,19 @@ export default function MobileNavComponent() {
                         <div className="more-grid">
                             {g.pages.map(p => (
                                 <NavLink key={p.to} to={p.to} className="nav-item more-item" onClick={close}>
-                                    {({ isActive }) => <><p.icon size={18} filled={isActive} /> {t(p.short ?? p.label)}</>}
+                                    {({ isActive }) => <><p.icon size={18} filled={isActive} /> <span className="ui-label">{t(p.short ?? p.label)}</span></>}
                                 </NavLink>
                             ))}
                         </div>
                     </div>
                 ))}
                 <div className="more-row">
-                    <NavLink to="/profile" className="nav-item more-item" onClick={close}><UserRound size={18} aria-hidden /> {user?.username ?? t("Profile")}</NavLink>
+                    <NavLink to="/profile" className="nav-item more-item" onClick={close}><UserRound size={18} aria-hidden /> <span className="ui-label">{user?.username ?? t("Profile")}</span></NavLink>
                     <button type="button" className="nav-item more-item" onClick={toggle}>
-                        {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {dark ? t("Light mode") : t("Dark mode")}
+                        {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} <span className="ui-label">{dark ? t("Light mode") : t("Dark mode")}</span>
                     </button>
                     <button type="button" className="nav-item more-item danger" onClick={logout}>
-                        <LogOut size={18} aria-hidden /> {t("Log out")}
+                        <LogOut size={18} aria-hidden /> <span className="ui-label">{t("Log out")}</span>
                     </button>
                 </div>
             </div>

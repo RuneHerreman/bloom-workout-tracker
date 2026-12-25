@@ -95,7 +95,7 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
                                     ? <circle key={p.index} cx={p.cx} cy={p.cy} r={4} fill="var(--chart-2)" stroke="var(--viz-surface)" strokeWidth={2} />
                                     : <circle key={p.index} cx={p.cx} cy={p.cy} r={2.25} fill="var(--viz-surface)" stroke="var(--viz-1)" strokeWidth={1.25} opacity={0.65} />;
                             }} />
-                        <Line type="monotone" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round"
+                        <Line type="linear" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round"
                             dot={false} activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
                     </ComposedChart>
                 </ResponsiveContainer>

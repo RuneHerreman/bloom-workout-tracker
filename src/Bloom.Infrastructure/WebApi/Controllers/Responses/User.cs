@@ -16,7 +16,8 @@ public record User(
     IReadOnlyList<string> Gear,
     bool ShowOnLeaderboard,
     string? Sex,
-    IReadOnlyDictionary<string, string> GearIcons
+    IReadOnlyDictionary<string, string> GearIcons,
+    IReadOnlyDictionary<string, int> GearLimits
 );
 
 public static class UserExtensions
@@ -37,7 +38,8 @@ public static class UserExtensions
             data.Gear,
             data.ShowOnLeaderboard,
             data.Sex,
-            data.GearIcons
+            data.GearIcons,
+            data.GearLimits
         );
     }
 }

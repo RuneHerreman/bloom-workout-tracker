@@ -149,12 +149,19 @@
 
     /* Skeleton shimmer */
     /* The base map (utils/mapStyle.ts): quiet land, water and green, white roads; the route on top is the colour. */
-    --map-land:       #efede8;
-    --map-water:      #d5dfe3;
-    --map-green:      #e3e9dc;
-    --map-building:   #e6e3dc;
-    --map-road:       #fbfaf7;
-    --map-road-major: #ffffff;
+    --map-land:     #f6f6f4;
+    --map-water:    #c9d8df;
+    --map-green:    #f0f1ee;
+    --map-park:     #e5ebe1;
+    --map-town:     #efeeeb;
+    --map-ice:      #ffffff;
+    --map-building: #e6e4df;
+    --map-road:     #ffffff;
+    --map-edge:     #d8d6d1;
+    --map-path:     #cfccc5;
+    --map-line:     #c9c7c2;
+    --map-label:    #6b6864;
+    --map-halo:     #fbfbfa;
     --skeleton-base:  #eeeae1;
     --skeleton-shine: #f6f4ee;
 }
@@ -185,12 +192,19 @@
     /* Neutral greys. Three clear steps: the page sinks, cards and the sidebar
        lift above it, hover/fills lift again. Green is only an accent. */
     --surface-light:      #121212; /* page */
-    --map-land:       #1a1a1a;
-    --map-water:      #10181c;
-    --map-green:      #1c221d;
-    --map-building:   #222222;
-    --map-road:       #272727;
-    --map-road-major: #343434;
+    --map-land:     #1a1a1a;
+    --map-water:    #0e1a21;
+    --map-green:    #1e2520;
+    --map-park:     #212b23;
+    --map-town:     #1f1f1f;
+    --map-ice:      #262829;
+    --map-building: #262626;
+    --map-road:     #363636;
+    --map-edge:     #121212;
+    --map-path:     #3a3a38;
+    --map-line:     #404040;
+    --map-label:    #9a958e;
+    --map-halo:     #161616;
     --surface-lighter:    #1b1b1b; /* cards, sidebar */
     --surface-less-light: #262626; /* hover, form fills */
     --surface-dark:       #ececec; /* inverted tooltips */
@@ -306,6 +320,7 @@
     min-width: min(30rem, var(--panel-width, 30rem));
     max-width: max(40vw, var(--panel-width, 0rem));
     max-height: 85vh;
+    overflow: hidden; /* what is pinned at the bottom keeps the round corners */
     box-shadow: var(--shadow-card);
     animation: overlay-panel-in 0.16s ease-out both;
 }
@@ -317,6 +332,9 @@
     /* And its width: unfolding a muscle area or a long search result mustn't resize the dialog. */
     width: 40vw;
 }
+
+/* A form with a few fields: the same width for every one of them. */
+.form-dialog { --panel-width: 40rem; }
 
 .overlay-panel-wide {
     width: 95vw;
@@ -947,6 +965,7 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
 
 .actions-row {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
     flex-shrink: 0;
     align-self: start;
@@ -1281,3 +1300,42 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
 .sr-only { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* A button that is only its icon: as wide as it is tall. */
+
+/* ── Phone: an open workout or template ──────────────────────────────────────── */
+@media (max-width: 48rem) {
+    /* With a workout or template open, its name is the page header: back arrow, one line, actions; export/import live on the list. */
+    .panel-page:has(.panel-body.has-selection) > .page-header { display: none; }
+
+    .panel-page .panel-detail { padding: 1rem 1rem 1.5rem; }
+    .panel-page .detail-view { gap: 1rem; }
+    .panel-page .panel-detail { position: relative; }
+    .panel-page .panel-back-btn {
+        position: absolute; z-index: 1; left: 0.25rem; top: calc(0.75rem + env(safe-area-inset-top, 0rem));
+        justify-content: center; width: 2.75rem; margin: 0; padding: 0; color: var(--ink);
+    }
+    .panel-page .panel-back-btn svg { width: 1.375rem; height: 1.375rem; }
+    .panel-page .panel-back-btn > span { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* Nothing open yet (loading, not found): the content starts under the arrow. */
+    .panel-page .panel-back-btn + :not(.detail-view), .panel-page .detail-view:not(:has(> .detail-header)) { margin-top: 3.5rem; }
+    .panel-page .detail-header {
+        order: -1; flex-wrap: nowrap; align-items: center; gap: 0.5rem; box-sizing: border-box; min-height: 4.25rem;
+        margin: -1rem -1rem 0; padding: calc(0.75rem + env(safe-area-inset-top, 0rem)) 1rem 0.75rem 3.25rem; border-bottom: 0.0625rem solid var(--border);
+    }
+    .panel-page .detail-header > :first-child { flex: 1 1 0; min-width: 0; }
+    .panel-page .detail-header .actions-row { flex: none; }
+    .panel-page .log-read-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .panel-page .title-input:not(:focus-within) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
+    .panel-page .title-input:not(:focus-within) .title-input-line {
+        position: absolute; inset: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+        font-family: var(--title-font); font-size: var(--text-xl); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.25; color: var(--ink);
+    }
+
+    /* One line until you write more. */
+    .panel-page .exercise-card header { padding: 0.75rem 0.875rem 0.75rem; }
+    .panel-page .set-grid-header > * { padding: 0.375rem 0.375rem; font-size: var(--text-2xs); letter-spacing: 0.02em; }
+    /* Numbers at body size, not a step above it: 16px still keeps phones from zooming in. */
+    .panel-page .set-row input { font-size: 1rem; font-weight: 400; }
+    .panel-page .set-row > * { padding-block: 0.125rem; }
+    .panel-page .set-row .unit-label { font-size: var(--text-2xs); }
+    .panel-page .exercise-footer { padding: 0.5rem 0.875rem; gap: 0.5rem; }
+}

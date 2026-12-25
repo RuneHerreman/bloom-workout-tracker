@@ -49,6 +49,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateUserGearInput, UpdateUserGearOutput>, UpdateUserGear>();
         services.AddScoped<IUseCase<RenameUserGearInput, RenameUserGearOutput>, RenameUserGear>();
         services.AddScoped<IUseCase<UpdateGearIconInput, UpdateGearIconOutput>, UpdateGearIcon>();
+        services.AddScoped<IUseCase<UpdateGearLimitInput, UpdateGearLimitOutput>, UpdateGearLimit>();
         services.AddScoped<IUseCase<UpdateLeaderboardVisibilityInput, UpdateLeaderboardVisibilityOutput>, UpdateLeaderboardVisibility>();
         services.AddScoped<IUseCase<UpdateUserSexInput, UpdateUserSexOutput>, UpdateUserSex>();
         services.AddScoped<IUseCase<GetHeartRateZonesInput, GetHeartRateZonesOutput>, GetHeartRateZones>();

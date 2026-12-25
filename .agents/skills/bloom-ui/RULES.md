@@ -21,6 +21,8 @@ Solve it at the highest level that fits, in this order:
   An icon's `size={16}` is sixteenths of a rem. Padding, margin and gap are steps of 0.125rem.
 - **Text sizes**: `--text-2xs` 11 · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 18 · `xl` 22 · `2xl` 28 · `3xl` 40.
   Weights 400, 500, 600, 700. One font.
+- **Text centres itself**: `fonts.css` corrects Archivo's metrics, so `align-items: center` puts capitals in the middle. Kit labels also trim to their capitals (`text-box`), which keeps them centred at Windows' 125% scaling; any other text in a button goes in `<span className="ui-label">` **(tested: `label.test.ts`)**. Check centring at 125% too, not only 100% and 200%.
+  Never nudge a label with padding, a margin or a transform. One-line labels in a control use `line-height: 1`.
 - **Headings step down**: page `xl` > section `lg` > card and tile `md`. A heading is never as big as the one above it.
 - **Corners by role**: `--radius-lg` a surface · `md` what sits in it · `control` what you press (round) · `mark` a boxed letter
   (squircle) · `pop` menus · `round` bars and avatars · `sm`, `extra-sm` tiny marks.
@@ -76,6 +78,7 @@ A kit part imports its own stylesheet, so it never depends on which page was ope
 - **One primary (green) per view.** Everything else in a page header is `soft` or in the ⋯ `Menu`.
 - **A popup ends in `SheetActions`**: one primary as wide as the popup. A second action (delete, back, add to plate) sits small on its
   left, never 50/50, never stacked. No Cancel: the × closes.
+  In a form it's pinned to the bottom, so a long form never cuts it off. Adding and editing a thing is one dialog (`Overlay` with `form-dialog`).
 - In cards: on the right, as wide as their text, quiet → primary; a destructive action far left.
 - 2.75rem high on touch; 1.5rem hit box at least, everywhere.
 
@@ -88,6 +91,7 @@ A kit part imports its own stylesheet, so it never depends on which page was ope
 - On a phone it runs edge to edge, rounded on top. Its bar drags up to full screen and down to close (`useSheetDrag`); a sheet that is
   always full screen has no bar. Always a title, and × on the right.
 - A dialog with its own width sets `--panel-width`, never `width`.
+- **Even all round**: what sits in a corner of a popup is as far from the top or the bottom as from the side.
 - They breathe: menu titles line up with the items, tooltips keep their padding (`.ui-tip`), nothing cramped.
 - A popup never adds a history entry: Back leaves the page.
 
