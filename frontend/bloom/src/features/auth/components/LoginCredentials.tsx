@@ -1,9 +1,13 @@
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { login } from "../api.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
-import PasswordInput from "./PasswordInput.tsx";
+import AuthShell from "./AuthShell.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Input from "../../../components/ui/Input.tsx";
+import PasswordInput from "../../../components/ui/PasswordInput.tsx";
 import { t } from "../../../i18n/index.ts";
 
 function LoginCredentials() {
@@ -26,47 +30,23 @@ function LoginCredentials() {
         }
     };
 
-    return(
-        <section id="login" className="loginsignup-form">
-            <h1>{t("Log in")}</h1>
+    return (
+        <AuthShell title={t("Log in")}>
             <p>{t("Welcome back.")}</p>
             {passwordReset && <p className="auth-notice" role="status">{t("Your password is changed. Log in with the new one.")}</p>}
             <form onSubmit={handleLogin}>
-                <div>
-                    <label htmlFor="email"></label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        autoComplete="username"
-                        required
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder={t("Email")}>
-                    </input>
-                </div>
-                <div>
-                    <label htmlFor="password"></label>
-                    <PasswordInput
-                        id="password"
-                        autoComplete="current-password"
-                        placeholder={t("Password")}
-                        required
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
-                </div>
-                {errorMessage && <p className="error-message" role="alert">{errorMessage}</p>}
-                <div id="login-checks">
-                    <Link to="/forgot-password">{t("Forgot password?")}</Link>
-                </div>
-                <div id="login-action">
-                    <button type="submit">{t("Log In")}</button>
-                    <div>
-                        <p>{t("No account yet?")}</p>
-                        <NavLink to="/signup">{t("Sign up")}</NavLink>
-                    </div>
-                </div>
+                <Field label={t("Email")}>
+                    <Input type="email" name="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+                </Field>
+                <Field label={t("Password")}>
+                    <PasswordInput name="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
+                </Field>
+                <Link className="auth-forgot" to="/forgot-password">{t("Forgot password?")}</Link>
+                {errorMessage && <p className="ui-field-hint error" role="alert">{errorMessage}</p>}
+                <Button type="submit" variant="primary" block>{t("Log in")}</Button>
+                <p className="auth-switch">{t("No account yet?")}{" "}<Link to="/signup">{t("Sign up")}</Link></p>
             </form>
-        </section>
+        </AuthShell>
     );
 }
 

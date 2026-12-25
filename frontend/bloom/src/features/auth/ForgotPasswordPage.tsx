@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { canResetByEmail, requestPasswordReset } from "./api.ts";
 import type { ApiError } from "../../assets/js/data/apiClient.ts";
 import AuthShell from "./components/AuthShell.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Field from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
 import { t } from "../../i18n/index.ts";
 
-const BackToLogin = () => <div><NavLink to="/login">{t("Back to log in")}</NavLink></div>;
+const BackToLogin = () => <p className="auth-switch"><Link to="/login">{t("Back to log in")}</Link></p>;
 
 function ForgotPasswordPage() {
     // null until known; the form shows meanwhile, as most people get to use it.
@@ -43,7 +46,7 @@ function ForgotPasswordPage() {
                     <p>{t("Make a link on the server, from the folder with Bloom's docker-compose.yml:")}</p>
                     <pre><code>docker compose exec bloom-api dotnet Bloom.Main.dll reset-password you@example.com</code></pre>
                 </details>
-                <div id="login-action"><BackToLogin /></div>
+                <BackToLogin />
             </AuthShell>
         );
     }
@@ -53,7 +56,7 @@ function ForgotPasswordPage() {
             <AuthShell title={t("Check your email")}>
                 <p role="status">{t("If {email} has an account, a link to choose a new password is on its way. It works once, for an hour.", { email: sentTo })}</p>
                 <p>{t("Nothing there after a few minutes? Look in your spam folder.")}</p>
-                <div id="login-action"><BackToLogin /></div>
+                <BackToLogin />
             </AuthShell>
         );
     }
@@ -62,13 +65,11 @@ function ForgotPasswordPage() {
         <AuthShell title={t("Forgot your password?")}>
             <p>{t("We'll email you a link to choose a new one.")}</p>
             <form onSubmit={send}>
-                <input type="email" name="email" autoComplete="username" placeholder={t("Email")} aria-label={t("Email")}
-                       required value={email} onChange={e => setEmail(e.target.value)} />
-                {error && <p className="error-message" role="alert">{error}</p>}
-                <div id="login-action">
-                    <button type="submit" disabled={busy}>{busy ? t("Sending…") : t("Send reset link")}</button>
-                    <BackToLogin />
-                </div>
+                <Field label={t("Email")} error={error}>
+                    <Input type="email" name="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+                </Field>
+                <Button type="submit" variant="primary" block busy={busy}>{busy ? t("Sending…") : t("Send reset link")}</Button>
+                <BackToLogin />
             </form>
         </AuthShell>
     );

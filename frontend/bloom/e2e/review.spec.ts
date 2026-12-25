@@ -112,7 +112,7 @@ test.describe("year in review", () => {
             await expect(p.getByRole("heading", { name: "Your year, day by day" })).toBeVisible();
             await expect(p.getByRole("heading", { name: "Top exercises" })).toBeVisible();
             await expect(p.getByRole("heading", { name: "Personal records" })).toBeVisible();
-            await expect(p.getByText("9 days in a row")).toBeVisible();
+            await expect(p.getByText("9 days", { exact: true })).toBeVisible();
             // Only the part that is switched off goes: distance with cardio, sleep with health data, goal weeks with goals, weight with Sensitive numbers.
             const optional = [p.getByText("Distance", { exact: true }), p.getByText("Sleep per night"), p.getByText("37 of 51"), p.getByText("80 kg", { exact: true })];
             for (const part of optional) await (allOff ? expect(part).toHaveCount(0) : expect(part.first()).toBeVisible());

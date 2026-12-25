@@ -327,12 +327,32 @@
 /* ── Phone: more of the workout on screen while logging ──────────────────────── */
 
 @media (max-width: 48rem) {
-    /* With a log open, the "‹ Logbook" link is the header; export/import live on the list. */
+    /* With a log open, its name is the page header: back arrow, one line, actions; export/import live on the list. */
     .logbook-page:has(.panel-body.has-selection) > .page-header { display: none; }
 
     .logbook-page .panel-detail { padding: 1rem 1rem 1.5rem; }
     .logbook-page .detail-view { gap: 1rem; }
-    .logbook-page .detail-header { gap: 1rem; }
+    .logbook-page .panel-detail { position: relative; }
+    .logbook-page .panel-back-btn {
+        position: absolute; z-index: 1; left: 0.25rem; top: calc(0.75rem + env(safe-area-inset-top, 0rem));
+        justify-content: center; width: 2.75rem; margin: 0; padding: 0; color: var(--ink);
+    }
+    .logbook-page .panel-back-btn svg { width: 1.375rem; height: 1.375rem; }
+    .logbook-page .panel-back-btn > span { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* Nothing open yet (loading, not found): the content starts under the arrow. */
+    .logbook-page .panel-back-btn + :not(.log-detail-view), .logbook-page .log-detail-view:not(:has(> .detail-header)) { margin-top: 3.5rem; }
+    .logbook-page .detail-header {
+        order: -1; flex-wrap: nowrap; align-items: center; gap: 0.5rem; box-sizing: border-box; min-height: 4.25rem;
+        margin: -1rem -1rem 0; padding: calc(0.75rem + env(safe-area-inset-top, 0rem)) 1rem 0.75rem 3.25rem; border-bottom: 0.0625rem solid var(--border);
+    }
+    .logbook-page .detail-header > :first-child { flex: 1 1 0; min-width: 0; }
+    .logbook-page .detail-header .actions-row { flex: none; }
+    .logbook-page .log-read-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .logbook-page .title-input:not(:focus-within) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
+    .logbook-page .title-input:not(:focus-within) .title-input-line {
+        position: absolute; inset: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+        font-family: var(--title-font); font-size: var(--text-xl); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.25; color: var(--ink);
+    }
 
     /* One line until you write more. */
     .logbook-page .exercise-card header { padding: 0.75rem 0.875rem 0.75rem; }

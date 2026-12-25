@@ -937,6 +937,8 @@
     border-bottom: 0.125rem solid transparent;
     transition: border-color var(--transition);
 }
+.title-input { position: relative; display: block; flex: 1; min-width: 0; }
+.title-input-line { display: none; }
 /* A long name runs on over the next line instead of being cut. */
 textarea.template-title-input { display: block; flex: 1; width: 100%; resize: none; overflow: hidden; box-sizing: border-box; }
 

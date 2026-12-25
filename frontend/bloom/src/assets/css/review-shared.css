@@ -36,6 +36,7 @@
 .review-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--grid-gap); align-items: start; }
 .review-stack { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
 .review-grid > * { min-width: 0; }
+.review-grid.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .review-link { color: var(--primary); font-weight: 500; text-decoration: underline; }
 .dark .review-link { color: var(--primary-muted); }
 .review-track { position: relative; height: 0.7rem; border-radius: var(--radius-extra-sm); background: var(--grey-light); }
@@ -45,7 +46,10 @@
 
 @media (max-width: 64rem) {
     .review-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .review-grid { grid-template-columns: minmax(0, 1fr); }
+    .review-grid, .review-grid.even { grid-template-columns: minmax(0, 1fr); }
+    /* One column: muscles and records first, then the rest. */
+    .review-grid.even > .review-stack { display: contents; }
+    .review-grid.even > .review-stack > :nth-child(n + 2) { order: 1; }
 }
 
 @media (max-width: 30rem) {

@@ -557,8 +557,10 @@ test.describe("VO2 max estimate", () => {
             await checkPage(page, "/insights/vo2-max", info, async p => {
                 const card = p.locator(".vo2-estimate");
                 await expect(card).toContainText("38.3");
-                await expect(card).toContainText("all-out");
                 await expect(card.getByRole("link", { name: "View the run" })).toHaveAttribute("href", `/logbook/${run}`);
+                await card.getByRole("button", { name: "How it's worked out" }).click();
+                await expect(p.getByRole("dialog")).toContainText("all-out");
+                await p.keyboard.press("Escape");
             });
         });
     }
@@ -594,7 +596,9 @@ test.describe("how you compare", () => {
             const card = p.getByRole("region", { name: "How you compare" });
             await expect(card).toContainText("Strength training");
             await expect(card).toContainText("Steps");
-            await expect(card).toContainText("averages");
+            await card.getByRole("button", { name: "How it's worked out" }).click();
+            await expect(p.getByRole("dialog")).toContainText("averages");
+            await p.keyboard.press("Escape");
         });
     });
 });

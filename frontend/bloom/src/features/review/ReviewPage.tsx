@@ -27,11 +27,13 @@ function ReviewSkeleton() {
     return (
         <div className="page-body" role="status" aria-label={t("Loading review")}>
             <ReviewTileSkeletons labels={[t("Sessions"), t("Volume"), t("Working sets"), null]} />
-            <div className="review-grid">
-                <LoadingCard title={t("Sets per muscle group")} subtitle={t("vs last week")} height="8.5rem" />
+            <div className="review-grid even">
+                <div className="review-stack">
+                    <LoadingCard title={t("Sets per muscle group")} subtitle={t("vs last week")} height="8.5rem" />
+                    {modules.cardio && <LoadingCard title={t("Cardio")} height="4.5rem" />}
+                </div>
                 <div className="review-stack">
                     <LoadingCard title={t("Personal records")} height="11rem" />
-                    {modules.cardio && <LoadingCard title={t("Cardio")} height="4.5rem" />}
                     {modules.healthData && <LoadingCard title={t("Health")} height="8.5rem" />}
                 </div>
             </div>
@@ -188,10 +190,9 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                 )}
             </div>
 
-            <div className="review-grid">
-                <MuscleSets current={cur.setsByMuscleGroup} previous={prev.setsByMuscleGroup} />
+            <div className="review-grid even">
                 <div className="review-stack">
-                    <Records prs={data.prs} />
+                    <MuscleSets current={cur.setsByMuscleGroup} previous={prev.setsByMuscleGroup} />
                     {showCardio && (
                         <Facts
                             title={t("Cardio")}
@@ -203,6 +204,9 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                             empty={cardioIdle && <EmptyState>{t("No cardio this week.")}</EmptyState>}
                         />
                     )}
+                </div>
+                <div className="review-stack">
+                    <Records prs={data.prs} />
                     {(health.length > 0 || healthMissing) && (
                         <Facts
                             title={t("Health")}

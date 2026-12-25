@@ -86,7 +86,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
                     const cls = ["program-block-week", at < first && "is-past", at === first && "is-now", w.deload && "is-deload", week?.number === i + 1 && "is-shown"].filter(Boolean).join(" ");
                     return (
                         <button key={i} type="button" className={cls} aria-pressed={week?.number === i + 1} disabled={!weekOf(program, at)}
-                            aria-label={[t("Week {week}", { week: i + 1 }), w.deload ? t("deload") : "", at === first ? t("this week") : ""].filter(Boolean).join(", ")} onClick={() => setMonday(at)}>
+                            aria-label={[label, t("Week {week}", { week: i + 1 }), at === first ? t("this week") : ""].filter(Boolean).join(", ")} onClick={() => setMonday(at)}>
                             <span className="program-block-bar" aria-hidden />
                             <span className="program-block-label" aria-hidden>{label}</span>
                         </button>
