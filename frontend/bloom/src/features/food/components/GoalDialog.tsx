@@ -9,6 +9,7 @@ import { DEFAULT_RATE, PROTEIN_OPTIONS, RATES, savedMacroGoal } from "../../tool
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { PROTEIN_DEFAULT } from "../../../utils/bodyMath.ts";
 import Select from "../../../components/ui/Select.tsx";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 import { weekdayName } from "../../../i18n/index.ts";
 
@@ -133,10 +134,9 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                 )}
 
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                <div className="food-actions">
-                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                <SheetActions>
                     <Button variant="primary" type="submit" disabled={saving}>{saving ? t("Saving…") : t("Save goal")}</Button>
-                </div>
+                </SheetActions>
             </form>
         </Overlay>
     );

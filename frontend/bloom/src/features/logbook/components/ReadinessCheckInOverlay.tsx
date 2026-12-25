@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import type { CheckInAnswers } from "../../health/api.ts";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 const ITEMS: { key: keyof CheckInAnswers; label: string; low: string; high: string }[] = [
@@ -62,10 +63,10 @@ function ReadinessCheckInOverlay({ onSubmit, onSkip }: ReadinessCheckInOverlayPr
                     </fieldset>
                 ))}
                 {error && <p className="error-banner" role="alert">{t("Your check-in couldn't be saved. Try again, or skip it.")}</p>}
-                <div className="check-in-actions">
+                <SheetActions>
                     <Button variant="secondary" disabled={saving} onClick={onSkip}>{t("Skip")}</Button>
                     <Button variant="primary" disabled={!complete || saving} onClick={submit}>{t("Start session")}</Button>
-                </div>
+                </SheetActions>
             </div>
         </Overlay>
     );

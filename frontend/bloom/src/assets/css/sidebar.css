@@ -237,7 +237,8 @@
 
     /* Clear of the notch, and the same 1rem gutter as the cards below. */
     .app-main .page-header { padding: calc(0.75rem + env(safe-area-inset-top, 0rem)) 1rem 0.75rem; min-height: 0; gap: 0.75rem; flex-wrap: wrap; }
-    .app-main .page-header .page-header-main { flex: 1 1 auto; }
+    /* One row: a long title or subtitle wraps beside the actions before they drop under it. */
+    .app-main .page-header .page-header-main { flex: 1 1 0; min-width: min-content; }
     .app-main .page-header h1 { overflow-wrap: normal; }
 
     /* The fixed tab bar sits over the bottom of the page: keep the last content clear of it. */

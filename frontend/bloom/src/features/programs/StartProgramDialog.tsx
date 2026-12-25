@@ -6,6 +6,7 @@ import Sheet from "../../components/ui/Sheet.tsx";
 import DatePicker from "../../components/ui/DatePicker.tsx";
 import Select from "../../components/ui/Select.tsx";
 import type { Race } from "../cardio-fuel/api.ts";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface StartProgramDialogProps {
@@ -44,7 +45,7 @@ function StartProgramDialog({ name, today, anchor, replaces, races = [], onStart
                 {race ? <p className="program-muted">{t("The program ends on race day, {date}.", { date: race.date })}</p>
                     : <Checkbox label={t("Start over after the last week")} checked={repeats} onChange={e => setRepeats(e.target.checked)} />}
                 {replaces && <p className="program-muted">{t("Stops “{replaces}”. Its workouts stay in your log.", { replaces })}</p>}
-                <Button type="submit" variant="primary">{t("Start")}</Button>
+                <SheetActions><Button type="submit" variant="primary">{t("Start")}</Button></SheetActions>
             </form>
         </Sheet>
     );

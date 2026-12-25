@@ -23,7 +23,7 @@ The kit is good. What you notice as "still inconsistent" has five causes:
    That is where the logbook minutes field comes from.
 5. **There are tokens, but no spacing scale.** Over 50 spacing values, about 30 ways of writing a corner radius, 8 font weights, 16 icon sizes.
 
-## Batch 1: picked and built (not committed)
+## Batch 1: picked and built (commit f42de7f1)
 
 | Choice | Picked | Built |
 |---|---|---|
@@ -39,6 +39,18 @@ Still open here: the recharts files keep their own engine (now with the same cur
 UnsavedChangesDialog uses the old buttons.
 
 ## The list
+
+**Status on 25 December 2026** (the table texts below describe the app *before* any fix; the user's picks win over the "Fix" column):
+
+- **Fixed:** K1–K6, K9, K15, K16, K18, K25, K34 (old button component deleted).
+- **Fixed another way:** K7, by `TimePicker` and `LengthPicker` instead of the fields named there.
+- **Dropped by the user:** K8. Never change the field outline.
+- **Partly:** K17 (same curve and colours, still recharts; GoalChart has its own legend), K23 (gear done; other empty charts show faint bars but keep the frame and "–"),
+  K29 (one row at 390 px; the workout page and Food keep their own header), K31 (× on the right, except the full-screen Food dialogs), K32 (`SheetActions` in popups; the Food wizard still has its own footer),
+  K42 (four weights), K43 (0.125rem grid).
+- **Open, waits for a choice in the next batches:** K27, K28, K33, K36, K38.
+- **Not touched:** K14 (sign-in pages were left alone).
+- **Not rechecked since the audit; look on screen before fixing:** K10–K13, K19–K22, K24, K26, K30, K35, K37, K39–K41, K44, K45.
 
 Severity: **4** broken, **3** hurts often, **2** looks wrong, **1** detail. Sorted by what to fix first.
 
@@ -198,3 +210,65 @@ Not now, but worth keeping:
 - New: `TimePicker`, `LengthPicker`, `.ui-panel`, `Field hideLabel`. Gone: `ButtonComponent`, `.tool-field`, ~125 unused classes.
 - No `px` in any stylesheet, media queries included (`noPx.test.ts`). Four font weights; spacing on a 0.125rem grid.
 - Not touched: landing page and sign-in pages (beyond px to rem). Tests, lint and build not run yet.
+
+## Handover (25 December 2026): start here
+
+Branch `claude/ui-audit-kit-57c573`, not pushed. Commits: `f42de7f1` (one kit everywhere), `16f3bd32` (less text).
+Read `.agents/skills/bloom-ui/RULES.md` first.
+
+### Batch 2: what the user picked (pictures in `kit-choices/`)
+
+| # | Pick, in the user's words | State |
+|---|---|---|
+| 5 Headers | A: extras into the ⋯ menu, "but on desktop it shouldn't be, because there is space" | Built. Phone: Programs in the menu, no keyboard-shortcut icon. At 320 px Dashboard and Leaderboard still take two rows |
+| 6 Lists | A (icons), "but the green/orange still needs to be there and look clean, make variations", "less left padding"; then A, soft tint (`6b-list-icons.png`) | Built: `KindIcon`, `--kind-*` tokens (light and dark), in the logbook, templates, exercise library and My exercises. The icon follows the exercise's `discipline`; cardio without one (cricket, rowing) gets the pulse |
+| 7 Popups | A (one big button, × closes, no Cancel); on phones edge to edge; drag bar to full screen | Built: `SheetActions`, `hooks/useSheetDrag.ts`, `OverlayComponent`, `Sheet` (popovers got a ×), `--panel-width` for a dialog's own width. Drag, tap and close tested by script |
+| 8 Empty | B, faint rows | Built: `EmptyState ghost="rows"` or `"chart"`, `rows={n}`. Errors, "module off" and "no matches" keep the old look |
+
+### Batch 2 is built
+
+Also done: the weekly review subtitle has no year (the picker beside it does); Food footers are one row everywhere, the main button wide and the others small
+on its left, "Cancel" there is "Back"; Quick add's fields are as high as the unit picker; RULES.md, SKILL.md and `/dev/ui` know `KindIcon`, `SheetActions` and `ghost`.
+
+- At 320 px the Weekly review title still wraps beside the week picker.
+- Not run: unit tests, e2e, build, `verify.mjs`. Type check and lint are clean.
+  Tests edited but not run: goalText, predictionText, weeks, e2e insights/goals/food/routes-explorer; new: noPx, axis, curve.
+
+### Batch 3: picked and built
+
+Pictures in `kit-choices/` (9 to 14, and `10b-period.png` for round 2); options in `tools/opts3.mjs` and `opts4.mjs`, sheets in `tools/sheet4.mjs`.
+
+- **9A** cards without arrows or a hover look (the cursor is enough); the old faint `--shadow-card` stays, the user wanted it back. Page 22 > section 18 > card and tile title 16.
+- **10** stays as it was inside graphs (`PeriodNav`, `DayNav`); everywhere else `PeriodSwitcher` in the page header (Energy balance moved to it). `Stepper` removed: only the gallery used it.
+- **11C** black numbers, `Change` in green or orange.
+- **12, 14** unchanged: don't touch Food's layout or how full Insights is.
+- **13C** real titles, one grey block per card or row (`LoadingCard`, `SkeletonRows`, `MetricTile loading`).
+
+### Batch 4: whole screens, the picks
+
+Pictures `kit-choices/15` to `20` (`tools/opts5.mjs`, `sheet5.mjs`).
+
+- **15 Dashboard, 17 Best efforts, 18 Macro calculator:** unchanged. What the dashboard shows is the user's own choice in its settings.
+- **16A Workout page:** back arrow, name and actions on one line, on phones only; desktop stays.
+- **19A Weekly review:** two even columns on desktop. **20A Sign-in pages:** kit fields with labels, round button.
+
+### What the user wants, always
+
+- Choices are shown as **rendered pictures on real screens**, three options, one recommended. Read picks literally; change nothing they didn't ask for.
+- Never touch the field outline. No "h / min" split time fields. Flat, no heavy shadows. Cards 8px, buttons and chips round, letter marks squircle, navigation square with the green bar on the left.
+- `rem` only. Kit styles before page CSS. Little text: counts as fractions ("4/3"), small and grey; explanations behind "?".
+- Never propose live workout sessions (ticking off sets, rest timers). Tests, commits and pushes only when they ask. No attribution lines.
+- Another session works on calculations in the main checkout: don't edit there; expect conflicts in `src/i18n/locales/*.json`.
+
+### How the pictures are made (`tools/`)
+
+Run from `frontend/bloom` with the app on port 5174: `node <script> <frontend path> <work folder> …`. The work folder needs `state.json`,
+a saved Playwright login (not in the repo: log in as the seeded user and save `storageState`).
+`opts.mjs` opens the real page and injects each option's CSS/DOM, so no source changes; it writes `opt/<topic>-<option>.png`.
+`sheet2.mjs` / `sheet3.mjs` put them side by side with titles. `shots.mjs` photographs pages and popups, `mont.mjs` tiles them,
+`drag.mjs` tests the sheet, `hd.mjs` finds wrapped headers, `keys.py` lists missing and unused translations (its path points at the old work folder).
+
+### Next batches
+
+Recheck the points marked "Not rechecked" above. Fun touches last.
+Loose ends: GoalChart's own legend, the workout note's dashed line, own-styled bits (`metric-search`, `lift-picker`, `.tooltip`, `panel-empty`, `up-next-empty`), the More menu's half-empty rows, the `_leaflet_pos` error on the activity page.

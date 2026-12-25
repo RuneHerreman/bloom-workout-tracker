@@ -323,19 +323,7 @@
 @keyframes skeleton-pulse { 50% { opacity: 0.45; } }
 .skeleton-pulse { animation: skeleton-pulse 1.5s ease-in-out infinite; }
 
-.sidebar-skeleton { display: flex; flex-direction: column; gap: 0.125rem; }
-
-/* The same two lines and height as a .sidebar-card. */
-.sidebar-skeleton-card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    align-items: center;
-    gap: 0.5rem 0.5rem;
-    min-height: 3.6rem;
-    padding: 0.375rem 0.75rem;
-}
-.sidebar-skeleton-card > :last-child { grid-column: 2; }
+.skeleton-rows { display: flex; flex-direction: column; }
 
 @keyframes fade-in-soft {
     from { opacity: 0; }
@@ -552,11 +540,6 @@
 
 .overlay-subtitle { font-size: var(--text-sm); color: var(--ink-muted); }
 
-.detail-skeleton { display: flex; flex-direction: column; gap: 1rem; }
-.detail-skeleton-head { display: flex; flex-direction: column; gap: 0.75rem; padding-block: 0.375rem; }
-
-.detail-skeleton-summary { gap: 1rem; padding: 0.75rem; }
-.detail-skeleton-sets { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 0.625rem; }
 .start-session-draft > span { display: flex; flex-direction: column; gap: 0.25rem; }
 
 /* =============================================================================

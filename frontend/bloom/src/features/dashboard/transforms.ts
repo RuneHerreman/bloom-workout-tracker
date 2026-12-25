@@ -30,7 +30,7 @@ export function workoutVolumeKg(w: LoggedWorkout): number {
 }
 
 export function formatVolume(kg: number): { value: string; unit: string } {
-    return kg >= 1000 ? { value: (kg / 1000).toFixed(1), unit: "tonnes" } : { value: String(Math.round(kg)), unit: "kg" };
+    return kg >= 1000 ? { value: (kg / 1000).toFixed(1), unit: "t" } : { value: String(Math.round(kg)), unit: "kg" };
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────

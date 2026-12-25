@@ -6,6 +6,7 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import { deleteBody, formatEntryDate, logBody, type BodyEntry } from "../../body/api.ts";
 import "../../../assets/css/tools-shared.css";
 import "../../body/body.css";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 const parse = (v: string): number | null => {
@@ -49,7 +50,7 @@ function WeighInDialog({ entry, onClose, onChanged }: { entry: BodyEntry; onClos
                     </Field>
                 </div>
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                <div className="weigh-in-actions">
+                <SheetActions>
                     {confirm ? (
                         <>
                             <span className="weigh-in-confirm">{t("Delete this weigh-in?")}</span>
@@ -58,11 +59,11 @@ function WeighInDialog({ entry, onClose, onChanged }: { entry: BodyEntry; onClos
                         </>
                     ) : (
                         <>
-                            <Button variant="secondary" className="weigh-in-delete" onClick={() => setConfirm(true)} disabled={busy}>{t("Delete")}</Button>
+                            <Button variant="secondary" onClick={() => setConfirm(true)} disabled={busy}>{t("Delete")}</Button>
                             <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Saving…") : t("Save")}</Button>
                         </>
                     )}
-                </div>
+                </SheetActions>
             </form>
         </Overlay>
     );

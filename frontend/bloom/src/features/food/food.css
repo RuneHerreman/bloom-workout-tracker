@@ -251,7 +251,7 @@
 .food-entry-time { padding-top: 0.75rem; font-size: var(--text-2xs); font-variant-numeric: tabular-nums; text-align: center; color: var(--ink-muted); }
 /* MacroFactor's food card: rounded, raised a little off the page, no border. */
 .ui-card.food-entry-card { flex-direction: row; align-items: center; gap: 0.75rem; width: 100%; padding: 0.5rem 0.875rem 0.5rem 0.625rem; }
-.food-entry-btn { cursor: pointer; transition: box-shadow var(--transition); }
+.food-entry-btn { cursor: pointer; }
 /* With a mouse, hovering a card shows a red bin at its bottom right: one click removes the food. Keyboard users get it on
    focus. Touch has no hover, so it's left out there (the entry's dialog has Remove). */
 .food-entry { position: relative; }
@@ -310,7 +310,6 @@
 }
 /* Room for the bin, so it never sits on the amount at any width. */
 @media (pointer: fine) { .food-entry-btn .food-entry-meta { padding-right: 1.75rem; } }
-.food-entry-btn:hover { box-shadow: var(--shadow-widget); }
 
 .food-entry-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; flex: 1; }
 .food-entry-name {
@@ -352,7 +351,7 @@
 
 /* Big, soft corners like the chips and fields inside; the padding is one variable so the bars that run edge to edge
    (top bar, tabs, the pinned foot) bleed by exactly as much. */
-.overlay-panel.food-dialog { --food-pad: 1.25rem; width: 32rem; min-width: 0; max-width: calc(100vw - 2rem); border-radius: var(--radius-lg); overflow: hidden; }
+.overlay-panel.food-dialog { --food-pad: 1.25rem; --panel-width: 32rem; overflow: hidden; }
 .food-dialog .overlay-content { display: flex; flex-direction: column; gap: 1rem; padding: var(--food-pad); overflow-y: auto; }
 /* the content scrolls; nothing in it gets squashed */
 .food-dialog .overlay-content > * { flex-shrink: 0; }
@@ -361,8 +360,8 @@
    blank stretch); only the search step keeps a steady height so the bar doesn't jump while results come in. The
    dialog's title is only for screen readers, the close button sits in the sheet's own top bar. */
 /* One fixed size for every step, so clicking through the sheet never makes it jump. */
-.overlay-panel.food-sheet { position: relative; width: 32rem; height: min(85vh, 46rem); max-height: none; }
-.overlay-panel.food-entry-dialog { position: relative; width: 32rem; }
+.overlay-panel.food-sheet { position: relative; height: min(85vh, 46rem); max-height: none; }
+.overlay-panel.food-entry-dialog { position: relative; }
 .food-sheet .overlay-header, .food-entry-dialog .overlay-header { position: absolute; top: 0.75rem; left: var(--food-pad); z-index: 3; padding: 0; border: none; }
 /* The add sheet's close button sits on its top bar, inset as far from the rounded corner as the sides. */
 .food-sheet .overlay-header { top: calc(var(--food-pad) - 0.25rem); }
@@ -414,7 +413,7 @@
 .food-quick .food-macro-fields, .food-entry-dialog .food-macro-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* MacroFactor's quick add: big labels, tall filled fields, the energy unit picked beside the field. */
 .food-quick { gap: 1.25rem; }
-.food-quick input[type="text"], .food-quick input[inputmode] { height: var(--field-height); font-size: var(--text-base); }
+.food-quick input[type="text"], .food-quick input[inputmode] { font-size: var(--text-base); }
 .food-quick-more > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--ink-muted); font-size: var(--text-sm); }
 .food-quick-more > .food-macro-fields { padding-top: 0.5rem; }
 /* Same height as the macro fields under it and the unit picker beside it. */
@@ -538,8 +537,10 @@
     padding: 0.75rem var(--food-pad);
     background: var(--surface-lighter);
 }
-/* Actions sit on the right, as wide as their text (thumb reach on phones), never stretched across the sheet. */
-.food-foot-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; min-width: 0; margin-left: auto; }
+/* Like SheetActions: the main button takes the width, the others stay small on its left. */
+.food-foot-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.food-foot-buttons > .ui-btn { min-height: 2.75rem; justify-content: center; }
+.food-foot-buttons > .ui-btn.primary { flex: 1 1 auto; }
 /* The plate's bar: Save as meal (quiet) then Log; saving swaps it for the meal's name, Cancel and Save. */
 .food-foot-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
 .food-save-meal { display: flex; align-items: center; gap: 0.5rem; }
@@ -550,7 +551,6 @@
 .food-plate-note:empty { display: none; }
 /* The sheet's When popup: the time, the kit calendar, Done. */
 .food-when { display: flex; flex-direction: column; gap: 0.75rem; }
-.food-when-foot { display: flex; justify-content: flex-end; }
 .food-plate-note { margin: 0; font-size: var(--text-sm); }
 /* A food's bar: the amount, then Add to plate and Log, on one row where there's room. */
 .food-amount-foot { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
@@ -559,7 +559,7 @@
 .food-new-portion { flex: 1 1 100%; display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
 .food-new-portion-fields { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0.5rem; }
 .food-new-portion-fields input { height: 2.75rem; }
-.food-amount-foot > .food-foot-buttons { flex: 0 1 auto; }
+.food-amount-foot > .food-foot-buttons { flex: 1 1 100%; }
 .food-entry-fields { display: flex; align-items: flex-start; gap: 0.5rem; }
 .food-entry-fields > .food-amount { flex: 1; min-width: 0; }
 .food-entry-fields .food-time-field { flex: 0 0 auto; gap: 0; }
@@ -891,7 +891,7 @@
 .food-checkin-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .food-checkin-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .food-checkin-kcal { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-.food-checkin-kcal b { font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); }
+.food-checkin-kcal b { font-size: var(--text-xl); font-weight: 600; color: var(--ink); }
 .food-checkin-kcal span, .food-checkin-macros, .food-checkin-why { font-size: var(--text-xs); line-height: 1.4; }
 .food-checkin-macros { font-variant-numeric: tabular-nums; }
 .food-checkin-why > :last-child { margin-left: 0.25rem; vertical-align: middle; }
@@ -1008,7 +1008,9 @@
     .app-main:has(.food-top) { scroll-padding-top: 9rem; }
     .food-hour { scroll-margin-top: 5.5rem; }
     /* Phones: the usual padding, and a bottom sheet rounded only on top (full-screen sheets below drop the corners). */
-    .overlay-panel.food-dialog { --food-pad: 1rem; width: 100%; max-width: 100%; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
+    .overlay-panel.food-dialog { --food-pad: 1rem; }
+    /* Always full screen: nothing to drag. */
+    :is(.food-sheet, .food-entry-dialog, .food-nutrients-dialog) .overlay-grip { display: none; }
     /* Full screen on phones, like MacroFactor: the top bar pinned at the top, the action bar at the bottom. */
     .overlay-panel.food-sheet, .overlay-panel.food-entry-dialog {
         height: 100vh;
@@ -1020,7 +1022,6 @@
     .food-sheet .overlay-content, .food-entry-dialog .overlay-content { flex: 1; min-height: 0; padding-top: calc(var(--food-pad) + env(safe-area-inset-top)); }
     .food-sheet .overlay-header, .food-entry-dialog .overlay-header { top: calc(0.75rem + env(safe-area-inset-top)); }
     .food-sheet-foot { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
-    .food-foot-stack { flex-direction: column; }
     /* Search sits at the bottom, a slim bar right above the tab bar (MacroFactor). The page keeps room under its last
        row and scrolls focused controls clear of it, so nothing you can tap stays under the bar. */
     .food-body { padding-bottom: 4.5rem; }
@@ -1059,7 +1060,7 @@
     .food-sheet-plate-word { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* A food's bar: the amount on top, Add to plate and Log under it. */
     .food-amount-foot { flex-direction: column; align-items: stretch; }
-    .food-amount-foot > .food-foot-buttons { align-self: flex-end; }
+    .food-amount-foot > .food-foot-buttons { flex: none; }
     .food-amount-foot > .food-amount, .food-amount-foot > .food-entry-fields { flex: none; }
 }
 
@@ -1130,7 +1131,6 @@
 .food-wizard-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width var(--transition); }
 .food-wizard-per { margin: -0.75rem 0 0; font-size: var(--text-base); }
 .food-wizard-field { display: flex; flex-direction: column; gap: 0.375rem; }
-.food-wizard-secondary { display: flex; justify-content: center; gap: 1rem; }
 
 /* The food as it will show in lists, with its picture and a button to change it. */
 .food-icon-card { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem 0.875rem 0.875rem 1rem; border: 0.125rem solid var(--border-light); border-radius: var(--radius-md); }
@@ -1196,7 +1196,7 @@
 @media (max-width: 30rem) {
     .app-main .food-page .page-header .header-subtitle { font-size: var(--text-lg); }
 }
-.overlay-panel.food-nutrients-dialog { width: 36rem; height: min(85vh, 46rem); }
+.overlay-panel.food-nutrients-dialog { --panel-width: 36rem; height: min(85vh, 46rem); }
 .food-nutrients-dialog .overlay-content { gap: 0; padding-top: 0.75rem; }
 .food-nutrients-dialog .food-scope { align-self: flex-start; }
 .food-nutrients-group { --group: var(--ink-muted); margin-top: 1.25rem; }
@@ -1226,7 +1226,7 @@
 .food-nutrients-note { margin: 1.25rem 0 0; font-size: var(--text-sm); }
 @media (max-width: 48rem) {
     /* Full screen on phones, like the add-food sheet. */
-    .overlay-panel.food-nutrients-dialog { width: 100%; max-width: 100%; height: 100vh; height: 100dvh; max-height: none; border: none; border-radius: 0; }
+    .overlay-panel.food-nutrients-dialog { height: 100vh; height: 100dvh; max-height: none; border: none; border-radius: 0; }
     .food-nutrients-dialog .overlay-header { padding-top: calc(1rem + env(safe-area-inset-top)); }
     .food-nutrients-dialog .overlay-content { flex: 1; min-height: 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
 }

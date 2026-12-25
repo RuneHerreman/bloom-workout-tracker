@@ -5,12 +5,15 @@ import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Checkbox from "../../../components/ui/Checkbox.tsx";
-import { Check, Link2, MapPin, Trash2 } from "../../../components/icons/index.tsx";
+import { Check, Link2, MapPin, Plus, Trash2 } from "../../../components/icons/index.tsx";
 import { logHasRoute, type LoggedWorkout } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
+import { mainDiscipline } from "../../../utils/workoutUtils.ts";
+import type { Exercise } from "../../exercises/api.ts";
 import LogSidebarCard from "./LogSidebarCard.tsx";
 import type { SyncState } from "./SyncBadge.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
+import { useBelow } from "../../../hooks/useBelow.ts";
 import {t} from "../../../i18n/index.ts";
 
 const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
@@ -26,6 +29,8 @@ const PAGE = 60;
 
 interface LogSideBarProps {
     logs: LoggedWorkout[];
+    /** By id: tells a run from a ride for the icons. */
+    exercises: Record<string, Exercise>;
     draft?: LoggedWorkout | null;
     selectedId: string | null;
     /** Sessions logged on this device that aren't confirmed by the server yet, by log id. */
@@ -35,6 +40,8 @@ interface LogSideBarProps {
     failed?: boolean;
     onRetry: () => void;
     onSelect: (id: string) => void;
+    /** Logs the first workout, from the empty list on a phone. */
+    onStart: () => void;
     /** The pointer rests on a card, or a finger lands on it: it is probably opened next. */
     onPreload?: (id: string) => void;
     /** Selection mode, for deleting many logs at once (e.g. what a source logged by mistake). */
@@ -47,7 +54,7 @@ interface LogSideBarProps {
  * Memoised, with pages of cards: with a few hundred logs, rendering every card
  * on each keystroke, filter click or logbook update made the page stutter.
  */
-function LogSideBar({ logs, draft, selectedId, syncStates, loading, failed, onRetry, onSelect, onPreload, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
+function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, failed, onRetry, onSelect, onStart, onPreload, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<LogFilterType>>(new Set());
     const [sources, setSources] = useState<string[]>([]);
     const [routes, setRoutes] = useState<("with" | "without")[]>([]);
@@ -56,6 +63,7 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, failed, onRe
     const [deleting, setDeleting] = useState(false);
     // Leaving selection mode forgets what was ticked.
     useEffect(() => { if (!selecting) { setChecked(new Set()); setConfirming(false); } }, [selecting]);
+    const phone = useBelow("md");
     const [query, setQuery] = useState("");
     const listRef = useRef<HTMLDivElement>(null);
     const sentinelRef = useRef<HTMLDivElement>(null);
@@ -189,7 +197,8 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, failed, onRe
                 {draft && !selecting && (
                     <LogSidebarCard
                         log={draft}
-                        colorClass={dominantTypeFromLog(draft)}
+                        kind={dominantTypeFromLog(draft)}
+                        discipline={mainDiscipline(draft.exercises, exercises)}
                         isActive={draft.id === selectedId}
                         isDraft
                         onSelect={select}
@@ -200,9 +209,9 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, failed, onRe
                 ) : failed && logs.length === 0 ? (
                     <LoadFailed onRetry={onRetry}>{t("Couldn't load your workouts.")}</LoadFailed>
                 ) : visible.length === 0 ? (
-                    <EmptyState>
-                        {logs.length === 0 ? t("No logs yet — start your first workout.") : t("No logs match your search.")}
-                    </EmptyState>
+                    logs.length === 0
+                        ? <EmptyState ghost="rows" rows={4} action={phone && <Button variant="primary" icon={<Plus aria-hidden />} onClick={onStart}>{t("Log workout")}</Button>}>{t("No workouts yet")}</EmptyState>
+                        : <EmptyState>{t("No logs match your search.")}</EmptyState>
                 ) : (
                     pagedGroups.map(g => (
                         <section key={g.key} className="sidebar-month" aria-label={g.label}>
@@ -216,7 +225,8 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, failed, onRe
                                 <LogSidebarCard
                                     key={l.id}
                                     log={l}
-                                    colorClass={dominantTypeFromLog(l)}
+                                    kind={dominantTypeFromLog(l)}
+                                    discipline={mainDiscipline(l.exercises, exercises)}
                                     isActive={l.id === selectedId}
                                     sync={syncStates?.get(l.id)}
                                     onSelect={select}

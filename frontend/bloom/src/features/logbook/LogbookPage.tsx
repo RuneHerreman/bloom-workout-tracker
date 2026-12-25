@@ -531,6 +531,7 @@ const LogbookPage = () => {
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <LogSideBar
                     logs={allLogs}
+                    exercises={exercises}
                     draft={draft}
                     selectedId={selectedId}
                     syncStates={syncStates}
@@ -538,6 +539,7 @@ const LogbookPage = () => {
                     failed={failed}
                     onRetry={retryLogs}
                     onSelect={showLog}
+                    onStart={() => setStartOpen(true)}
                     onPreload={preloadById}
                     selecting={selecting}
                     onStopSelecting={() => setSelecting(false)}

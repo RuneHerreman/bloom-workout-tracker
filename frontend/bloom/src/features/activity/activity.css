@@ -321,7 +321,7 @@
 .best-efforts th:first-child { text-align: left; }
 .best-efforts tr:last-child th, .best-efforts tr:last-child td { border-bottom: none; }
 .best-efforts tbody tr.is-selected { background: var(--primary-faded); }
-.best-effort-value { font-weight: 600; color: var(--dark-text); }
+.best-effort-value { font-weight: 600; color: var(--ink); }
 .best-efforts .sr-only { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 30rem) {

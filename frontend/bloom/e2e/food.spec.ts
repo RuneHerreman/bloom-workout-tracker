@@ -409,7 +409,7 @@ test.describe("faster food logging", () => {
         await settle(page);
         await page.getByRole("button", { name: "Search for a food" }).click();
         await page.getByRole("tab", { name: "Library" }).click();
-        await expect(page.getByRole("button", { name: /Rolled oats/ })).toBeVisible();
+        await expect(page.getByRole("dialog").getByRole("button", { name: /Rolled oats/ })).toBeVisible();
         await page.getByRole("radio", { name: "Meals" }).click();
         await expect(page.getByRole("region", { name: "Saved meals" })).toContainText("Usual breakfast");
         await page.getByRole("searchbox", { name: "Filter the library" }).fill("lunch");

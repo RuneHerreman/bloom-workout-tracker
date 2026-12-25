@@ -11,6 +11,7 @@ import { ageInYears, bmrMifflin } from "../../../utils/bodyMath.ts";
 import { GOAL_LABEL, formatKcal, parseAmount, suggestTargets } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
 import { MACROS } from "./Macro.tsx";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 interface TargetsDialogProps {
@@ -128,10 +129,9 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targe
                         : <>{t("Not sure? The")}{" "}<Link to="/tools/macro-calculator">{t("macro calculator")}</Link>{" "}{t("works them out from your weight trend and goal.")}</>}
                 </p>}
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                <div className="food-actions">
-                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                <SheetActions>
                     <Button variant="primary" type="submit" disabled={saving}>{saving ? t("Saving…") : saveLabel}</Button>
-                </div>
+                </SheetActions>
             </form>
         </Overlay>
     );

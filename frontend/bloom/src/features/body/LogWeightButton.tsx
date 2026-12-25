@@ -9,6 +9,7 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import "../../assets/css/tools-shared.css";
 import "./body.css";
 import DatePicker from "../../components/ui/DatePicker.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import {t} from "../../i18n/index.ts";
 
 const MIN_KG = 20, MAX_KG = 400, MIN_BF = 3, MAX_BF = 70;
@@ -130,10 +131,9 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
                     )}
                     {error && <p className="ui-field-hint error" role="alert">{error}</p>}
 
-                    <div className="log-weight-actions">
-                        <Button variant="ghost" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
+                    <SheetActions>
                         <Button variant="primary" type="submit" disabled={state !== "idle"}>{state === "saved" ? t("Saved") : state === "saving" ? t("Saving…") : t("Save")}</Button>
-                    </div>
+                    </SheetActions>
                 </form>
                 </Sheet>
             )}

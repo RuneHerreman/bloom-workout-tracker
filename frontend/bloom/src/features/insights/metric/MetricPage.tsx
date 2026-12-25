@@ -10,6 +10,7 @@ import Button from "../../../components/ui/Button.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import DataTable, { type Columns } from "../../../components/ui/DataTable.tsx";
 import Card from "../../../components/ui/Card.tsx";
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
@@ -50,6 +51,8 @@ interface MetricPageProps {
     about?: ReactNode;
     /** A panel of its own, before the facts (e.g. race predictions). */
     children?: ReactNode;
+    /** Nothing to measure at all yet: shown in place of the chart, its numbers and its ranges. */
+    nothing?: ReactNode;
     /** The page's insight notes (`InsightNotes`): always last, so when they arrive nothing under them moves. */
     insights?: ReactNode;
     /** A chart of its own instead of the time chart (a night's stages); its points are the model's points. */
@@ -71,7 +74,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
 /** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
 const ZOOM_MIN_POINTS = 48;
 
-function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, about, children, insights, chart }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, about, children, insights, chart, nothing }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
     // mouse zooms too, and opens the strip on what you picked.
@@ -108,7 +111,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
             <div className="page-body reading metric-body">
                 {picker}
 
-                <Card as="section" className="metric-panel metric-main" aria-label={t("{title} chart", { title })}>
+                {nothing ? <Card>{nothing}</Card> : <Card as="section" className="metric-panel metric-main" aria-label={t("{title} chart", { title })}>
                     <div aria-live="polite">
                         <ChartReadout rest={{ ...rest, hint: about }} hovered={point ? head : null}
                             side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone, hint: point ? undefined : <ChangeNoiseHint clear={model.changeClear} /> } : undefined} />
@@ -120,7 +123,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
 
                     {model.error ? <div className="metric-empty"><LoadFailed onRetry={retryLoads}>{t("Couldn't load this.")}</LoadFailed></div>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
-                        : model.empty ? <p className="metric-empty">{model.empty}</p>
+                        : model.empty ? <div className="metric-empty"><EmptyState ghost="chart">{model.empty}</EmptyState></div>
                         : chart ? chart({ selected, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
                         : (
                             <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target} refBand={model.refBand}
@@ -144,7 +147,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                         {buckets.length > 1 && buckets.includes(model.bucket) && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
                     </div>
                     {controls && <div className="metric-extra">{controls}</div>}
-                </Card>
+                </Card>}
 
                 {children}
 

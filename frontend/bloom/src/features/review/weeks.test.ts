@@ -46,9 +46,9 @@ describe("isoWeekId", () => {
 
 describe("labels", () => {
     it("writes a week's range compactly", () => {
-        expect(formatWeekRange(new Date(2026, 2, 9))).toBe("9–15 Mar 2026");
-        expect(formatWeekRange(new Date(2026, 2, 30))).toBe("30 Mar – 5 Apr 2026");
-        expect(formatWeekRange(new Date(2025, 11, 29))).toBe("29 Dec 2025 – 4 Jan 2026");
+        expect(formatWeekRange(new Date(2026, 2, 9))).toBe("9–15 Mar");
+        expect(formatWeekRange(new Date(2026, 2, 30))).toBe("30 Mar – 5 Apr");
+        expect(formatWeekRange(new Date(2025, 11, 29))).toBe("29 Dec – 4 Jan");
     });
 
     it("names this week, last week and older ones", () => {

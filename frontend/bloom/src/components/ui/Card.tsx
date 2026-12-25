@@ -7,11 +7,11 @@ type CardProps<T extends ElementType> = {
     as?: T;
     /** Inner padding; defaults to `--card-pad`. */
     padding?: string;
-    /** Lifts on hover and shows a focus ring. On by default for links and buttons. */
+    /** Gets the pointer cursor and a focus ring. On by default for links and buttons. */
     interactive?: boolean;
 } & Omit<ComponentPropsWithoutRef<T>, "as" | "padding">;
 
-/** The dashboard card: a white surface, a soft shadow, no border. */
+/** The dashboard card: a white surface, a very faint shadow, no border. */
 function Card<T extends ElementType = "div">({ as, padding, interactive, className, style, ...rest }: CardProps<T>) {
     const Tag: ElementType = as ?? "div";
     const clickable = interactive ?? (Tag === Link || Tag === "button" || Tag === "a");

@@ -13,14 +13,3 @@
 .log-weight-note { color: var(--ink-muted); }
 .log-weight-error { color: var(--danger-text); }
 
-.log-weight-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
-.log-weight-cancel {
-    padding: 0.5rem 0.625rem;
-    border: none;
-    background: none;
-    color: var(--ink-muted);
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
-}
-.log-weight-cancel:hover { color: var(--ink); }

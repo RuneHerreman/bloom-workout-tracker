@@ -49,7 +49,7 @@ function GoalsSection() {
                 {failed && <LoadFailed onRetry={() => void load()}>{t("Couldn't load your goals.")}</LoadFailed>}
                 {!goals && !failed && <div role="status" aria-label={t("Loading goals")}><Skeleton height="7rem" radius="var(--radius-lg)" /></div>}
                 {goals && open.length === 0 && reached.length === 0 && (
-                    <Card><EmptyState>{t("No goals yet. Try \"squat 140 kg by June\".")}</EmptyState></Card>
+                    <Card><EmptyState ghost="rows">{t("No goals yet")}</EmptyState></Card>
                 )}
                 {open.length > 0 && (
                     <ul className="goal-list">

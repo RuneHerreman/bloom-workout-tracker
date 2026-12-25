@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Crosshair, Funnel, List, Map as MapIcon, Maximize2, X } from "../../components/icons/index.tsx";
+import { Crosshair, Funnel, List, Maximize2, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
@@ -109,8 +109,8 @@ function RouteExplorer() {
     if (!all.length) {
         return (
             <div className="rx-state">
-                <EmptyState variant="block" icon={<MapIcon aria-hidden />} action={<Button to="/logbook">{t("Open logbook")}</Button>}>
-                    {t("No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.")}
+                <EmptyState ghost="rows" rows={4} action={<Button variant="soft" to="/logbook">{t("Open logbook")}</Button>}>
+                    {t("No routes yet")}
                 </EmptyState>
             </div>
         );

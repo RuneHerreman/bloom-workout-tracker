@@ -5,7 +5,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
+import { SkeletonRows } from "../../components/general/Skeleton.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
@@ -299,7 +299,7 @@ function Loader({ kind, id }: { kind: Kind; id: string }) {
         return (
             <div className="insights-page tool-page food-page food-editor-page">
                 <HeaderComponent title={kind === "recipes" ? t("Recipes") : t("Meals")} back={{ to: backTo(kind), label: t("Food") }} />
-                {error ? <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your foods.")}</LoadFailed> : <Skeleton height="20rem" radius="var(--radius-lg)" />}
+                {error ? <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your foods.")}</LoadFailed> : <div className="page-body"><SkeletonRows count={3} height="7rem" gap="var(--grid-gap)" label={t("Loading")} /></div>}
             </div>
         );
     }

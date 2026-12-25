@@ -345,18 +345,16 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
                     <Button variant="ghost" className="food-barcode-move" disabled={saving}
                         onClick={() => void send({ ...taken, moveBarcodes: true })}>{t("Move the barcode to this food")}</Button>
                 )}
-                <div className="food-foot-buttons food-foot-stack">
+                <div className="food-foot-buttons">
+                    {onDelete && (
+                        <Button variant="danger-ghost" onClick={remove} disabled={saving}>{confirmDelete ? t("Delete for good") : t("Delete food")}</Button>
+                    )}
+                    <Button variant="ghost" onClick={at === 0 ? onCancel : () => { setError(null); setStep(STEPS[at - 1]); }}>{t("Back")}</Button>
                     {step === "nutrition" ? (
                         <Button variant="primary" type="submit" disabled={saving}>{saving ? t("Saving…") : food ? t("Save food") : t("Add food")}</Button>
                     ) : (
                         <Button variant="primary" type="submit">{t("Next")}</Button>
                     )}
-                    <div className="food-wizard-secondary">
-                        {onDelete && (
-                            <Button variant="danger-ghost" onClick={remove} disabled={saving}>{confirmDelete ? t("Delete for good") : t("Delete food")}</Button>
-                        )}
-                        <Button variant="ghost" onClick={at === 0 ? onCancel : () => { setError(null); setStep(STEPS[at - 1]); }}>{at === 0 ? t("Cancel") : t("Back")}</Button>
-                    </div>
                 </div>
             </div>
         </form>
@@ -418,9 +416,9 @@ export function IconPicker({ current, onPick, onCancel }: { current: string | nu
                 ))}
             </div>
             <div className="food-sheet-foot">
-                <div className="food-foot-buttons food-foot-stack">
+                <div className="food-foot-buttons">
+                    <Button variant="ghost" onClick={onCancel}>{t("Back")}</Button>
                     <Button variant="primary" onClick={() => onPick(chosen)}>{t("Select icon")}</Button>
-                    <Button variant="ghost" onClick={onCancel}>{t("Cancel")}</Button>
                 </div>
             </div>
         </div>

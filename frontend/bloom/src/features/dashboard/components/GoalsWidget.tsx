@@ -1,5 +1,5 @@
 import EmptyState from "../../../components/ui/EmptyState.tsx";
-import { Link } from "react-router-dom";
+import Button from "../../../components/ui/Button.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
@@ -33,11 +33,11 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
                     : !goals ? (
                         <div className="goal-rows" style={{ height, overflow: "hidden" }}>
                             {Array.from({ length: Math.max(1, Math.round(height / 50)) }, (_, i) => (
-                                <div key={i} className="goal-bones"><Skeleton width="55%" height="0.85rem" /><Skeleton height="0.4rem" radius="var(--radius-round)" /><Skeleton width="35%" height="0.65rem" /></div>
+                                <Skeleton key={i} height="2.25rem" radius="var(--radius-md)" />
                             ))}
                         </div>
                     )
-                        : open.length === 0 ? <EmptyState>{t("Nothing you're working toward yet.")}{" "}<Link to="/insights" className="widget-link">{t("Set a goal")}</Link></EmptyState>
+                        : open.length === 0 ? <EmptyState ghost="rows" action={<Button variant="soft" to="/insights">{t("Set a goal")}</Button>}>{t("No goals yet")}</EmptyState>
                             : (
                                 <ul className="goal-rows">
                                     {open.slice(0, SHOWN).map(g => (

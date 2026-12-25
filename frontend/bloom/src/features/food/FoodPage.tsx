@@ -6,7 +6,7 @@ import { CalendarDays, CircleCheck, CirclePartial, Goal, Settings2, SlidersHoriz
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
+import Skeleton, { SkeletonRows } from "../../components/general/Skeleton.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import { useBelow } from "../../hooks/useBelow.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
@@ -410,7 +410,7 @@ function FoodContent() {
                             onSelect={setDate} onWeek={setWeek} />
                         {settled || entries.length > 0
                             ? <DayBars totals={totals} targets={targets} foot={barsFoot} />
-                            : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
+                            : <Skeleton height="3.5rem" radius="var(--radius-md)" />}
                         {showMealsLeft && date === today && nextMeal && <MealsLeft plan={nextMeal} onAdd={hour => add(hour)} />}
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
                         <p className="ui-field-hint" role="status">{notice}</p>
@@ -425,7 +425,10 @@ function FoodContent() {
                 {settled?.error && !day ? (
                     <LoadFailed onRetry={() => { setResult(null); load(date); }}>{t("Couldn't load this day.")}</LoadFailed>
                 ) : !settled && entries.length === 0 ? (
-                    <div className="food-log"><Skeleton className="food-skeleton-meal" height="24rem" radius="var(--radius-lg)" /></div>
+                    <div className="food-log food-timeline">
+                        <header className="food-timeline-head"><h2 className="ui-section-title food-timeline-title">{t("Food log")}</h2></header>
+                        <SkeletonRows count={5} height="3.5rem" label={t("Loading")} />
+                    </div>
                 ) : (
                     <div className="food-log">
                         <FoodTimeline day={date} entries={entries} from={foodTimelineFrom} to={foodTimelineTo}

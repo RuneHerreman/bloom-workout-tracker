@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
-import ChangeArrow from "../../../components/ui/ChangeArrow.tsx";
+import Change from "../../../components/ui/Change.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { resolveHints } from "../logbookUtils.ts";
 import { withLoads } from "../../../utils/bodyweight.ts";
@@ -126,12 +126,10 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                 {hasStrength && (
                     <div className="ui-stat">
                         <dt>{t("Volume")}</dt>
-                        <dd>{s.volumeKg > 0 ? <>{volume.value}<span className="ui-stat-unit"> {volume.unit === "tonnes" ? "t" : "kg"}</span></> : "–"}
+                        <dd>{s.volumeKg > 0 ? <>{volume.value}<span className="ui-stat-unit"> {volume.unit}</span></> : "–"}
                             {change !== null && s.previous && (
                                 <span className="log-summary-delta" title={t("Compared with {value}", { value: shortDate(s.previous.loggedAt) })}>
-                                    <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
-                                        <ChangeArrow change={change} />{Math.abs(change)}%
-                                    </span>
+                                    <Change percent={change} />
                                     <span className="sr-only">{" "}{t("compared with {value}", { value: shortDate(s.previous.loggedAt) })}</span>
                                 </span>
                             )}

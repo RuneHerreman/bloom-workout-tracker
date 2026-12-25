@@ -1,7 +1,7 @@
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
+import { SkeletonRows } from "../../components/general/Skeleton.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarRange, FileInput, Pencil, Play, Share2, StopCircle, Trash2 } from "../../components/icons/index.tsx";
+import { FileInput, Pencil, Play, Share2, StopCircle, Trash2 } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
@@ -35,6 +35,7 @@ import { WEEKDAYS } from "./programMath.ts";
 import { buildProgramFile, importProgram, readProgramFile, shareProgram, type SharedProgramBody } from "./share.ts";
 import type { CreateProgramBody, ProgramData } from "./types.ts";
 import "./programs.css";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import {t, tn} from "../../i18n/index.ts";
 import { weekdayName } from "../../i18n/index.ts";
 
@@ -166,7 +167,7 @@ function ProgramsContent() {
             <div className="page-body sections programs-body" ref={list}>
                 {error && (data ? <p className="ui-field-hint error" role="alert">{error}</p>
                     : <LoadFailed onRetry={() => { setError(null); void load(); }}>{error}</LoadFailed>)}
-                {!data && !error && <div role="status" aria-label={t("Loading")}><Skeleton height="20rem" radius="var(--radius-lg)" /></div>}
+                {!data && !error && <SkeletonRows count={3} height="7rem" gap="var(--grid-gap)" label={t("Loading")} />}
                 {data && editing && (
                     <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
                 )}
@@ -176,8 +177,8 @@ function ProgramsContent() {
                         onLogPlanned={logPlanned} />
                 )}
                 {data && !editing && data.programs.length === 0 && (
-                    <EmptyState variant="block" icon={<CalendarRange size={20} />} action={<Button onClick={() => setEditing("new")}>{t("New program")}</Button>}>
-                        {t("Plan a block of weeks: your templates on days, RIR and reps per week.")}
+                    <EmptyState ghost="rows" rows={4} action={<Button variant="soft" onClick={() => setEditing("new")}>{t("New program")}</Button>}>
+                        {t("No programs yet")}
                     </EmptyState>
                 )}
                 {data && !editing && others.length > 0 && (
@@ -219,10 +220,9 @@ function ProgramsContent() {
                                 <p className="program-muted">{t("Adds {value} to yours, as copies.", { value: tn(shared.body.templates.length, "{count} template", "{count} templates") })}</p>
                             </>
                         )}
-                        <div className="program-actions">
+                        <SheetActions>
                             {shared.body && <Button variant="primary" busy={importing} onClick={() => void confirmImport()}>{t("Import")}</Button>}
-                            <Button variant="ghost" onClick={() => setShared(null)}>{t("Cancel")}</Button>
-                        </div>
+                        </SheetActions>
                     </div>
                 </Overlay>
             )}

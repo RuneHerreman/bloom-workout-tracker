@@ -1,3 +1,4 @@
+import { SkeletonRows } from "../../../components/general/Skeleton.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useState } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
@@ -72,7 +73,7 @@ function NutrientsDialog({ dayLabel, monday, totals, coverage, targets, date, to
                     </div>
                     {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                     {shown ? <NutrientBreakdown key={version} n={shown.n} coverage={shown.cover} targets={targets} date={date} headingId="food-nutrients" />
-                        : !error && <p className="ui-field-hint">{t("Loading…")}</p>}
+                        : !error && <SkeletonRows count={5} height="3rem" label={t("Loading")} />}
                 </>
             )}
         </Overlay>

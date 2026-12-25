@@ -58,7 +58,7 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
                         ))}
                     </div>
                 ) : (
-                    <EmptyState>{t("No templates yet")}</EmptyState>
+                    <EmptyState ghost="rows">{t("No templates yet")}</EmptyState>
                 )}
             </div>
         </Overlay>

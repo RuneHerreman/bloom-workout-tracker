@@ -4,6 +4,7 @@ import { Download, Share2, Sprout, Trophy } from "../../components/icons/index.t
 import ReviewTile, { ReviewTileSkeletons } from "../review/ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
+import LoadingCard from "../../components/ui/LoadingCard.tsx";
 import Button from "../../components/ui/Button.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
@@ -31,9 +32,9 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateStrin
 function YearSkeleton() {
     return (
         <div className="page-body" role="status" aria-label={t("Loading your year")}>
-            <Skeleton height="11rem" radius="var(--radius-lg)" />
-            <ReviewTileSkeletons />
-            <Skeleton height="12rem" radius="var(--radius-lg)" />
+            <Skeleton height="8.25rem" radius="var(--radius-lg)" />
+            <ReviewTileSkeletons labels={[t("Lifted"), t("Time trained"), null, t("Working sets")]} />
+            <LoadingCard title={t("Your year, day by day")} height="9rem" />
         </div>
     );
 }
@@ -265,7 +266,7 @@ function YearContent({ data }: { data: YearInReview }) {
     if (cur.sessions === 0) {
         return (
             <div className="page-body">
-                <EmptyState variant="block" icon={<Sprout size={20} />} action={<Button variant="soft" to="/logbook">{t("Open the logbook")}</Button>}>{t("Nothing logged in {year}.", { year })}</EmptyState>
+                <EmptyState ghost="rows" rows={4} action={<Button variant="soft" to="/logbook">{t("Open the logbook")}</Button>}>{t("Nothing logged in {year}", { year })}</EmptyState>
             </div>
         );
     }

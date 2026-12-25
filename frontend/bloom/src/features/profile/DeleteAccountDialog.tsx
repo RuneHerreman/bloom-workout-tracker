@@ -3,6 +3,7 @@ import Overlay from "../../components/general/OverlayComponent.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Field from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import { t } from "../../i18n/index.ts";
 
 /** Deleting the account asks you to type a word first: it can't be undone. */
@@ -18,10 +19,9 @@ function DeleteAccountDialog({ onDelete, onClose }: { onDelete: () => Promise<vo
                 <Field label={`${t("Type")} ${word} ${t("to confirm.")}`}>
                     <Input value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
                 </Field>
-                <div className="delete-account-actions">
-                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                <SheetActions>
                     <Button variant="danger" type="submit" busy={busy} disabled={typed !== word}>{t("Delete account")}</Button>
-                </div>
+                </SheetActions>
             </form>
         </Overlay>
     );

@@ -84,7 +84,6 @@
 
 .rx-filters { display: flex; flex-direction: column; gap: 1rem; }
 .rx-distance { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.rx-filter-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
 
 /* ── Jumps ───────────────────────────────────────────────────────────────────── */
 

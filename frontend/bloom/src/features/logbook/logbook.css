@@ -120,7 +120,7 @@
     gap: 0.5rem;
     /* Edge to edge: out past the list's padding to the sidebar's sides. */
     margin: 0 -0.75rem -0.25rem;
-    padding: 0.5rem 0.75rem 0.5rem;
+    padding: 0.5rem 0.875rem;
     /* The one divider in a list (RULES.md): months read like chapters of the notebook. */
     border-bottom: 0.0625rem solid var(--border-light);
 }
@@ -372,19 +372,17 @@
 
 .log-summary {
     --sum-bar: #2f7d55;
-    --sum-up: #1f8a5c;
-    --sum-down: #b8452a;
     border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--radius-lg);
     background: var(--surface-lighter);
     overflow: hidden;
     container-type: inline-size;
 }
-.dark .log-summary { --sum-bar: #2b9363; --sum-up: #4fcf98; --sum-down: #f08a6a; }
+.dark .log-summary { --sum-bar: #2b9363; }
 
 /* The numbers are the kit's stat tiles (StatGrid's ui-stat), inside the card's padding. */
 .log-summary-stats { padding: 0.75rem; }
-.log-summary-stats dd.log-summary-record { color: var(--sum-up); }
+.log-summary-stats dd.log-summary-record { color: var(--change-up); }
 /* The effort tile's words repeat its name and number; it keeps only the number (or "Rate"). */
 .log-summary-effort dd.ui-stat-note { display: none; }
 /* The change sits beside the number, so every tile is one label and one line. */
@@ -397,9 +395,6 @@
     .log-summary .log-summary-disclosure { padding-inline: 0.75rem; }
 }
 .log-summary-nowrap { white-space: nowrap; }
-.log-summary-change { font-weight: 600; font-variant-numeric: tabular-nums; }
-.log-summary-stats .log-summary-change.up { color: var(--sum-up); }
-.log-summary-stats .log-summary-change.down { color: var(--sum-down); }
 
 .log-summary-disclosure {
     display: flex;
@@ -589,7 +584,7 @@
 .effort-sheet .overlay-content { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0rem)); }
 .effort-sheet-body { --thumb: 1.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .effort-sheet-value { display: flex; align-items: baseline; gap: 0.625rem; }
-.effort-sheet-value strong { font-size: var(--text-3xl); font-weight: 400; line-height: 1; color: var(--dark-text); font-variant-numeric: tabular-nums; }
+.effort-sheet-value strong { font-size: var(--text-3xl); font-weight: 600; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .effort-sheet-value span { font-size: var(--text-base); color: var(--ink-muted); }
 .effort-slider {
     width: 100%;
@@ -640,7 +635,6 @@
 }
 .effort-slider-ticks span:first-child { left: 0; transform: none; }
 .effort-slider-ticks span:last-child { left: auto; right: 0; transform: none; }
-.effort-sheet-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.25rem; }
 /* Two equal thumb-sized buttons; .grey brings its own width and top margin, which don't fit a button row. */
 
 /* The picker is the tile's signal meter grown big enough to pick from: 11 rising bars (0 a stub), lit up to the
@@ -695,9 +689,9 @@
 }
 .rpe-caption strong {
     font-size: var(--text-xl);
-    font-weight: 400;
+    font-weight: 600;
     line-height: 1;
-    color: var(--dark-text);
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -729,7 +723,6 @@
 .check-in-option input:checked + span { background: color-mix(in srgb, var(--primary-light) 14%, transparent); border-color: var(--primary-light); font-weight: 600; }
 .check-in-option input:focus-visible + span { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 .check-in-ends { display: flex; justify-content: space-between; margin-top: 0.25rem; font-size: var(--text-xs); color: var(--ink-muted); }
-.check-in-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
 .ui-panel.session-advice p { margin: 0; }
 .ui-panel.session-advice p + p { margin-top: 0.25rem; }

@@ -46,7 +46,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     const ready = !!data || failed;
     useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
 
-    if (!data && !failed) return <div className="today-health today-bones"><Skeleton width="11rem" height="1rem" /><Skeleton width="min(22rem, 100%)" height="0.8rem" /></div>;
+    if (!data && !failed) return <div className="today-health"><Skeleton height="6.5rem" radius="var(--radius-md)" /></div>;
     if (!data) return <EmptyState>{t("Couldn't load today's health data.")}</EmptyState>;
 
     const readiness = data.answer?.readiness ?? null;
@@ -125,7 +125,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
 }
 
 const UpNextBones = () => (
-    <div className="up-next today-bones"><Skeleton width="5rem" height="0.7rem" /><Skeleton width="9rem" height="1.1rem" /><Skeleton width="12rem" height="0.75rem" /></div>
+    <div className="up-next"><Skeleton height="5rem" radius="var(--radius-md)" /></div>
 );
 
 /** The morning card (#79): how recovered you look, last night, steps so far and the workout to start. */

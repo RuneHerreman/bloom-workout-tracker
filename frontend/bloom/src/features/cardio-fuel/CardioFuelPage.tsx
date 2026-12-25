@@ -134,7 +134,7 @@ function CardioFuelContent() {
                 <Card as="section" aria-label={t("Races")}>
                     <CardHeader title={t("Races")} />
                     {failed ? <p role="alert">{t("Couldn't load this.")}</p>
-                        : fuel && races.length === 0 ? <EmptyState>{t("No races yet.")}</EmptyState>
+                        : fuel && races.length === 0 ? <EmptyState ghost="rows">{t("No races yet")}</EmptyState>
                             : <>{raceList(upcoming)}{past.length > 0 && <><h3 className="ui-stat-group-label">{t("Past")}</h3>{raceList(past)}</>}</>}
                 </Card>
 

@@ -7,6 +7,7 @@ import Overlay from "../../components/general/OverlayComponent.tsx";
 import { getSessionPlan, peekSessionPlan, type GetSessionPlanOutput } from "../templates/api.ts";
 import SessionFuelCard from "../cardio-fuel/SessionFuelCard.tsx";
 import SessionPlanList from "./SessionPlanList.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import { t } from "../../i18n/index.ts";
 
 interface DayPlanSheetProps {
@@ -49,7 +50,7 @@ function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogP
                     : failed ? <p className="program-muted">{t("Can't load the sets right now.")}</p>
                     : <div role="status" aria-label={t("Loading")}><SkeletonText lines={5} /></div>}
                 {(onStart || moves.length > 0) && (
-                    <div className="plan-sheet-actions">
+                    <SheetActions className="plan-sheet-actions">
                         {moves.length > 0 && <Menu label={t("Move or skip {name}", { name })} actions={moves} />}
                         {onLogPlanned && plan && complete && (
                             <Button busy={saving} disabled={saving} onClick={async () => {
@@ -58,7 +59,7 @@ function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogP
                             }}>{t("Log as planned")}</Button>
                         )}
                         {onStart && <Button variant="primary" icon={<PlayIcon aria-hidden />} onClick={onStart}>{t("Start")}</Button>}
-                    </div>
+                    </SheetActions>
                 )}
             </div>
         </Overlay>

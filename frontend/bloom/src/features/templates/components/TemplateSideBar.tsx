@@ -3,6 +3,8 @@ import LoadFailed from "../../../components/ui/LoadFailed.tsx";
 import { useState } from "react";
 import type { WorkoutTemplate } from "../api.ts";
 import { type FilterType, dominantType, matchesFilter } from "../templateUtils.ts";
+import { mainDiscipline } from "../../../utils/workoutUtils.ts";
+import type { Exercise } from "../../exercises/api.ts";
 import TemplateSidebarCard from "./TemplateSidebarCard.tsx";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
@@ -13,6 +15,8 @@ const FILTERS: FilterType[] = ["Strength", "Cardio", "Plyometric"];
 
 interface TemplateSideBarProps {
     templates: WorkoutTemplate[];
+    /** By id: tells a run from a ride for the icons. */
+    exercises: Record<string, Exercise>;
     selectedId: string | null;
     loading: boolean;
     failed?: boolean;
@@ -20,7 +24,7 @@ interface TemplateSideBarProps {
     onSelect: (id: string) => void;
 }
 
-function TemplateSideBar({ templates, selectedId, loading, failed, onRetry, onSelect }: TemplateSideBarProps) {
+function TemplateSideBar({ templates, exercises, selectedId, loading, failed, onRetry, onSelect }: TemplateSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<FilterType>>(new Set());
 
 
@@ -41,19 +45,20 @@ function TemplateSideBar({ templates, selectedId, loading, failed, onRetry, onSe
             </div>
             <div className="feature-sidebar-list" tabIndex={0} role="region" aria-label={t("Templates")}>
                 {loading ? (
-                    <SidebarSkeleton withHeader={false} />
+                    <SidebarSkeleton />
                 ) : failed && templates.length === 0 ? (
                     <LoadFailed onRetry={onRetry}>{t("Couldn't load your templates.")}</LoadFailed>
                 ) : visible.length === 0 ? (
-                    <EmptyState>
-                        {templates.length === 0 ? t("No templates yet — create one to plan your sessions.") : t("No templates match.")}
-                    </EmptyState>
+                    templates.length === 0
+                        ? <EmptyState ghost="rows" rows={4}>{t("No templates yet")}</EmptyState>
+                        : <EmptyState>{t("No templates match.")}</EmptyState>
                 ) : (
                     visible.map(entry => (
                         <TemplateSidebarCard
                             key={entry.id}
                             template={entry}
-                            colorClass={dominantType(entry)}
+                            kind={dominantType(entry)}
+                            discipline={mainDiscipline(entry.exercises, exercises)}
                             isActive={entry.id === selectedId}
                             onSelect={() => onSelect(entry.id)}
                         />

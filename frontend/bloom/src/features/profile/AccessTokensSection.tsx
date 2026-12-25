@@ -66,7 +66,7 @@ function AccessTokensSection() {
             {creating && <NewTokenForm onCreated={created} onCancel={() => setCreating(false)} />}
 
             {!loaded ? null : tokens.length === 0 ? (
-                !creating && <EmptyState icon={<KeyRound size={16} />}>{t("No tokens yet.")}</EmptyState>
+                !creating && <EmptyState ghost="rows">{t("No tokens yet")}</EmptyState>
             ) : (
                 <div className="settings-rows" role="list" aria-label={t("Your access tokens")}>
                     {tokens.map(entry => (

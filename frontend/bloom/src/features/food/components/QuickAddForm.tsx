@@ -108,7 +108,7 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
             )}
             <div className="food-sheet-foot">
                 {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
-                <div className="food-foot-buttons food-foot-stack">
+                <div className="food-foot-buttons">
                     {initial ? (
                         <Button variant="primary" type="submit">{t("Update")}</Button>
                     ) : (

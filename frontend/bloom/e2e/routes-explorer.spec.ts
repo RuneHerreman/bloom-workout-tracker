@@ -48,7 +48,7 @@ test.describe("route explorer", () => {
         test.skip(allOff(info), "the page is hidden with the module off");
         await mock(page, []);
         await checkPage(page, "/insights/routes", info, async p => {
-            await expect(p.getByText("No routes yet.")).toBeVisible();
+            await expect(p.getByText("No routes yet")).toBeVisible();
         });
     });
 

@@ -12,6 +12,7 @@ import { createGoal, type CreateGoalBody, type GoalKind } from "../api.ts";
 import { dayFrom } from "../days.ts";
 import { isBody, parseNumber, parseTime } from "../goalText.ts";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 const KINDS: { value: GoalKind; label: string }[] = [
@@ -158,10 +159,9 @@ function GoalDialog({ exercises, logs, onClose, onCreated }: GoalDialogProps) {
 
                 {isBody(kind) && <p className="goal-hint">{t("Starts from your last weigh-in. Your calorie targets stay as they are.")}</p>}
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                <div className="goal-actions end">
-                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                <SheetActions>
                     <Button type="submit" variant="primary" busy={saving}>{t("Set goal")}</Button>
-                </div>
+                </SheetActions>
             </form>
         </Overlay>
     );

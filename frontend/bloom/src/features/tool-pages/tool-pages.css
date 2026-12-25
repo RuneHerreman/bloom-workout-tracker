@@ -19,7 +19,7 @@
 .tool-peek.overlay { height: 2.75rem; margin-bottom: calc(-2.75rem - var(--grid-gap)); box-sizing: border-box; visibility: hidden; }
 .tool-peek.overlay.shown { visibility: visible; }
 .tool-peek span { font-size: var(--text-xs); color: var(--ink-muted); }
-.tool-peek b { font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); font-variant-numeric: tabular-nums; }
+.tool-peek b { font-size: var(--text-xl); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* Wide: inputs in a rail on the left, the answer and its detail on the right. */
 .tool-body { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr); align-items: start; }
@@ -130,7 +130,8 @@
     
     font-size: var(--text-3xl);
     line-height: 1.05;
-    color: var(--dark-text);
+    font-weight: 600;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
 .tool-result-empty { color: var(--ink-muted); }
@@ -215,7 +216,7 @@
 .macro-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .macro-figure { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; font-variant-numeric: tabular-nums; }
 .macro-figure-name { display: flex; align-items: center; font-size: var(--text-sm); color: var(--ink); }
-.macro-figure b { font-size: var(--text-2xl); font-weight: 400; line-height: 1.2; color: var(--dark-text); }
+.macro-figure b { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; color: var(--ink); }
 .macro-figure span:not(.macro-figure-name):not(.macro-dot) { font-size: var(--text-xs); color: var(--ink-muted); }
 .macro-figure.protein .macro-dot { background: var(--macro-protein); }
 .macro-figure.fat .macro-dot { background: var(--macro-fat); }

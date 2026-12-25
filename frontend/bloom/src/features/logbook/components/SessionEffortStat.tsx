@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import SessionRpePicker from "./SessionRpePicker.tsx";
 import { describeSessionRpe, SESSION_RPE_ANCHORS, SESSION_RPE_TICKS, SESSION_RPE_VALUES } from "../sessionRpe.ts";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 interface SessionEffortStatProps {
@@ -110,12 +111,12 @@ function EffortSliderBody({ value, prompt, onSave, onClose }: SliderProps) {
                         <span key={n} style={{ "--rpe-n": n } as CSSProperties}>{n === 10 ? t("Max") : SESSION_RPE_ANCHORS[n]}</span>
                     ))}
                 </div>
-                <div className="effort-sheet-actions">
+                <SheetActions>
                     {prompt
                         ? <Button variant="secondary" onClick={onClose}>{t("Skip")}</Button>
                         : value !== null && <Button variant="secondary" onClick={() => onSave(null)}>{t("Clear")}</Button>}
                     <Button variant="primary" onClick={() => onSave(draft)}>{t("Save")}</Button>
-                </div>
+                </SheetActions>
             </div>
     );
 }

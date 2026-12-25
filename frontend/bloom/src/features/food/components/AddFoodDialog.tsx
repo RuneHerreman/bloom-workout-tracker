@@ -1,3 +1,4 @@
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "../../../components/icons/index.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
@@ -564,9 +565,9 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                 }} />
                             </Field>
                             <Calendar value={date} onPick={d => { setDate(d); setAt(atTime(d, at.getHours(), at.getMinutes())); }} />
-                            <div className="food-when-foot">
+                            <SheetActions>
                                 <Button variant="primary" onClick={() => { setWhen(false); whenButton.current?.focus(); }}>{t("Done")}</Button>
-                            </div>
+                            </SheetActions>
                         </div>
                     </Sheet>
                 )}

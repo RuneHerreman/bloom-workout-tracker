@@ -1,8 +1,8 @@
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Bike, Check, Dumbbell, Run, GitMerge, Inbox, Walk, Plus, Swim, X } from "../../components/icons/index.tsx";
+import { Activity, Bike, Check, Dumbbell, Run, GitMerge, Walk, Plus, Swim, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
+import { SkeletonRows } from "../../components/general/Skeleton.tsx";
 import Card from "../../components/ui/Card.tsx";
 import DataTable, { type Columns } from "../../components/ui/DataTable.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -140,10 +140,10 @@ function ActivityInboxPage() {
             <div className="page-body">
                 {error && <div className="error-banner" role="alert">{error}</div>}
                 {!items && failed && <LoadFailed onRetry={load}>{t("Couldn't load your workouts.")}</LoadFailed>}
-                {!items && !failed && <div role="status" aria-label={t("Loading workouts")}><Skeleton height="20rem" radius="var(--radius-lg)" /></div>}
+                {!items && !failed && <SkeletonRows count={5} height="4rem" label={t("Loading workouts")} />}
                 {items && all.length === 0 && !error && (
-                    <EmptyState variant="block" icon={<Inbox aria-hidden />} action={<Button to="/profile/connections">{t("Connected apps")}</Button>}>
-                        {t("Nothing waiting. Workouts from connected apps you still have to decide on show up here.")}
+                    <EmptyState ghost="rows" rows={4} action={<Button variant="soft" to="/profile/connections">{t("Connected apps")}</Button>}>
+                        {t("Nothing waiting")}
                     </EmptyState>
                 )}
                 {all.length > 0 && (

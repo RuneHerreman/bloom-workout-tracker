@@ -248,10 +248,12 @@ test.describe("predictions", () => {
             await mock(page);
             if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
             await checkPage(page, "/insights/best-efforts", info, async p => {
-                const panel = p.locator(".race-predictions");
+                const panel = p.getByRole("region", { name: "Race predictions" }).first();
                 await expect(panel).toContainText("52:07");
-                await expect(panel).toContainText("population default (exponent 1.06)");
                 await expect(panel).toContainText("Run a half marathon first");
+                await panel.getByRole("button", { name: "How it's worked out" }).click();
+                await expect(p.getByRole("dialog")).toContainText("population default (exponent 1.06)");
+                await p.keyboard.press("Escape");
             });
         });
 
@@ -262,7 +264,7 @@ test.describe("predictions", () => {
             // The projection is on the Est. 1RM view; the PRs page opens on PR.
             await checkPage(page, "/insights/lifts?show=e1rm", info, async p => {
                 await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
-                await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+L/);
+                await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+[LC]/);
                 await p.getByRole("button", { name: "About Projection" }).click();
                 await expect(p.getByRole("dialog")).toContainText("typically 2.1 kg (1.8%) off");
                 await p.keyboard.press("Escape");
@@ -291,7 +293,7 @@ test.describe("predictions", () => {
         asked.length = 0;
         await page.goto("/insights/best-efforts");
         await expect(page.locator(".ui-readout")).toContainText("26:25");
-        await expect(page.locator(".race-predictions")).toHaveCount(0);
+        await expect(page.getByRole("region", { name: "Race predictions" })).toHaveCount(0);
         expect(asked).toEqual([]);
     });
 });

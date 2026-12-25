@@ -11,7 +11,8 @@ import InsightNotes from "../components/InsightNotes.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import StatGrid, { type Stat } from "../../../components/ui/StatGrid.tsx";
 import MethodHint from "../../methods/MethodHint.tsx";
-import PeriodNav from "../metric/PeriodNav.tsx";
+import PeriodSwitcher from "../../../components/ui/PeriodSwitcher.tsx";
+import { isoWeekId } from "../../review/weeks.ts";
 import { useLoad } from "../metric/useLoad.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { getEnergyBalance } from "../../food/api.ts";
@@ -111,15 +112,18 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
     const start = mondayOf(date);
     const { data, loading, error } = useLoad(on ? `energy-balance:${today}:${date}` : null, () => getEnergyBalance(today, date));
     const week = data?.weeks.at(-1);
+    // Replaces the entry, so Back leaves the page. This week has no date in the address.
+    const show = (day: string) => setParams(day < mondayOf(today) ? { week: day } : {}, { replace: true });
 
     return (
         <div className="metric-page">
-            <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
+            <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }}
+                actions={on && <PeriodSwitcher unit="week" value={isoWeekId(new Date(`${start}T00:00:00`)).replace("-", " ")}
+                    onPrevious={() => show(shiftDate(start, -1))} onNext={() => show(shiftDate(start, 13))} nextDisabled={shiftDate(start, 7) > today}
+                    jump={{ date: start, max: today, onPick: show }} />} />
             <div className="page-body reading metric-body">
                 {!on || data === null ? <EmptyState variant="block" icon={<Scale size={20} />}>{t("The energy balance is turned off in Settings.")}</EmptyState>
                     : <>
-                        <PeriodNav range="1W" from={start} to={shiftDate(start, 6)} today={today}
-                            onEnd={end => setParams(end ? { week: end } : {}, { replace: true })} />
                         {error ? <p className="metric-empty">{error}</p>
                             : loading || !data ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
                             : data.missing.length > 0 || !week ? (

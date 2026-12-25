@@ -5,8 +5,8 @@ describe("niceScale", () => {
     it("counts in 1, 2 or 5 and stays close to the data", () => {
         expect(niceScale(81.2, 84.9)).toEqual({ lo: 81.2, hi: 84.9, ticks: [82, 83, 84] });
         expect(niceScale(0, 8.4).ticks).toEqual([0, 2, 4, 6, 8]);
-        expect(niceScale(57, 83).ticks).toEqual([60, 70, 80]);
-        expect(niceScale(-420, 610).ticks).toEqual([0, 500]);
+        expect(niceScale(57, 83).ticks).toEqual([60, 65, 70, 75, 80]);
+        expect(niceScale(-420, 610).ticks).toEqual([-400, -200, 0, 200, 400, 600]);
     });
     it("never gives more than six ticks", () => {
         for (let hi = 1; hi < 3000; hi += 7) expect(niceScale(0, hi).ticks.length).toBeLessThanOrEqual(6);

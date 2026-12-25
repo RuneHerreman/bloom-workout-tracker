@@ -53,13 +53,15 @@
     --selected:      var(--surface-lighter);
     --on-bg:         color-mix(in srgb, var(--primary-faded) 80%, transparent);
     --on-ink:        var(--primary-transparent);
+    /* How a number moved against last time (`Change`). */
+    --change-up:     #23693f;
+    --change-down:   #a8480f;
     --shadow-widget: 0 0.125rem 0.625rem rgba(38, 28, 10, 0.09);
     /* Popovers and menus: lifted off the page, soft and wide. */
     --shadow-pop:    0 0.75rem 2rem -0.5rem rgb(38 28 10 / 0.18), 0 0.125rem 0.375rem rgb(38 28 10 / 0.06);
     --tooltip-bg:    #2a2622;
     --tooltip-ink:   #f7f4ee;
-    --shadow-card:       0 0.0625rem 0.1875rem rgba(38, 28, 10, 0.05);
-    --shadow-card-hover: 0 0.0625rem 0.3125rem rgba(38, 28, 10, 0.11);
+    --shadow-card:   0 0.0625rem 0.1875rem rgba(38, 28, 10, 0.05);
 
     /* Shape */
     --sidebar-width:        13rem;
@@ -110,6 +112,12 @@
     --transition: 0.2s ease;
     --transition-spring: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 
+    /* What kind of training a row is (`KindIcon`): a soft tint with its icon on it. */
+    --kind-strength:     #d9ebe1;
+    --kind-strength-ink: #1c4b33;
+    --kind-cardio:       #fbe3d3;
+    --kind-cardio-ink:   #a8480f;
+
     /* Set markers */
     --marker-warmup:  #b07d1e;
 
@@ -147,8 +155,8 @@
     --map-building:   #e6e3dc;
     --map-road:       #fbfaf7;
     --map-road-major: #ffffff;
-    --skeleton-base:  #e6e0d4;
-    --skeleton-shine: #f5f2eb;
+    --skeleton-base:  #eeeae1;
+    --skeleton-shine: #f6f4ee;
 }
 
 /* Phones: the body steps stay (Material 3's body-medium is 14px); titles and numbers step down so a narrow
@@ -228,10 +236,17 @@
     --shadow-pop:    0 0.75rem 2rem -0.5rem rgb(0 0 0 / 0.6), 0 0 0 0.0625rem rgb(255 255 255 / 0.04);
     --tooltip-bg:    #f2efe9;
     --tooltip-ink:   #1c1a17;
-    --shadow-card:       0 0 0 0.0625rem rgb(255 255 255 / 0.07);
-    --shadow-card-hover: 0 0 0 0.0625rem rgb(255 255 255 / 0.18);
+    --shadow-card:   0 0 0 0.0625rem rgb(255 255 255 / 0.07);
 
     --marker-warmup:  #e2b862;
+
+    --kind-strength:     #1f3a2c;
+    --kind-strength-ink: #7fd3a6;
+    --kind-cardio:       #46291a;
+    --kind-cardio-ink:   #f3a877;
+
+    --change-up:     #7fd3a6;
+    --change-down:   #f3a877;
 
     --macro-protein: #ff8660;
     --macro-fat:     #ffc446;
@@ -286,8 +301,10 @@
     border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
-    min-width: 30rem;
-    max-width: 40vw;
+    /* A dialog with a size of its own sets --panel-width; a phone's sheet is always as wide as the screen. */
+    width: var(--panel-width, auto);
+    min-width: min(30rem, var(--panel-width, 30rem));
+    max-width: max(40vw, var(--panel-width, 0rem));
     max-height: 85vh;
     box-shadow: var(--shadow-card);
     animation: overlay-panel-in 0.16s ease-out both;
@@ -330,24 +347,24 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: none;
+    --close: 2rem;
+    background: var(--surface-less-light);
     border: none;
     cursor: pointer;
-    color: var(--ink-muted);
-    padding: 0.25rem;
+    color: var(--ink);
+    padding: 0;
     border-radius: var(--radius-control);
     transition: var(--transition);
-    /* A long title in a narrow header must not squeeze it below the 24px hit box (WCAG 2.5.8). */
+    /* A long title in a narrow header must not squeeze it. */
     flex-shrink: 0;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
+    width: var(--close);
+    height: var(--close);
     /* Centred on the title's first line (text-md at 1.25). */
-    margin-top: calc((var(--text-md) * 1.25 - 1.5rem) / 2);
+    margin-block: calc((var(--text-md) * 1.25 - var(--close)) / 2);
 }
 
 .overlay-close:hover {
-    color: var(--ink);
-    background: var(--grey-light);
+    background: var(--border-light);
 }
 
 .overlay-content {
@@ -458,16 +475,20 @@
 /* A row in a list, not a card: the panel is white already, so spacing tells rows apart, and the one you point
    at or have open is filled (the open one also gets a bar, like the main navigation). */
 .sidebar-card {
-    padding: 0.375rem 0.75rem;
+    /* Its fill reaches past the icon, whose left edge lines up with the search field above. */
+    margin-inline: -0.375rem;
+    padding: 0.375rem 0.5rem;
+    /* As high with a checkbox as with its icon, so selecting doesn't move the list. */
+    min-height: 3rem;
+    box-sizing: border-box;
     border-radius: var(--radius-md);
     cursor: pointer;
-    /* Two lines: the name, and under it the date and what was done, lined up past the type dot. */
+    /* Two lines: the name, and under it the date and what was done, lined up past the icon. */
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    column-gap: 0.5rem;
+    column-gap: 0.75rem;
     row-gap: 0;
-    border: 0.0625rem solid transparent;
     transition: background var(--transition);
     position: relative;
 }
@@ -481,7 +502,7 @@
 .sidebar-card.active::before {
     content: '';
     position: absolute;
-    left: -0.0625rem;
+    left: 0;
     top: 0.5rem;
     bottom: 0.5rem;
     width: 0.1875rem;
@@ -491,9 +512,8 @@
 
 .sidebar-card.active .sidebar-card-name { font-weight: 600; }
 
-/* The open row needs no line against it. Hovering leaves the lines alone, so nothing flickers as you pass. */
-.sidebar-card.active::after,
-.sidebar-card.active + .sidebar-card::after { border-color: transparent; }
+/* The icon (or the checkbox while selecting) stands beside both lines. */
+.sidebar-card > :first-child { grid-row: 1 / 3; }
 
 .sidebar-card-name {
     font-size: var(--text-base);
@@ -505,7 +525,7 @@
     line-height: 1.35;
     flex: 1;
     min-width: 0;
-    /* Centre on the capital letters, so the dot beside it lines up exactly (padding is there so
+    /* Centre on the capital letters, so it sits evenly above the second line (padding is there so
        overflow:hidden doesn't clip descenders like the g in "Legs"). */
     text-box: trim-both cap alphabetic;
     padding-block: 0.25em;
@@ -525,43 +545,6 @@
 }
 
 .feature-sidebar-list { container-type: inline-size; }
-
-/* =============================================================================
-   COMPONENT — TYPE SYSTEM (dot + badge)
-   ============================================================================= */
-
-.type-dot {
-    width: 0.65rem;
-    height: 0.65rem;
-    border-radius: var(--radius-extra-sm);
-    flex-shrink: 0;
-    position: relative;
-}
-
-.type-dot.strength { background: var(--primary); }
-.type-dot.cardio { background: var(--accent); }
-.type-dot.plyometric { background: var(--primary-light); }
-.type-dot.mix { background: linear-gradient(135deg, var(--primary), var(--accent)); }
-
-.type-dot::after {
-    content: attr(data-label);
-    position: absolute;
-    bottom: calc(100% + 0.3rem);
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--surface-dark);
-    color: var(--surface-lighter);
-    font-size: var(--text-2xs);
-    padding: 0.125rem 0.375rem;
-    border-radius: var(--radius-extra-sm);
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--transition);
-    z-index: 10;
-}
-
-.type-dot:hover::after { opacity: 1; }
 
 /* =============================================================================
    COMPONENT — CHIPS
@@ -1013,42 +996,6 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
     line-height: 1.5;
 }
 
-.unsaved-dialog-actions {
-    display: flex;
-    gap: 0.5rem;
-    justify-content: flex-end;
-    margin-top: 0.25rem;
-}
-
-.unsaved-dialog-discard {
-    padding: 0.5rem 0.875rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-control);
-    background: none;
-    color: var(--ink-muted);
-    font-size: var(--text-base);
-    font-family: var(--sans), sans-serif;
-    cursor: pointer;
-    transition: background var(--transition), color var(--transition);
-}
-
-.unsaved-dialog-discard:hover { background: var(--surface-light); color: var(--ink); }
-
-.unsaved-dialog-save {
-    padding: 0.5rem 0.875rem;
-    border: none;
-    border-radius: var(--radius-control);
-    background: var(--primary-light);
-    color: white;
-    font-size: var(--text-base);
-    font-family: var(--sans), sans-serif;
-    cursor: pointer;
-    transition: background var(--transition);
-}
-
-.unsaved-dialog-save:hover:not(:disabled) { background: var(--primary-muted); }
-.unsaved-dialog-save:disabled { opacity: 0.6; cursor: not-allowed; }
-
 /* =============================================================================
    RESPONSIVE
    ============================================================================= */
@@ -1078,17 +1025,50 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
     }
   .overlay-panel,
     .overlay-panel-wide {
+        position: relative;
         width: 100%;
         max-width: 100%;
-        min-width: unset;
+        min-width: 0;
         /* A short sheet (an info hint) still has room to breathe, and clears the home indicator. */
         min-height: 11rem;
         max-height: 80vh;
         overflow: hidden;
         border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-        border-bottom: none;
+        border: none;
         animation: overlay-slide-up 0.2s ease-out both;
     }
+  .overlay-backdrop > .overlay-panel.full { height: 100vh; height: 100dvh; max-height: none; border-radius: 0; }
+  .overlay-backdrop > .overlay-panel.full .overlay-content { max-height: none; }
+  .overlay-panel.full .overlay-header { padding-top: calc(1.5rem + env(safe-area-inset-top, 0rem)); }
+  /* The top of a sheet drags it: up for full screen, down to close. The bar is small, what you can grab isn't. */
+  .overlay-grip {
+        position: absolute;
+        z-index: 4;
+        top: 0;
+        left: 50%;
+        width: 6rem;
+        height: 1.5rem;
+        margin-left: -3rem;
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: grab;
+        touch-action: none;
+    }
+  .overlay-grip::before {
+        content: "";
+        position: absolute;
+        top: 0.5rem;
+        left: 50%;
+        width: 2.25rem;
+        height: 0.25rem;
+        margin-left: -1.125rem;
+        border-radius: var(--radius-round);
+        background: color-mix(in srgb, var(--ink-muted) 45%, transparent);
+    }
+  .overlay-panel.full .overlay-grip { top: env(safe-area-inset-top, 0rem); }
+  .overlay-header { padding-top: 1.5rem; touch-action: none; user-select: none; }
+  .overlay-close { --close: 2.25rem; }
   .overlay-content { padding-bottom: calc(var(--card-pad) + env(safe-area-inset-bottom, 0rem)); }
   @keyframes overlay-slide-up {
         from { opacity: 0; transform: translateY(2rem); }

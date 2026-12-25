@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Sprout, Trophy } from "../../components/icons/index.tsx";
 import ReviewTile, { ReviewTileSkeletons } from "./ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
+import LoadingCard from "../../components/ui/LoadingCard.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
@@ -23,12 +23,17 @@ import {t} from "../../i18n/index.ts";
 type Groups = PeriodSummary["current"]["setsByMuscleGroup"];
 
 function ReviewSkeleton() {
+    const { preferences: { modules } } = usePreferences();
     return (
         <div className="page-body" role="status" aria-label={t("Loading review")}>
-            <ReviewTileSkeletons />
+            <ReviewTileSkeletons labels={[t("Sessions"), t("Volume"), t("Working sets"), null]} />
             <div className="review-grid">
-                <Skeleton height="16rem" radius="var(--radius-lg)" />
-                <Skeleton height="16rem" radius="var(--radius-lg)" />
+                <LoadingCard title={t("Sets per muscle group")} subtitle={t("vs last week")} height="8.5rem" />
+                <div className="review-stack">
+                    <LoadingCard title={t("Personal records")} height="11rem" />
+                    {modules.cardio && <LoadingCard title={t("Cardio")} height="4.5rem" />}
+                    {modules.healthData && <LoadingCard title={t("Health")} height="8.5rem" />}
+                </div>
             </div>
         </div>
     );

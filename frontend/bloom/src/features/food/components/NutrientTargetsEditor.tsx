@@ -1,3 +1,4 @@
+import { SkeletonRows } from "../../../components/general/Skeleton.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useState, type FormEvent } from "react";
@@ -95,7 +96,7 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
                 {t("Starts at reference values for you.")}{" "}<InfoHint label={t("Reference values")}><p>{t("Goals and limits start at reference values for your age, sex, weight and calories: EFSA's, the US's where EFSA has none. Change one to make it yours; empty both for no target.")}</p></InfoHint>
                 {targets.sexMissing && t(" Set your sex in your profile for exact values; until then the lower of men's and women's is used.")}
             </p>
-            {!catalog && !error && <p className="ui-field-hint">{t("Loading…")}</p>}
+            {!catalog && !error && <SkeletonRows count={5} height="3rem" label={t("Loading")} />}
             {groups.map(({ group, rows }) => (
                 <section key={group} className="food-ntargets-group" aria-labelledby={`food-ntargets-${group}`}>
                     <div className="food-ntargets-head">

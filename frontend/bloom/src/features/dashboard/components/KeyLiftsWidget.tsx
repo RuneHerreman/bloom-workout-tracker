@@ -79,9 +79,9 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
                 subtitle={t("Last 6 months")}
                 action={<MoreLink to={metricPath("lifts")}>{t("All lifts")}</MoreLink>}
             />
-            {loading ? <div className="lift-table"><Skeleton height="1.5rem" /><Skeleton height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>
+            {loading ? <Skeleton height={`${LIFT_ROWS * 3.75 + 1.5}rem`} radius="var(--radius-md)" />
                 : lifts.length === 0
-                    ? <EmptyState>{t("Log a lift a couple of times and its progress shows up here.")}</EmptyState>
+                    ? <EmptyState ghost="rows">{t("Train a lift twice")}</EmptyState>
                     : (
                         <div className="lift-table" role="table" aria-label={t("Key lifts")}>
                             <div className="lift-row lift-row-head" role="row">

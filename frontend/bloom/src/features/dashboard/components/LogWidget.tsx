@@ -21,7 +21,7 @@ function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loadin
             <CardHeader title={t("Recent workouts")} action={<MoreLink to="/logbook">{t("View all")}</MoreLink>} />
             {loading ? <Skeleton height={`${RECENT_ROWS * 3.6}rem`} radius="var(--radius-md)" />
                 : entries.length === 0
-                    ? <EmptyState>{t("Your logged workouts show up here.")}</EmptyState>
+                    ? <EmptyState ghost="rows" rows={3}>{t("No workouts yet")}</EmptyState>
                     : (
                         <ul className="log-list">
                             {entries.map(e => (

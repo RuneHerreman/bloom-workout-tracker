@@ -12,6 +12,7 @@ import type { FuelSport } from "./fuelMath.ts";
 import type { Race } from "./api.ts";
 import { SPORTS } from "./sports.ts";
 import { localToday } from "../body/api.ts";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import { t } from "../../i18n/index.ts";
 
 const KM: Record<string, number> = { "5k": 5, "10k": 10, half: 21.0975, marathon: 42.195 };
@@ -87,10 +88,10 @@ export default function RaceForm({ race, anchor, onSave, onDelete, onClose }: {
                     </Button>
                 )}
                 {error && <p role="alert" className="ui-field-hint error">{error}</p>}
-                <div className="fuel-form-actions">
+                <SheetActions>
                     {race && <Button variant="danger-ghost" disabled={busy} onClick={() => void act(onDelete(race.id))}>{t("Delete")}</Button>}
                     <Button type="submit" variant="primary" disabled={!ready || busy}>{t("Save")}</Button>
-                </div>
+                </SheetActions>
             </form>
         </Sheet>
     );

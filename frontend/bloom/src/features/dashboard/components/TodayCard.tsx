@@ -45,7 +45,7 @@ function TodayCard({ rings, style, week }: { rings: RingView[]; style: Dashboard
                         <li key={r.key}>
                             <Link to={r.to} state={r.state} className="today-ring">
                                 <ProgressRing value={r.loading ? 0 : r.share} color={r.color} size="lg" loading={r.loading}>
-                                    {r.loading ? <span className="today-ring-bones"><Skeleton width="2.5rem" height="1rem" /><Skeleton width="1.75rem" height="0.5rem" /></span>
+                                    {r.loading ? <Skeleton width="2.5rem" height="1.75rem" />
                                         : <><b>{r.main}</b><span>{r.sub}</span></>}
                                 </ProgressRing>
                                 <span className="today-ring-label">{r.label}</span>

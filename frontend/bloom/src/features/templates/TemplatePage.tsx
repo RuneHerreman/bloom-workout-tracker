@@ -24,6 +24,7 @@ import { importSharedTemplate, readShareFile, shareTemplate, type ImportSharedTe
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { useToast } from "../../context/ToastContext.tsx";
 import "./templates.css";
+import { useBelow } from "../../hooks/useBelow.ts";
 import {t} from "../../i18n/index.ts";
 
 const TemplatePage = () => {
@@ -31,6 +32,7 @@ const TemplatePage = () => {
     const navigate = useNavigate();
     const { showToast } = useToast();
     const programsOn = useFeature("programs");
+    const phone = useBelow("md");
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
     const [draft, setDraft] = useState<WorkoutTemplate | null>(loadTemplateDraft);
     const listed = useMemo(() => (draft ? [{ ...draft, name: draft.name.trim() || t("Untitled template") }, ...templates] : templates), [draft, templates]);
@@ -246,8 +248,9 @@ const TemplatePage = () => {
                 title={t("Templates")}
                 action={
                     <div className="header-action-group">
-                        {programsOn && <Button variant="ghost" to="/programs" icon={<CalendarRange size={16} aria-hidden />}>{t("Programs")}</Button>}
+                        {programsOn && !phone && <Button variant="ghost" to="/programs" icon={<CalendarRange size={16} aria-hidden />}>{t("Programs")}</Button>}
                         <Menu label={t("Template actions")} actions={[
+                            ...(programsOn && phone ? [{ label: t("Programs"), icon: <CalendarRange size={16} />, onSelect: () => navigate("/programs") }] : []),
                             { label: t("Import template"), icon: <FileInput size={16} />, onSelect: () => fileRef.current?.click() },
                             { label: t("Import from a backup"), icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: t("Export all templates"), icon: <Upload size={16} />, disabled: templates.length === 0, onSelect: () => exportTemplates(templates) },
@@ -285,6 +288,7 @@ const TemplatePage = () => {
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <TemplateSideBar
                     templates={listed}
+                    exercises={exercises}
                     selectedId={selectedId}
                     loading={loading}
                     failed={failed}

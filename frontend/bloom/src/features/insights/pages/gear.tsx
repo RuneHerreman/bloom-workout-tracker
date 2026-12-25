@@ -1,4 +1,5 @@
 import { useParams } from "react-router-dom";
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { useMemo } from "react";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
@@ -80,7 +81,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
                 <Picker base={metricPath("gear")} selected={item?.name ?? null} allLabel={t("All gear")}
                     items={gear.items.map(g => ({ id: g.name, name: g.name, meta: g.total.km ? t("{value} km in all", { value: fmt(g.total.km) }) : t("{sessions} sessions in all", { sessions: g.total.sessions }) }))} />
             ) : null}
-            controls={gear && !gear.items.length ? <Button variant="secondary" to="/profile/training">{t("Add gear in your profile")}</Button> : undefined} />
+            nothing={gear && !gear.items.length ? <EmptyState ghost="rows" action={<Button variant="soft" to="/profile/training">{t("Add gear")}</Button>}>{t("No gear yet")}</EmptyState> : undefined} />
     );
 }
 
