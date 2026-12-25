@@ -86,7 +86,7 @@ public sealed class GetTrainingLoadTests : ApplicationTestBase
         Assert.Equal((Today, 300.0), (load.Days[^1].Date, load.Days[^1].Load!.Value));
         Assert.Equal(0, load.Days[^2].Load);
         var last = load.Days[^1];
-        Assert.InRange(last.Fitness!.Value, 125, 150);
+        Assert.InRange(last.Fitness!.Value, 145, 157);
         Assert.Equal(last.Fitness.Value - last.Fatigue!.Value, last.Form!.Value, 0.11);
         Assert.False(load.Building);
         Assert.Equal(last.Fitness.Value - load.Days[^8].Fitness!.Value, load.Ramp!.Value, 0.11);
@@ -239,5 +239,14 @@ public sealed class GetTrainingLoadTests : ApplicationTestBase
     {
         await Assert.ThrowsAsync<BloomGeneralException>(() => Get(new FakeTrainingSessionsQuery(), -1));
         await Assert.ThrowsAsync<BloomGeneralException>(() => Get(new FakeTrainingSessionsQuery(), GetTrainingLoad.MaxDays + 2));
+    }
+
+    [Fact]
+    public async Task The_same_training_every_day_is_that_fitness_from_the_first_day_with_a_form_of_zero()
+    {
+        var load = (await Get([.. Enumerable.Range(0, 35).Select(d => Session(d, 5, cardio: 40))]))!;
+
+        Assert.All(load.Days.TakeLast(35), d => Assert.Equal((200.0, 200.0), (d.Fitness!.Value, d.Fatigue!.Value)));
+        Assert.Equal((0.0, 0.0), (load.Days[^1].Form!.Value, load.Ramp!.Value));
     }
 }

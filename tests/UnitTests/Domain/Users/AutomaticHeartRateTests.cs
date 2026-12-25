@@ -49,11 +49,25 @@ public sealed class AutomaticHeartRateTests
     }
 
     [Fact]
-    public void Activities_below_the_age_estimate_never_lower_the_max()
+    public void Activities_below_the_age_estimate_do_not_lower_the_max_on_their_own()
     {
         var a = AutomaticHeartRate.From([Peak(170, 2), Peak(168, 3)], 36, null);
 
         Assert.Equal(183, a.MaxHr);
+    }
+
+    [Fact]
+    public void Three_all_out_sessions_below_the_age_estimate_do()
+    {
+        HeartRatePeak AllOut(int bpm, int day) => Peak(bpm, day) with { SessionRpe = 9 };
+
+        var a = AutomaticHeartRate.From([AllOut(172, 2), AllOut(170, 5), AllOut(171, 9), Peak(150, 11)], 36, null);
+        var two = AutomaticHeartRate.From([AllOut(172, 2), AllOut(170, 5), Peak(171, 9)], 36, null);
+        var broken = AutomaticHeartRate.From([AllOut(120, 2), AllOut(121, 5), AllOut(119, 9)], 36, null);
+
+        Assert.Equal((172, MaxHrSource.Activities, new DateOnly(2026, 10, 2)), (a.MaxHr, a.Source, a.MaxHrOn));
+        Assert.Equal((183, MaxHrSource.Age), (two.MaxHr, two.Source));
+        Assert.Equal((183, MaxHrSource.Age), (broken.MaxHr, broken.Source));
     }
 
     [Fact]

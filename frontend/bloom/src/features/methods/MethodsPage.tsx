@@ -120,7 +120,7 @@ function MethodsPage() {
                 <ul>
                     <li><b>{t("When you rate:")}</b>{" "}{t("Foster asks about 30 minutes after the session. Bloom asks when you finish, so ratings can come out a little higher; you can change them later in your")}{" "}<Link to="/logbook">{t("logbook")}</Link>.</li>
                     <li><b>{t("Cardio")}</b>{" "}{t("counts the time you logged, or the moving time of the recorded activity when you left it out.")}</li>
-                    <li><b>{t("Strength")}</b>{" "}{t("sessions don't record how long they took. Bloom estimates 3 minutes for every set, rest included. This is our own rule of thumb, not research: if your sets take longer, your load reads too low by about the same share every time, so the trend still holds.")}</li>
+                    <li><b>{t("Strength")}</b>{" "}{t("sessions count the time from start to save. Without it, Bloom estimates 3 minutes for every set, rest included. That is our own rule of thumb, not research: if your sets take longer, your load reads too low by about the same share every time, so the trend still holds.")}</li>
                     <li><b>{t("Sessions without a rating or a time")}</b>{" "}{t("are missing, not rest. A day with only such sessions leaves your averages where they were, and Bloom tells you how many there are.")}</li>
                 </ul>
             </section>
@@ -129,7 +129,7 @@ function MethodsPage() {
                 <p>{t("Two averages of your daily load that forget at different speeds, after Banister's impulse-response model. Rest days count as 0.")}</p>
                 <Formula label={t("Fitness, fatigue and form formulas")} text={t("fitness = yesterday's fitness + (load − yesterday's fitness) / 42\nfatigue = yesterday's fatigue + (load − yesterday's fatigue) / 7\nform    = fitness − fatigue")} />
                 <p>{t("42 and 7 days are the usual values; whoever runs your Bloom server can change them.")}</p>
-                <p>{t("Both start at zero with your first rated session, so for the first four weeks fitness is still catching up with what you can already do. Bloom shows no form until then. \"Fitness\" here means the training you're used to: it isn't a measurement of how fit you are.")}</p>
+                <p>{t("Both count from your first rated session. In the beginning they average the days there are, instead of pretending you did nothing before: that would show fatigue far above fitness for anyone who starts logging. Bloom shows form after four weeks, when the two have had time to differ. \"Fitness\" here means the training you're used to: it isn't a measurement of how fit you are.")}</p>
             </section>
             <section id="ramp">
                 <SectionHeader title={t("How fast it changes")} />
@@ -143,6 +143,7 @@ function MethodsPage() {
                 <p>{t("Used when Bloom knows your sex and your maximum and resting heart rate.")}</p>
                 <Formula label={t("Banister TRIMP formula")} text={t("HRr   = (average HR − resting HR) / (max HR − resting HR)\nmen   = minutes × HRr × 0.64 × e^(1.92 × HRr)\nwomen = minutes × HRr × 0.86 × e^(1.67 × HRr)")} />
                 <p>{t("45 minutes at 150 bpm, with a resting heart rate of 50 and a maximum of 190, is 81 for a man.")}</p>
+                <p>{t("The formula climbs steeply, so intervals ask more than their average heart rate says. With time in your heart-rate zones Bloom works it out zone by zone, each at the middle of its zone, all moved by the same amount so that together they still give your average.")}</p>
                 <h3>{t("Edwards")}</h3>
                 <p>{t("Used otherwise, with your")}{" "}<Link to="/profile/body#zones">{t("heart-rate zones")}</Link>.</p>
                 <Formula label={t("Edwards TRIMP formula")} text={t("zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5")} />
@@ -178,12 +179,12 @@ function MethodsPage() {
                 <SectionHeader title={t("Sleep timing")} />
                 <p>{t("Two ways to look at when you sleep, not just how long. Both use the start and end of each sleep on your own clock, with the time zone it was recorded in.")}</p>
                 <h3>{t("Sleep regularity")}</h3>
-                <p>{t("The Sleep Regularity Index is the chance that you're in the same state, asleep or awake, at two moments exactly 24 hours apart. Bloom looks at every minute of your last 14 nights: 100 means every minute matches the day before, and the lower it is, the more your sleep moves around from day to day.")}</p>
-                <Formula label={t("Sleep Regularity Index formula")} text={t("SRI = 100 × minutes in the same state as 24 h before / minutes compared")} />
+                <p>{t("The Sleep Regularity Index compares every minute of your last 14 nights with the same minute the day before: were you asleep, or awake, both times? 100 means every minute matches, 0 is what random sleep would give, and the lower it is, the more your sleep moves around from day to day.")}</p>
+                <Formula label={t("Sleep Regularity Index formula")} text={t("SRI = 200 × minutes in the same state as 24 h before / minutes compared − 100")} />
                 <ul>
                     <li><b>{t("Naps")}</b>{" "}{t("count as sleep, like any other minute you spent asleep. Time you were awake inside a sleep, when your source reports it, counts as awake.")}</li>
                     <li><b>{t("It needs 5 nights")}</b>{" "}{t("in the last 14, and no more than 2 missing in a row. Days without any sleep recorded are left out, not counted as awake.")}</li>
-                    <li><b>{t("A shifted night")}</b>{" "}{t("doesn't take the score to zero: the hours you're awake on both days still match. Even sleep that moves by 12 hours every other night scores about a third.")}</li>
+                    <li><b>{t("A shifted night")}</b>{" "}{t("costs less than you'd think: the hours you're awake on both days still match. Sleep that moves by an hour every other night scores about 83. Sleep that moves by 12 hours every other night goes below zero, to about −33.")}</li>
                     <li><b>{t("Your own mean")}</b>{" "}{t("is the average of this score over the last 60 days, so you're compared with yourself.")}</li>
                 </ul>
                 <p>{t("In about 61,000 people in the UK who wore a wrist device for a week, those with more regular sleep were less likely to die over the following years, and it predicted this at least as well as how long they slept (Windred et al. 2024). That is a difference between groups of people, not a prediction for you, and the link isn't a straight line (Cribb et al. 2023).")}</p>
@@ -206,7 +207,7 @@ function MethodsPage() {
             </section>}
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
-                <p>{t("Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.")}</p>
+                <p>{t("Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 3 km and up from the last 90 days and shows the highest result.")}</p>
                 <Formula label={t("VO2 max estimate formula")} text={t("v        = speed in metres per minute\nt        = time in minutes\nVO2      = −4.60 + 0.182258 v + 0.000104 v²\n%max     = 0.8 + 0.1894393 e^(−0.012778 t) + 0.2989558 e^(−0.1932605 t)\nestimate = VO2 / %max")} />
                 <p>{t("5 km in 25:00 gives about 38.3.")}</p>
                 <ul>
@@ -224,6 +225,7 @@ function MethodsPage() {
                     <li>{t("It looks at the last 21 days, and only at food days you logged in full.")}</li>
                     <li>{t("It needs 7 of those days and 6 weigh-ins. Until then it stays where it was.")}</li>
                     <li>{t("It moves at most 50 kcal a day, so one odd week doesn't swing it.")}</li>
+                    <li>{t("When what you eat changes by 300 kcal a day or more for at least 5 days, a kilo or two of water comes or goes with it. Read as fat, that would be hundreds of kcal you don't burn. So Bloom goes back to the estimate from before the change, leaves out the first 8 days after it, and waits until there is enough new data.")}</li>
                 </ul>
             </section>}
             {nutrition && <section id="what-if">
@@ -232,7 +234,7 @@ function MethodsPage() {
                 <Formula label={t("What if formula")} text={t("weight change per week = (eaten − burned) × 7 ÷ 7,700 kcal per kg")} />
                 <ul>
                     <li>{t("What you burn follows your weight: about 22 kcal a day for every kg lost or gained, so a deficit shrinks as you get lighter.")}</li>
-                    <li>{t("It starts from your measured expenditure and weight trend. Without enough data, or with the expenditure estimate off, it uses the formula and says so.")}</li>
+                    <li>{t("It starts from your measured expenditure and what you weigh now: your weight trend, moved on for the days it trails behind a steady change. Without enough data, or with the expenditure estimate off, it uses the formula and says so.")}</li>
                     <li>{t("The band is one standard deviation: how much your weekly expenditure estimate and your weigh-ins have scattered lately. An expenditure error adds up week after week, so the band widens. With less than two weeks of data it is wide.")}</li>
                     <li>{t("More or fewer sessions change what you burn by what your own past sessions of that kind burned; without any, by a standard estimate (MET, usual length, your weight).")}</li>
                 </ul>
@@ -243,7 +245,7 @@ function MethodsPage() {
                 <Formula label={t("Daily burn formula")} text={t("burned = resting energy + 10% of what you ate + activity")} />
                 <ul>
                     <li>{t("Activity is your wearable's active calories. Without them: your steps plus each logged workout, with a run's or walk's steps counted once.")}</li>
-                    <li>{t("A workout with heart rate uses Keytel's equation; without it, its MET, duration and your weight.")}</li>
+                    <li>{t("A workout uses the calories its device recorded. Without them, Keytel's equation with a heart rate; without that, its MET, duration and your weight.")}</li>
                     <li>{t("Running follows your speed (ACSM): about 1 kcal per kg for every km, at any pace.")}</li>
                     <li>{t("Walking and hiking follow your speed and the climb in the GPS file (ACSM walking equation). Cycling uses the Compendium's MET for your speed.")}</li>
                     <li>{t("Other activities, or no distance or time: one usual MET for the activity.")}</li>
@@ -255,8 +257,9 @@ function MethodsPage() {
                 <SectionHeader title={t("Readiness")} />
                 <p>{t("Your last 7 days of HRV, resting heart rate and sleep, each against your own normal range: 60 days for the heart, 30 for sleep.")}</p>
                 <ul>
-                    <li><b>{t("Normal range:")}</b>{" "}{t("your average, plus or minus half of how much your 7-day average usually varies.")}</li>
-                    <li><b>{t("Normal")}</b>{" "}{t("when nothing is on its worse side,")}{" "}<b>{t("reduced")}</b>{" "}{t("when one is,")}{" "}<b>{t("low")}</b>{" "}{t("when two or more are.")}</li>
+                    <li><b>{t("Normal range:")}</b>{" "}{t("your average of the weeks before, plus or minus how much a 7-day average of yours usually varies. About two ordinary weeks in three fall inside. This week isn't part of the average it's compared with.")}</li>
+                    <li><b>{t("Together:")}</b>{" "}{t("Bloom adds up how far each signal is from your average, towards its worse side, so a good night makes up for a slightly low HRV. Judged one by one, three signals would call most ordinary days off.")}</li>
+                    <li><b>{t("Normal")}</b>{" "}{t("on most ordinary days,")}{" "}<b>{t("reduced")}</b>{" "}{t("when together they are lower than on about 9 in 10 ordinary days,")}{" "}<b>{t("low")}</b>{" "}{t("when that goes for about 49 in 50 and at least two signals are outside their range.")}</li>
                     <li>{t("One unusual day is left out. With fewer than 14 days of readings a signal doesn't count yet.")}</li>
                     <li><b>{t("Swings:")}</b>{" "}{t("how much your HRV swings from day to day (the coefficient of variation of ln RMSSD over 7 days) is compared with the usual of your last 60 days in the same way. When it is above, the card names it as a reason. It doesn't change normal, reduced or low: it isn't shown that it predicts performance. One unusual day on its own doesn't count, and with fewer than 14 days of readings there is no comparison.")}</li>
                 </ul>
@@ -268,11 +271,11 @@ function MethodsPage() {
                 <Formula label={t("Riegel formula")} text={t("time = known time × (distance / known distance)^1.06")} />
                 <p>{t("When two of your own distances show that you slow down more or less than that, Bloom uses your number instead of 1.06.")}</p>
                 <h3 id="critical-speed">{t("Critical speed")}</h3>
-                <p>{t("The pace you can hold steadily, and D′: the distance you can run above it before you're spent. It comes from your best efforts of 2 to 15 minutes in the last 12 weeks (in practice your fastest 1 km, 1 mile, 3 km and 2 mile), with at least two, the longest at least twice as long as the shortest.")}</p>
+                <p>{t("The pace you can hold steadily, and D′: the distance you can run above it before you're spent. It comes from your best efforts of 2 to 15 minutes in the last 12 weeks (in practice your fastest 1 km, 1 mile, 3 km and 2 mile), one per run: the fast kilometre inside a fast 3 km isn't an effort of its own. It needs at least two, the longest at least twice as long as the shortest.")}</p>
                 <Formula label={t("Critical speed formula")} text={t("distance = critical speed × time + D′")} />
                 <p>{t("Distance is fitted against time, not the other way round: the time is what you measured exactly, and the distance is what the line has to get right. Some common ways of fitting it don't do this and give different numbers.")}</p>
                 <ul>
-                    <li><b>{t("Provisional")}</b>{" "}{t("when the standard error of critical speed is more than 2%, or when there are only two efforts and so no error to measure.")}</li>
+                    <li><b>{t("Provisional")}</b>{" "}{t("when the standard error of critical speed is more than 2%, when there are only two efforts and so no error to measure, or when D′ is outside 50 to 500 m: then some of the efforts weren't all-out.")}</li>
                     <li><b>{t("How it compares with Riegel:")}</b>{" "}{cs?.data?.comparisons.length
                         ? cs.data.comparisons.map(c => csComparison(c)).join(" ")
                         : t("there aren't enough 5 km and 10 km records of yours yet to compare them.")}</li>
@@ -329,7 +332,7 @@ function MethodsPage() {
                 <h3 id="insights-load">{t("Training load")}</h3>
                 <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) can hide a real link. Unless training load is known on at least 9 in 10 of the days compared, nothing is taken out, as the other days would have to be left out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
                 <h3 id="insights-readiness">{t("Low readiness days")}</h3>
-                <p>{t("Whether your lifts differ on days Bloom marked your readiness as low: the same rule that holds back suggested weights (two signals off, or a check-in clearly below your normal). It checks whether that rule fits you. It's one more comparison like the others, and only tested with at least 8 low days and 8 other days. With weight suggestions on, only lifts where you note reps in reserve are compared: otherwise a held-back weight would look like a weaker day.")}</p>
+                <p>{t("Whether your lifts differ on days Bloom marked your readiness as low: the same rule that holds back suggested weights (your signals together well below normal, or a check-in clearly below your normal). It checks whether that rule fits you. It's one more comparison like the others, and only tested with at least 8 low days and 8 other days. With weight suggestions on, only lifts where you note reps in reserve are compared: otherwise a held-back weight would look like a weaker day.")}</p>
                 <h3 id="insights-awake">{t("Hours awake")}</h3>
                 <p>{t("There is no insight about hours awake before a session. In sleep-deprivation studies performance falls by about 0.4% per hour awake, but on an ordinary day hours awake is nearly the same as the time of day: in simulated people who wake within an hour or so of their usual time, the two go together with a correlation above 0.7. They can't be told apart, and time of day is already covered.")}</p>
                 <h3 id="insights-detectable">{t("What nothing found can mean")}</h3>

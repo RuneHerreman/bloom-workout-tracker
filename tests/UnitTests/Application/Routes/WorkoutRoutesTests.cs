@@ -61,7 +61,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         Assert.Equal(new DateTime(2026, 5, 3, 7, 30, 0, DateTimeKind.Utc), route.StartedAt);
         var stats = route.Stats!;
         Assert.InRange(stats.DistanceM, 10446.1 * 0.99, 10446.1 * 1.01);
-        Assert.InRange(stats.ElevationGainM!.Value, 125.6 * 0.99, 125.6 * 1.01);
+        Assert.InRange(stats.ElevationGainM!.Value, 42.64 * 0.99, 42.64 * 1.01);
         Assert.InRange(stats.ElapsedSeconds!.Value, 3596 * 0.99, 3596 * 1.01);
         Assert.InRange(stats.MovingSeconds!.Value, 3000, stats.ElapsedSeconds.Value);
         Assert.InRange(stats.AvgHr!.Value, 147.5 * 0.99, 147.5 * 1.01);

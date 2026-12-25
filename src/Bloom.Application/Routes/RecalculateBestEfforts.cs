@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Exercises;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Microsoft.Extensions.Logging;
@@ -42,6 +43,7 @@ public sealed class RecalculateBestEfforts(IUnitOfWork uow, ILogger<RecalculateB
         var processed = 0;
         foreach (var user in users)
         {
+            var kinds = new Dictionary<string, EffortSport>();
             while (processed < limit)
             {
                 ct.ThrowIfCancellationRequested();
@@ -50,7 +52,12 @@ public sealed class RecalculateBestEfforts(IUnitOfWork uow, ILogger<RecalculateB
 
                 foreach (var route in batch)
                 {
-                    route.SetBestEfforts(BestEffortCalculator.Calculate(route.Sport, route.Streams!));
+                    if (!kinds.TryGetValue(route.Sport, out var kind))
+                    {
+                        var exercise = await uow.Repo<IExerciseRepository>().ByNameForUser(route.Sport, user.Id, ct);
+                        kinds[route.Sport] = kind = BestEffortCatalogue.SportOf(route.Sport, exercise.HasValue ? exercise.Value.Discipline : null);
+                    }
+                    route.SetBestEfforts(BestEffortCalculator.Calculate(kind, route.Streams!));
                     await routes.Save(route);
                 }
 

@@ -20,7 +20,7 @@ public sealed record CriticalSpeedEffortData(string Label, double DistanceM, dou
 /// <param name="FastSecondsPerKm">The fast end of the range, null with two efforts.</param>
 /// <param name="SlowSecondsPerKm">The slow end of the range, null with two efforts.</param>
 /// <param name="StdErrPct">Standard error of critical speed in %, null with two efforts.</param>
-/// <param name="Provisional">The error is unknown or above 2%.</param>
+/// <param name="Provisional">The error is unknown or above 2%, or D′ is outside what runners have.</param>
 /// <param name="Comparisons">How critical speed and Riegel did on this person's own 5 and 10 km records; empty with too few.</param>
 public sealed record CriticalSpeedData(
     double PaceSecondsPerKm, double DPrimeM, double? FastSecondsPerKm, double? SlowSecondsPerKm, double? StdErrPct, bool Provisional,

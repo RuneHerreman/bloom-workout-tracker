@@ -30,9 +30,10 @@ public static class BestEffortCalculator
 
     private const double Epsilon = 1e-9;
 
-    public static BestEfforts Calculate(string sport, RouteStreams streams)
+    public static BestEfforts Calculate(string sport, RouteStreams streams) => Calculate(BestEffortCatalogue.SportOf(sport), streams);
+
+    public static BestEfforts Calculate(EffortSport kind, RouteStreams streams)
     {
-        var kind = BestEffortCatalogue.SportOf(sport);
         var efforts = new List<BestEffort>();
         if (kind != EffortSport.None && streams.TimeS is { } time && Track.TryCreate(streams, time, kind == EffortSport.Running ? MaxRunSpeedMps : MaxRideSpeedMps) is { } track)
         {

@@ -4,15 +4,16 @@ using Bloom.Domain.Routes;
 namespace Bloom.Application.Predictions;
 
 /// <summary>An all-out effort: metres in seconds.</summary>
-public readonly record struct CsEffort(string Key, double DistanceM, double Seconds);
+/// <param name="Run">The run it was part of; null when that isn't known.</param>
+public readonly record struct CsEffort(string Key, double DistanceM, double Seconds, Guid? Run = null);
 
 /// <param name="CsMps">Critical speed in metres per second: the pace that can be held steadily.</param>
 /// <param name="DPrimeM">D′: the metres that can be run above critical speed.</param>
 /// <param name="CsStdErrPct">Standard error of CS as a share of CS, in %. Null with two efforts: a line through two points has no error to measure.</param>
 public sealed record CriticalSpeedFit(double CsMps, double DPrimeM, double? CsStdErrPct, int Efforts)
 {
-    /// <summary>The fit isn't steady enough to lean on: no error to measure, or one above 2%.</summary>
-    public bool Provisional => CsStdErrPct is null or > CriticalSpeed.MaxStdErrPct;
+    /// <summary>The fit isn't steady enough to lean on: no error to measure, one above 2%, or a D′ nobody has.</summary>
+    public bool Provisional => CsStdErrPct is null or > CriticalSpeed.MaxStdErrPct || DPrimeM is < CriticalSpeed.MinDPrimeM or > CriticalSpeed.MaxDPrimeM;
 
     /// <summary>The time a distance takes at the fit: metres beyond D′ at critical speed.</summary>
     public double SecondsFor(double distanceM) => (distanceM - DPrimeM) / CsMps;
@@ -21,7 +22,7 @@ public sealed record CriticalSpeedFit(double CsMps, double DPrimeM, double? CsSt
 /// <summary>Why there is no critical speed yet.</summary>
 public enum CriticalSpeedGap
 {
-    /// <summary>Fewer than two efforts between 2 and 15 minutes.</summary>
+    /// <summary>Fewer than two runs with an effort between 2 and 15 minutes.</summary>
     NeedsEfforts,
     /// <summary>The longest isn't twice as long as the shortest: the line can't tell speed from distance above it.</summary>
     NeedsSpread,
@@ -44,6 +45,12 @@ public static class CriticalSpeed
     /// <summary>The longest effort must last at least this many times the shortest.</summary>
     public const double MinSpread = 2;
     public const double MaxStdErrPct = 2;
+    /// <summary>
+    /// Runners' D′ is mostly some 100 to 300 m. A few metres means the efforts were all run at about the same easy pace, not
+    /// all-out; far more, that the short ones were and the long ones weren't.
+    /// </summary>
+    public const double MinDPrimeM = 50;
+    public const double MaxDPrimeM = 500;
     /// <summary>The range is this many standard errors either side.</summary>
     private const double RangeSigmas = 2;
 
@@ -69,10 +76,14 @@ public static class CriticalSpeed
         return new CriticalSpeedFit(cs, dPrime, error, efforts.Count);
     }
 
-    /// <summary>The efforts that count (2 to 15 minutes), and a fit when there are enough of them.</summary>
+    /// <summary>
+    /// The efforts that count (2 to 15 minutes, one per run), and a fit when there are enough of them. The fastest kilometre
+    /// inside a fast 3 km isn't an effort of its own, so a run counts with its longest only: one steady jog can't draw a line.
+    /// </summary>
     public static CriticalSpeedResult From(IEnumerable<CsEffort> bests)
     {
-        var used = bests.Where(e => e.Seconds is >= MinSeconds and <= MaxSeconds).OrderBy(e => e.Seconds).ToList();
+        var inRange = bests.Where(e => e.Seconds is >= MinSeconds and <= MaxSeconds).ToList();
+        var used = inRange.Where(e => e.Run is null || !inRange.Any(o => o.Run == e.Run && o.DistanceM > e.DistanceM)).OrderBy(e => e.Seconds).ToList();
         if (used.Count < 2) return new CriticalSpeedResult(null, CriticalSpeedGap.NeedsEfforts, used);
         if (used[^1].Seconds < MinSpread * used[0].Seconds) return new CriticalSpeedResult(null, CriticalSpeedGap.NeedsSpread, used);
         return Fit(used) is { } fit
@@ -85,10 +96,11 @@ public static class CriticalSpeed
         routes
             .Select(r => (Route: r, Day: LocalDays.Of(r.StartedAt, zone)))
             .Where(r => r.Day >= from && r.Day <= to)
-            .SelectMany(r => r.Route.Efforts.Select(e => (Def: BestEffortCatalogue.Find(e.Key), Effort: e)))
+            .SelectMany(r => r.Route.Efforts.Select(e => (Def: BestEffortCatalogue.Find(e.Key), Effort: e, Run: r.Route.WorkoutId)))
             .Where(x => x.Def is { Kind: EffortKind.Distance, Sport: EffortSport.Running })
             .GroupBy(x => x.Def!)
-            .Select(g => new CsEffort(g.Key.Key, g.Key.Target, g.Min(x => x.Effort.DurationS)))
+            .Select(g => (g.Key, Best: g.MinBy(x => x.Effort.DurationS)))
+            .Select(x => new CsEffort(x.Key.Key, x.Key.Target, x.Best.Effort.DurationS, x.Best.Run))
             .OrderBy(e => e.DistanceM)
             .ToList();
 

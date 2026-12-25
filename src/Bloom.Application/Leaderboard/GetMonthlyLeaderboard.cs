@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Data.Filters;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Insights;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Shared.Exceptions;
@@ -82,7 +83,7 @@ public class GetMonthlyLeaderboard(
 
         var bestBefore = BestWeightPerExercise(before);
         var bestInMonth = BestWeightPerExercise(inMonth);
-        var newPrs = bestInMonth.Count(kv => bestBefore.TryGetValue(kv.Key, out var prev) && kv.Value > prev);
+        var newPrs = bestInMonth.Count(kv => bestBefore.TryGetValue(kv.Key, out var prev) && kv.Value.Beats(prev));
 
         var activeDays = inMonth.Select(l => l.LoggedAt.Date).Distinct().Count();
 
@@ -98,12 +99,12 @@ public class GetMonthlyLeaderboard(
         );
     }
 
-    private static Dictionary<Guid, decimal> BestWeightPerExercise(IEnumerable<LoggedWorkoutData> logs) =>
+    private static Dictionary<Guid, HeaviestLift> BestWeightPerExercise(IEnumerable<LoggedWorkoutData> logs) =>
         logs
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp && s.TotalKg <= MaxCredibleKg)
-                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value)))
+                .Select(s => (e.ExerciseId, Set: s)))
             .GroupBy(x => x.ExerciseId)
-            .ToDictionary(g => g.Key, g => g.Max(x => x.Kg));
+            .ToDictionary(g => g.Key, g => HeaviestLift.Of(g.Select(x => x.Set)));
 }

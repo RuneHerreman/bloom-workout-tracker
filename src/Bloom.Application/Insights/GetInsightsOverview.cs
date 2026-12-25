@@ -18,7 +18,7 @@ public sealed record OverviewWeek(int Workouts, decimal VolumeKg, decimal? AvgRi
 /// <param name="Spark">The estimated 1RM of the last sessions, oldest first.</param>
 public sealed record OverviewLift(Guid ExerciseId, string Name, decimal CurrentE1rmKg, IReadOnlyList<decimal> Spark);
 
-public sealed record OverviewMuscle(string Muscle, int Sets, decimal SetsPerWeek);
+public sealed record OverviewMuscle(string Muscle, decimal Sets, decimal SetsPerWeek);
 
 /// <param name="Weeks">The last 8 weeks, oldest first.</param>
 /// <param name="MonthlyRecords">Records in each of the last 6 months.</param>

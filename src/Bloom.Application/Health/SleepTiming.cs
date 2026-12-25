@@ -19,7 +19,7 @@ public enum SleepTimingGap
     GapInNights,
 }
 
-/// <param name="Value">0 to 100; null when there is none (see <paramref name="Gap"/>).</param>
+/// <param name="Value">100 is perfectly regular, 0 what random sleep gives (below 0: more often opposite than not); null when there is none (see <paramref name="Gap"/>).</param>
 /// <param name="Nights">Nights found in the window.</param>
 /// <param name="NightsNeeded">How many more it takes; 0 unless the gap is <see cref="SleepTimingGap.NeedsNights"/>.</param>
 public sealed record RegularityResult(double? Value, int Nights, int NightsNeeded, SleepTimingGap? Gap);
@@ -33,7 +33,8 @@ public sealed record SocialJetlagResult(int? Minutes, int? WorkdayMid, int? Free
 /// How regular sleep is, and how far free days drift from workdays (#323). Pure.
 /// <list type="bullet">
 /// <item>Sleep Regularity Index (Phillips et al. 2017; Windred et al. 2024): the share of minutes that are in the same state, asleep or
-/// awake, as the same minute a day earlier, over the last 14 nights, 0 to 100. Naps are sleep like any other.</item>
+/// awake, as the same minute a day earlier, over the last 14 nights, scaled as 2 × share − 100: 100 is perfectly regular, 0 is random.
+/// The scaling is what makes it comparable with published values. Naps are sleep like any other.</item>
 /// <item>Social jetlag (Wittmann et al. 2006): the gap between mid-sleep on free days (Saturday and Sunday mornings) and workdays,
 /// over the last 4 weeks. Only nights count, so a nap can't move mid-sleep.</item>
 /// </list>
@@ -79,7 +80,7 @@ public static class SleepTiming
         }
         return total == 0
             ? new RegularityResult(null, nights, 0, SleepTimingGap.NeedsNights)
-            : new RegularityResult(100d * same / total, nights, 0, null);
+            : new RegularityResult(200d * same / total - 100, nights, 0, null);
     }
 
     /// <summary>The SRI of each of the last <paramref name="days"/> days, oldest first, each over the 14 nights up to it.</summary>

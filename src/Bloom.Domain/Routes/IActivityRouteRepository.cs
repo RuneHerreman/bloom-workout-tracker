@@ -13,7 +13,8 @@ public sealed record RoutePolyline(Guid WorkoutId, int ExerciseOrder, DateTime S
 public sealed record RouteBestEfforts(Guid WorkoutId, int ExerciseOrder, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
 /// <summary>How far, how long and how hard one processed route was, without its streams.</summary>
-public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes, RouteWeather? Weather = null, double? ElevationGainM = null);
+/// <param name="EffortBasis">The kind of sport its best efforts were looked for in (Running, Cycling, None); null when they weren't yet.</param>
+public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes, RouteWeather? Weather = null, double? ElevationGainM = null, string? EffortBasis = null);
 
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {
@@ -61,6 +62,9 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
 
     /// <summary>Each processed route's highest heart rate and its day, for automatic zones (routes without heart rate left out).</summary>
     Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default);
+
+    /// <summary>The user's processed routes of the exercise with this name, streams and all: for when the exercise itself changes.</summary>
+    Task<IReadOnlyList<ActivityRoute>> OfSport(UserId userId, string sport, CancellationToken ct = default);
 
     /// <summary>The time and heart rate of every processed route of the user, without loading the streams.</summary>
     Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default);

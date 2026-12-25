@@ -51,4 +51,22 @@ public sealed class TrainingLoadMathTests
 
     [Fact]
     public void Session_rpe_load_is_rating_times_minutes() => Assert.Equal(420, TrainingLoadMath.SessionRpeLoad(7, 60));
+
+    [Fact]
+    public void Intervals_weigh_more_than_their_average_heart_rate_and_a_steady_run_does_not()
+    {
+        int[] bounds = [114, 133, 152, 171];
+        double Zones(double avg, params double[] minutes) =>
+            TrainingLoadMath.BanisterTrimp(minutes.Sum(), avg, [.. minutes.Select(m => m * 60)], bounds, 50, 190, Sex.Male);
+        double Average(double avg, double minutes) => TrainingLoadMath.BanisterTrimp(minutes, avg, 50, 190, Sex.Male);
+
+        // 10 minutes easy, 4 × 4 at 178 with 3 minutes at 125 between, 5 easy: worked out per part it's this much.
+        var real = Average(125, 27) + Average(178, 16);
+        var average = (125 * 27 + 178 * 16) / 43.0;
+
+        Assert.InRange(Average(average, 43) / real, 0.80, 0.95);
+        Assert.InRange(Zones(average, 0, 27, 0, 0, 16) / real, 0.97, 1.03);
+        Assert.Equal(Average(143, 45), Zones(143, 0, 0, 45, 0, 0), 6);
+        Assert.Equal(Average(143, 45), TrainingLoadMath.BanisterTrimp(45, 143, null, bounds, 50, 190, Sex.Male), 6);
+    }
 }

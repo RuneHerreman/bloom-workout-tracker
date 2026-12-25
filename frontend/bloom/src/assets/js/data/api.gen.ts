@@ -4428,12 +4428,12 @@ export interface components {
         MusclePoint: {
             /** Format: date */
             start: string;
-            /** Format: int32 */
+            /** Format: double */
             sets: number | string;
         };
         MuscleSummary: {
             muscle: string;
-            /** Format: int32 */
+            /** Format: double */
             sets: number | string;
             /** Format: double */
             setsPerWeek: number | string;
@@ -4613,7 +4613,7 @@ export interface components {
         };
         OverviewMuscle: {
             muscle: string;
-            /** Format: int32 */
+            /** Format: double */
             sets: number | string;
             /** Format: double */
             setsPerWeek: number | string;

@@ -1,3 +1,5 @@
+using Bloom.Domain.Exercises.Enums;
+
 namespace Bloom.Application.Contracts;
 
 /// <summary>What a workout's energy is worked out from, without its heavy GPX files.</summary>
@@ -11,4 +13,6 @@ public sealed record EnergyWorkoutData(
     int? RecordedSeconds, int? AvgHeartRate, int? RecordedKcal = null, TimeSpan? Length = null);
 
 /// <summary>One cardio exercise of a workout.</summary>
-public sealed record EnergyCardioData(string Exercise, double? Seconds, double? DistanceM, double? AvgHeartRate = null, double? ElevationGainM = null);
+/// <param name="Discipline">What kind of cardio the exercise says it is; null when it doesn't, and its name decides.</param>
+public sealed record EnergyCardioData(string Exercise, double? Seconds, double? DistanceM, double? AvgHeartRate = null, double? ElevationGainM = null,
+    CardioDiscipline? Discipline = null);

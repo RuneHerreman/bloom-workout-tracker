@@ -234,7 +234,7 @@ export async function saveCheckIn(body: SaveWellnessCheckInBody): Promise<void> 
 }
 
 export interface SleepRegularity {
-    /** Sleep Regularity Index, 0 to 100, over the last 14 nights. Null when there is none (see `gap`). */
+    /** Sleep Regularity Index (100 perfectly regular, 0 random) over the last 14 nights. Null when there is none (see `gap`). */
     sri: number | null;
     nights: number;
     nightsNeeded: number;

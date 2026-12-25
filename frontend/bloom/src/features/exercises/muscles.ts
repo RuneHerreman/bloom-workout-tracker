@@ -80,7 +80,14 @@ export function mainFirst(names: string[], main?: string[] | null): { targetMusc
     return { targetMuscles: [...mainMuscles, ...list.filter(m => !mainMuscles.includes(m))], mainMuscles };
 }
 
-/** The muscles an exercise lists, tidied. Each gets a full working set. */
+/** What one set counts for in each muscle: 1 for a main one, half where the exercise only helps (as MuscleRecovery on the server). */
+export function muscleShares(ex: { targetMuscles: string[]; mainMuscles?: string[] | null } | undefined): { muscle: string; share: number }[] {
+    const muscles = musclesOf(ex);
+    const main = mainFirst(muscles, ex?.mainMuscles).mainMuscles;
+    return muscles.map(muscle => ({ muscle, share: main.includes(muscle) ? 1 : 0.5 }));
+}
+
+/** The muscles an exercise lists, tidied. */
 export const musclesOf = (ex: { targetMuscles: string[] } | undefined): string[] =>
     ex ? normalizeMuscles(ex.targetMuscles) : [];
 

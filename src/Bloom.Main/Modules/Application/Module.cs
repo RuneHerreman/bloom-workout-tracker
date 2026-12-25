@@ -77,7 +77,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>, GetHeartRateDay>();
         services.AddScoped<IUseCase<GetSleepNightInput, GetSleepNightOutput>, GetSleepNight>();
         services.AddScoped<IUseCase<GetSleepTimingInput, GetSleepTimingOutput>, GetSleepTiming>();
-        services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 0.5)));
+        services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 1.0)));
         services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
         services.AddScoped<IUseCase<GetSessionPlanInput, GetSessionPlanOutput>, GetSessionPlan>();

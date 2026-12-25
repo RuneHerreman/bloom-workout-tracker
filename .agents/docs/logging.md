@@ -2,6 +2,9 @@
 
 Read this when you touch the logbook, drafts, sync, templates or exercise groups.
 
+**No live session mode** (ticking sets, rest timer, session screen, unticked-set prompt): decided in
+`docs/adr/0001-no-live-session-logging.md`. Don't build or propose it.
+
 ## Offline logging **(tested: `outboxCore.test.ts`, `offlineCache.test.ts`, `OfflineSyncApiTests`, e2e "offline logging")**
 - A finished draft is saved to the **outbox** (IndexedDB, `src/offline/offlineStore.ts`, `features/logbook/outbox*.ts`) before
   any request is made, then sent. Online it syncs at once; offline it stays as "Saved on device" and is replayed when the

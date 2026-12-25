@@ -5,7 +5,7 @@ namespace Bloom.Application.Routes;
 /// <summary>
 /// Turns a parsed track into summary stats, resampled streams and a simplified polyline. Pure maths, no I/O.
 /// <para>
-/// The distance (haversine, R = 6371 km), elevation gain (raw sum of climbs) and elapsed time (last minus first
+/// The distance (haversine, R = 6371 km), elevation gain (<see cref="Climb"/>) and elapsed time (last minus first
 /// timestamp) are deliberately the same calculation as the frontend's <c>parseGpx</c>, so a workout shows the same
 /// numbers whichever side calculated them. Moving time is new: segments slower than <see cref="MovingSpeedMps"/> count as stopped.
 /// </para>
@@ -46,18 +46,9 @@ public static class RouteAnalyzer
     private static RouteStats Summarize(IReadOnlyList<TrackPoint> points, double[] cumulative)
     {
         double? gain = null, loss = null;
-        double? prevEle = null;
-        foreach (var p in points)
-        {
-            if (p.EleM is not { } ele) continue;
-            if (prevEle is { } prev)
-            {
-                gain = (gain ?? 0) + Math.Max(0, ele - prev);
-                loss = (loss ?? 0) + Math.Max(0, prev - ele);
-            }
-            prevEle = ele;
-        }
-        if (prevEle is not null) { gain ??= 0; loss ??= 0; }
+        var heights = points.Select((p, i) => (DistanceM: cumulative[i], p.EleM)).Where(p => p.EleM is not null)
+            .Select(p => (p.DistanceM, EleM: p.EleM!.Value)).ToList();
+        if (heights.Count > 0) (gain, loss) = Climb.Of(heights);
 
         var firstTime = points.FirstOrDefault(p => p.Time is not null)?.Time;
         var lastTime = points.LastOrDefault(p => p.Time is not null)?.Time;

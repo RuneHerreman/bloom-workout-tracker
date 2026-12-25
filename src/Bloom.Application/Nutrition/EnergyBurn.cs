@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Bloom.Application.Contracts;
 using Bloom.Application.Routes;
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Users;
 
 namespace Bloom.Application.Nutrition;
@@ -43,7 +44,19 @@ public static partial class EnergyBurn
     public const double RunningStepsPerMinute = 160;
     public const double WalkingStepsPerMinute = 110;
 
-    public static ActivityKind KindOf(string exercise) => BestEffortCatalogue.SportOf(exercise) switch
+    /// <summary>What kind of activity it is: what the exercise says, else its (English) name.</summary>
+    public static ActivityKind KindOf(string exercise, CardioDiscipline? discipline = null) => discipline switch
+    {
+        CardioDiscipline.Run => ActivityKind.Running,
+        CardioDiscipline.Ride => ActivityKind.Cycling,
+        CardioDiscipline.Swim => ActivityKind.Swimming,
+        CardioDiscipline.Walk => ActivityKind.Walking,
+        CardioDiscipline.Hike => ActivityKind.Hiking,
+        CardioDiscipline.Row => ActivityKind.Rowing,
+        _ => KindOfName(exercise),
+    };
+
+    private static ActivityKind KindOfName(string exercise) => BestEffortCatalogue.SportOf(exercise) switch
     {
         EffortSport.Running => ActivityKind.Running,
         EffortSport.Cycling => ActivityKind.Cycling,
@@ -137,7 +150,7 @@ public static partial class EnergyBurn
     {
         var parts = w.Cardio.Select(c =>
         {
-            var kind = KindOf(c.Exercise);
+            var kind = KindOf(c.Exercise, c.Discipline);
             var minutes = c.Seconds is > 0 and var s ? s / 60
                 : c.DistanceM is > 0 and var d ? d / 1000 / UsualSpeed(kind) * 60
                 : 0;

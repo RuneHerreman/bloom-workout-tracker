@@ -19,14 +19,14 @@ public sealed class RouteAnalyzerTests
     }
 
     // The numbers below are what frontend/bloom/src/features/logbook/gpxFixture.test.ts gets from the browser-side
-    // parseGpx / parseGpxTrackPoints for the same file: distance 10.446 km, climb 125.6 m, duration 3596 s, avg HR 147.497, max HR 178.
+    // parseGpx / parseGpxTrackPoints for the same file: distance 10.446 km, climb 42.6 m, duration 3596 s, avg HR 147.497, max HR 178.
     [Fact]
     public void Stats_match_the_numbers_the_logbook_calculates_in_the_browser_within_one_percent()
     {
         var stats = AnalyzeFixture().Stats;
 
         Within1Percent(10446.099, stats.DistanceM);
-        Within1Percent(125.6, stats.ElevationGainM);
+        Within1Percent(42.64, stats.ElevationGainM);
         Within1Percent(3596, stats.ElapsedSeconds);
         Within1Percent(147.497, stats.AvgHr);
         Assert.Equal(178, stats.MaxHr);
@@ -73,8 +73,8 @@ public sealed class RouteAnalyzerTests
         const string xml = """
             <gpx><trk><trkseg>
               <trkpt lat="50.0" lon="4.0"><ele>10</ele></trkpt>
-              <trkpt lat="50.001" lon="4.0"><ele>12</ele></trkpt>
-              <trkpt lat="50.002" lon="4.0"><ele>11</ele></trkpt>
+              <trkpt lat="50.001" lon="4.0"><ele>18</ele></trkpt>
+              <trkpt lat="50.002" lon="4.0"><ele>14</ele></trkpt>
             </trkseg></trk></gpx>
             """;
 
@@ -87,8 +87,8 @@ public sealed class RouteAnalyzerTests
         Assert.Null(analysis.Stats.ElapsedSeconds);
         Assert.Null(analysis.Stats.MovingSeconds);
         Assert.Null(analysis.Stats.AvgHr);
-        Assert.Equal(2, analysis.Stats.ElevationGainM);
-        Assert.Equal(1, analysis.Stats.ElevationLossM);
+        Assert.Equal(8, analysis.Stats.ElevationGainM);
+        Assert.Equal(4, analysis.Stats.ElevationLossM);
         Assert.Equal(222.4, analysis.Stats.DistanceM, 0);
     }
 

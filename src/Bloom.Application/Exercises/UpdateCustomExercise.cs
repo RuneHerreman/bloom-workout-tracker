@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.Routes;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,7 @@ public class UpdateCustomExercise(
         if (existing.HasValue && existing.Value.Id != exercise.Value.Id)
             throw new ExerciseAlreadyExistsException(input.Name);
 
+        var (oldName, oldDiscipline) = (exercise.Value.Name.Value, exercise.Value.Discipline);
         try
         {
             exercise.Value.Update(
@@ -63,6 +65,17 @@ public class UpdateCustomExercise(
         catch (ArgumentException e) { throw new InvalidExerciseException(e.Message); }
 
         await exerciseRepo.Save(exercise.Value);
+        // Now a run (or no longer one): its recorded activities are looked through for best efforts again.
+        if (exercise.Value.Discipline != oldDiscipline)
+        {
+            var routes = uow.Repo<IActivityRouteRepository>();
+            foreach (var route in await routes.OfSport(userId, oldName, ct))
+            {
+                route.Describe(exercise.Value.Name.Value, route.StartedAt);
+                route.SetBestEfforts(null);
+                await routes.Save(route);
+            }
+        }
         await uow.Do(ct);
 
         logger.LogInformation("Custom Exercise updated | Id: {Id} - User: {UserId}", exercise.Value.Id, userId);

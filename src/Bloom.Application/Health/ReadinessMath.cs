@@ -4,11 +4,11 @@ namespace Bloom.Application.Health;
 public readonly record struct Reading(DateOnly Date, double Value);
 
 /// <param name="SwcFactor">
-/// How wide "normal" is: the baseline ± this many SDs of the 7-day rolling mean (the smallest worthwhile change). 0.5 is
-/// the convention of HRV-guided training studies (e.g. Vesterinen et al. 2016, Med Sci Sports Exerc 48:1347); it is a
-/// practitioner's rule of thumb, not a clinical limit.
+/// How wide "normal" is: the baseline ± this many SDs of the 7-day rolling mean. At 1 about two ordinary weeks in three
+/// fall inside. HRV-guided training studies often use 0.5 (e.g. Vesterinen et al. 2016, Med Sci Sports Exerc 48:1347),
+/// but that calls most ordinary weeks unusual: for sleep the range was minutes wide.
 /// </param>
-public sealed record ReadinessOptions(double SwcFactor = 0.5);
+public sealed record ReadinessOptions(double SwcFactor = 1);
 
 public enum SignalState
 {
@@ -28,7 +28,8 @@ public enum BaselineState
 /// <summary>A signal against its own normal range, in the unit it was computed in (ln for HRV).</summary>
 /// <param name="Days">Days with a reading in the baseline window.</param>
 /// <param name="State">Null while the baseline is building or the last week has too few readings.</param>
-public sealed record SignalAssessment(BaselineState Baseline, int Days, double? Week, double? Mean, double? Low, double? High, SignalState? State);
+/// <param name="Z">How many SDs of a 7-day mean this week is from the baseline, at most <see cref="ReadinessMath.MaxZ"/> either way; null without a state.</param>
+public sealed record SignalAssessment(BaselineState Baseline, int Days, double? Week, double? Mean, double? Low, double? High, SignalState? State, double? Z = null);
 
 /// <summary>
 /// The statistics behind readiness (#88): a 7-day mean against your own rolling baseline. Pure, so it is tested on
@@ -47,14 +48,30 @@ public static class ReadinessMath
     private const double UnusualSds = 2;
     private const double Epsilon = 1e-9;
 
+    /// <summary>One signal can't count for more than this many SDs in the combined score, however far off it is.</summary>
+    public const double MaxZ = 3;
+    /// <summary>The combined score from which readiness is reduced: about 1 ordinary day in 10.</summary>
+    public const double ReducedFrom = 1.3;
+    /// <summary>The combined score from which readiness is low, when two signals are off: about 1 ordinary day in 50.</summary>
+    public const double LowFrom = 2.15;
+
+    /// <summary>
+    /// The signals together: each one's distance from normal, counted towards its worse side, added up and divided by
+    /// √(number of signals), so the score spreads the same with one signal as with three. Judging every signal on its own
+    /// instead flags most ordinary days, because with three tries one of them is nearly always a bit off.
+    /// </summary>
+    public static double Combined(IReadOnlyCollection<double> worse) => worse.Count == 0 ? 0 : worse.Sum() / Math.Sqrt(worse.Count);
+
     /// <param name="readings">At most one per day; days outside the window are ignored.</param>
-    /// <param name="baselineDays">How far back the baseline mean reaches; readiness counts days over <see cref="WindowDays"/>.</param>
+    /// <param name="baselineDays">
+    /// How far back the baseline reaches; readiness counts days over <see cref="WindowDays"/>. The week being judged isn't
+    /// part of its own baseline, or a real change would hide half of itself.
+    /// </param>
     public static SignalAssessment Assess(IEnumerable<Reading> readings, DateOnly date, ReadinessOptions options, int baselineDays = WindowDays)
     {
         var window = Between(readings, date.AddDays(1 - WindowDays), date);
         if (window.Count == 0) return new SignalAssessment(BaselineState.NoData, 0, null, null, null, null, null);
 
-        var baseline = Between(window, date.AddDays(1 - baselineDays), date);
         var state = window.Count >= StableDays ? BaselineState.Stable
             : window.Count >= ProvisionalDays ? BaselineState.Provisional
             : BaselineState.Building;
@@ -62,13 +79,31 @@ public static class ReadinessMath
         if (state == BaselineState.Building || week.Count < MinWeekReadings)
             return new SignalAssessment(state, window.Count, null, null, null, null, null);
 
+        // 14 days in the window leave at least 7 before this week; a shorter baseline can have a gap there.
+        var before = Between(window, date.AddDays(1 - WindowDays), date.AddDays(-WeekDays));
+        var recent = Between(before, date.AddDays(1 - baselineDays), date);
+        var baseline = recent.Count >= WeekDays ? recent : before;
+
         var mean = baseline.Average(r => r.Value);
-        var swc = options.SwcFactor * Sd(RollingMeans(baseline));
+        var sd = WeekSd(baseline);
+        var swc = options.SwcFactor * sd;
         var weekMean = WithoutLoneUnusual(week, baseline).Average(r => r.Value);
         var difference = weekMean - mean;
         var outside = Math.Abs(difference) > Epsilon && Math.Abs(difference) >= swc - Epsilon;
+        var z = Math.Abs(difference) <= Epsilon ? 0 : sd <= Epsilon ? Math.Sign(difference) * MaxZ : Math.Clamp(difference / sd, -MaxZ, MaxZ);
         return new SignalAssessment(state, window.Count, weekMean, mean, mean - swc, mean + swc,
-            !outside ? SignalState.Within : difference < 0 ? SignalState.Below : SignalState.Above);
+            !outside ? SignalState.Within : difference < 0 ? SignalState.Below : SignalState.Above, z);
+    }
+
+    /// <summary>
+    /// How far a 7-day mean usually lands from the baseline mean: the SD of the rolling 7-day means, but at least what
+    /// days that have nothing to do with each other would give (a short baseline holds too few weeks to see it), widened
+    /// for the baseline mean being an estimate too.
+    /// </summary>
+    private static double WeekSd(List<Reading> baseline)
+    {
+        var independent = Sd([.. baseline.Select(r => r.Value)]) / Math.Sqrt(WeekDays);
+        return Math.Max(Sd(RollingMeans(baseline)), independent) * Math.Sqrt(1 + (double)WeekDays / baseline.Count);
     }
 
     /// <summary>

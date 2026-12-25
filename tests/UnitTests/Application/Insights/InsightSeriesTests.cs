@@ -122,18 +122,18 @@ public sealed class InsightSeriesTests
     }
 
     [Fact]
-    public async Task Muscles_count_a_set_once_per_area_and_list_every_area()
+    public async Task Muscles_count_a_set_fully_where_the_exercise_mainly_works_and_half_where_it_helps()
     {
         var useCase = new GetMuscleSeries(StubCurrentUser.With(User), new FakeTrainingSetsQuery(History()), new MockSearchExerciseCatalogQuery(Exercises));
         var o = await useCase.Execute(new GetMuscleSeriesInput("arms", new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));
 
         var sets = o.Muscles.ToDictionary(m => m.Muscle, m => m.Sets);
         Assert.Equal(3, sets["Chest"]);
-        Assert.Equal(3, sets["Arms"]); // triceps
+        Assert.Equal(1.5m, sets["Arms"]); // triceps help in 3 bench sets
         Assert.Equal(2, sets["Legs"]); // quads; the run is cardio
         Assert.Equal(0, sets["Core"]);
         Assert.Equal("Arms", o.Selected);
-        Assert.Equal([2, 1], o.Points.Select(p => p.Sets));
+        Assert.Equal([1m, 0.5m], o.Points.Select(p => p.Sets));
     }
 
     [Fact]
@@ -156,5 +156,19 @@ public sealed class InsightSeriesTests
     {
         for (var reps = 1; reps <= Bloom.Application.Goals.OneRepMax.ReliableReps; reps++)
             Assert.Equal((double)InsightSeries.E1rm(100, reps, null), Bloom.Application.Goals.OneRepMax.Estimate(100, reps, null)!.Value, 0.001);
+    }
+
+    [Fact]
+    public async Task On_a_bodyweight_exercise_weighing_more_is_not_a_record_but_adding_weight_is()
+    {
+        TrainingSetData PullUp(int day, decimal added, decimal body) => Lift(Guid.NewGuid(), On(11, day), Bench, 8, added) with { LoadKg = body + added };
+        List<TrainingSetData> sets = [PullUp(2, 10, 80), PullUp(4, 10, 81), PullUp(6, 10, 82), PullUp(9, 15, 80)];
+
+        var weeks = await Training(sets).Execute(new GetTrainingSeriesInput(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));
+        var lift = await new GetLiftSeries(StubCurrentUser.With(User), new FakeTrainingSetsQuery(sets), new MockSearchExerciseCatalogQuery(Exercises))
+            .Execute(new GetLiftSeriesInput(Bench, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
+
+        Assert.Equal([0, 1], weeks.Points.Select(p => p.Records));
+        Assert.Equal([false, false, false, true], lift.Sessions.Select(s => s.IsRecord));
     }
 }

@@ -133,8 +133,11 @@ public sealed class MigrationTests(PostgresFixture db)
         var user = TestData.NewUser();
         await SaveUserBeforeLanguages(ctx, user);
         var exercise = Exercise.CreateCustom(user.Id, "Chest Row", "Pull.", ExerciseType.Strength, ["Mid back", "Lats", "Biceps"]);
+        // The current model also writes a discipline, which this schema doesn't have yet.
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Exercises" ADD COLUMN "Discipline" text""");
         await new ExerciseRepository(ctx).Save(exercise);
         await ctx.SaveChangesAsync();
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Exercises" DROP COLUMN "Discipline" """);
         // As stored before #298: muscles without a main flag.
         await ctx.Database.ExecuteSqlRawAsync("""
             UPDATE "Exercises" SET "TargetMuscles" = (SELECT jsonb_agg(m - 'IsMain') FROM jsonb_array_elements("TargetMuscles") m)

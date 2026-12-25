@@ -17,7 +17,7 @@ public readonly record struct ActivityRouteId(Guid Value) : IEntityId;
 public class ActivityRoute : AggregateRoot<ActivityRouteId>
 {
     /// <summary>Bump when the processing changes what it stores; the backfill then rebuilds older routes.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public const int MaxFailureReasonLength = 300;
 

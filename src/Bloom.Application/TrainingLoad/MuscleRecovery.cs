@@ -126,6 +126,17 @@ public static class MuscleRecovery
         return rested;
     }
 
+    /// <summary>
+    /// What one set counts for in each body area it trains: 1 where a main muscle is, ½ where the exercise only helps
+    /// (Pelland et al. 2024, where counting that way matched growth best).
+    /// </summary>
+    public static IReadOnlyList<(string Area, decimal Sets)> AreaShares(IReadOnlyList<TargetMuscleData> muscles)
+    {
+        var main = MainOf(muscles).Select(m => MuscleTree.AreaOf(m.Value)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. muscles.Select(m => MuscleTree.AreaOf(m.Value)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(area => (area, main.Contains(area) ? 1m : 0.5m))];
+    }
+
     /// <summary>The main muscles; an exercise saved before they were marked (none main) counts its first one as main.</summary>
     public static IReadOnlyList<TargetMuscleData> MainOf(IReadOnlyList<TargetMuscleData> muscles) =>
         muscles.Any(m => m.IsMain) ? muscles.Where(m => m.IsMain).ToList() : muscles.Take(1).ToList();

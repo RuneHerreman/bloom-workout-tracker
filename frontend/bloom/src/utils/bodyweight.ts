@@ -1,5 +1,7 @@
 
-import {t} from "../i18n/index.ts";// Bodyweight exercises: the weight you log is what's added to (+) or taken off (-) your body weight. The total load
+import {t} from "../i18n/index.ts";
+
+// Bodyweight exercises: the weight you log is what's added to (+) or taken off (-) your body weight. The total load
 // (share x body weight + that) is what strength is measured by; the server sends it along as a set's `loadKg`.
 
 const LBS_TO_KG = 0.45359237;
@@ -15,6 +17,18 @@ export const loggedKg = (s: LoadedSet) =>
 
 /** What the set moved, in kg. Every volume, record and estimate goes by this. */
 export const totalKg = (s: LoadedSet) => Math.max(0, s.loadKg ?? loggedKg(s));
+
+/** The most an exercise was done with: the heaviest total, and the most weight logged (added or assisted on a bodyweight exercise). */
+export interface Heaviest { totalKg: number; loggedKg: number }
+
+export const heaviestOf = (sets: LoadedSet[]): Heaviest | null => sets.length === 0 ? null
+    : { totalKg: Math.max(...sets.map(totalKg)), loggedKg: Math.max(...sets.map(loggedKg)) };
+
+export const bothBest = (a: Heaviest, b: Heaviest): Heaviest =>
+    ({ totalKg: Math.max(a.totalKg, b.totalKg), loggedKg: Math.max(a.loggedKg, b.loggedKg) });
+
+/** A weight record. On a bodyweight exercise it takes more on the belt too: weighing more alone isn't one (as HeaviestLift on the server). */
+export const beatsHeaviest = (now: Heaviest, before: Heaviest) => now.totalKg > before.totalKg && now.loggedKg > before.loggedKg;
 
 /** Body weight on a day (yyyy-MM-dd): the last weigh-in up to then, else the first one after, else the profile's. */
 export function bodyWeightOn(weighIns: readonly WeighIn[], day: string, profileKg: number | null): number | null {

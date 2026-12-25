@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Nutrition;
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Users;
 
 namespace UnitTests.Application.Nutrition;
@@ -156,4 +157,8 @@ public sealed class EnergyBurnTests
     [InlineData("Rowing Machine", ActivityKind.Rowing)]
     [InlineData("Jump Rope", ActivityKind.Other)]
     public void The_exercise_name_gives_the_activity(string name, ActivityKind kind) => Assert.Equal(kind, EnergyBurn.KindOf(name));
+
+    [Fact]
+    public void What_the_exercise_says_it_is_goes_before_its_name() =>
+        Assert.Equal(ActivityKind.Running, EnergyBurn.KindOf("Hardlopen", CardioDiscipline.Run));
 }

@@ -123,6 +123,9 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - GPS files sit inside the exercises JSON and are megabytes each: read workouts through
   `LoggedWorkoutsWithoutTracks()` (or project the columns you need) unless the file itself is the point.
 
+### Decisions
+`docs/adr/` holds decisions that stand. Read them before proposing a feature; `0001`: no live session mode.
+
 ### Feature notes (read the one you need)
 Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
 - `routes-and-zones.md`: GPX/TCX processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.

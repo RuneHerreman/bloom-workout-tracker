@@ -280,6 +280,9 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
     );
 }
 
+/** Half sets happen; whole ones stay whole. */
+const setCount = (n: number) => fmt(n, Number.isInteger(n) ? 0 : 1);
+
 export function MusclesMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { id } = useParams();
@@ -301,17 +304,17 @@ export function MusclesMetric({ def }: { def: MetricDef }) {
             series: [{ key: "sets", label: t("Working sets"), kind: "bars", color: "var(--chart-1)" }],
             target: p.bucket === "Week" ? 10 : null,
             fromZero: true,
-            summary: { label: perLabel(p.bucket), value: fmt(mean, 1), unit: t("sets"), diff: { label: t("Total"), value: t("{total} sets", { total }), tone: "neutral" } },
-            pointHeadline: i => ({ value: fmt(values[i]), unit: unitOf(values[i], "set") }),
+            summary: { label: perLabel(p.bucket), value: fmt(p.bucket === "Week" && selected ? selected.setsPerWeek : mean, 1), unit: t("sets"), diff: { label: t("Total"), value: t("{total} sets", { total: setCount(total) }), tone: "neutral" } },
+            pointHeadline: i => ({ value: setCount(values[i]), unit: unitOf(values[i], "set") }),
             legend: [
-                { label: t("Working sets"), color: "var(--chart-1)", kind: "bar", note: t("A set counts once for each area its exercise trains. Warm-ups don't count.") },
+                { label: t("Working sets"), color: "var(--chart-1)", kind: "bar", note: t("A set counts 1 for the area an exercise mainly trains and half where it helps. Warm-ups don't count.") },
                 ...(p.bucket === "Week" ? [{ label: t("10 sets a week"), color: "var(--chart-target)", kind: "target" as const, note: t("A common minimum for growth.") }] : []),
             ],
             facts: [
                 { label: t("Sets per week"), value: selected ? fmt(selected.setsPerWeek, 1) : "–" },
                 ...data.muscles.filter(m => m.muscle !== data.selected).slice(0, 3).map(m => ({ label: m.muscle, value: t("{value} / week", { value: fmt(m.setsPerWeek, 1) }) })),
             ],
-            rows: [...pts].reverse().filter(x => x.sets > 0).map(x => ({ key: x.start, label: bucketLabel(x.start, p.bucket), value: `${x.sets} ${unitOf(x.sets, "set")}` })),
+            rows: [...pts].reverse().filter(x => x.sets > 0).map(x => ({ key: x.start, label: bucketLabel(x.start, p.bucket), value: `${setCount(x.sets)} ${unitOf(x.sets, "set")}` })),
         };
     }, [data, loading, error, p.bucket]);
 

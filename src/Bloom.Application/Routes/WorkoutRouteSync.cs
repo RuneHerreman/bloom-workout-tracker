@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
@@ -26,7 +27,7 @@ namespace Bloom.Application.Routes;
 public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync> logger)
 {
     private readonly Dictionary<UserId, (bool CardioOn, HeartRateZones? Zones, bool TrackDistance)> _users = [];
-    private readonly Dictionary<ExerciseId, string?> _sportNames = [];
+    private readonly Dictionary<ExerciseId, (string Name, CardioDiscipline? Discipline)?> _sports = [];
 
     public async Task Sync(IUnitOfWork uow, LoggedWorkout workout, CancellationToken ct = default)
     {
@@ -55,7 +56,9 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
         var file = exercise.GpxData!;
         var hash = Hash(file);
         var zones = (await UserSettings(uow, workout.UserId)).Zones;
-        var sport = await SportName(uow, exercise.ExerciseId, ct) ?? workout.Name;
+        var known = await SportOf(uow, exercise.ExerciseId);
+        var sport = known?.Name ?? workout.Name;
+        var kind = BestEffortCatalogue.SportOf(sport, known?.Discipline);
 
         if (route is not null)
         {
@@ -63,23 +66,23 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
             {
                 route.Describe(sport, workout.LoggedAt);
                 // A workout moved to another exercise (run to ride) needs its efforts looked for again.
-                if (route is { Status: RouteStatus.Processed, Streams: { } streams } && BestEffortsStale(route, sport))
-                    route.SetBestEfforts(BestEffortCalculator.Calculate(sport, streams));
+                if (route is { Status: RouteStatus.Processed, Streams: { } streams } && BestEffortsStale(route, kind))
+                    route.SetBestEfforts(BestEffortCalculator.Calculate(kind, streams));
                 await routes.Save(route);
                 return route;
             }
 
-            Apply(route, file, hash, sport, workout, zones);
+            Apply(route, file, hash, sport, kind, workout, zones);
             await routes.Save(route);
             return route;
         }
 
-        var built = Build(workout, exercise.Order, file, hash, sport, zones);
+        var built = Build(workout, exercise.Order, file, hash, sport, kind, zones);
         await routes.Save(built);
         return built;
     }
 
-    private ActivityRoute Build(LoggedWorkout workout, int exerciseOrder, string file, string hash, string sport, HeartRateZones? zones)
+    private ActivityRoute Build(LoggedWorkout workout, int exerciseOrder, string file, string hash, string sport, EffortSport kind, HeartRateZones? zones)
     {
         var now = time.GetUtcNow().UtcDateTime;
         var outcome = Process(file, workout.Id.Value);
@@ -87,11 +90,11 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
             return ActivityRoute.CreateUnprocessable(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, outcome.Failure!, exerciseOrder);
         var route = ActivityRoute.CreateProcessed(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, a.Stats, a.Polyline, a.Streams, exerciseOrder);
         if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
-        route.SetBestEfforts(BestEffortCalculator.Calculate(sport, a.Streams));
+        route.SetBestEfforts(BestEffortCalculator.Calculate(kind, a.Streams));
         return route;
     }
 
-    private void Apply(ActivityRoute route, string file, string hash, string sport, LoggedWorkout workout, HeartRateZones? zones)
+    private void Apply(ActivityRoute route, string file, string hash, string sport, EffortSport kind, LoggedWorkout workout, HeartRateZones? zones)
     {
         var now = time.GetUtcNow().UtcDateTime;
         route.Describe(sport, workout.LoggedAt);
@@ -100,16 +103,16 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
         {
             route.MarkProcessed(hash, now, a.Stats, a.Polyline, a.Streams);
             if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
-            route.SetBestEfforts(BestEffortCalculator.Calculate(sport, a.Streams));
+            route.SetBestEfforts(BestEffortCalculator.Calculate(kind, a.Streams));
         }
         else route.MarkUnprocessable(hash, now, outcome.Failure!);
     }
 
     /// <summary>Whether the stored best efforts are missing, from an older algorithm, or were looked for in another kind of sport.</summary>
-    internal static bool BestEffortsStale(ActivityRoute route, string sport) =>
+    internal static bool BestEffortsStale(ActivityRoute route, EffortSport kind) =>
         route.BestEfforts is not { } stored
         || stored.Version < BestEffortCalculator.Version
-        || stored.Basis != BestEffortCatalogue.SportOf(sport).ToString();
+        || stored.Basis != kind.ToString();
 
     /// <summary>Parses and analyses a stored file; never throws for a bad file.</summary>
     public (RouteAnalysis? Analysis, string? Failure) Process(string storedFile, Guid workoutId)
@@ -144,13 +147,13 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
         return settings;
     }
 
-    private async Task<string?> SportName(IUnitOfWork uow, ExerciseId exerciseId, CancellationToken ct)
+    private async Task<(string Name, CardioDiscipline? Discipline)?> SportOf(IUnitOfWork uow, ExerciseId exerciseId)
     {
-        if (_sportNames.TryGetValue(exerciseId, out var cached)) return cached;
+        if (_sports.TryGetValue(exerciseId, out var cached)) return cached;
         var exercise = await uow.Repo<IExerciseRepository>().ById(exerciseId);
-        var name = exercise.HasValue ? exercise.Value.Name.Value : null;
-        _sportNames[exerciseId] = name;
-        return name;
+        (string, CardioDiscipline?)? sport = exercise.HasValue ? (exercise.Value.Name.Value, exercise.Value.Discipline) : null;
+        _sports[exerciseId] = sport;
+        return sport;
     }
 
     public static string Hash(string file) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(file)));

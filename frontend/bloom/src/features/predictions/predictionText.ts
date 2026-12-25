@@ -62,7 +62,7 @@ export function csDetail(d: CriticalSpeedData, efforts: number): string {
 /** What is missing when there is no critical speed. */
 export function csGap(gap: NonNullable<CriticalSpeedOutput["gap"]>): string {
     switch (gap) {
-        case "NeedsEfforts": return t("Needs two best efforts of 2 to 15 minutes from the last 12 weeks, such as a hard 1 km, 1 mile or 3 km.");
+        case "NeedsEfforts": return t("Needs best efforts of 2 to 15 minutes from two different runs in the last 12 weeks, such as a hard 1 km, 1 mile or 3 km.");
         case "NeedsSpread": return t("Needs one effort at least twice as long as the shortest. Add a longer one, such as a hard 3 km next to a 1 km.");
         case "NoFit": return t("Your best efforts don't fit the model yet: they're all at about the same pace. A hard short one and a hard longer one would.");
     }
@@ -72,6 +72,8 @@ export function csGap(gap: NonNullable<CriticalSpeedOutput["gap"]>): string {
 export function csNote(d: CriticalSpeedData): string {
     return d.stdErrPct == null
         ? t("Provisional: two efforts fit any line exactly, so there's no error to measure. A third effort would show how steady it is.")
+        : d.provisional && d.stdErrPct <= 2
+            ? t("Provisional: D′ comes out at {value} m, and runners mostly have 50 to 500 m. Some of these efforts probably weren't all-out.", { value: Math.round(d.dPrimeM) })
         : d.provisional
             ? t("Provisional: the fit is off by {value}% (the standard error of critical speed), more than the 2% it takes to lean on it.", { value: d.stdErrPct })
             : t("The fit is steady: critical speed is off by about {value}%.", { value: d.stdErrPct });

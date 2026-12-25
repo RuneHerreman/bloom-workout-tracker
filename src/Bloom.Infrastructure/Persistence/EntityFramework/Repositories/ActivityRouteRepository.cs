@@ -101,15 +101,18 @@ public class ActivityRouteRepository(DomainDbContext context)
     {
         var rows = await Context.ActivityRoutes.AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Stats!.MaxHr != null)
-            .Select(r => new { r.Stats!.MaxHr, r.StartedAt })
+            .Select(r => new { r.Stats!.MaxHr, r.StartedAt, Rpe = Context.LoggedWorkouts.Where(w => w.Id == r.LoggedWorkoutId).Select(w => w.SessionRpe).FirstOrDefault() })
             .ToListAsync(ct);
-        return [.. rows.Select(r => new HeartRatePeak(r.MaxHr!.Value, DateOnly.FromDateTime(r.StartedAt)))];
+        return [.. rows.Select(r => new HeartRatePeak(r.MaxHr!.Value, DateOnly.FromDateTime(r.StartedAt), r.Rpe?.Value))];
     }
+
+    public async Task<IReadOnlyList<ActivityRoute>> OfSport(UserId userId, string sport, CancellationToken ct = default) =>
+        await Context.ActivityRoutes.Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Sport == sport).ToListAsync(ct);
 
     public async Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
         await Context.ActivityRoutes.AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather, r.Stats.ElevationGainM))
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather, r.Stats.ElevationGainM, r.BestEfforts!.Basis))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)

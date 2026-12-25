@@ -50,9 +50,10 @@ describe("critical speed", () => {
     });
     it("calls a fit above 2% provisional and a lower one steady", () => {
         expect(csNote({ ...fit, stdErrPct: 3.4, provisional: true })).toMatch(/^Provisional: the fit is off by 3\.4%/);
+        expect(csNote({ ...fit, dPrimeM: 12.4, provisional: true })).toMatch(/^Provisional: D′ comes out at 12 m/);
         expect(csNote(fit)).toBe("The fit is steady: critical speed is off by about 1.2%.");
     });
-    it("says what is missing", () => expect(csGap("NeedsEfforts")).toMatch(/two best efforts of 2 to 15 minutes/));
+    it("says what is missing", () => expect(csGap("NeedsEfforts")).toMatch(/best efforts of 2 to 15 minutes from two different runs/));
     it("says which of critical speed and Riegel did better on their own records", () =>
         expect(csComparison({ key: "5k", label: "5 km", csMissPct: 0.9, riegelMissPct: 2.4, checks: 6, better: "CriticalSpeed" })).toBe(
             "5 km: critical speed 0.9% off, Riegel 2.4% off over 6 of your records, so critical speed did better."));

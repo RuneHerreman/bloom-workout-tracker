@@ -1,10 +1,10 @@
-import { totalKg } from "../../utils/bodyweight.ts";
+import { beatsHeaviest, bothBest, heaviestOf, totalKg, type Heaviest } from "../../utils/bodyweight.ts";
 // Turns raw logs into answers: am I getting stronger, am I consistent,
 // is my training balanced, and what needs attention.
 
 import type { LoggedSet, LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
-import { areaOf, musclesOf } from "../exercises/muscles.ts";
+import { areaOf, muscleShares } from "../exercises/muscles.ts";
 import { e1rm, round1 } from "../../utils/bodyMath.ts";
 import {t} from "../../i18n/index.ts";
 
@@ -50,6 +50,8 @@ export interface ExerciseSession {
     workingSets: number;
     volumeKg: number;
     /** New best estimated 1RM. */
+    /** The heaviest, body weight apart: what a weight record goes by. */
+    lifted: Heaviest;
     isPr: boolean;
     /** Heavier set than any earlier session. */
     isWeightPr: boolean;
@@ -92,7 +94,7 @@ export function exerciseProgress(
             const list = byExercise.get(ex.exerciseId) ?? [];
             list.push({
                 logId: log.id, date: log.loggedAt, e1rm: round1(best), topSet: top,
-                heaviest: round1(heaviest), heaviestReps, bestSetVolume: Math.round(bestSetVolume),
+                heaviest: round1(heaviest), heaviestReps, lifted: heaviestOf(sets)!, bestSetVolume: Math.round(bestSetVolume),
                 workingSets: sets.length, volumeKg: Math.round(volume), isPr: false, isWeightPr: false,
             });
             byExercise.set(ex.exerciseId, list);
@@ -104,16 +106,17 @@ export function exerciseProgress(
         const info = exercises[id];
         // Progress is measured by heaviest weight: the number people recognise
         // from the gym. Estimated 1RM PRs are still flagged for that chart.
-        let bestE1rm = 0, bestWeight = 0;
+        let bestE1rm = 0;
+        let best: Heaviest | null = null;
         let lastImprovement: string | null = null;
         for (let i = 0; i < all.length; i++) {
             const s = all[i];
             if (s.e1rm > bestE1rm) { s.isPr = i > 0; bestE1rm = s.e1rm; } // the first session is the baseline
-            if (s.heaviest > bestWeight) {
+            if (!best || beatsHeaviest(s.lifted, best)) {
                 s.isWeightPr = i > 0;
-                bestWeight = s.heaviest;
                 lastImprovement = s.date;
             }
+            best = best ? bothBest(best, s.lifted) : s.lifted;
         }
         const sessions = all.filter(s => inRange(s.date, range));
         if (!sessions.length) continue;
@@ -156,7 +159,7 @@ export interface MuscleVolume {
     lastTrained: string | null;
 }
 
-/** Working sets per week for each listed muscle (an exercise counts fully for every muscle it lists). */
+/** Working sets per week for each listed muscle (1 for an exercise's main muscles, half where it helps). */
 export function muscleBalance(logs: LoggedWorkout[], exercises: Record<string, Exercise>, range: Range): MuscleVolume[] {
     const sets = new Map<string, number>();
     const last = new Map<string, string>();
@@ -165,8 +168,8 @@ export function muscleBalance(logs: LoggedWorkout[], exercises: Record<string, E
         for (const ex of l.exercises) {
             const n = ex.sets.filter(isWorkingStrengthSet).length;
             if (!n) continue;
-            for (const m of musclesOf(exercises[ex.exerciseId])) {
-                sets.set(m, (sets.get(m) ?? 0) + n);
+            for (const { muscle: m, share } of muscleShares(exercises[ex.exerciseId])) {
+                sets.set(m, (sets.get(m) ?? 0) + n * share);
                 if (!last.has(m) || l.loggedAt > last.get(m)!) last.set(m, l.loggedAt);
             }
         }

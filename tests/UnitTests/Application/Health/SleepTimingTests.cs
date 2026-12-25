@@ -29,10 +29,10 @@ public sealed class SleepTimingTests
     [Fact]
     public void Sleep_shifted_by_twelve_hours_every_other_night_is_far_from_regular()
     {
-        // Eight hours of sleep: even opposite sleep leaves the awake hours matching, so about a third.
+        // Eight hours of sleep: even opposite sleep leaves the awake hours matching, so it isn't −100 but about −33.
         var sessions = Nights(14, d => (Today.DayNumber - d.DayNumber) % 2 == 0 ? Sleep(d, -1, 8) : Sleep(d, 11, 8));
 
-        Assert.InRange(SleepTiming.Regularity(sessions, Today).Value!.Value, 25, 40);
+        Assert.InRange(SleepTiming.Regularity(sessions, Today).Value!.Value, -40, -25);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class SleepTimingTests
     {
         var sessions = Nights(14, d => (Today.DayNumber - d.DayNumber) % 2 == 0 ? Sleep(d, -1, 8) : Sleep(d, 0, 8));
 
-        Assert.InRange(SleepTiming.Regularity(sessions, Today).Value!.Value, 85, 95);
+        Assert.InRange(SleepTiming.Regularity(sessions, Today).Value!.Value, 80, 87);
     }
 
     [Fact]

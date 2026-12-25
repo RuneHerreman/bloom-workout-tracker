@@ -1,8 +1,8 @@
-import { totalKg } from "../../utils/bodyweight.ts";
+import { beatsHeaviest, bothBest, heaviestOf, totalKg, type Heaviest } from "../../utils/bodyweight.ts";
 import type { LoggedExercise, LoggedWorkout } from "./api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { isWorkingStrengthSet, toKm, toMinutes } from "../insights/analysis.ts";
-import { areaOf, areaOrder, musclesOf } from "../exercises/muscles.ts";
+import { areaOf, areaOrder, muscleShares } from "../exercises/muscles.ts";
 
 export { areaOf };
 
@@ -37,9 +37,8 @@ function workingVolumeKg(exercises: LoggedExercise[]): number {
         t + ex.sets.filter(isWorkingStrengthSet).reduce((s, set) => s + totalKg(set) * (set.reps ?? 0), 0), 0);
 }
 
-function heaviestKg(ex: LoggedExercise): number {
-    return Math.max(0, ...ex.sets.filter(s => isWorkingStrengthSet(s) && (s.reps ?? 0) > 0).map(s => totalKg(s)));
-}
+const heaviest = (ex: LoggedExercise): Heaviest | null =>
+    heaviestOf(ex.sets.filter(s => isWorkingStrengthSet(s) && (s.reps ?? 0) > 0 && totalKg(s) > 0));
 
 /**
  * What one session added up to. `history` is every other log; only the ones
@@ -73,15 +72,20 @@ export function summarizeSession(
         if (!working) continue;
         workingSets += working;
         strengthExercises++;
-        const listed = musclesOf(exerciseInfo[ex.exerciseId]);
-        for (const m of listed) muscles.set(m, (muscles.get(m) ?? 0) + working);
-        for (const a of new Set(listed.map(areaOf))) areaSets.set(a, (areaSets.get(a) ?? 0) + working);
+        const shares = muscleShares(exerciseInfo[ex.exerciseId]);
+        const areaShares = new Map<string, number>();
+        for (const { muscle, share } of shares) {
+            muscles.set(muscle, (muscles.get(muscle) ?? 0) + working * share);
+            areaShares.set(areaOf(muscle), Math.max(areaShares.get(areaOf(muscle)) ?? 0, share));
+        }
+        for (const [a, share] of areaShares) areaSets.set(a, (areaSets.get(a) ?? 0) + working * share);
 
-        const now = heaviestKg(ex);
-        const before = Math.max(0, ...earlier.flatMap(l => l.exercises.filter(e => e.exerciseId === ex.exerciseId).map(heaviestKg)));
+        const now = heaviest(ex);
+        const before = earlier.flatMap(l => l.exercises.filter(e => e.exerciseId === ex.exerciseId).map(heaviest))
+            .filter(h => h != null).reduce<Heaviest | null>((a, b) => a ? bothBest(a, b) : b, null);
         // A first time isn't a record: there's nothing to beat yet.
-        if (now > 0 && before > 0 && now > before && !records.some(r => r.exerciseId === ex.exerciseId)) {
-            records.push({ exerciseId: ex.exerciseId, name: exerciseInfo[ex.exerciseId]?.name ?? "Exercise", weightKg: now, previousKg: before });
+        if (now && before && beatsHeaviest(now, before) && !records.some(r => r.exerciseId === ex.exerciseId)) {
+            records.push({ exerciseId: ex.exerciseId, name: exerciseInfo[ex.exerciseId]?.name ?? "Exercise", weightKg: now.totalKg, previousKg: before.totalKg });
         }
     }
 

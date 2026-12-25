@@ -113,4 +113,30 @@ public sealed class ReadinessMathTests
     [InlineData(13)]
     public void Under_14_days_there_is_no_variation_state(int days) =>
         Assert.Null(Variation(Series(days, i => 4 + Noise(i) + (i % 2 == 0 ? 0.5 : -0.5))).State);
+
+    [Fact]
+    public void Signals_a_little_off_together_count_and_a_single_one_does_not()
+    {
+        Assert.InRange(ReadinessMath.Combined([0.8, 0.8, 0.8]), ReadinessMath.ReducedFrom, ReadinessMath.LowFrom);
+        Assert.True(ReadinessMath.Combined([0.8, 0, 0]) < ReadinessMath.ReducedFrom);
+        // A good signal makes up for a bad one.
+        Assert.True(ReadinessMath.Combined([1.5, -1, 0]) < ReadinessMath.ReducedFrom);
+        Assert.Equal(0, ReadinessMath.Combined([]));
+    }
+
+    [Fact]
+    public void Someone_whose_recovery_never_changes_is_mostly_normal_and_a_real_drop_is_seen()
+    {
+        double Reduced(double drop)
+        {
+            var random = new Random(9);
+            double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            const int people = 600;
+            return Enumerable.Range(0, people).Count(_ => ReadinessMath.Combined([.. Enumerable.Range(0, 3)
+                .Select(_ => -Assess(Series(60, i => Normal() - (i >= 53 ? drop : 0))).Z!.Value)]) >= ReadinessMath.ReducedFrom) / (double)people;
+        }
+
+        Assert.InRange(Reduced(0), 0.03, 0.15);
+        Assert.InRange(Reduced(1), 0.9, 1);
+    }
 }

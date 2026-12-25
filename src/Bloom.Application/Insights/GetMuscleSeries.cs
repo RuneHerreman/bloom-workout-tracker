@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 
@@ -10,11 +11,11 @@ namespace Bloom.Application.Insights;
 /// <param name="To">Last day (inclusive).</param>
 public sealed record GetMuscleSeriesInput(string? Muscle, DateOnly? From, DateOnly To, InsightBucket Bucket);
 
-/// <param name="Sets">Working sets in the period; a set counts once for every area its exercise trains.</param>
+/// <param name="Sets">Working sets in the period; a set counts 1 for an area a main muscle of its exercise is in, and half for one it only helps in.</param>
 /// <param name="SetsPerWeek">Sets spread over the period's weeks.</param>
-public sealed record MuscleSummary(string Muscle, int Sets, decimal SetsPerWeek);
+public sealed record MuscleSummary(string Muscle, decimal Sets, decimal SetsPerWeek);
 
-public sealed record MusclePoint(DateOnly Start, int Sets);
+public sealed record MusclePoint(DateOnly Start, decimal Sets);
 
 /// <param name="Muscles">Every area, most sets first (areas you didn't train included, at 0).</param>
 public sealed record GetMuscleSeriesOutput(
@@ -33,11 +34,11 @@ public class GetMuscleSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
         var working = sets.Where(s => InsightSeries.InPeriod(s, from, to) && InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio).ToList();
         var ids = working.Select(s => s.ExerciseId).Distinct().ToList();
         var areasOf = (await exerciseQuery.Fetch(e => ids.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId), ct))
-            .ToDictionary(e => e.Id, e => e.TargetMuscles.Select(m => MuscleTree.AreaOf(m.Value)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+            .ToDictionary(e => e.Id, e => MuscleRecovery.AreaShares(e.TargetMuscles));
 
         var perArea = working
             .Where(s => areasOf.ContainsKey(s.ExerciseId))
-            .SelectMany(s => areasOf[s.ExerciseId].Select(area => (Area: area, Set: s)))
+            .SelectMany(s => areasOf[s.ExerciseId].Select(a => (a.Area, a.Sets, Set: s)))
             .ToList();
 
         var weeks = Math.Max(1m, (to.DayNumber - from.DayNumber + 1) / 7m);
@@ -46,7 +47,7 @@ public class GetMuscleSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(area =>
             {
-                var count = perArea.Count(x => x.Area.Equals(area, StringComparison.OrdinalIgnoreCase));
+                var count = perArea.Where(x => x.Area.Equals(area, StringComparison.OrdinalIgnoreCase)).Sum(x => x.Sets);
                 return new MuscleSummary(area, count, decimal.Round(count / weeks, 1));
             })
             .OrderByDescending(m => m.Sets).ThenBy(m => m.Muscle, StringComparer.OrdinalIgnoreCase)
@@ -60,7 +61,7 @@ public class GetMuscleSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
             .ToLookup(x => InsightSeries.StartOf(x.Set.Day, input.Bucket));
         var points = selected is null
             ? []
-            : InsightSeries.Buckets(from, to, input.Bucket).Select(start => new MusclePoint(start, byBucket[start].Count())).ToList();
+            : InsightSeries.Buckets(from, to, input.Bucket).Select(start => new MusclePoint(start, byBucket[start].Sum(x => x.Sets))).ToList();
 
         return new GetMuscleSeriesOutput(from, to, input.Bucket, muscles, selected, points);
     }

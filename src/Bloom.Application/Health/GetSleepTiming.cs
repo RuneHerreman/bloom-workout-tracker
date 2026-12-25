@@ -13,7 +13,7 @@ public sealed record GetSleepTimingOutput(SleepTimingData? Timing);
 
 public sealed record SleepTimingData(SleepRegularityData Regularity, SocialJetlagData SocialJetlag);
 
-/// <param name="Sri">Sleep Regularity Index, 0 to 100, over the last 14 nights. Null when there is none (see <paramref name="Gap"/>).</param>
+/// <param name="Sri">Sleep Regularity Index (100 perfectly regular, 0 random) over the last 14 nights. Null when there is none (see <paramref name="Gap"/>).</param>
 /// <param name="Nights">Nights found in the last 14.</param>
 /// <param name="NightsNeeded">How many more nights it takes when there are too few.</param>
 /// <param name="Gap">"NeedsNights" or "GapInNights" when there is no SRI.</param>
