@@ -1097,6 +1097,8 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
         display: flex;
         flex-direction: column;
     }
+  /* A long template must not squash the button under it. */
+  .panel-detail > .ui-btn { flex: none; }
   .panel-back-btn {
         display: flex;
         align-items: center;

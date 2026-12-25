@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { checkPage } from "./helpers.ts";
 import { settle } from "./layout.ts";
 
@@ -6,6 +6,12 @@ import { settle } from "./layout.ts";
 async function openFoodMenuItem(page: Page, item: string) {
     await page.getByRole("button", { name: "Food actions" }).click();
     await page.getByRole("button", { name: item }).click();
+}
+
+/** The kit's time picker: the phone's own time field on touch, a button that shows the time elsewhere. */
+async function expectTime(picker: Locator, time: string) {
+    if (await picker.evaluate(el => el instanceof HTMLInputElement)) await expect(picker).toHaveValue(time);
+    else await expect(picker).toHaveText(time);
 }
 
 // #108: the add-food dialog searches your foods and Open Food Facts. The e2e API runs with Open Food Facts off (no
@@ -902,7 +908,7 @@ test.describe("food timeline", () => {
             const dialog = p.getByRole("dialog");
             // The time pill opens When: the kit calendar and the time.
             await dialog.getByRole("button", { name: /13:00.*change the day or time/ }).click();
-            await expect(p.getByRole("dialog", { name: "When" }).getByLabel("Time")).toHaveValue("13:00");
+            await expectTime(p.getByRole("dialog", { name: "When" }).getByLabel("Time"), "13:00");
             await p.getByRole("dialog", { name: "When" }).getByRole("button", { name: "Done" }).click();
             await dialog.getByRole("tab", { name: "Quick add" }).click();
             await dialog.getByRole("textbox", { name: /^Name/ }).fill("Club sandwich");
@@ -929,7 +935,7 @@ test.describe("food timeline", () => {
         await checkPage(page, "/food", info, async p => {
             await p.getByRole("button", { name: /^Overnight oats/ }).click();
             const dialog = p.getByRole("dialog", { name: /Overnight oats/ });
-            await expect(dialog.getByLabel("Eaten at")).toHaveValue("08:10");
+            await expectTime(dialog.getByLabel("Eaten at"), "08:10");
             await expect(dialog.getByRole("definition").first()).toContainText("350");
             await expect(dialog).toContainText("Impact on targets");
         });

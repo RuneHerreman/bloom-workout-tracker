@@ -54,6 +54,8 @@ test.describe("readiness", () => {
     async function openStart(page: Page) {
         // The first logbook load compiles the most code on the dev server; under parallel workers that can pass 5 s.
         await expect(page.locator(".sidebar-card, .panel-empty").first()).toBeAttached({ timeout: 15_000 });
+        // The mocked settings have to be in before a session starts, or it starts without the check-in.
+        await settle(page);
         await expect(async () => {
             await page.keyboard.press("Control+k");
             await expect(page.getByRole("dialog", { name: "Log a workout" })).toBeVisible({ timeout: 1000 });
