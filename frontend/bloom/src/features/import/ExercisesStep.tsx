@@ -275,7 +275,7 @@ function Detail({ ev, choice, catalog, byId, logged, muscleOptions, problem, onD
             {status && <p className={`imp-status${choice.checked ? " done" : ""}`}>{status}</p>}
 
             {best && (
-                <div className={`imp-best${usingBest ? " chosen" : ""}`}>
+                <div className={`ui-panel imp-best${usingBest ? " chosen" : ""}`}>
                     <div className="imp-best-text">
                         <p className="imp-eyebrow accent">{best.score >= 0.99 ? t("Same name") : choice.checked ? t("Best match") : t("Suggested")}</p>
                         <p className="imp-best-name">{best.exercise.name}</p>

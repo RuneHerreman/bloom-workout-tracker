@@ -11,7 +11,7 @@ function DetailSkeleton() {
             </div>
             <div className="log-columns">
                 <div className="log-side">
-                    <div className="detail-skeleton-card detail-skeleton-summary">
+                    <div className="ui-card detail-skeleton-card detail-skeleton-summary">
                         <div className="ui-stat-grid">
                             {[0, 1, 2, 3].map(i => (
                                 <div key={i} className="ui-stat">
@@ -25,7 +25,7 @@ function DetailSkeleton() {
                 </div>
                 <div className="log-main">
                     {[3, 3].map((sets, i) => (
-                        <div key={i} className="detail-skeleton-card">
+                        <div key={i} className="ui-card detail-skeleton-card">
                             <Skeleton width="10rem" height="1.1rem" />
                             <Skeleton width="7rem" height="0.75rem" />
                             <div className="detail-skeleton-sets">

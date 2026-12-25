@@ -1,3 +1,4 @@
+import { SkeletonText } from "../../components/general/Skeleton.tsx";
 import { useEffect, useState } from "react";
 import { Play as PlayIcon } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -45,7 +46,8 @@ function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogP
             <div className="plan-sheet">
                 <SessionFuelCard templateId={templateId} />
                 {plan ? <SessionPlanList plan={plan} />
-                    : <p className="program-muted">{failed ? t("Can't load the sets right now.") : t("Loading…")}</p>}
+                    : failed ? <p className="program-muted">{t("Can't load the sets right now.")}</p>
+                    : <div role="status" aria-label={t("Loading")}><SkeletonText lines={5} /></div>}
                 {(onStart || moves.length > 0) && (
                     <div className="plan-sheet-actions">
                         {moves.length > 0 && <Menu label={t("Move or skip {name}", { name })} actions={moves} />}

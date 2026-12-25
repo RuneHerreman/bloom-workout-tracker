@@ -1,3 +1,5 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
+import Skeleton from "../../components/general/Skeleton.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarRange, FileInput, Pencil, Play, Share2, StopCircle, Trash2 } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -147,7 +149,7 @@ function ProgramsContent() {
     const others = data?.programs.filter(p => p !== running) ?? [];
 
     return (
-        <div className="insights-page tool-page programs-page">
+        <div className="programs-page">
             <HeaderComponent title={t("Programs")} action={
                 <div className="header-action-group">
                     <Menu label={t("Program actions")} actions={[
@@ -161,9 +163,10 @@ function ProgramsContent() {
                 e.target.value = "";
                 if (file) readProgramFile(file).then(body => setShared({ body, error: null }), err => setShared({ body: null, error: (err as Error).message }));
             }} />
-            <div className="programs-body" ref={list}>
-                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                {!data && !error && <p className="program-muted">{t("Loading…")}</p>}
+            <div className="page-body sections programs-body" ref={list}>
+                {error && (data ? <p className="ui-field-hint error" role="alert">{error}</p>
+                    : <LoadFailed onRetry={() => { setError(null); void load(); }}>{error}</LoadFailed>)}
+                {!data && !error && <div role="status" aria-label={t("Loading")}><Skeleton height="20rem" radius="var(--radius-lg)" /></div>}
                 {data && editing && (
                     <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
                 )}
@@ -183,7 +186,7 @@ function ProgramsContent() {
                         {others.map(p => (
                             <Card as="article" key={p.id} className="program-card">
                                 <div>
-                                    <h3 className="program-title">{p.name}</h3>
+                                    <h3 className="ui-card-title">{p.name}</h3>
                                     <p className="program-muted">{t("{value} · {value2} a week", { value: tn(p.weeks.length, "{count} week", "{count} weeks"), value2: tn(p.days.length, "{count} day", "{count} days") })}</p>
                                 </div>
                                 <Button size="sm" variant="soft" icon={<Play aria-hidden />} onClick={() => setStarting(p)}>{t("Start")}</Button>

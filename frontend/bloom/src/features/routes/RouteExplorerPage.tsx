@@ -208,7 +208,7 @@ function RouteExplorer() {
                     {jumps}
                     {/* A fresh pick goes first: it is what the click was for. */}
                     {pick && list}
-                    <h2 className="rx-panel-title">{t("Filters")}</h2>
+                    <h2 className="ui-card-title">{t("Filters")}</h2>
                     {filterForm}
                     {!pick && list}
                 </aside>

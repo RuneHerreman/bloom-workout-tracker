@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "../../../components/icons/index.tsx";
 import type { FoodDaySummaryData } from "../types.ts";
@@ -35,9 +36,7 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
 
     return (
         <nav className="food-week" aria-label={t("Week of {range}", { range })}>
-            <button type="button" className="food-icon-btn food-week-arrow" aria-label={t("Previous week")} onClick={() => go(-1)}>
-                <ChevronLeft size={16} />
-            </button>
+            <Button variant="ghost" iconOnly icon={<ChevronLeft size={16} />} className="food-week-arrow" label={t("Previous week")} onClick={() => go(-1)} />
             <ol key={monday} className={`food-week-days${from ? ` from-${from}` : ""}`}
                 onPointerDown={e => { start.current = { x: e.clientX, y: e.clientY }; }}
                 onPointerCancel={() => { start.current = null; }}
@@ -77,10 +76,8 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
                     );
                 })}
             </ol>
-            <button type="button" className="food-icon-btn food-week-arrow" aria-label={t("Next week")}
-                onClick={() => go(1)}>
-                <ChevronRight size={16} />
-            </button>
+            <Button variant="ghost" iconOnly icon={<ChevronRight size={16} />} className="food-week-arrow" label={t("Next week")}
+                onClick={() => go(1)} />
         </nav>
     );
 }

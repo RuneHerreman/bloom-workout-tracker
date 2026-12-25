@@ -1,3 +1,4 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus } from "../../components/icons/index.tsx";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
@@ -133,7 +134,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
     return (
         <div className="insights-page tool-page food-page food-editor-page">
             <HeaderComponent title={title} back={{ to: backTo(kind), label: t("Food") }} />
-            <form className="food-editor" onSubmit={save} noValidate>
+            <form className="page-body reading food-editor" onSubmit={save} noValidate>
                 <Card as="section" className="food-editor-card" aria-label={t("Details")}>
                     <div className="food-editor-name">
                         <Button variant="soft" iconOnly label={t("Choose icon")} icon={<FoodIcon name={name || "meal"} icon={icon} size={22} />}
@@ -149,7 +150,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
                 </Card>
 
                 <Card as="section" className="food-editor-card" aria-labelledby="food-editor-foods">
-                    <h2 id="food-editor-foods" className="food-section-title">{t("Foods")}</h2>
+                    <h2 id="food-editor-foods" className="ui-card-title">{t("Foods")}</h2>
                     {rows.length > 0 && (
                         <ReorderList label={t("Foods")} onReorder={order => setRows(list => ordered(list, order))}
                             onRemove={key => setRows(list => list.filter(r => r.key !== key))}
@@ -167,7 +168,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
 
                 {isRecipe && (
                     <Card as="section" className="food-editor-card" aria-labelledby="food-editor-steps">
-                        <h2 id="food-editor-steps" className="food-section-title">{t("Steps")}</h2>
+                        <h2 id="food-editor-steps" className="ui-card-title">{t("Steps")}</h2>
                         {steps.length > 0 && (
                             <ReorderList label={t("Steps")} onReorder={order => setSteps(list => ordered(list, order))}
                                 onRemove={key => setSteps(list => list.filter(s => s.key !== key))}
@@ -218,14 +219,14 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
 
                 {rows.length > 0 && (
                     <Card as="section" className="food-editor-card food-editor-totals" aria-labelledby="food-editor-total">
-                        <h2 id="food-editor-total" className="food-section-title">{t("Total")}</h2>
+                        <h2 id="food-editor-total" className="ui-card-title">{t("Total")}</h2>
                         <p><NutrientLine n={totals} /></p>
                         <NutrientBreakdown n={totals} items={rows.map(rowNutrients)} targets={null} headingId="food-editor-nutrients" />
                     </Card>
                 )}
 
-                {error && <p className="food-error" role="alert">{error}</p>}
-                {confirmDelete && <p className="tool-hint" role="status">{t("Entries you already logged keep their numbers. Tap again to delete.")}</p>}
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
+                {confirmDelete && <p className="ui-field-hint" role="status">{t("Entries you already logged keep their numbers. Tap again to delete.")}</p>}
                 <div className="food-editor-actions">
                     {existing && (
                         <Button variant="danger-ghost" className="food-editor-delete" onClick={remove} disabled={saving}>
@@ -285,19 +286,20 @@ function Loader({ kind, id }: { kind: Kind; id: string }) {
     const [data, setData] = useState<{ foods: FoodData[]; meals: SavedMealData[] } | null>(null);
     const [error, setError] = useState<string | null>(null);
 
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         let live = true;
         Promise.all([getFoods(), kind === "meals" && id !== "new" ? getSavedMeals() : Promise.resolve([])])
             .then(([foods, meals]) => { if (live) setData({ foods, meals }); })
             .catch(e => { if (live) setError(failure(e, t("Couldn't load your foods."))); });
         return () => { live = false; };
-    }, [kind, id]);
+    }, [kind, id, attempt]);
 
     if (error || !data) {
         return (
             <div className="insights-page tool-page food-page food-editor-page">
                 <HeaderComponent title={kind === "recipes" ? t("Recipes") : t("Meals")} back={{ to: backTo(kind), label: t("Food") }} />
-                {error ? <p className="food-error" role="alert">{error}</p> : <Skeleton height="20rem" radius="var(--widget-border-radius)" />}
+                {error ? <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your foods.")}</LoadFailed> : <Skeleton height="20rem" radius="var(--radius-lg)" />}
             </div>
         );
     }

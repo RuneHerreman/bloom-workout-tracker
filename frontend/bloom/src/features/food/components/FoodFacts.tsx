@@ -56,7 +56,7 @@ export function TargetImpact({ n, day, targets }: { n: NutrientsData; day: Nutri
     return (
         <section className="food-impact" aria-labelledby="food-impact-heading">
             <div className="food-section-head">
-                <h3 id="food-impact-heading" className="food-section-title">{targets ? t("Impact on targets") : t("Share of the day")}</h3>
+                <h3 id="food-impact-heading" className="ui-card-title">{targets ? t("Impact on targets") : t("Share of the day")}</h3>
                 {targets && <ScopeSwitch label={t("Show")} value={scope} onChange={setScope}
                     options={[{ value: "food", label: t("Food") }, { value: "day", label: t("Day") }]} />}
             </div>

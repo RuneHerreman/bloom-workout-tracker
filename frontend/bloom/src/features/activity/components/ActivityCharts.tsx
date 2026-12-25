@@ -100,7 +100,7 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
     const at = cursor != null ? clockAt(cursor) : null;
 
     return (
-        <div className="activity-charts">
+        <div className="ui-card activity-charts">
             <div className="activity-charts-bar">
                 <p className="activity-cursor-readout" aria-live="off" title={t("Hover or tap a chart to follow along on the map. Drag across it to select a stretch.")}>
                     {cursor != null

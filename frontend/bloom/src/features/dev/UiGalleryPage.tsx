@@ -5,7 +5,6 @@ import Tooltip from "../../components/ui/Tooltip.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import DataTable, { Num, type Columns } from "../../components/ui/DataTable.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
-import LegacyButton from "../../components/general/ButtonComponent.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
@@ -144,7 +143,7 @@ function ChartCardDemo({ kind }: { kind: "weight" | "macros" }) {
                 <Segmented label="Range" fill value={range} onChange={setRange} options={["1W", "1M", "3M", "6M", "1Y"].map(r => ({ value: r, label: r }))} />
             </div>
             <Legend items={weight
-                ? [{ label: "Trend", color: "var(--chart-1)" }, { label: "Weigh-ins", color: "var(--chart-1)" }, { label: "Goal 80 kg", color: "var(--chart-target)", dashed: true }]
+                ? [{ label: "Trend", color: "var(--chart-1)" }, { label: "Weigh-ins", color: "var(--chart-1)" }, { label: "Goal 80 kg", color: "var(--chart-target)", kind: "dashed" as const }]
                 : [{ label: "Protein", color: "var(--macro-protein)" }, { label: "Fat", color: "var(--macro-fat)" }, { label: "Carbs", color: "var(--macro-carbs)" }]} />
         </Card>
     );
@@ -237,16 +236,6 @@ function ButtonsDemo() {
                         {VARIANTS.filter(v => v !== "link").map(v => <Button key={`${v}-i`} variant={v} size="sm" iconOnly label="Settings" icon={<Settings2 aria-hidden />} />)}
                     </div>
                     <div className="gallery-row"><code className="gallery-code">block</code><div style={{ flex: 1 }}><Button variant="primary" block>Start workout</Button></div></div>
-                </div>
-            </Card>
-            <Card>
-                <div className="gallery-row">
-                    <code className="gallery-code">legacy</code>
-                    <LegacyButton style="green" text="green" onClick={() => {}} />
-                    <LegacyButton style="white" text="white" onClick={() => {}} />
-                    <LegacyButton style="modern" text="modern" onClick={() => {}} />
-                    <LegacyButton style="red" text="red" onClick={() => {}} />
-                    <span className="gallery-note">ButtonComponent and ~40 one-off button classes; each page moves to Button as it is redone</span>
                 </div>
             </Card>
         </Demo>
@@ -409,7 +398,7 @@ function UiGalleryPage() {
         <div className="gallery">
             <PageHeader title="UI gallery" subtitle="Every shared component in its states (dev builds only)" back={{ to: "/dashboard", label: "Dashboard" }}
                 actions={<button type="button" className="gallery-btn" onClick={toggle}>{dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}{dark ? "Light" : "Dark"}</button>} />
-            <div className="gallery-body">
+            <div className="page-body sections">
                 <ButtonsDemo />
                 <FormsDemo />
                 <OverlaysDemo />
@@ -436,7 +425,7 @@ function UiGalleryPage() {
                     <div className="gallery-cols">
                         <Card><CardHeader title="Goals" subtitle="What you are working toward" action={<MoreLink to="/insights">All goals</MoreLink>} /><p className="gallery-p">Content goes here.</p></Card>
                         <Card><CardHeader title="No action" subtitle="Just a title and subtitle" /><p className="gallery-p">Content goes here.</p></Card>
-                        <Card><CardHeader title={LONG} subtitle={LONG} action={<button type="button" className="icon-btn danger" aria-label="Delete"><Trash2 size={14} aria-hidden /></button>} /></Card>
+                        <Card><CardHeader title={LONG} subtitle={LONG} action={<Button variant="danger-ghost" iconOnly icon={<Trash2 size={14} aria-hidden />} label="Delete" />} /></Card>
                         <Card as="button" type="button"><CardHeader title="Interactive card" subtitle="A button: lifts on hover" /></Card>
                     </div>
                 </Demo>
@@ -479,7 +468,7 @@ function UiGalleryPage() {
                             { label: "REM", color: "var(--chart-2)" },
                             { label: "Light", color: "var(--macro-carbs)" },
                             { label: "Awake", color: "var(--macro-fat)" },
-                            { label: "Target 8 h", color: "var(--chart-target)", dashed: true },
+                            { label: "Target 8 h", color: "var(--chart-target)", kind: "dashed" as const },
                         ]} />
                     </Card>
                 </Demo>

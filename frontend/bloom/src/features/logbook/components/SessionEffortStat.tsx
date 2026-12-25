@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Sheet from "../../../components/ui/Sheet.tsx";
@@ -73,8 +74,8 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
                         <SessionRpePicker label={title} value={value} onChange={(n, picked) => (picked ? save(n) : undefined)} />
                         <div className="effort-popover-actions">
                             {prompt
-                                ? <button type="button" className="link-btn" onClick={close}>{t("Skip")}</button>
-                                : value !== null && <button type="button" className="link-btn" onClick={() => save(null)}>{t("Clear")}</button>}
+                                ? <Button variant="link" onClick={close}>{t("Skip")}</Button>
+                                : value !== null && <Button variant="link" onClick={() => save(null)}>{t("Clear")}</Button>}
                         </div>
                     </Sheet>
                 )}
@@ -111,9 +112,9 @@ function EffortSliderBody({ value, prompt, onSave, onClose }: SliderProps) {
                 </div>
                 <div className="effort-sheet-actions">
                     {prompt
-                        ? <button type="button" className="button-component grey" onClick={onClose}>{t("Skip")}</button>
-                        : value !== null && <button type="button" className="button-component grey" onClick={() => onSave(null)}>{t("Clear")}</button>}
-                    <button type="button" className="button-component green" onClick={() => onSave(draft)}>{t("Save")}</button>
+                        ? <Button variant="secondary" onClick={onClose}>{t("Skip")}</Button>
+                        : value !== null && <Button variant="secondary" onClick={() => onSave(null)}>{t("Clear")}</Button>}
+                    <Button variant="primary" onClick={() => onSave(draft)}>{t("Save")}</Button>
                 </div>
             </div>
     );

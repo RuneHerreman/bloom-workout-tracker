@@ -107,7 +107,7 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
         <form className="exercise-form" onSubmit={handleSubmit} noValidate aria-label={editing ? t("Edit exercise") : t("New exercise")}>
             <div className="exercise-form-top">
                 <Button variant="ghost" size="sm" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>{backLabel}</Button>
-                <h3 className="exercise-form-title">{editing ? t("Edit exercise") : t("New exercise")}</h3>
+                <h3 className="ui-card-title">{editing ? t("Edit exercise") : t("New exercise")}</h3>
             </div>
 
             {error && <div className="error-banner">{error}</div>}

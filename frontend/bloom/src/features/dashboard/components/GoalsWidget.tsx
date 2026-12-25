@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import { Link } from "react-router-dom";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
@@ -28,15 +29,15 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
         <Card className="goals-widget" aria-busy={!goals && !failed ? true : undefined}>
             <CardHeader title={t("Goals")} action={<MoreLink to="/insights">{open.length > SHOWN ? t("All {count} goals", { count: open.length }) : t("Goals")}</MoreLink>} />
             <div ref={ref}>
-            {failed ? <p className="today-empty">{t("Couldn't load your goals.")}</p>
+            {failed ? <EmptyState>{t("Couldn't load your goals.")}</EmptyState>
                     : !goals ? (
                         <div className="goal-rows" style={{ height, overflow: "hidden" }}>
                             {Array.from({ length: Math.max(1, Math.round(height / 50)) }, (_, i) => (
-                                <div key={i} className="goal-bones"><Skeleton width="55%" height="0.85rem" /><Skeleton height="0.4rem" radius="999px" /><Skeleton width="35%" height="0.65rem" /></div>
+                                <div key={i} className="goal-bones"><Skeleton width="55%" height="0.85rem" /><Skeleton height="0.4rem" radius="var(--radius-round)" /><Skeleton width="35%" height="0.65rem" /></div>
                             ))}
                         </div>
                     )
-                        : open.length === 0 ? <p className="today-empty">{t("Nothing you're working toward yet.")}{" "}<Link to="/insights" className="widget-link">{t("Set a goal")}</Link></p>
+                        : open.length === 0 ? <EmptyState>{t("Nothing you're working toward yet.")}{" "}<Link to="/insights" className="widget-link">{t("Set a goal")}</Link></EmptyState>
                             : (
                                 <ul className="goal-rows">
                                     {open.slice(0, SHOWN).map(g => (

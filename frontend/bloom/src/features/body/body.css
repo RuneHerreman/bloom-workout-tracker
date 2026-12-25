@@ -1,17 +1,13 @@
 .log-weight { position: relative; display: inline-flex; }
 
 /* Secondary to "Log workout": same size, outline only. */
-.button-component.log-weight-trigger {
-    --btn-border: 0.0625rem;
-    color: var(--ink);
-}
 .dark .log-weight-trigger { color: var(--ink); }
 .log-weight-trigger[aria-expanded="true"] { border-color: var(--primary-light); }
 
 .log-weight-form { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; }
 .log-weight-last { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
 
-.log-weight-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.log-weight-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
 
 .log-weight-note, .log-weight-error { margin: 0; font-size: var(--text-xs); line-height: 1.4; }
 .log-weight-note { color: var(--ink-muted); }
@@ -19,7 +15,7 @@
 
 .log-weight-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
 .log-weight-cancel {
-    padding: 0.45rem 0.6rem;
+    padding: 0.5rem 0.625rem;
     border: none;
     background: none;
     color: var(--ink-muted);

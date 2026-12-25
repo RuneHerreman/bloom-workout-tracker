@@ -1,3 +1,5 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
+import LoadFailed from "../../../components/ui/LoadFailed.tsx";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo, type PointerEvent as ReactPointerEvent } from "react";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
@@ -29,6 +31,9 @@ interface LogSideBarProps {
     /** Sessions logged on this device that aren't confirmed by the server yet, by log id. */
     syncStates?: ReadonlyMap<string, SyncState>;
     loading: boolean;
+    /** The workouts didn't load: said so, never shown as an empty logbook. */
+    failed?: boolean;
+    onRetry: () => void;
     onSelect: (id: string) => void;
     /** The pointer rests on a card, or a finger lands on it: it is probably opened next. */
     onPreload?: (id: string) => void;
@@ -42,7 +47,7 @@ interface LogSideBarProps {
  * Memoised, with pages of cards: with a few hundred logs, rendering every card
  * on each keystroke, filter click or logbook update made the page stutter.
  */
-function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, onPreload, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
+function LogSideBar({ logs, draft, selectedId, syncStates, loading, failed, onRetry, onSelect, onPreload, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<LogFilterType>>(new Set());
     const [sources, setSources] = useState<string[]>([]);
     const [routes, setRoutes] = useState<("with" | "without")[]>([]);
@@ -192,10 +197,12 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, on
                 )}
                 {loading ? (
                     <SidebarSkeleton count={12} />
+                ) : failed && logs.length === 0 ? (
+                    <LoadFailed onRetry={onRetry}>{t("Couldn't load your workouts.")}</LoadFailed>
                 ) : visible.length === 0 ? (
-                    <p className="feature-sidebar-empty">
+                    <EmptyState>
                         {logs.length === 0 ? t("No logs yet — start your first workout.") : t("No logs match your search.")}
-                    </p>
+                    </EmptyState>
                 ) : (
                     pagedGroups.map(g => (
                         <section key={g.key} className="sidebar-month" aria-label={g.label}>

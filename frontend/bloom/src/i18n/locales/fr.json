@@ -405,6 +405,9 @@
   "No wind": "Pas de vent",
   "Wind {kmh} km/h {value}": "Vent {kmh} km/h {value}",
   "Rain or snow {value} mm": "Pluie ou neige {value} mm",
+  "Couldn't load your templates.": "Impossible de charger vos modèles.",
+  "Couldn't load your insights.": "Impossible de charger vos analyses.",
+  "Couldn't load your dashboard.": "Impossible de charger votre tableau de bord.",
   "Couldn't load your workouts.": "Impossible de charger vos séances.",
   "That didn't work for every workout. The rest are still here.": "Cela n'a pas marché pour toutes les séances. Les autres sont toujours là.",
   "Name, A to Z": "Nom, de A à Z",
@@ -3402,8 +3405,9 @@
   "critical speed did better": "la vitesse critique a fait mieux",
   "Riegel did better": "Riegel a fait mieux",
   "{label}: critical speed {value}% off, Riegel {value2}% off over {checks} of your records, so {verdict}.": "{label} : la vitesse critique était à {value} % près, Riegel à {value2} %, sur {checks} de vos records, donc {verdict}.",
-  "a clear change": "un changement net",
-  "within your normal range": "dans votre plage normale",
+  "Bigger than your usual day-to-day swings.": "Plus grand que vos variations habituelles d'un jour à l'autre.",
+  "Within your usual day-to-day swings.": "Dans vos variations habituelles d'un jour à l'autre.",
+  "How we work this out": "Comment nous le calculons",
   "Normal range": "Plage normale",
   "Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.": "Vos chiffres fluctuent d'un jour à l'autre. Bloom distingue un vrai changement de ces fluctuations avec l'erreur typique de Hopkins : l'écart de vos mesures par rapport à leur propre tendance sur les 90 derniers jours.",
   "Normal range formula": "Formule de la plage normale",
@@ -3719,5 +3723,7 @@
   "When to start each bottle and sip": "Quand commencer chaque bidon et boire",
   "A few sips every 15 minutes, none in the last 10.": "Quelques gorgées toutes les 15 minutes, aucune dans les 10 dernières.",
   "Each {ml} ml bottle: {grams} g sugar and a pinch of salt.": "Par bidon de {ml} ml : {grams} g de sucre et une pincée de sel.",
-  "+ {grams} g protein": "+ {grams} g de protéines"
+  "+ {grams} g protein": "+ {grams} g de protéines",
+  "Pick a time": "Choisir une heure",
+  "{count} min": "{count} min"
 }

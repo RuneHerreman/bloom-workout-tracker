@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useState, type FormEvent } from "react";
 import { Pencil } from "../../../components/icons/index.tsx";
 import type { FoodData, NutrientsData, NutritionTargetsData, RecentFoodData, RecipeData, ServingSizeData } from "../types.ts";
@@ -80,21 +81,17 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
                     initialName={food.servings.length === 0 ? t("piece") : undefined}
                     question={food.servings.length === 0 ? t("About how much does one weigh?") : undefined} />
             ) : <>
-                {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
                 <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} error={tried ? amountError : null} onUnit={u => {
                     setUnit(u);
                     setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
                 }} servings={food.servings} onNewPortion={onAddPortion && (() => setAddingPortion(true))} />
                 <div className="food-foot-buttons">
                     {picking ? (
-                        <button type="submit" className="button-component green food-primary" disabled={busy}>{t("Add")}</button>
+                        <Button variant="primary" type="submit" disabled={busy}>{t("Add")}</Button>
                     ) : <>
-                        <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
-                            {t("Add to plate")}
-                        </button>
-                        <button type="submit" className="button-component green food-primary" disabled={busy}>
-                            {busy ? t("Logging…") : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
-                        </button>
+                        <Button variant="secondary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>{t("Add to plate")}</Button>
+                        <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Logging…") : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}</Button>
                     </>}
                 </div>
             </>} />
@@ -109,7 +106,7 @@ function RecipeInstructions({ recipe }: { recipe: RecipeData }) {
             {recipe.description && <p>{recipe.description}</p>}
             {(recipe.steps ?? []).length > 0 && (
                 <>
-                    <h3 className="food-section-title">{t("Steps")}</h3>
+                    <h3 className="ui-card-title">{t("Steps")}</h3>
                     <ol>{recipe.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
                 </>
             )}

@@ -50,7 +50,7 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
     }, [sessions, range, now]);
 
     if (rows.length < 2) {
-        return <><p className="tool-muted e1rm-empty">{t("Not enough sessions in this range.")}</p><Segmented label={t("Range")} options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill /></>;
+        return <><p className="ui-field-hint e1rm-empty">{t("Not enough sessions in this range.")}</p><Segmented label={t("Range")} options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill /></>;
     }
 
     const start = new Date(rows[0].t - 7 * DAY);
@@ -88,24 +88,22 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
                                 ) : null;
                             }}
                         />
-                        <Line type="stepAfter" dataKey="best" stroke="var(--viz-axis)" strokeWidth={1.5} strokeDasharray="5 4"
-                            dot={false} activeDot={false} isAnimationActive={false} />
                         <Line type="linear" dataKey="value" stroke="none" isAnimationActive={false} activeDot={false}
                             dot={(p: { cx?: number; cy?: number; index?: number; payload?: Row }) => {
                                 if (p.cx == null || p.cy == null || !p.payload) return <g key={p.index} />;
                                 return p.payload.record
-                                    ? <circle key={p.index} cx={p.cx} cy={p.cy} r={4.5} fill="var(--viz-1)" stroke="var(--viz-surface)" strokeWidth={2} />
-                                    : <circle key={p.index} cx={p.cx} cy={p.cy} r={2.5} fill="var(--viz-1)" fillOpacity={0.28} />;
+                                    ? <circle key={p.index} cx={p.cx} cy={p.cy} r={4} fill="var(--chart-2)" stroke="var(--viz-surface)" strokeWidth={2} />
+                                    : <circle key={p.index} cx={p.cx} cy={p.cy} r={2.25} fill="var(--viz-surface)" stroke="var(--viz-1)" strokeWidth={1.25} opacity={0.65} />;
                             }} />
-                        <Line type="monotone" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.5} strokeLinecap="round"
+                        <Line type="monotone" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round"
                             dot={false} activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
             <Legend items={[
-                { label: t("Trend"), color: "var(--viz-1)" },
-                { label: t("Session best"), color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
-                { label: t("Record so far"), color: "var(--viz-axis)", dashed: true },
+                { label: t("Trend"), color: "var(--viz-1)", kind: "line" },
+                { label: t("Session best"), color: "var(--viz-1)", kind: "reading" },
+                { label: t("Record"), color: "var(--chart-2)", kind: "dot" },
             ]} />
             <Segmented label={t("Range")} options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill />
         </>

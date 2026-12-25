@@ -1,3 +1,5 @@
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -44,10 +46,10 @@ function GoalsSection() {
             <SectionHeader id="ins-goals" title={t("Goals")}
                 actions={<Button variant="soft" size="sm" icon={<Plus aria-hidden />} onClick={() => setAdding(true)}>{t("New goal")}</Button>} />
             <div className="goals-body">
-                {failed && <div className="error-banner" role="alert">{t("Couldn't load your goals.")}</div>}
-                {!goals && !failed && <div role="status" aria-label={t("Loading goals")}><Skeleton height="7rem" radius="var(--widget-border-radius)" /></div>}
+                {failed && <LoadFailed onRetry={() => void load()}>{t("Couldn't load your goals.")}</LoadFailed>}
+                {!goals && !failed && <div role="status" aria-label={t("Loading goals")}><Skeleton height="7rem" radius="var(--radius-lg)" /></div>}
                 {goals && open.length === 0 && reached.length === 0 && (
-                    <Card><p className="goals-empty">{t("No goals yet. Try \"squat 140 kg by June\".")}</p></Card>
+                    <Card><EmptyState>{t("No goals yet. Try \"squat 140 kg by June\".")}</EmptyState></Card>
                 )}
                 {open.length > 0 && (
                     <ul className="goal-list">

@@ -30,7 +30,7 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateStrin
 
 function YearSkeleton() {
     return (
-        <div className="review-body" role="status" aria-label={t("Loading your year")}>
+        <div className="page-body" role="status" aria-label={t("Loading your year")}>
             <Skeleton height="11rem" radius="var(--radius-lg)" />
             <ReviewTileSkeletons />
             <Skeleton height="12rem" radius="var(--radius-lg)" />
@@ -89,7 +89,7 @@ function TopExercises({ data }: { data: YearInReview }) {
         <Card as="section" aria-label={t("Top exercises")}>
             <CardHeader title={t("Top exercises")} subtitle={t("Most sessions this year")} />
             {data.topExercises.length === 0
-                ? <p className="review-empty">{t("No exercises logged this year.")}</p>
+                ? <EmptyState>{t("No exercises logged this year.")}</EmptyState>
                 : (
                     <ol className="year-top">
                         {data.topExercises.map((e, i) => (
@@ -177,7 +177,7 @@ function Highlights({ facts }: { facts: Fact[] }) {
         <Card as="section" aria-label={t("Highlights")}>
             <CardHeader title={t("Highlights")} />
             {facts.length === 0
-                ? <p className="review-empty">{t("Nothing to highlight yet.")}</p>
+                ? <EmptyState>{t("Nothing to highlight yet.")}</EmptyState>
                 : <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />}
         </Card>
     );
@@ -264,7 +264,7 @@ function YearContent({ data }: { data: YearInReview }) {
 
     if (cur.sessions === 0) {
         return (
-            <div className="review-body">
+            <div className="page-body">
                 <EmptyState variant="block" icon={<Sprout size={20} />} action={<Button variant="soft" to="/logbook">{t("Open the logbook")}</Button>}>{t("Nothing logged in {year}.", { year })}</EmptyState>
             </div>
         );
@@ -288,7 +288,7 @@ function YearContent({ data }: { data: YearInReview }) {
         });
 
     return (
-        <div className="review-body">
+        <div className="page-body">
             <Card as="section" className="year-hero" aria-labelledby="year-hero-title">
                 <Sprout size={28} aria-hidden className="year-hero-icon" />
                 <p className="year-hero-kicker">{t("Your {year} in bloom", { year })}</p>

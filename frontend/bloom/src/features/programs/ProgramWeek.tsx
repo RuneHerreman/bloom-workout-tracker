@@ -95,7 +95,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
             </div>
 
             {isThisWeek && (
-                <div className="program-now">
+                <div className="ui-panel program-now">
                     {todays.length === 0 ? (
                         <p className="program-now-rest">
                             <span className="program-now-name">{t("Rest")}</span>

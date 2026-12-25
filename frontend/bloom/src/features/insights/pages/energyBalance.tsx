@@ -97,7 +97,7 @@ function WeekChart({ week, hide }: { week: EnergyWeekData; hide: boolean }) {
                 height={200} ticks={points.map((p, i) => ({ t: p.t, label: weekdayShort(week.days[i].date) }))} label={t("Eaten and burned per day. Use the arrow keys to read each day.")} />
             <Legend items={[
                 { label: t("Eaten"), color: "var(--chart-1)", hint: t("A faint bar is a day whose food isn't complete yet; it doesn't count.") },
-                { label: t("Burned"), color: "var(--chart-2)", dashed: true,
+                { label: t("Burned"), color: "var(--chart-2)", kind: "dashed",
                     hint: week.anchored ? t("Resting energy, steps and workouts, checked against your weight trend.")
                         : t("Resting energy, steps and workouts. Not checked against your weight yet.") },
             ]} />
@@ -121,7 +121,7 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
     return (
         <div className="metric-page">
             <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
-            <div className="metric-body">
+            <div className="page-body reading metric-body">
                 {!on || data === null ? <EmptyState variant="block" icon={<Scale size={20} />}>{t("The energy balance is turned off in Settings.")}</EmptyState>
                     : <>
                         <PeriodNav range="1W" from={start} to={shiftDate(start, 6)} today={today}

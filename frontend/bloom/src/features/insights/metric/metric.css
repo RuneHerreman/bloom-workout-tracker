@@ -1,27 +1,28 @@
 /* A metric page (Insights): one centred column on every screen, cards on the page floor. */
 .metric-page { display: flex; flex-direction: column; min-height: 100%; }
-.metric-body { display: flex; flex-direction: column; gap: var(--grid-gap); width: 100%; max-width: var(--page-reading); margin: 0 auto; padding: 1.5rem var(--card-pad) 3rem; box-sizing: border-box; }
 /* The cards are `ui/Card`; this only lays out what is inside them. */
-.metric-panel { gap: 0.85rem; }
+.metric-panel { gap: 0.875rem; }
 
 .metric-chart-skeleton { height: 14rem; border-radius: var(--radius-md); }
 .metric-empty { display: grid; place-items: center; min-height: 14rem; margin: 0; padding: 1rem; text-align: center; font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* Range and averaging share one tray: equal range segments, then a divider and the averaging menu. */
-.metric-range-tray { display: flex; align-items: stretch; gap: 0.15rem; padding: 0.2rem; border-radius: var(--radius-md); background: var(--surface-less-light); }
-.metric-range-tray .segmented { flex: 1; min-width: 0; padding: 0; background: none; border-radius: 0; }
-.metric-range-tray .segmented-item { min-height: 2rem; font-size: var(--text-sm); }
+.metric-range-tray { --tray-item: calc(var(--tray) - 0.5rem); box-sizing: border-box; height: var(--tray); display: flex; align-items: stretch; gap: 0.125rem; padding: 0.25rem; border-radius: var(--radius-control); background: var(--surface-less-light); }
+.metric-range-tray > .ui-btn.ui-filter-tray { height: var(--tray-item); min-height: 0; }
+.metric-range-tray { container-type: inline-size; }
+@container (max-width: 19rem) { .metric-range-tray .segmented-item { min-height: 1.75rem; } }
+@container (max-width: 17.5rem) { .metric-range-tray .segmented-item { min-height: 1.5rem; } }
+.metric-range-tray .segmented { container-type: normal; align-items: center; min-height: 0; flex: 1; min-width: 0; padding: 0; background: none; border-radius: 0; }
 /* Three columns: the steps on the left, the day centred over the chart, "Today" on the right. */
 .metric-day { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; margin-inline: -0.5rem; font-size: var(--text-sm); }
 .metric-day-steps { display: inline-flex; gap: 0.125rem; }
 .metric-day-pick { position: relative; display: inline-flex; }
 .metric-period-label { font-weight: 500; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The day opens the browser's calendar; the field itself sits under it, out of sight. */
-.metric-day .metric-day-pick input.metric-day-input { position: absolute; inset: auto 0 0 auto; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.metric-day .metric-day-pick input.metric-day-input { position: absolute; inset: auto 0 0 auto; width: 0.0625rem; height: 0.0625rem; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .metric-day-end { display: flex; justify-content: flex-end; align-items: center; gap: 0.375rem; margin-right: 0.5rem; }
 .metric-extra { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-.metric-extra > .segmented { flex: 1; }
-
+.metric-extra > .segmented .segmented-item { padding-inline: 1.25rem; }
 
 .metric-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink-muted); }
 
@@ -30,14 +31,14 @@
 .weigh-in-delete { margin-right: auto; }
 .weigh-in-confirm { margin-right: auto; font-size: var(--text-sm); color: var(--ink); }
 
-
 /* The picker (lifts, muscles, activities): pinned chips and an "All" button that opens the list. */
-.metric-picker { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.1rem 0.1rem 0.3rem; scrollbar-width: none; }
+.metric-picker { position: relative; display: flex; gap: 0.125rem; align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 0.25rem; border-radius: var(--radius-control); background: var(--surface-less-light); overflow-x: auto; scrollbar-width: none; }
 .metric-picker::-webkit-scrollbar { display: none; }
-.metric-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.25rem; max-width: 14rem; padding: 0 0.9rem; border: 0.0625rem solid var(--border-light); border-radius: 999px; background: var(--surface-lighter); font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--ink); cursor: pointer; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metric-chip-search { justify-content: center; width: 2.25rem; padding: 0; color: var(--ink-muted); }
+.metric-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.25rem; min-height: calc(var(--tray) - 0.5rem); max-width: 14rem; padding: 0 0.875rem; border: 0; border-radius: var(--radius-nested); background: none; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--ink-muted); cursor: pointer; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-chip-search { justify-content: center; width: calc(var(--tray) - 0.5rem); padding: 0; color: var(--ink-muted); }
 .metric-chip-search:hover { color: var(--ink); }
-.metric-chip.active { border-color: var(--primary); background: var(--primary); color: var(--surface-lighter); }
+.metric-chip:hover { color: var(--ink); }
+.metric-chip.active { background: var(--selected); color: var(--ink); font-weight: 600; }
 .metric-list { list-style: none; margin: 0; padding: 0; }
 .metric-list-item { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.5rem 0.25rem; border: none;background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
 .metric-list li:first-child .metric-list-item { border-top: none; }
@@ -48,15 +49,10 @@
 .metric-list-change { min-width: 3.5rem; font-size: var(--text-sm); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .metric-list-change.tone-good { color: var(--trend-up); }
 .metric-list-change.tone-bad { color: var(--trend-down); }
-.metric-search { width: 100%; height: var(--field-height); margin-bottom: 0.5rem; padding: 0 0.85rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-md); background: var(--surface-light); font: inherit; color: var(--ink); }
-
-@media (max-width: 768px) {
-    .metric-body { padding: 1rem 1rem 6rem; gap: 0.75rem; }
-    .metric-range-tray .segmented-item, .metric-bucket-btn { min-height: 2.5rem; }
-}
-@media (max-width: 480px) {
+.metric-search { width: 100%; height: var(--field-height); margin-bottom: 0.5rem; padding: 0 0.875rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-md); background: var(--surface-light); font: inherit; color: var(--ink); }
+@media (max-width: 30rem) {
     /* Seven ranges and the averaging ("Daily") share one row. */
-    .metric-range-tray .segmented-item { padding-inline: 0.15rem; font-size: var(--text-xs); }
+    .metric-range-tray .segmented-item { padding-inline: 0.125rem; font-size: var(--text-xs); }
 }
 
 /* The VO2 max estimate from a run (#211). */
@@ -64,4 +60,4 @@
 .vo2-estimate .vo2-estimate-value { color: var(--ink-muted); }
 .vo2-estimate-value b { font-size: var(--text-2xl); color: var(--ink); }
 .vo2-estimate .vo2-estimate-note { color: var(--ink-muted); }
-.vo2-estimate a { display: inline-block; padding-block: 0.25rem; margin-block: -0.25rem; color: var(--primary-muted); text-decoration: underline; text-underline-offset: 2px; }
+.vo2-estimate a { display: inline-block; padding-block: 0.25rem; margin-block: -0.25rem; color: var(--primary-muted); text-decoration: underline; text-underline-offset: 0.125rem; }

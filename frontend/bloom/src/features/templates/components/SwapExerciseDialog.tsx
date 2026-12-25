@@ -37,7 +37,7 @@ function SwapExerciseDialog({ current, exercises, present, canKeep, onSelect, on
                 <div className="exercise-swap-scope" role="group" aria-label={t("Where to swap")}>
                     <Chip selected={!keep || !online} onClick={() => setKeep(false)}>{t("Just today")}</Chip>
                     <Chip selected={keep && online} disabled={!online} onClick={() => setKeep(true)}>{t("Also in the template")}</Chip>
-                    {!online && <p className="tool-hint">{t("Changing the template needs a connection.")}</p>}
+                    {!online && <p className="ui-field-hint">{t("Changing the template needs a connection.")}</p>}
                 </div>
             )}
             <ExerciseLibrary exercises={others} suggested={similar} onSaved={onSaved} onSelect={e => onSelect(e, keep && online)} />

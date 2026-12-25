@@ -31,6 +31,25 @@ take something away.
   | A hint | `Tooltip` (a few words), `InfoHint` (an explanation behind ⓘ) |
   | Page and card titles | `PageHeader`, `CardHeader`, `SectionHeader` + `MoreLink` |
 
+## Page frame, corners, selected
+- **Every page body is `.page-body`** (`+ .reading` for one column, `+ .sections` for titled sections). It sets the side
+  padding (`--page-pad`, so content starts under the page title), the gap under the header (`--page-top`), between cards
+  (`--grid-gap`) and between sections (`--section-gap`). A page never sets its own padding, width or outer gap.
+- **Corners go by role**: `--radius-lg` a surface, `--radius-md` what sits in it, `--radius-control` what you press (round),
+  `--radius-mark` a small boxed letter (W, A1: a squircle, never a circle),
+  `--radius-pop` menus, `--radius-round` bars and avatars, `--radius-sm|extra-sm` tiny marks. Never a literal radius.
+- **Selected is flat, never a shadow**: one of several in a tray is white on the tray (`--selected`); something on by itself
+  (a filter chip, the page you're on) gets the green tint (`--on-bg`, `--on-ink`).
+- **Never `px`**: every size is `rem`, media queries too (`@media (max-width: 48rem)`), tested in `noPx.test.ts`. An icon's `size={16}` is sixteenths of a rem.
+- **Where you are is square, what you press is round**: `.nav-item` (sidebar, More sheet, profile sections, a doc's contents) is the one style for navigation.
+- **A time or a length is picked, not typed in a bare number box**: `TimePicker` (a time of day), `LengthPicker` (how long), next to `DatePicker`.
+- **A page styles its layout, the kit styles the parts**: buttons are `Button`, labels and fields `Field` + `Input`, a white box `.ui-card`, a quiet box `.ui-panel`,
+  headings `.ui-section-title` / `.ui-card-title` / `.ui-stat-group-label`, a small grey line `.ui-field-hint` (`.error` when it went wrong), nothing here yet `EmptyState`.
+- **Weights are 400, 500, 600, 700**; padding, margin and gap are steps of 0.125rem.
+- **A tray of choices has one height**: `--tray` (a button's; a field's inside a `Field`) or `--tray-sm`. What's in it is never
+  taller than it is wide.
+- A kit component imports its own stylesheet, so it never depends on which page was opened before.
+
 ## 2. Buttons
 - **Every button is a pill** (`--btn-radius: 999px`); icon-only buttons are circles. No square buttons, anywhere.
 - **One primary (green) per view.** In a page header that's the main action ("Log workout"); everything else in

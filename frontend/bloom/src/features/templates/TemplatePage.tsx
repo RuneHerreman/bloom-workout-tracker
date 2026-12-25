@@ -52,16 +52,19 @@ const TemplatePage = () => {
     const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
     const [userGear, setUserGear] = useState<string[]>(() => peekMe()?.gear ?? []);
 
-    useEffect(() => {
-        getTemplates().then(tpls => {
-            setTemplates(tpls);
-            setLoading(false);
-        });
+    const [failed, setFailed] = useState(false);
+    const loadTemplates = useCallback(() => {
+        setFailed(false);
+        getTemplates().then(setTemplates).catch(() => setFailed(true)).finally(() => setLoading(false));
         searchExercises().then(exs => {
             setExercises(Object.fromEntries(exs.map(e => [e.id, e])));
-        });
-        getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
+        }).catch(() => null);
     }, []);
+
+    useEffect(() => {
+        loadTemplates();
+        getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
+    }, [loadTemplates]);
 
     function exportTemplates(list: WorkoutTemplate[]) {
         downloadBlob(buildTemplatesJson(list, exercises), templatesFilename(list));
@@ -284,6 +287,8 @@ const TemplatePage = () => {
                     templates={listed}
                     selectedId={selectedId}
                     loading={loading}
+                    failed={failed}
+                    onRetry={() => { setLoading(true); loadTemplates(); }}
                     onSelect={handleSelect}
                 />
                 <div className="panel-detail">

@@ -15,7 +15,7 @@ export default function LimitSuggestion({ fuel, onChange }: { fuel: CardioFuel; 
         setGutLimit(grams).then(onChange, () => {}).finally(() => setBusy(false));
     };
     return (
-        <div className="fuel-suggestion" role="status">
+        <div className="ui-panel fuel-suggestion" role="status">
             <p>{next > fuel.limitGramsPerHour
                 ? t("Your stomach has been fine. Try {grams} g/h?", { grams: next })
                 : t("Your stomach had trouble. Go down to {grams} g/h?", { grams: next })}</p>

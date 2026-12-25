@@ -238,7 +238,7 @@ export function Vo2MaxMetric({ def }: { def: MetricDef }) {
         return (
             <div className="metric-page">
                 <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
-                <div className="metric-body">{card}{peer}</div>
+                <div className="page-body reading metric-body">{card}{peer}</div>
             </div>
         );
     return <MetricPage title={def.title} model={{ ...model, refBand: band }} {...rangeProps(p)}>{card}{peer}</MetricPage>;

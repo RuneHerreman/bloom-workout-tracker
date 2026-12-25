@@ -1,3 +1,5 @@
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import StatGrid from "../../components/ui/StatGrid.tsx";
@@ -13,8 +15,8 @@ function CriticalSpeed() {
     if (!predictions || !data || (!data.data && !data.gap)) return null;
     const fit = data.data;
     return (
-        <section className="metric-panel critical-speed" aria-labelledby="critical-speed">
-            <h2 id="critical-speed" className="metric-section-title">{t("Critical speed")}</h2>
+        <Card as="section" className="metric-panel" aria-label={t("Critical speed")}>
+            <CardHeader title={t("Critical speed")} />
             {fit
                 ? (
                     <>
@@ -28,7 +30,7 @@ function CriticalSpeed() {
                 )
                 : <p className="metric-note">{csGap(data.gap!)}</p>}
             <MethodLink to="critical-speed" />
-        </section>
+        </Card>
     );
 }
 

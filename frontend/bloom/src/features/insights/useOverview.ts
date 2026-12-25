@@ -15,12 +15,12 @@ const overviewCache = createSwrCache<Overview>("insights-overview", lastingStora
 
 /**
  * What the index tiles draw, in one call. `data` is undefined only until the very first answer; after that the
- * previous one stands in while a fresh one loads.
+ * previous one stands in while a fresh one loads. `failed`: it didn't come; `retry` asks again.
  */
-export function useOverview(): Overview | undefined {
+export function useOverview() {
     const nutrition = useFeature("nutrition"), health = useFeature("healthData"), cardio = useFeature("cardio"), science = useFeature("trainingScience");
     // The settings say which sections the server works out; a change of them asks again.
-    return useSwr(overviewCache, lastUser()?.id, () => getInsightsOverview(localToday()), [nutrition, health, cardio, science]).data;
+    return useSwr(overviewCache, lastUser()?.id, () => getInsightsOverview(localToday()), [nutrition, health, cardio, science]);
 }
 
 /** Gets the overview ready before Insights is opened; only when there is none yet (it takes the server a while). */

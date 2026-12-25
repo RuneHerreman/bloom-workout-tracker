@@ -138,7 +138,7 @@ function ProgramEditor({ program, templates, onSave, onCancel }: ProgramEditorPr
 
                 <section className="program-editor-section" aria-labelledby="program-days">
                     <div className="program-editor-head is-start">
-                        <h3 id="program-days" className="program-editor-heading">{t("Days")}</h3>
+                        <h3 id="program-days" className="ui-card-title">{t("Days")}</h3>
                         <span className="program-muted">{t("{trainingDays} a week", { trainingDays })}</span>
                     </div>
                     <ul className="program-plan">
@@ -164,7 +164,7 @@ function ProgramEditor({ program, templates, onSave, onCancel }: ProgramEditorPr
 
                 <section className="program-editor-section" aria-labelledby="program-weeks">
                     <div className="program-editor-head">
-                        <h3 id="program-weeks" className="program-editor-heading">{t("Weeks")}</h3>
+                        <h3 id="program-weeks" className="ui-card-title">{t("Weeks")}</h3>
                         <div className="program-presets" role="group" aria-label={t("Start from")}>
                             {showStrength && PRESETS.map(p => <Chip key={p.id} selected={preset.strength === p.id} onClick={() => pickStrength(p.id)}>{p.label}</Chip>)}
                             {showCardio && RACE_PRESETS.map(p => <Chip key={p.id} selected={preset.cardio === p.id} onClick={() => pickRace(p.id)}>{p.label}</Chip>)}

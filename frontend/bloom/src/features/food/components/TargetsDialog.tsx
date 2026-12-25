@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Check } from "../../../components/icons/index.tsx";
@@ -91,7 +92,7 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targe
                         <div className="food-targets-suggest-head">
                             <h3 id="food-targets-suggest-title">{t("Bloom suggests")}</h3>
                             {onGoal && (
-                                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>{goal ? t("Change goal") : t("Set a goal")}</button>
+                                <Button variant="link" onClick={onGoal}>{goal ? t("Change goal") : t("Set a goal")}</Button>
                             )}
                         </div>
                         <p className="food-targets-suggest-kcal"><b>{formatKcal(bloom.kcal)}</b>{" "}{t("kcal a day")}</p>
@@ -109,7 +110,7 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targe
                         )}
                         {inUse
                             ? <span className="food-targets-in-use"><Check size={16} aria-hidden />{" "}{t("In use")}</span>
-                            : <button type="button" className="button-component modern food-targets-use" onClick={() => fill(bloom)}>{t("Use these")}</button>}
+                            : <Button variant="secondary" className="food-targets-use" onClick={() => fill(bloom)}>{t("Use these")}</Button>}
                     </section>
                 )}
                 <div className="food-macro-fields food-targets-fields">
@@ -119,19 +120,17 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targe
                     <NumberField label={t("Carbs")} unit="g" value={carbs} onChange={setCarbs} />
                 </div>
                 {forTyped && !macrosMatch && (
-                    <button type="button" className="food-text-btn food-action-btn food-suggest-btn" onClick={() => fill(forTyped)}>
-                        {t("Fill in macros for {value} kcal", { value: formatKcal(typedKcal!) })}
-                    </button>
+                    <Button variant="link" onClick={() => fill(forTyped)}>{t("Fill in macros for {value} kcal", { value: formatKcal(typedKcal!) })}</Button>
                 )}
-                {!bloom && <p className="tool-hint">
+                {!bloom && <p className="ui-field-hint">
                     {save
                         ? t("These apply from today; earlier days keep their targets.")
                         : <>{t("Not sure? The")}{" "}<Link to="/tools/macro-calculator">{t("macro calculator")}</Link>{" "}{t("works them out from your weight trend and goal.")}</>}
                 </p>}
-                {error && <p className="food-error" role="alert">{error}</p>}
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 <div className="food-actions">
-                    <button type="button" className="food-text-btn" onClick={onClose}>{t("Cancel")}</button>
-                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? t("Saving…") : saveLabel}</button>
+                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                    <Button variant="primary" type="submit" disabled={saving}>{saving ? t("Saving…") : saveLabel}</Button>
                 </div>
             </form>
         </Overlay>

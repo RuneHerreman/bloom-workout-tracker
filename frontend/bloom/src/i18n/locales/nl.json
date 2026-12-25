@@ -405,6 +405,9 @@
   "No wind": "Windstil",
   "Wind {kmh} km/h {value}": "Wind {kmh} km/u {value}",
   "Rain or snow {value} mm": "Regen of sneeuw {value} mm",
+  "Couldn't load your templates.": "Kon je templates niet laden.",
+  "Couldn't load your insights.": "Kon je inzichten niet laden.",
+  "Couldn't load your dashboard.": "Kon je dashboard niet laden.",
   "Couldn't load your workouts.": "Kon je trainingen niet laden.",
   "That didn't work for every workout. The rest are still here.": "Dat lukte niet voor elke training. De rest staat hier nog.",
   "Name, A to Z": "Naam, A tot Z",
@@ -3402,8 +3405,9 @@
   "critical speed did better": "deed de kritische snelheid het beter",
   "Riegel did better": "deed Riegel het beter",
   "{label}: critical speed {value}% off, Riegel {value2}% off over {checks} of your records, so {verdict}.": "{label}: kritische snelheid zat er {value}% naast, Riegel {value2}%, over {checks} van je records, dus {verdict}.",
-  "a clear change": "een duidelijke verandering",
-  "within your normal range": "binnen je normale bereik",
+  "Bigger than your usual day-to-day swings.": "Groter dan je gewone schommelingen van dag tot dag.",
+  "Within your usual day-to-day swings.": "Binnen je gewone schommelingen van dag tot dag.",
+  "How we work this out": "Hoe we dit berekenen",
   "Normal range": "Normaal bereik",
   "Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.": "Je cijfers schommelen van dag tot dag. Bloom onderscheidt een echte verandering van die schommeling met de typische fout van Hopkins: hoever je metingen de afgelopen 90 dagen van hun eigen trend afwijken.",
   "Normal range formula": "Formule normaal bereik",
@@ -3719,5 +3723,7 @@
   "When to start each bottle and sip": "Wanneer je elke fles begint en drinkt",
   "A few sips every 15 minutes, none in the last 10.": "Elke 15 minuten een paar slokken, niet in de laatste 10.",
   "Each {ml} ml bottle: {grams} g sugar and a pinch of salt.": "Per fles van {ml} ml: {grams} g suiker en een snuifje zout.",
-  "+ {grams} g protein": "+ {grams} g eiwit"
+  "+ {grams} g protein": "+ {grams} g eiwit",
+  "Pick a time": "Kies een tijd",
+  "{count} min": "{count} min"
 }

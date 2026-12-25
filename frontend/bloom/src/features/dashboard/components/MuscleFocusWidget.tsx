@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
@@ -19,7 +20,7 @@ function MuscleFocusWidget({ focus, loading }: { focus: MuscleFocus; loading?: b
             <CardHeader title={t("Training focus")} subtitle={loading ? "\u00a0" : [t("Last 4 weeks"), sessions].filter(Boolean).join(" · ")} />
             {loading ? <Skeleton height="17rem" radius="var(--radius-md)" />
                 : focus.muscles.length === 0
-                    ? <p className="widget-empty">{t("No strength training in the last four weeks.")}</p>
+                    ? <EmptyState>{t("No strength training in the last four weeks.")}</EmptyState>
                     : (
                         <>
                             <div className="muscle-scale" aria-hidden>

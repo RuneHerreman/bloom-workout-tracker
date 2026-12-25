@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import type { CheckInAnswers } from "../../health/api.ts";
 import {t} from "../../../i18n/index.ts";
 
@@ -63,8 +63,8 @@ function ReadinessCheckInOverlay({ onSubmit, onSkip }: ReadinessCheckInOverlayPr
                 ))}
                 {error && <p className="error-banner" role="alert">{t("Your check-in couldn't be saved. Try again, or skip it.")}</p>}
                 <div className="check-in-actions">
-                    <Button text={t("Skip")} style="grey" disabled={saving} onClick={onSkip} />
-                    <Button text={t("Start session")} style="green" disabled={!complete || saving} onClick={submit} />
+                    <Button variant="secondary" disabled={saving} onClick={onSkip}>{t("Skip")}</Button>
+                    <Button variant="primary" disabled={!complete || saving} onClick={submit}>{t("Start session")}</Button>
                 </div>
             </div>
         </Overlay>

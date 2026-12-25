@@ -1,3 +1,4 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import type { ReactNode } from "react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import MetricTile, { SkeletonTile } from "../../components/ui/MetricTile.tsx";
@@ -212,7 +213,7 @@ function useHeartDay(o: Overview | undefined, today: string): HeartDay | null | 
 
 /** Insights: every metric as a tile, grouped. Each opens its own graph. */
 function InsightsIndexPage() {
-    const o = useOverview();
+    const { data: o, failed, retry } = useOverview();
     const { preferences } = usePreferences();
     const hide = preferences.privacy.hideSensitiveNumbers;
     const showEnergy = preferences.modules.nutrition && preferences.feedback.energyBalance;
@@ -224,8 +225,8 @@ function InsightsIndexPage() {
     return (
         <div className="insights-index">
             <HeaderComponent title={t("Insights")} />
-            <div className="insights-index-body">
-                {sections.map(s => (
+            <div className="page-body sections insights-index-body">
+                {!o && failed ? <LoadFailed onRetry={retry}>{t("Couldn't load your insights.")}</LoadFailed> : sections.map(s => (
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
                         <SectionHeader id={`ins-${s.key}`} title={s.title} />
                         <TileGrid>

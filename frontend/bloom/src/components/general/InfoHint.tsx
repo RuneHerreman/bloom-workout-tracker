@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Info } from "../icons/index.tsx";
+import { CircleHelp, Info } from "../icons/index.tsx";
 import Sheet from "../ui/Sheet.tsx";
 import {t} from "../../i18n/index.ts";
 
@@ -11,13 +11,15 @@ interface InfoHintProps {
     /** Accessible label for the trigger icon. */
     label?: string;
     size?: number;
+    /** A "?" instead of the "i": how a number was worked out, rather than what a word means. */
+    help?: boolean;
 }
 
 /**
  * Small "i" trigger that explains a term. A tap or click opens a `Sheet`: a bottom sheet on phones, a popover with a
  * caret above that. Escape, an outside click or the trigger again closes it.
  */
-function InfoHint({ title, children, label = t("More info"), size = 12 }: InfoHintProps) {
+function InfoHint({ title, children, label = t("More info"), size = 12, help }: InfoHintProps) {
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,7 @@ function InfoHint({ title, children, label = t("More info"), size = 12 }: InfoHi
                 aria-haspopup="dialog"
                 onClick={() => setOpen(o => !o)}
             >
-                <Info size={size} />
+                {help ? <CircleHelp size={size} /> : <Info size={size} />}
             </button>
             {open && (
                 <Sheet title={title ?? label} anchor={triggerRef} onClose={() => setOpen(false)} width={18}>

@@ -1,3 +1,5 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
+import LoadFailed from "../../../components/ui/LoadFailed.tsx";
 import { useState } from "react";
 import type { WorkoutTemplate } from "../api.ts";
 import { type FilterType, dominantType, matchesFilter } from "../templateUtils.ts";
@@ -13,10 +15,12 @@ interface TemplateSideBarProps {
     templates: WorkoutTemplate[];
     selectedId: string | null;
     loading: boolean;
+    failed?: boolean;
+    onRetry: () => void;
     onSelect: (id: string) => void;
 }
 
-function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateSideBarProps) {
+function TemplateSideBar({ templates, selectedId, loading, failed, onRetry, onSelect }: TemplateSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<FilterType>>(new Set());
 
 
@@ -38,10 +42,12 @@ function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateS
             <div className="feature-sidebar-list" tabIndex={0} role="region" aria-label={t("Templates")}>
                 {loading ? (
                     <SidebarSkeleton withHeader={false} />
+                ) : failed && templates.length === 0 ? (
+                    <LoadFailed onRetry={onRetry}>{t("Couldn't load your templates.")}</LoadFailed>
                 ) : visible.length === 0 ? (
-                    <p className="feature-sidebar-empty">
+                    <EmptyState>
                         {templates.length === 0 ? t("No templates yet — create one to plan your sessions.") : t("No templates match.")}
-                    </p>
+                    </EmptyState>
                 ) : (
                     visible.map(entry => (
                         <TemplateSidebarCard

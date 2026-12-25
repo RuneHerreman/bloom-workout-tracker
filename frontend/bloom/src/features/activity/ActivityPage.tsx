@@ -29,7 +29,7 @@ import { locale } from "../../i18n/index.ts";
 function ActivitySection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
     return (
         <section className="activity-section" aria-labelledby={`activity-${id}`}>
-            <h2 className="activity-section-title" id={`activity-${id}`}>{title}</h2>
+            <h2 className="ui-section-title" id={`activity-${id}`}>{title}</h2>
             {children}
         </section>
     );
@@ -91,7 +91,7 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
                 back={{ to: `/logbook/${id}`, label: t("Logbook"), onClick: goBack }}
                 actions={streams && <Button variant="soft" icon={<GitCompareArrows size={14} />} to={`/activities/${id}/compare${exerciseQuery(exercise)}`}>{t("Compare")}</Button>}
             />
-            <div className="activity-body">
+            <div className="page-body sections activity-body">
                 {!settled && (
                     <div aria-busy="true" className="activity-loading">
                         <Skeleton height="4rem" />

@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Card from "../../../components/ui/Card.tsx";
@@ -46,7 +47,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
 
     if (!data && !failed) return <div className="today-health today-bones"><Skeleton width="11rem" height="1rem" /><Skeleton width="min(22rem, 100%)" height="0.8rem" /></div>;
-    if (!data) return <p className="today-empty">{t("Couldn't load today's health data.")}</p>;
+    if (!data) return <EmptyState>{t("Couldn't load today's health data.")}</EmptyState>;
 
     const readiness = data.answer?.readiness ?? null;
     // An answer kept from before #324 has no unusualNights.
@@ -56,9 +57,9 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     const anything = hasToday(facts);
     if (!anything && !unusual && (!readiness || readiness.state === "NoData")) {
         return (
-            <p className="today-empty">
+            <EmptyState>
                 {t("No sleep, recovery or steps yet.")}{" "}<Link to="/profile/connections" className="widget-link">{t("Connect an app")}</Link>
-            </p>
+            </EmptyState>
         );
     }
 

@@ -111,7 +111,7 @@ function NewTokenForm({ onCreated, onCancel }: {
     }
 
     return (
-        <form className="profile-form profile-subform" onSubmit={submit} aria-label={t("New access token")}>
+        <form className="profile-form ui-panel profile-subform" onSubmit={submit} aria-label={t("New access token")}>
             {error && <div className="error-banner">{error}</div>}
             <Field label={t("Name")}><Input value={name} maxLength={64} required autoFocus placeholder={t("e.g. Health Connect bridge")} onChange={e => setName(e.target.value)} /></Field>
             <fieldset className="profile-fieldset">
@@ -143,7 +143,7 @@ function SecretReveal({ name, secret, onDone }: { name: string; secret: string; 
     }
 
     return (
-        <div className="profile-subform token-reveal" role="status">
+        <div className="ui-panel profile-subform token-reveal" role="status">
             <p><b>{name}</b>{" "}{t("is ready. Copy it now: Bloom won't show it again.")}</p>
             <p className="token-secret"><code aria-label={t("Your new token")}>{secret}</code></p>
             <p className="ui-setting-hint">{t("Send it as")}{" "}<code>Authorization: Bearer …</code></p>

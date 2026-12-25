@@ -59,7 +59,7 @@ export function WeightMetric({ def }: { def: MetricDef }) {
             },
             legend: [
                 { label: t("Trend"), color: "var(--chart-1)", kind: "line", note: t("Your weight with the day-to-day water and food swings smoothed out.") },
-                { label: t("Scale weight"), color: "var(--chart-1)", kind: "dot", note: p.bucket === "Day" ? t("What the scale said.") : t("The average scale reading per {value}.", { value: p.bucket.toLowerCase() }) },
+                { label: t("Scale weight"), color: "var(--chart-1)", kind: "reading", note: p.bucket === "Day" ? t("What the scale said.") : t("The average scale reading per {value}.", { value: p.bucket.toLowerCase() }) },
             ],
             facts: inRange.length > 1 ? [
                 { label: t("Rate"), value: hide ? HIDDEN : days >= 7 ? t("{value} kg/week", { value: signed(((last.trend - first.trend) / days) * 7, 2) }) : "–" },

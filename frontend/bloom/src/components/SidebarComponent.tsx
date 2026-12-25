@@ -13,7 +13,7 @@ import { t } from "../i18n/index.ts";
 
 
 function navClass({ isActive }: { isActive: boolean }) {
-    return `sidebar-item${isActive ? " active" : ""}`;
+    return `nav-item${isActive ? " active" : ""}`;
 }
 
 function SidebarComponent() {

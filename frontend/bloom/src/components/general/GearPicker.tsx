@@ -1,3 +1,4 @@
+import Button from "../ui/Button.tsx";
 import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Check, Backpack, Settings2, X } from "../icons/index.tsx";
@@ -40,17 +41,13 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                     </button>
                 </span>
             ))}
-            <button
+            <Button variant="ghost" icon={<Backpack size={14} />}
                 ref={btnRef}
-                type="button"
-                className="button-component modern gear-picker-trigger"
+                className="gear-picker-trigger"
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen(o => !o)}
-            >
-                <Backpack size={14} />
-                {selected.length ? t("Gear") : t("Add gear")}
-            </button>
+            >{selected.length ? t("Gear") : t("Add gear")}</Button>
             {open && (
                 <Sheet title={t("Your gear")} anchor={btnRef} width={15} onClose={() => setOpen(false)} menu>
                     {options.length === 0 ? (

@@ -53,7 +53,7 @@ function SessionPlanList({ plan }: { plan: GetSessionPlanOutput }) {
     const notes = plan.advice ? adviceLines(plan.advice) : [];
     return (
         <div className="plan-list">
-            {notes.length > 0 && <p className="plan-note">{notes[0]}</p>}
+            {notes.length > 0 && <p className="ui-panel plan-note">{notes[0]}</p>}
             <ol className="plan-exercises">
                 {plan.exercises.map(ex => {
                     const unit = unitText(ex.weightUnit);

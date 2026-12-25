@@ -43,7 +43,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
     const summary = zoneSeconds.map((s, z) => t("Zone {value} {value2}, {value3} percent", { value: z + 1, value2: formatClock(s), value3: pct[z] })).join("; ");
 
     return (
-        <div className="activity-zones" data-testid="zones">
+        <div className="ui-card activity-zones" data-testid="zones">
             <div className="activity-zones-bar" role="img" aria-label={t("Time in zone. {summary}", { summary })}>
                 {zoneSeconds.map((s, z) => s > 0 && (
                     <span key={z} className="activity-zones-seg" style={{ flexGrow: s, flexBasis: 0, background: zoneColourVar(z) }} />
@@ -87,7 +87,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                     </tfoot>
                 </table>
             </div>
-            <p className="zones-hint">
+            <p className="ui-field-hint zones-hint">
                 <Link to="/profile/body#zones">{t("Change zones")}</Link>
                 <InfoHint title={t("Time in zone")}>{t("Stopped time isn't counted. Change your zones and every activity is recounted.")}</InfoHint>
             </p>

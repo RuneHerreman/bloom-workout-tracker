@@ -1,12 +1,12 @@
-.zones-hint { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+
 
 .zones-table-scroll {
     max-width: 34rem;
     overflow-x: auto;
     background: var(--surface-lighter);
     border: 0.0625rem solid var(--border);
-    border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
 }
 .zones-zone-name { font-weight: 400; color: var(--ink-muted); margin-left: 0.25rem; }
 
@@ -15,6 +15,6 @@
     width: 0.75rem;
     height: 0.75rem;
     margin-right: 0.5rem;
-    border-radius: 0.2rem;
+    border-radius: var(--radius-extra-sm);
     vertical-align: -0.05rem;
 }

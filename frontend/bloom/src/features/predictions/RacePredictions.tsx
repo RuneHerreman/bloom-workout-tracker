@@ -1,3 +1,5 @@
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { formatTime } from "../goals/goalText.ts";
 import { useLoad } from "../insights/metric/useLoad.ts";
@@ -19,12 +21,12 @@ function RacePredictions() {
     const { data } = useLoad(on ? "race-predictions" : null, getRacePredictions);
     if (!on || !data) return null;
     return (
-        <section className="metric-panel race-predictions" aria-labelledby="race-predictions">
-            <h2 id="race-predictions" className="metric-section-title">{t("Race predictions")}</h2>
+        <Card as="section" className="metric-panel" aria-label={t("Race predictions")}>
+            <CardHeader title={t("Race predictions")} />
             <DataTable label={t("Race predictions")} columns={COLUMNS} data={data.races} getRowId={r => r.key} density="compact" />
             <p className="metric-note">{raceNote(data)}</p>
             <MethodLink to="predictions" />
-        </section>
+        </Card>
     );
 }
 

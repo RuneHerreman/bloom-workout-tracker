@@ -303,8 +303,8 @@ function MacroPage() {
         <div className="insights-page tool-page">
             <PageHeader title={t("Macro calculator")} subtitle={t("A daily calorie and macro target, worked out from your own numbers")} />
 
-            <div className="tool-body">
-                <div className={`tool-peek${heroShown ? " away" : ""}`} aria-hidden>
+            <div className="page-body tool-body">
+                <div className={`tool-peek overlay${heroShown ? "" : " shown"}`} aria-hidden>
                     <span>{plan ? `P ${plan.macros.proteinG} · F ${plan.macros.fatG} · C ${plan.macros.carbsG} g` : t("Daily target")}</span>
                     <b>{plan ? `${kcal(plan.kcal)} kcal` : "—"}</b>
                 </div>
@@ -345,23 +345,21 @@ function MacroPage() {
                                 <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>{t("Save to profile")}</Button>
                             </div>
                         )}
-                        {age === null && <p className="tool-hint">{t("Add your date of birth in your")}{" "}<Link to="/profile/body">{t("profile")}</Link>.</p>}
+                        {age === null && <p className="ui-field-hint">{t("Add your date of birth in your")}{" "}<Link to="/profile/body">{t("profile")}</Link>.</p>}
                     </div>
 
-                    <div className="tool-field">
-                        <span>{t("Goal")}</span>
+                    <Field label={t("Goal")}>
                         <Segmented label={t("Goal")} fill value={saved.goal} onChange={pickGoal} options={GOALS} />
-                    </div>
+                    </Field>
 
                     {saved.goal !== "maintain" && (
-                        <div className="tool-field">
-                            <span>{t("Rate")}{" "}<em>{t("per week")}</em></span>
+                        <Field label={<>{t("Rate")}{" "}<em>{t("per week")}</em></>}>
                             <Segmented label={t("Rate per week")} fill className="two-line" value={String(saved.rate)} onChange={r => save({ rate: Number(r) })}
                                 options={RATES[saved.goal].map(r => ({
                                     value: String(r),
                                     label: w ? <>{signed((w * (saved.goal === "lose" ? -r : r)) / 100, 1)} kg<small>{num(r, 2)}%</small></> : `${num(r, 2)}%`,
                                 }))} />
-                        </div>
+                        </Field>
                     )}
 
                     {saved.goal !== "maintain" && (
@@ -370,23 +368,16 @@ function MacroPage() {
                         </Field>
                     )}
 
-                    <div className="tool-field">
-                        <span className="tool-label-hint">
-                            {t("Protein")}{" "}<em>{t("g per kg")}</em>
-                            <InfoHint title={t("Protein")} label={t("How much protein?")}>
-                                <p>{t("1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.")}</p>
-                            </InfoHint>
-                        </span>
+                    <Field label={<>{t("Protein")}{" "}<em>{t("g per kg")}</em></>} info={t("1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.")}>
                         <Segmented label={t("Protein per kg")} fill value={String(proteinPerKg)} onChange={p => save({ protein: Number(p) })}
                             options={PROTEIN_OPTIONS.map(p => ({ value: String(p), label: num(p), suggested: p === recommendedProtein }))} />
-                    </div>
+                    </Field>
 
                     {!measured && (
-                        <div className="tool-field">
-                            <span>{t("Activity")}</span>
+                        <Field label={t("Activity")}>
                             <ActivityPicker value={activeKey} suggested={suggestedActivity} onChange={k => setActivity(k as ActivityKey)}
                                 options={ACTIVITY_LEVELS.map(a => ({ key: a.key, label: a.label, desc: ACTIVITY_DESC[a.key] }))} />
-                        </div>
+                        </Field>
                     )}
                 </Card>
 
@@ -418,7 +409,7 @@ function MacroPage() {
                                         {realKgPerWeek !== 0 && <span className="tool-sum-rate">{" "}{t("· {value} kg a week", { value: signed(realKgPerWeek, 1) })}</span>}
                                         {arrival && targetKg !== null && <span className="tool-sum-rate">{" "}{t("· {value} kg by {value2}", { value: num(targetKg), value2: formatArrival(arrival) })}</span>}
                                     </p>
-                                    {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="tool-muted">{t("Your target now is {value} kcal.", { value: kcal(currentKcal) })}</p>}
+                                    {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="ui-field-hint">{t("Your target now is {value} kcal.", { value: kcal(currentKcal) })}</p>}
                                     {plan.capped && (
                                         <p className="tool-note">{saved.goal === "lose" ? t("That rate") : t("Your maintenance")}{" "}{t("would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives.")}{" "}{saved.goal === "lose" ? t("Pick a slower rate.") : t("Days you didn't log in full can make it read too low.")}</p>
                                     )}
@@ -426,7 +417,7 @@ function MacroPage() {
                             ) : (
                                 <>
                                     <p className="tool-result-value tool-result-empty">—</p>
-                                    <p className="tool-muted">{t("Add {missing} to work out a target.", { missing: missing ?? "" })}</p>
+                                    <p className="ui-field-hint">{t("Add {missing} to work out a target.", { missing: missing ?? "" })}</p>
                                 </>
                             )}
                         </div>
@@ -457,7 +448,7 @@ function MacroPage() {
                                 {plan.macros.lowCarb && <p className="tool-note">{t("Carbs end up under 2 g per kg at this target, which can make hard training feel heavy.")}</p>}
                             </>
                         ) : (
-                            <p className="tool-muted">{t("Your protein, fat and carbs show up here.")}</p>
+                            <p className="ui-field-hint">{t("Your protein, fat and carbs show up here.")}</p>
                         )}
                     </Card>
 
@@ -469,7 +460,7 @@ function MacroPage() {
                                 <PlanChart points={recentWeights} kgPerWeek={realKgPerWeek} weeks={PROJECTION_WEEKS}
                                     targetKg={targetError ? null : targetKg} />
                             ) : (
-                                <p className="tool-muted">
+                                <p className="ui-field-hint">
                                     {staleWeight
                                         ? t("No recent weigh-ins to compare with. Log your weight a few times a week and your trend shows up here.")
                                         : t("Weigh in a few times over the next weeks and your trend shows up here, next to the plan.")}

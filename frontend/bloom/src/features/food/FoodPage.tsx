@@ -1,3 +1,5 @@
+import Button from "../../components/ui/Button.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, CircleCheck, CirclePartial, Goal, Settings2, SlidersHorizontal, TrendingUp, Upload, Nutrition } from "../../components/icons/index.tsx";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -319,7 +321,7 @@ function FoodContent() {
             {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
                 <div className="food-checkin-line">
                     <span className="food-muted">{targets ? t("Fixed targets") : t("No targets for this day")}</span>
-                    <button type="button" className="food-text-btn food-action-btn" onClick={openTargets}>{targets ? t("Edit targets") : t("Set targets")}</button>
+                    <Button variant="link" onClick={openTargets}>{targets ? t("Edit targets") : t("Set targets")}</Button>
                 </div>
             )}
         </>
@@ -376,15 +378,11 @@ function FoodContent() {
                 action={
                     <span className="food-page-actions">
                         {/* Every nutrient of the day (vitamins, minerals, the breakdowns), next to the day picker. */}
-                        <button type="button" className="food-header-chip"
-                            onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>
-                            <Nutrition size={18} aria-hidden /><span>{t("Nutrients")}</span>
-                        </button>
+                        <Button variant="soft" className="food-header-chip" icon={<Nutrition aria-hidden />}
+                            onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>{t("Nutrients")}</Button>
                         <Menu label={t("Food actions")} actions={menuActions} />
                         <span className="food-date-picker">
-                            <button ref={dateButton} type="button" className="food-icon-btn food-date-btn" title={t("Go to a day")} aria-expanded={calendarOpen} onClick={openPicker}>
-                                <CalendarDays size={18} aria-hidden /><span className="sr-only">{t("Go to a day")}</span>
-                            </button>
+                            <Button variant="ghost" iconOnly icon={<CalendarDays size={18} aria-hidden />} ref={dateButton} className="food-date-btn" label={t("Go to a day")} aria-expanded={calendarOpen} onClick={openPicker} />
                             <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
                                 onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
                             {calendarOpen && (
@@ -404,9 +402,9 @@ function FoodContent() {
                 </Overlay>
             )}
 
-            <div className="food-body">
+            <div className="page-body food-body">
                 <div className="food-rail">
-                    <div className={`food-top${folded ? " is-folded" : ""}`}>
+                    <div className={`ui-card food-top${folded ? " is-folded" : ""}`}>
                         <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
                             onSelect={setDate} onWeek={setWeek} />
                         {settled || entries.length > 0
@@ -414,7 +412,7 @@ function FoodContent() {
                             : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
                         {showMealsLeft && date === today && nextMeal && <MealsLeft plan={nextMeal} onAdd={hour => add(hour)} />}
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
-                        <p className="food-notice-line" role="status">{notice}</p>
+                        <p className="ui-field-hint" role="status">{notice}</p>
                     </div>
                     {checkInBlock && pendingCheckIn && (
                         <aside className="food-side" aria-label={t("Weekly check-in")}>
@@ -424,9 +422,9 @@ function FoodContent() {
                 </div>
 
                 {settled?.error && !day ? (
-                    <p className="food-error food-load-error" role="alert">{settled.error}</p>
+                    <LoadFailed onRetry={() => { setResult(null); load(date); }}>{t("Couldn't load this day.")}</LoadFailed>
                 ) : !settled && entries.length === 0 ? (
-                    <div className="food-log"><Skeleton className="food-skeleton-meal" height="24rem" radius="var(--widget-border-radius)" /></div>
+                    <div className="food-log"><Skeleton className="food-skeleton-meal" height="24rem" radius="var(--radius-lg)" /></div>
                 ) : (
                     <div className="food-log">
                         <FoodTimeline day={date} entries={entries} from={foodTimelineFrom} to={foodTimelineTo}

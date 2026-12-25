@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search } from "../../../components/icons/index.tsx";
 import Sheet from "../../../components/ui/Sheet.tsx";
@@ -33,6 +33,12 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
     const [open, setOpen] = useState(false);
     const [q, setQ] = useState("");
     const searchRef = useRef<HTMLButtonElement>(null);
+    const row = useRef<HTMLDivElement>(null);
+    // The picked one is always in view, also when it sits past the edge of a phone.
+    useLayoutEffect(() => {
+        const on = row.current?.querySelector<HTMLElement>(".active");
+        if (row.current && on) row.current.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - row.current.clientWidth / 2;
+    }, [selected, items.length]);
     const go = (id: string) => navigate({ pathname: `${base}/${encodeURIComponent(id)}`, search: params.toString() }, { replace: true });
     const shown = items.slice(0, chips);
     if (selected && !shown.some(i => i.id === selected)) {
@@ -42,7 +48,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
     const filtered = q ? items.filter(i => i.name.toLowerCase().includes(q.toLowerCase())) : items;
     return (
         <>
-            <div className="metric-picker">
+            <div className="metric-picker" ref={row}>
                 {items.length > 1 && (
                     <button ref={searchRef} type="button" className="metric-chip metric-chip-search" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={allLabel} title={allLabel}>
                         <Search size={16} aria-hidden />

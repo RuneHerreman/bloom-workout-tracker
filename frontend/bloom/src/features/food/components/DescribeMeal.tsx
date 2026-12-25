@@ -68,7 +68,7 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButto
                         e.preventDefault();
                         e.currentTarget.form?.requestSubmit();
                     }} />
-                {error && <p className="food-error" role="alert">{error}</p>}
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 <div className="food-describe-actions">
                     <Button type="submit" variant={plated ? "secondary" : "primary"} busy={busy} disabled={!text.trim()}>{t("Add to plate")}</Button>
                     {logButton}

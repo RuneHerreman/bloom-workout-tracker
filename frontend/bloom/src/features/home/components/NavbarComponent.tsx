@@ -1,4 +1,4 @@
-import ButtonComponent from "../../../components/general/ButtonComponent.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import {t} from "../../../i18n/index.ts";
 
@@ -14,11 +14,11 @@ function NavbarComponent() {
                 </div>
                 <div id="home-navbar-buttons">
                     {isAuthenticated ? (
-                        <ButtonComponent text={t("Open app")} target="/dashboard" style="green"/>
+                        <Button variant="primary" to="/dashboard">{t("Open app")}</Button>
                     ) : !isLoading && (
                         <>
-                            <ButtonComponent text={t("Log In")} target={"login"} style="white"/>
-                            <ButtonComponent text={t("Sign Up")} target={"signup"} style="green"/>
+                            <Button variant="secondary" to="login">{t("Log In")}</Button>
+                            <Button variant="primary" to="signup">{t("Sign Up")}</Button>
                         </>
                     )}
                 </div>

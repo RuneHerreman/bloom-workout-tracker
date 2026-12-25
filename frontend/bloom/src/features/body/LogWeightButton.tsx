@@ -1,3 +1,6 @@
+import Input from "../../components/ui/Input.tsx";
+import Field from "../../components/ui/Field.tsx";
+import Button from "../../components/ui/Button.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Scale } from "../../components/icons/index.tsx";
 import { getBody, logBody, localToday, formatEntryDate, type BodyEntry } from "./api.ts";
@@ -90,60 +93,46 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
 
     return (
         <div className={`log-weight ${className}`}>
-            <button
+            <Button variant="secondary" icon={<Scale size={15} />}
                 ref={triggerRef}
-                type="button"
-                className="button-component modern log-weight-trigger"
+                className="log-weight-trigger"
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => (open ? setOpen(false) : openPopover())}
-            >
-                <Scale size={15} />{" "}{t("Log weight")}
-            </button>
+            >{t("Log weight")}</Button>
 
             {open && (
                 <Sheet title={t("Log weight")}
                     anchor={triggerRef} width={19} onClose={() => setOpen(false)}>
                 <form className="log-weight-form" onSubmit={submit} noValidate>
-                    {last && <p className="log-weight-last">{t("Last: {value} kg · {value2}", { value: fmt(last.weightKg), value2: formatEntryDate(last.date) })}</p>}
+                    {last && <p className="ui-field-hint">{t("Last: {value} kg · {value2}", { value: fmt(last.weightKg), value2: formatEntryDate(last.date) })}</p>}
 
                     <div className="log-weight-fields">
-                        <label className="tool-field">
-                            <span>{t("Weight")}</span>
-                            <span className="tool-input-unit">
-                                <input ref={weightRef} type="text" inputMode="decimal" autoComplete="off" aria-label={t("Weight in kg")}
+                        <Field label={t("Weight")}>
+                            <Input suffix="kg" ref={weightRef} type="text" inputMode="decimal" autoComplete="off" aria-label={t("Weight in kg")}
                                     value={weight} onChange={e => setWeight(e.target.value)} placeholder="0" />
-                                <span aria-hidden>kg</span>
-                            </span>
-                        </label>
-                        <label className="tool-field">
-                            <span>{t("Body fat")}{" "}<em>{t("optional")}</em></span>
-                            <span className="tool-input-unit">
-                                <input type="text" inputMode="decimal" autoComplete="off" aria-label={t("Body fat in percent")}
+                        </Field>
+                        <Field label={<>{t("Body fat")}{" "}<em>{t("optional")}</em></>}>
+                            <Input suffix="%" type="text" inputMode="decimal" autoComplete="off" aria-label={t("Body fat in percent")}
                                     value={bodyFat} onChange={e => setBodyFat(e.target.value)}
                                     placeholder={!hideNumbers && sameDay?.bodyFatPct != null ? fmt(sameDay.bodyFatPct) : lastBodyFat != null ? fmt(lastBodyFat) : "—"} />
-                                <span aria-hidden>%</span>
-                            </span>
-                        </label>
+                        </Field>
                     </div>
 
-                    <div className="tool-field">
-                        <span aria-hidden>{t("Day")}</span>
+                    <Field label={t("Day")}>
                         <DatePicker value={date} max={localToday()} required onChange={setDate} aria-label={t("Day")} />
-                    </div>
+                    </Field>
 
                     {sameDay && (
-                        <p className="log-weight-note">
+                        <p className="ui-field-hint">
                             {t("Replaces {value} kg on this day", { value: fmt(sameDay.weightKg) })}{sameDay.bodyFatPct != null ? t("; body fat stays {value}% unless you enter one", { value: fmt(sameDay.bodyFatPct) }) : ""}.
                         </p>
                     )}
-                    {error && <p className="log-weight-error" role="alert">{error}</p>}
+                    {error && <p className="ui-field-hint error" role="alert">{error}</p>}
 
                     <div className="log-weight-actions">
-                        <button type="button" className="log-weight-cancel" onClick={() => setOpen(false)}>{t("Cancel")}</button>
-                        <button type="submit" className="button-component green" disabled={state !== "idle"}>
-                            {state === "saved" ? t("Saved") : state === "saving" ? t("Saving…") : t("Save")}
-                        </button>
+                        <Button variant="ghost" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
+                        <Button variant="primary" type="submit" disabled={state !== "idle"}>{state === "saved" ? t("Saved") : state === "saving" ? t("Saving…") : t("Save")}</Button>
                     </div>
                 </form>
                 </Sheet>

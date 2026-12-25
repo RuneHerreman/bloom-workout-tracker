@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import "./ui.css";
 
 interface Reading {
@@ -12,7 +13,7 @@ interface ChartReadoutProps {
     /** The hovered point; it swaps in place of `rest` (the date as label, the point's value). */
     hovered?: Reading | null;
     /** A smaller stat on the right ("Change", "+0.4 kg"); it stays while hovering. */
-    side?: Reading & { tone?: "good" | "bad" };
+    side?: Reading & { tone?: "good" | "bad"; /** A small "?" behind the label. */ hint?: ReactNode };
     /** One line for a small chart in a stack (GPX analysis): the title on the left, the value on the right. */
     compact?: boolean;
 }
@@ -28,7 +29,7 @@ function ChartReadout({ rest, hovered, side, compact }: ChartReadoutProps) {
             </div>
             {side && (
                 <div className="ui-readout-side">
-                    <span className="ui-readout-label">{side.label}</span>
+                    <span className="ui-readout-label">{side.label}{side.hint}</span>
                     <span className={`ui-readout-diff${side.tone ? ` tone-${side.tone}` : ""}`}>{side.value}{side.unit && <span className="ui-readout-unit"> {side.unit}</span>}</span>
                 </div>
             )}

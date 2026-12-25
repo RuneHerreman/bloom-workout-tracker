@@ -3,17 +3,36 @@ import { locale } from "../../i18n/index.ts";
 
 const DAY = 86_400_000;
 
-/** Rounds the value range out to 1/2/2.5/5 × 10ⁿ steps so ticks read 60, 80, 100… Handles negatives (energy balance). */
+/** Value ticks people count in (1, 2, 5 × 10ⁿ), at most six, inside a range that keeps close to the data: no empty bands. */
 export function niceScale(min: number, max: number, count = 4): { lo: number; hi: number; ticks: number[] } {
     if (min === max) { min -= 1; max += 1; }
-    const raw = Math.max((max - min) / count, 1e-6);
-    const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) ?? 10 * mag;
-    const lo = Math.floor(min / step) * step;
-    const hi = Math.ceil(max / step) * step;
+    const raw = Math.max((max - min) / (count + 1.25), 1e-6);
+    const mag = 10 ** Math.floor(Math.log10(raw) + 1e-9);
+    const step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw - 1e-9) ?? 10 * mag;
     const ticks: number[] = [];
-    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1000) / 1000);
-    return { lo, hi, ticks };
+    for (let k = Math.ceil(min / step - 1e-9); k * step <= max + step * 1e-9; k++) ticks.push(Math.round(k * step * 1000) / 1000 || 0); // || 0: never "-0"
+    return { lo: min, hi: max, ticks };
+}
+
+const CLOCK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400];
+
+/** The same for minutes shown as a time (22:45): steps of 5, 10, 15, 30 seconds, whole minutes, quarters and hours. */
+export function clockScale(min: number, max: number): { lo: number; hi: number; ticks: number[] } {
+    if (min === max) { min -= 1; max += 1; }
+    const lo = min * 60, hi = max * 60;
+    const step = CLOCK_STEPS.find(s => (hi - lo) / s <= 5.25) ?? 14_400;
+    const ticks: number[] = [];
+    for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi; k++) ticks.push((k * step) / 60);
+    return { lo: min, hi: max, ticks };
+}
+
+/** Kilos in tonnes, "500 t". */
+export const weightLabel = (kg: number) => (kg ? `${(kg / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })} t` : "0");
+
+/** Minutes as "22:45", or "1:05:00" from an hour up. */
+export function clockLabel(minutes: number): string {
+    const s = Math.round(minutes * 60), pad = (n: number) => String(n).padStart(2, "0");
+    return s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
 }
 
 /** About `count` date ticks inside [from, to]: on days or Mondays for short spans, on the 1st of months for long ones. */
@@ -51,10 +70,11 @@ export function dateTickLabel(t: number, prev: number | undefined, span: number)
     return yearChanged ? `${month} ’${String(d.getFullYear()).slice(2)}` : month;
 }
 
-/** Axis numbers: full under 10,000, compact above (12K, 1.2M). */
-export function compactNumber(v: number): string {
+/** Axis numbers: full under 10,000, compact above (12K, 1.2M). `step` between the ticks decides the decimals, so no two read the same. */
+export function compactNumber(v: number, step?: number): string {
     const a = Math.abs(v);
     if (a >= 1_000_000) return `${+(v / 1_000_000).toFixed(1)}M`;
-    if (a >= 10_000) return `${+(v / 1000).toFixed(0)}K`;
-    return v.toLocaleString("en-US", { maximumFractionDigits: a < 10 ? 1 : 0 });
+    if (a >= 10_000) return `${+(v / 1000).toFixed(step != null && step < 1000 ? 1 : 0)}K`;
+    const decimals = step == null ? (a < 10 ? 1 : 0) : Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    return v.toLocaleString("en-US", { maximumFractionDigits: decimals });
 }

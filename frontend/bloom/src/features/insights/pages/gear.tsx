@@ -1,5 +1,6 @@
+import { useParams } from "react-router-dom";
+import Button from "../../../components/ui/Button.tsx";
 import { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
 import { peekExercises, searchExercises } from "../../exercises/api.ts";
 import { getMe, peekMe } from "../../auth/api.ts";
@@ -79,7 +80,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
                 <Picker base={metricPath("gear")} selected={item?.name ?? null} allLabel={t("All gear")}
                     items={gear.items.map(g => ({ id: g.name, name: g.name, meta: g.total.km ? t("{value} km in all", { value: fmt(g.total.km) }) : t("{sessions} sessions in all", { sessions: g.total.sessions }) }))} />
             ) : null}
-            controls={gear && !gear.items.length ? <Link to="/profile/training" className="text-btn">{t("Add gear in your profile")}</Link> : undefined} />
+            controls={gear && !gear.items.length ? <Button variant="secondary" to="/profile/training">{t("Add gear in your profile")}</Button> : undefined} />
     );
 }
 

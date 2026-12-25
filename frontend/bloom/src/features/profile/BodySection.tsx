@@ -40,7 +40,7 @@ function BodySection({
         <Card as="section" className="profile-section" id="body">
             <CardHeader title={t("Body")} subtitle={t("For calorie and macro targets")} />
             <FieldGrid>
-                <Field label={t("Weight")} hint={lastWeighIn ? (lastWeighIn.date === localToday() ? t("Logged today") : t("Logged {value}", { value: formatEntryDate(lastWeighIn.date) })) : undefined}>
+                <Field long label={t("Weight")} hint={lastWeighIn ? (lastWeighIn.date === localToday() ? t("Logged today") : t("Logged {value}", { value: formatEntryDate(lastWeighIn.date) })) : undefined}>
                     <div className="profile-weight">
                         <span className="profile-weight-value"><Num value={weight.toLocaleString("en-GB", { maximumFractionDigits: 2 })} unit="kg" /></span>
                         <LogWeightButton onLogged={handleLogged} />

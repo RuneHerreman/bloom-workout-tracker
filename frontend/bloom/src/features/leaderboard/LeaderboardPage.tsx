@@ -144,7 +144,7 @@ function LeaderboardContent() {
                 }
             />
 
-            <div className="lb-body">
+            <div className="page-body">
                 <div className="lb-toolbar">
                     <Segmented label={t("Ranking metric")} value={metric} onChange={setMetric} options={METRICS.map(m => {
                         const Icon = METRIC_ICONS[m.value];

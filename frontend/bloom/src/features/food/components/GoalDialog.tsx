@@ -1,3 +1,6 @@
+import Segmented from "../../../components/general/Segmented.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useId, useState, type FormEvent } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { CheckInData, MacroSplit, NutritionGoalData, Weekday, WeightGoal } from "../types.ts";
@@ -86,102 +89,57 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
     return (
         <Overlay title={t("Goal and weekly check-in")} onClose={onClose} panelClassName="food-dialog">
             <form className="food-form" onSubmit={submit} noValidate>
-                <div className="tool-field">
-                    <span>{t("Goal")}</span>
-                    <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Goal")}>
-                        {GOALS.map(g => (
-                            <button key={g.value} type="button" role="radio" aria-checked={value.goal === g.value}
-                                className={`segmented-item${value.goal === g.value ? " active" : ""}`} onClick={() => pickGoal(g.value)}>
-                                {g.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <Field label={t("Goal")}>
+                    <Segmented label={t("Goal")} fill value={value.goal} onChange={pickGoal} options={GOALS} />
+                </Field>
 
                 {value.goal !== "Maintain" && (
-                    <div className="tool-field">
-                        <span>{t("Rate")}{" "}<em>{t("% of body weight per week")}</em></span>
-                        <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Rate per week")}>
-                            {rates.map(r => (
-                                <button key={r} type="button" role="radio" aria-checked={value.ratePct === r}
-                                    className={`segmented-item${value.ratePct === r ? " active" : ""}`}
-                                    onClick={() => setValue(v => ({ ...v, ratePct: r }))}>
-                                    {num(r)}%
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                    <Field label={<>{t("Rate")}{" "}<em>{t("% of body weight per week")}</em></>}>
+                        <Segmented label={t("Rate per week")} fill value={String(value.ratePct)} onChange={r => setValue(v => ({ ...v, ratePct: Number(r) }))}
+                            options={rates.map(r => ({ value: String(r), label: `${num(r)}%` }))} />
+                    </Field>
                 )}
 
                 <div className="food-macro-fields">
-                    <div className="tool-field">
-                        <span id={`${uid}-protein`}>{t("Protein")}</span>
-                        <Select bare aria-labelledby={`${uid}-protein`} value={String(value.proteinPerKg)} onChange={p => setValue(v => ({ ...v, proteinPerKg: Number(p) }))}
+                    <Field label={t("Protein")}>
+                        <Select aria-labelledby={`${uid}-protein`} value={String(value.proteinPerKg)} onChange={p => setValue(v => ({ ...v, proteinPerKg: Number(p) }))}
                             options={(PROTEIN_OPTIONS.includes(value.proteinPerKg) ? PROTEIN_OPTIONS : [...PROTEIN_OPTIONS, value.proteinPerKg].sort())
                                 .map(p => ({ value: String(p), label: t("{value} g per kg", { value: num(p) }) }))} />
-                    </div>
-                    <div className="tool-field">
-                        <span id={`${uid}-checkin`}>{t("Check-in day")}</span>
-                        <Select bare aria-labelledby={`${uid}-checkin`} value={value.checkInDay} onChange={d => setValue(v => ({ ...v, checkInDay: d as Weekday }))}
+                    </Field>
+                    <Field label={t("Check-in day")}>
+                        <Select aria-labelledby={`${uid}-checkin`} value={value.checkInDay} onChange={d => setValue(v => ({ ...v, checkInDay: d as Weekday }))}
                             options={WEEKDAYS.map((d, i) => ({ value: d, label: weekdayName(i) }))} />
-                    </div>
+                    </Field>
                 </div>
 
-                <div className="tool-field">
-                    <span>{t("Carbs and fat")}</span>
-                    <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Carbs and fat")}>
-                        {SPLITS.map(s => (
-                            <button key={s.value} type="button" role="radio" aria-checked={value.split === s.value}
-                                className={`segmented-item${value.split === s.value ? " active" : ""}`}
-                                onClick={() => setValue(v => ({ ...v, split: s.value }))}>
-                                {s.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <Field label={t("Carbs and fat")}>
+                    <Segmented label={t("Carbs and fat")} fill value={value.split} onChange={split => setValue(v => ({ ...v, split }))} options={SPLITS} />
+                </Field>
 
                 {splitAvailable && (
                     <>
-                        <div className="tool-field">
-                            <span>{t("Calories")}</span>
-                            <div className="segmented tool-segmented food-day-split" role="radiogroup" aria-label={t("Calories per day")}>
-                                <button type="button" role="radio" aria-checked={shift === 0}
-                                    className={`segmented-item${shift === 0 ? " active" : ""}`}
-                                    onClick={() => setValue(v => ({ ...v, trainingShiftPct: 0 }))}>
-                                    {t("Same every day")}
-                                </button>
-                                <button type="button" role="radio" aria-checked={shift > 0}
-                                    className={`segmented-item${shift > 0 ? " active" : ""}`}
-                                    onClick={() => setValue(v => ({ ...v, trainingShiftPct: v.trainingShiftPct || 10 }))}>
-                                    {t("More on training days")}
-                                </button>
-                            </div>
-                        </div>
+                        <Field label={t("Calories")}>
+                            <Segmented label={t("Calories per day")} fill value={shift > 0 ? "training" : "same"}
+                                onChange={x => setValue(v => ({ ...v, trainingShiftPct: x === "same" ? 0 : v.trainingShiftPct || 10 }))}
+                                options={[{ value: "same", label: t("Same every day") }, { value: "training", label: t("More on training days") }]} />
+                        </Field>
                         {shift > 0 && (
-                            <div className="tool-field">
-                                <span>{t("On training days")}{" "}<em>{t("rest days get less")}</em></span>
-                                <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Extra on training days")}>
-                                    {SHIFTS.map(s => (
-                                        <button key={s} type="button" role="radio" aria-checked={shift === s}
-                                            className={`segmented-item${shift === s ? " active" : ""}`}
-                                            onClick={() => setValue(v => ({ ...v, trainingShiftPct: s }))}>
-                                            +{s}%
-                                        </button>
-                                    ))}
-                                </div>
-                                <p className="tool-hint">{t("The week adds up to the same. A day counts as a training day once you log a workout.")}</p>
-                            </div>
+                            <Field label={<>{t("On training days")}{" "}<em>{t("rest days get less")}</em></>}>
+                                <Segmented label={t("Extra on training days")} fill value={String(shift)} onChange={x => setValue(v => ({ ...v, trainingShiftPct: Number(x) }))}
+                                    options={SHIFTS.map(x => ({ value: String(x), label: `+${x}%` }))} />
+                                <p className="ui-field-hint">{t("The week adds up to the same. A day counts as a training day once you log a workout.")}</p>
+                            </Field>
                         )}
                     </>
                 )}
 
-                <p className="tool-hint">
+                <p className="ui-field-hint">
                     {t("Every {checkInDay} Bloom suggests calories and macros from what you actually burn and your goal. You accept, edit or skip it; nothing changes on its own.", { checkInDay: weekdayName(WEEKDAYS.indexOf(value.checkInDay)) })}
                 </p>
-                {error && <p className="food-error" role="alert">{error}</p>}
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 <div className="food-actions">
-                    <button type="button" className="food-text-btn" onClick={onClose}>{t("Cancel")}</button>
-                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? t("Saving…") : t("Save goal")}</button>
+                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                    <Button variant="primary" type="submit" disabled={saving}>{saving ? t("Saving…") : t("Save goal")}</Button>
                 </div>
             </form>
         </Overlay>

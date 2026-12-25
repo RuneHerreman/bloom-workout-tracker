@@ -37,7 +37,7 @@ function MetricTile({ title, period, chart, value, unit, empty, to, state, compa
                 <span className="ui-tile-period">{period}</span>
             </span>
             <span className="ui-tile-chart">
-                {loading ? (compact ? <Skeleton height="0.5rem" radius="999px" /> : <SkeletonBars />)
+                {loading ? (compact ? <Skeleton height="0.5rem" radius="var(--radius-round)" /> : <SkeletonBars />)
                     : empty ? <span className="ui-tile-empty">{empty}</span> : chart}
             </span>
             <span className="ui-tile-foot">

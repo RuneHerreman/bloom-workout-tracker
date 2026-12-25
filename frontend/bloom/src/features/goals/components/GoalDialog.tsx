@@ -157,7 +157,7 @@ function GoalDialog({ exercises, logs, onClose, onCreated }: GoalDialogProps) {
                 </Field>
 
                 {isBody(kind) && <p className="goal-hint">{t("Starts from your last weigh-in. Your calorie targets stay as they are.")}</p>}
-                {error && <p className="goal-error" role="alert">{error}</p>}
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 <div className="goal-actions end">
                     <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
                     <Button type="submit" variant="primary" busy={saving}>{t("Set goal")}</Button>

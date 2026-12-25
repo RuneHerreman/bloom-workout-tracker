@@ -110,7 +110,7 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                     <ChartReadout
                         rest={{ label: t("Now"), value: num(projection.startWeightKg), unit: "kg" }}
                         side={{ label: t("In {weeks} weeks", { weeks }), value: num(last.mid), unit: "kg" }} />
-                    <p className="tool-muted">
+                    <p className="ui-field-hint">
                         {t("About {kg} kg by {date}, somewhere between {low} and {high} kg.", {
                             kg: num(last.mid), date: fmtDate(last.ends), low: num(last.band[0]), high: num(last.band[1]),
                         })}
@@ -135,17 +135,17 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                                     }} />
                                 <Area type="monotone" dataKey="band" stroke="none" fill="var(--viz-1)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
                                 <Line type="linear" dataKey="plan" stroke="var(--viz-axis)" strokeWidth={2} strokeDasharray="6 5" dot={false} activeDot={false} isAnimationActive={false} />
-                                <Line type="monotone" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.5} strokeLinecap="round" dot={false}
+                                <Line type="monotone" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round" dot={false}
                                     activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
                             </ComposedChart>
                         </ResponsiveContainer>
                     </div>
                     <Legend items={[
-                        { label: t("What if"), color: "var(--viz-1)" },
+                        { label: t("What if"), color: "var(--viz-1)", kind: "line" },
                         { label: t("Range"), color: "color-mix(in srgb, var(--viz-1) 25%, transparent)" },
-                        { label: t("Plan"), color: "var(--viz-axis)", dashed: true },
+                        { label: t("Plan"), color: "var(--viz-axis)", kind: "dashed" as const },
                     ]} />
-                    <p className="tool-muted">
+                    <p className="ui-field-hint">
                         {formula
                             ? t("Burning about {kcal} kcal a day, from the formula: there is not enough logged data yet, or the expenditure estimate is off.", { kcal: num(projection.expenditureKcal, 0) })
                             : t("Burning about {kcal} kcal a day, measured from your food and weight.", { kcal: num(projection.expenditureKcal, 0) })}

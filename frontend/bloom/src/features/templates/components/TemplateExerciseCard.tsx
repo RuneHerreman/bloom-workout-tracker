@@ -6,7 +6,7 @@ import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } 
 import { CSS } from "@dnd-kit/utilities";
 import type { TemplateExercise, PlannedSet } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import SortableSetRow, { type RowItem } from "./SortableSetRow.tsx";
 import ExerciseLoadButton from "./ExerciseLoadButton.tsx";
 import type { LoadStyle } from "../api.ts";
@@ -131,9 +131,9 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                     {(discipline === "Run" || discipline === "Ride") && <CardioSessionFuel sport={discipline} seconds={plannedSeconds} />}
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {name}", { name: exerciseInfo?.name ?? t("exercise") })}><GripVertical size={16} /></span>
                     {onSwap && exerciseInfo && (
-                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={t("Swap {name}", { name: exerciseInfo.name })} title={t("Swap")} onClick={() => onSwap(exercise.exerciseId)}><ArrowLeftRight size={14} /></button>
+                        <Button variant="ghost" size="sm" iconOnly icon={<ArrowLeftRight size={14} />} className="exercise-delete-btn exercise-swap-btn" label={t("Swap {name}", { name: exerciseInfo.name })} onClick={() => onSwap(exercise.exerciseId)} />
                     )}
-                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={t("Remove {name}", { name: exerciseInfo?.name ?? t("exercise") })} onClick={() => onDelete?.(exercise.exerciseId)}><X size={14} /></button>
+                    <Button variant="ghost" size="sm" iconOnly icon={<X size={14} />} className="exercise-delete-btn" tabIndex={-1} label={t("Remove {name}", { name: exerciseInfo?.name ?? t("exercise") })} onClick={() => onDelete?.(exercise.exerciseId)} />
                 </div>
             </header>
             {noteOpen && onNoteChange && (
@@ -172,14 +172,10 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                 </DndContext>
             </section>
             <section className="exercise-footer">
-                <Button text={t("Add set")} style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
+                <Button variant="ghost" icon={<PlusIcon size={15} />} onClick={handleAddSet}>{t("Add set")}</Button>
                 {!noteOpen && onNoteChange && (
-                    <Button
-                        text={t("Note")}
-                        style="modern"
-                        icon={<StickyNote size={14} />}
-                        onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
-                    />
+                    <Button variant="ghost" icon={<StickyNote size={14} />}
+                        onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}>{t("Note")}</Button>
                 )}
                 {showLoad && (
                     <ExerciseLoadButton exerciseId={exercise.exerciseId} loadStyle={exercise.loadStyle} backOffPercent={exercise.backOffPercent}
@@ -187,7 +183,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                 )}
                 {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
                     // Touch screens only (CSS): with a mouse the link appears between the cards on hover.
-                    <Button text={t("Superset")} style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.exerciseId)} />
+                    <Button variant="ghost" className="superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.exerciseId)}>{t("Superset")}</Button>
                 )}
                 {showGear && (
                     <GearPicker

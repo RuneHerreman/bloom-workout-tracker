@@ -1,3 +1,4 @@
+import EmptyState from "../../components/ui/EmptyState.tsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Sprout, Trophy } from "../../components/icons/index.tsx";
@@ -15,7 +16,6 @@ import { getPeriodSummary, type PeriodSummary } from "./api.ts";
 import { against, formatKg, formatMinutes, formatNumber, percentChange, signed } from "./format.ts";
 import { addDays, formatWeekRange, isoWeekId, startOfWeek, toIsoDate, weekFromParam, weekName } from "./weeks.ts";
 import "../../assets/css/review-shared.css";
-import ChangeNoiseTag from "../insights/ChangeNoiseTag.tsx";
 import "./review.css";
 import { locale } from "../../i18n/index.ts";
 import {t} from "../../i18n/index.ts";
@@ -24,11 +24,11 @@ type Groups = PeriodSummary["current"]["setsByMuscleGroup"];
 
 function ReviewSkeleton() {
     return (
-        <div className="review-body" role="status" aria-label={t("Loading review")}>
+        <div className="page-body" role="status" aria-label={t("Loading review")}>
             <ReviewTileSkeletons />
             <div className="review-grid">
-                <Skeleton height="16rem" radius="var(--widget-border-radius)" />
-                <Skeleton height="16rem" radius="var(--widget-border-radius)" />
+                <Skeleton height="16rem" radius="var(--radius-lg)" />
+                <Skeleton height="16rem" radius="var(--radius-lg)" />
             </div>
         </div>
     );
@@ -50,7 +50,7 @@ function MuscleSets({ current, previous, average, hasAverage }: { current: Group
         <Card as="section" aria-label={t("Sets per muscle group")}>
             <CardHeader title={t("Sets per muscle group")} subtitle={t("Working sets vs last week")} />
             {rows.length === 0
-                ? <p className="review-empty">{t("No strength sets this week.")}</p>
+                ? <EmptyState>{t("No strength sets this week.")}</EmptyState>
                 : (
                     <ul className="review-muscles">
                         {rows.map(r => (
@@ -77,7 +77,7 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
         <Card as="section" aria-label={t("Personal records")}>
             <CardHeader title={t("Personal records")} />
             {prs.length === 0
-                ? <p className="review-empty"><Trophy size={16} aria-hidden />{" "}{t("No new records this week.")}</p>
+                ? <EmptyState icon={<Trophy size={16} aria-hidden />}>{t("No new records this week.")}</EmptyState>
                 : (
                     <ul className="review-prs">
                         {prs.map(p => (
@@ -87,7 +87,6 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
                                 <span className="review-pr-meta">
                                     {t("{value} kg on {value2} kg · {value3}", { value: signed(p.weightKg - p.previousBestKg), value2: formatNumber(p.previousBestKg), value3: new Date(`${p.date}T00:00:00`).toLocaleDateString(locale(), { weekday: "short" }) })}
                                 </span>
-                                <ChangeNoiseTag clear={p.clearChange} />
                             </li>
                         ))}
                     </ul>
@@ -96,14 +95,14 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
     );
 }
 
-interface Fact { label: string; value: string; caption?: string; tag?: boolean | null }
+interface Fact { label: string; value: string; caption?: string }
 
 function Facts({ title, subtitle, facts, empty }: { title: string; subtitle?: string; facts: Fact[]; empty?: ReactNode }) {
     return (
         <Card as="section" aria-label={title}>
             <CardHeader title={title} subtitle={subtitle} />
             {facts.length > 0 && (
-                <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.tag == null ? f.caption : <>{f.caption} <ChangeNoiseTag clear={f.tag} /></> }))} />
+                <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />
             )}
             {empty}
         </Card>
@@ -141,7 +140,6 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
             label: t("Weight"),
             value: `${formatNumber(cur.health.weightKg)} kg`,
             caption: change === null ? t("first weigh-in in a while") : t("{value} kg since the weigh-in before", { value: signed(change, 1) }),
-            tag: change === null ? undefined : cur.health.weightChangeClear,
         });
     }
 
@@ -149,7 +147,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
     const cardioIdle = cur.cardio.sessions === 0;
 
     return (
-        <div className="review-body">
+        <div className="page-body">
             <div className="review-tiles">
                 <ReviewTile
                     label={t("Sessions")}
@@ -204,7 +202,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                                 { label: t("Time"), value: formatMinutes(cur.cardio.durationMinutes), caption: cmp(prev.cardio.durationMinutes, avg.cardio.durationMinutes, formatMinutes) },
                                 { label: t("Sessions"), value: formatNumber(cur.cardio.sessions), caption: cmp(prev.cardio.sessions, avg.cardio.sessions) },
                             ]}
-                            empty={cardioIdle && <p className="review-empty">{t("No cardio this week.")}</p>}
+                            empty={cardioIdle && <EmptyState>{t("No cardio this week.")}</EmptyState>}
                         />
                     )}
                     {(health.length > 0 || healthMissing) && (
@@ -212,17 +210,17 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                             title={t("Health")}
                             facts={health}
                             empty={healthMissing && (
-                                <p className="review-empty">
+                                <EmptyState>
                                     <Sprout size={16} aria-hidden />{" "}{t("No health data this week.")}{" "}
                                     <Link to="/profile/connections" className="review-link">{t("Connect a source")}</Link>
-                                </p>
+                                </EmptyState>
                             )}
                         />
                     )}
                 </div>
             </div>
             {recent && <InsightNotes page="review" max={2} />}
-            <p className="review-foot">
+            <p className="ui-field-hint">
                 {t("Weeks run Monday to Sunday (UTC), compared with the week before and the four before that.")}{" "}
                 <Link to={`/year/${monday.getFullYear()}`} className="review-link">{t("See your {value} in review", { value: monday.getFullYear() })}</Link>
             </p>

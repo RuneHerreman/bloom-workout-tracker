@@ -16,7 +16,7 @@ export interface Headline {
 export interface LegendItem {
     label: string;
     color: string;
-    kind: "line" | "dot" | "bar" | "target";
+    kind: "line" | "dot" | "reading" | "bar" | "target";
     /** One sentence on what it is. */
     note?: string;
 }
@@ -42,6 +42,8 @@ export interface MetricModel {
     refBand?: { from: number; to: number; label: string } | null;
     invert?: boolean;
     fromZero?: boolean;
+    /** What the axis counts in; see TimeChart. */
+    axis?: "clock" | "weight";
     /** Privacy: the chart keeps its shape but no numbers. */
     hideValues?: boolean;
     summary: Headline;
@@ -53,7 +55,7 @@ export interface MetricModel {
     factGroups?: StatGroup[];
     /** Newest first. */
     rows: DataRow[];
-    /** Whether the summary's change beats the usual noise (#327); null or left out: no tag. */
+    /** Whether the summary's change beats the usual noise (#327); null or left out: no "?" next to it. */
     changeClear?: boolean | null;
     /** Set by a page that charts the inside of one day (meals, sets, readings): the day shown. */
     day?: string;

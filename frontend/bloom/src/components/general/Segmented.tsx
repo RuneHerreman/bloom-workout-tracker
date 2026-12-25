@@ -1,8 +1,9 @@
+import "../ui/ui.css";
 import type { ReactNode } from "react";
 import {t} from "../../i18n/index.ts";
 
 /**
- * The shared segmented control: a tray, the picked option lifted (`.segmented` in insights-shared.css), as radios.
+ * The shared segmented control: a tray with the picked option in white, flat, as radios (`.segmented` in ui.css).
  * `fill` stretches it to its container with equal options (a form field, a sheet's toolbar); `size="sm"` is the
  * compact one for a section head.
  */
