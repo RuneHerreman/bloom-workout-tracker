@@ -71,7 +71,7 @@ export function MealOffers({ date, at, onPick }: {
     const pick = () => onPick(fit ? scaled.items.filter(i => i.food).map(i => ({ food: i.food!, grams: i.grams })) : meal.items);
     return (
         <section aria-labelledby="food-usual-heading">
-            <h3 id="food-usual-heading" className="food-pick-heading">{t("Your usual")}</h3>
+            <h3 id="food-usual-heading" className="ui-stat-group-label food-pick-heading">{t("Your usual")}</h3>
             {/* One row like the picks under it. Today, when the meal at another size fits what's left, two size chips
                 (Carbon's one-tap amounts) pick the size; the kcal follows, and tapping the row adds it at that size. */}
             <ListCard flat>
@@ -127,7 +127,7 @@ export function PlateExtras({ date, at, plate, onAdd }: {
         <>
             {goes.length > 0 && (
                 <section aria-label={t("Often eaten with this")}>
-                    <h3 className="food-pick-heading">{t("Often with {with}", { with: goes[0].with })}</h3>
+                    <h3 className="ui-stat-group-label food-pick-heading">{t("Often with {with}", { with: goes[0].with })}</h3>
                     <div className="food-offer-chips">
                         {goes.map(g => (
                             <AddChip key={g.food.id} detail={t("{value} g · {times} of {of} times", { value: formatGrams(g.grams), times: g.times, of: g.of })} onClick={() => onAdd(g.food, g.grams)}>
@@ -139,7 +139,7 @@ export function PlateExtras({ date, at, plate, onAdd }: {
             )}
             {offers.length > 0 && (
                 <section aria-label={t("To round it off")}>
-                    <h3 className="food-pick-heading">{t("To round it off")}</h3>
+                    <h3 className="ui-stat-group-label food-pick-heading">{t("To round it off")}</h3>
                     <div className="food-offer-chips">
                         {offers.map(o => (
                             <AddChip key={o.food.id} detail={`${formatGrams(o.grams)} g · +${o.amount} ${o.macro === "kcal" ? "kcal" : `g ${o.macro}`}`} onClick={() => onAdd(o.food, o.grams)}>

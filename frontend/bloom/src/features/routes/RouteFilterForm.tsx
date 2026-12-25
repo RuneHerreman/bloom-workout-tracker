@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Button from "../../components/ui/Button.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
@@ -68,12 +69,12 @@ export default function RouteFilterForm({ filters, options, onChange, action }: 
                 </Field>
             </div>
 
-            <div className="rx-filter-actions">
+            <SheetActions>
                 <Button size={action ? "md" : "sm"} variant="ghost" disabled={!isFiltered(filters)} onClick={() => onChange(NO_FILTERS)}>
                     {t("Reset filters")}
                 </Button>
                 {action}
-            </div>
+            </SheetActions>
         </form>
     );
 }

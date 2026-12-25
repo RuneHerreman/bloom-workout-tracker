@@ -1,5 +1,5 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { CheckInData, NutritionGoalData } from "../types.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import MethodLink from "../../methods/MethodLink.tsx";
@@ -55,7 +55,7 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
         return (
             <div className="food-checkin-line">
                 <span className="food-muted">{t("No goal yet")}</span>
-                <Link to="/tools/macro-calculator" className="food-text-btn food-action-btn">{t("Set goal")}</Link>
+                <Button variant="link" to="/tools/macro-calculator">{t("Set goal")}</Button>
             </div>
         );
     }
@@ -65,7 +65,7 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
                 <span className="food-muted">
                     {GOAL_LABEL[goal.goal] ?? goal.goal}{goal.goal !== "Maintain" ? t(" {ratePct}% a week", { ratePct: goal.ratePct }) : ""}{t("{value} · check-in {value2}", { value: targetText(goal, trendKg), value2: weekdayName(WEEKDAY_ORDER.indexOf(goal.checkInDay), "short") })}
                 </span>
-                <Link to="/tools/macro-calculator" className="food-text-btn food-action-btn">{t("Edit goal")}</Link>
+                <Button variant="link" to="/tools/macro-calculator">{t("Edit goal")}</Button>
             </div>
         );
     }
@@ -73,10 +73,10 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
     const daily = goal.trainingShiftPct ? t("a day on average") : t("a day");
     const change = checkIn.previousKcal === null ? null : checkIn.kcal - checkIn.previousKcal;
     return (
-        <section className="food-checkin" aria-labelledby="food-checkin-title">
+        <section className="ui-panel food-checkin" aria-labelledby="food-checkin-title">
             <div className="food-checkin-head">
-                <h3 id="food-checkin-title" className="food-checkin-title">{t("Weekly check-in")}</h3>
-                <Link to="/tools/macro-calculator" className="food-text-btn food-action-btn">{t("Edit goal")}</Link>
+                <h3 id="food-checkin-title" className="ui-card-title">{t("Weekly check-in")}</h3>
+                <Button variant="link" to="/tools/macro-calculator">{t("Edit goal")}</Button>
             </div>
             <p className="food-checkin-kcal">
                 <b>{formatKcal(checkIn.kcal)} kcal</b>
@@ -102,9 +102,9 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
                 <p className="food-checkin-note">{t("Held to 150 kcal of change this week; it keeps moving at the next check-in.")}</p>
             )}
             <div className="food-checkin-actions">
-                <button type="button" className="food-text-btn" onClick={onSkip} disabled={busy}>{t("Skip")}</button>
-                <button type="button" className="button-component modern" onClick={onEdit} disabled={busy}>{t("Edit")}</button>
-                <button type="button" className="button-component green food-primary" onClick={onAccept} disabled={busy}>{t("Accept")}</button>
+                <Button variant="ghost" onClick={onSkip} disabled={busy}>{t("Skip")}</Button>
+                <Button variant="secondary" onClick={onEdit} disabled={busy}>{t("Edit")}</Button>
+                <Button variant="primary" onClick={onAccept} disabled={busy}>{t("Accept")}</Button>
             </div>
         </section>
     );

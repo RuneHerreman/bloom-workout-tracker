@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Button from "../../components/ui/Button.tsx";
 import { Bottle } from "../../components/icons/index.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { cardioFuelOn } from "../../components/navigation.ts";
@@ -12,6 +12,7 @@ export default function CardioSessionFuel({ sport, seconds }: { sport: "Run" | "
     if (!on || minutes < 60) return null;
     const query = new URLSearchParams({ sport: sport === "Run" ? "Running" : "Cycling", time: formatMinutes(minutes) });
     return (
-        <Link className="exercise-delete-btn exercise-swap-btn exercise-fuel-btn" aria-label={t("Cardio fuel")} title={t("Cardio fuel")} to={`/tools/cardio-fuel?${query}`}><Bottle size={20} /></Link>
+        <Button variant="ghost" size="sm" iconOnly className="exercise-delete-btn exercise-swap-btn exercise-fuel-btn" label={t("Cardio fuel")}
+            to={`/tools/cardio-fuel?${query}`} icon={<Bottle size={20} />} />
     );
 }

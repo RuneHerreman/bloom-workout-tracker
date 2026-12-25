@@ -1,3 +1,7 @@
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import TimePicker from "../../../components/ui/TimePicker.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { Copy, Trash2 } from "../../../components/icons/index.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
@@ -129,10 +133,9 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
     const rest = addNutrients(dayTotals, { kcal: -n.kcal, proteinG: -n.proteinG, carbsG: -n.carbsG, fatG: -n.fatG, fibreG: null });
 
     const timeField = (
-        <label className="tool-field food-time-field">
-            <span>{t("Eaten at")}</span>
-            <input type="time" value={time} onChange={e => setTime(e.target.value)} />
-        </label>
+        <Field label={t("Eaten at")} className="food-time-field">
+            <TimePicker required aria-label={t("Eaten at")} value={time} onChange={setTime} />
+        </Field>
     );
 
     return (
@@ -144,7 +147,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
                     <RoundAction icon={<Copy size={18} />} label={t("Duplicate")} onClick={duplicate} disabled={busy} />
                 </>}
                 foot={<>
-                    {error && <p className="food-error" role="alert">{error}</p>}
+                    {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                     <div className="food-entry-fields">
                         {!quick && (
                             <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} servings={servings} error={amountError} autoFocus={false}
@@ -156,7 +159,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
                         {timeField}
                     </div>
                     <div className="food-foot-buttons">
-                        <button type="submit" className="button-component green food-primary food-foot-wide" disabled={busy}>{busy ? t("Saving…") : t("Save")}</button>
+                        <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Saving…") : t("Save")}</Button>
                     </div>
                 </>}>
                 {quick && (
@@ -167,10 +170,9 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
                             <NumberField label={t("Fat")} unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
                             <NumberField label={t("Carbs")} unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
                         </div>
-                        <label className="tool-field">
-                            <span>{t("Name")}</span>
-                            <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
-                        </label>
+                        <Field label={t("Name")}>
+                            <Input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
+                        </Field>
                     </>
                 )}
             </FoodDetail>

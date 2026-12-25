@@ -1,3 +1,4 @@
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "../../../components/icons/index.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
@@ -7,6 +8,7 @@ import { locale, t } from "../../../i18n/index.ts";
 import type { DatabaseFoodBody, FoodData, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput, ParsedGenericData } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import Button from "../../../components/ui/Button.tsx";
+import TimePicker from "../../../components/ui/TimePicker.tsx";
 import Input from "../../../components/ui/Input.tsx";
 import Field from "../../../components/ui/Field.tsx";
 import Sheet from "../../../components/ui/Sheet.tsx";
@@ -393,18 +395,16 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     function mealSection(list: SavedMealData[]) {
         return (
                                 <section aria-label={t("Saved meals")}>
-                                    <h3 className="food-pick-heading">{t("Saved meals")}</h3>
+                                    <h3 className="ui-stat-group-label food-pick-heading">{t("Saved meals")}</h3>
                                     <ListCard flat>
                                         {list.map(m => (
                                             <ListCardItem key={m.id} leading={<span className="food-pick-icon"><FoodIcon name={m.name} icon={m.icon} /></span>} trailing={<Kcal value={m.totals.kcal} />}
                                                 onClick={saving === m.id ? undefined : () => logMeal(m)}
                                                 actions={
                                                     <>
-                                                        <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
+                                                        <Button variant="ghost" className={`food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
                                                             onClick={() => removeMeal(m)} onBlur={() => setConfirmDelete(c => (c === m.id ? null : c))}
-                                                            aria-label={confirmDelete === m.id ? t("Delete {name}? Tap again", { name: m.name }) : t("Delete {name}", { name: m.name })}>
-                                                            {confirmDelete === m.id ? t("Delete?") : <X size={14} aria-hidden />}
-                                                        </button>
+                                                            aria-label={confirmDelete === m.id ? t("Delete {name}? Tap again", { name: m.name }) : t("Delete {name}", { name: m.name })}>{confirmDelete === m.id ? t("Delete?") : <X size={14} aria-hidden />}</Button>
                                                         <Menu label={t("Actions for {name}", { name: m.name })} actions={[
                                                             { label: t("Edit"), icon: <Pencil size={16} />, onSelect: () => openEditor("meals", m.id) },
                                                         ]} />
@@ -425,7 +425,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     function foodSection(list: FoodData[], heading: boolean) {
         return (
                                 <section aria-label={t("Your foods")}>
-                                    {heading && <h3 className="food-pick-heading">{t("Your foods")}</h3>}
+                                    {heading && <h3 className="ui-stat-group-label food-pick-heading">{t("Your foods")}</h3>}
                                     <ListCard flat>
                                         {list.map(f => (
                                             <ListCardItem key={f.id} leading={<span className="food-pick-icon"><FoodIcon name={f.name} icon={f.icon} /></span>} trailing={<Kcal value={f.servings[0] ? nutrientsFor(f.per100G, f.servings[0].grams).kcal : f.per100G.kcal} />} onClick={() => setStep({ kind: "amount", food: f, last: lastAmount(f) })}
@@ -559,15 +559,15 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <Sheet title={t("When")} anchor={whenButton} width={17.5} onClose={() => { setWhen(false); whenButton.current?.focus(); }}>
                         <div className="food-when">
                             <Field label={t("Time")}>
-                                <Input type="time" value={timeValue(at)} required onChange={e => {
-                                    const [h, m] = e.target.value.split(":").map(Number);
+                                <TimePicker required value={timeValue(at)} onChange={v => {
+                                    const [h, m] = v.split(":").map(Number);
                                     if (Number.isFinite(h) && Number.isFinite(m)) setAt(atTime(date, h, m));
                                 }} />
                             </Field>
                             <Calendar value={date} onPick={d => { setDate(d); setAt(atTime(d, at.getHours(), at.getMinutes())); }} />
-                            <div className="food-when-foot">
+                            <SheetActions>
                                 <Button variant="primary" onClick={() => { setWhen(false); whenButton.current?.focus(); }}>{t("Done")}</Button>
-                            </div>
+                            </SheetActions>
                         </div>
                     </Sheet>
                 )}
@@ -587,9 +587,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             {step.kind !== "pick" && step.kind !== "amount" && (
                 <div className={`food-step-title${step.kind === "plate" ? " is-plate" : ""}`}>
                     {back && (
-                        <button type="button" className="food-icon-btn food-step-back" aria-label={t("Back")} onClick={back}>
-                            <ChevronLeft size={20} aria-hidden />
-                        </button>
+                        <Button variant="ghost" iconOnly icon={<ChevronLeft size={20} aria-hidden />} label={t("Back")} onClick={back} />
                     )}
                     <p className="food-step-name">
                         {step.kind === "product" ? <FoodName name={step.product.name} brand={step.product.brand} />
@@ -629,17 +627,17 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 
             {step.kind === "pick" && tab === "foods" && (
                 <div className="food-pick">
-                    {loadError && <p className="food-error" role="alert">{loadError}</p>}
-                    {pickError && <p className="food-error" role="alert">{pickError}</p>}
+                    {loadError && <p className="ui-field-hint error" role="alert">{loadError}</p>}
+                    {pickError && <p className="ui-field-hint error" role="alert">{pickError}</p>}
                     {foods === null ? (
-                        <p className="tool-hint">{t("Loading your foods…")}</p>
+                        <p className="ui-field-hint">{t("Loading your foods…")}</p>
                     ) : (
                         <div className="food-pick-results">
                             {!q && !picker && <MealOffers date={date} at={at} onPick={addMeal} />}
 
                             {recents.length > 0 && (
                                 <section aria-labelledby="food-picks-heading">
-                                    <h3 id="food-picks-heading" className="food-pick-heading">
+                                    <h3 id="food-picks-heading" className="ui-stat-group-label food-pick-heading">
                                         {recents.some(r => r.timesAround > 0) ? t("Picks for {value}", { value: hourLabel(hour) }) : t("Recent")}
                                     </h3>
                                     <ListCard flat>
@@ -660,7 +658,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 
                             {bySource(products).map(group => (
                                 <section key={group.source} aria-label={group.source === "Generic" ? t("Common") : t("Open Food Facts")}>
-                                    <h3 className="food-pick-heading">{group.source === "Generic" ? t("Common") : t("Open Food Facts")}</h3>
+                                    <h3 className="ui-stat-group-label food-pick-heading">{group.source === "Generic" ? t("Common") : t("Open Food Facts")}</h3>
                                     <ListCard flat>
                                         {/* Products without calories after the complete ones, so the kcal column reads down. */}
                                         {[...group.items].sort((a, b) => Number(a.per100G.kcal == null) - Number(b.per100G.kcal == null)).map(p => (
@@ -674,18 +672,18 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 </ListCardItem>
                                         ))}
                                     </ListCard>
-                                    {group.source === "Generic" && dataCredit(group.items) && <p className="tool-hint">{dataCredit(group.items)}</p>}
+                                    {group.source === "Generic" && dataCredit(group.items) && <p className="ui-field-hint">{dataCredit(group.items)}</p>}
                                 </section>
                             ))}
 
                             {q && !ownFirst && own.length > 0 && foodSection(own, true)}
 
                             {!q && own.length === 0 && meals.length === 0 && foods.length === 0 && (
-                                <p className="tool-hint food-pick-empty">{t("You have no foods yet. Search Open Food Facts, or add one with its label values.")}</p>
+                                <p className="ui-field-hint food-pick-empty">{t("You have no foods yet. Search Open Food Facts, or add one with its label values.")}</p>
                             )}
                             {nothingFound && (
                                 <div className="food-no-match">
-                                    <p className="tool-hint">
+                                    <p className="ui-field-hint">
                                         {typedBarcode && current && !unavailable ? t("No product with barcode {q}. Add it with its label values.", { q })
                                             : t("No food matches “{value}”.", { value: query.trim() })}
                                     </p>
@@ -703,7 +701,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                         </div>
                     )}
 
-                    <p className="food-online-status" role="status">
+                    <p className="ui-field-hint" role="status">
                         {searching ? t("Searching Open Food Facts…")
                             : unavailable && products.length > 0 ? t("Open Food Facts isn't available right now. Generic foods and your own foods still work.")
                             : unavailable ? t("Online search isn't available right now. Your own foods still work.")
@@ -712,19 +710,15 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 
                     <div className="food-new-row">
                         {!nothingFound && (
-                            <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "new" })}>
-                                <Plus size={14} aria-hidden />{" "}{t("New food")}{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
-                            </button>
+                            <Button variant="ghost" icon={<Plus size={14} aria-hidden />} onClick={() => setStep({ kind: "new" })}>{t("New food")}{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}</Button>
                         )}
                         {!picker && (
-                            <button type="button" className="food-text-btn food-new-btn" onClick={() => openEditor("recipes")}>
-                                <CookingPot size={14} aria-hidden />{" "}{t("New recipe")}
-                            </button>
+                            <Button variant="ghost" icon={<CookingPot size={14} aria-hidden />} onClick={() => openEditor("recipes")}>{t("New recipe")}</Button>
                         )}
                     </div>
                     {/* MacroFactor: the search field at the bottom, by the thumb, with Log next to it once the plate has food. */}
                     <div className="food-pick-dock">
-                        {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                        {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
                         <div className="food-pick-dock-row">
                         <div className="food-search">
                             <Search size={17} aria-hidden />
@@ -750,7 +744,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 
             {step.kind === "pick" && tab === "describe" && (
                 <div className="food-pick">
-                    {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                    {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
                     <DescribeMeal parts={described} onParse={describe} initial={toDescribe} plated={plate.length > 0} logButton={logButton}
                         onSearch={name => { setQuery(name); setTab("foods"); }} />
                 </div>
@@ -770,7 +764,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     </div>
                     {libKind !== "meals" && (
                         <div className="food-library-head">
-                            <h3 className="food-pick-heading">{libKind === "recipes" ? t("Recipes") : t("Foods")}</h3>
+                            <h3 className="ui-stat-group-label food-pick-heading">{libKind === "recipes" ? t("Recipes") : t("Foods")}</h3>
                             <span className="food-library-sort">
                                 <ArrowDownWideNarrow size={16} aria-hidden />
                                 <Select bare aria-label={t("Sort by")} value={libSort} onChange={v => setLibSort(v as LibrarySort)}
@@ -778,12 +772,12 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             </span>
                         </div>
                     )}
-                    {foods === null ? <p className="tool-hint">{t("Loading your foods…")}</p> : (
+                    {foods === null ? <p className="ui-field-hint">{t("Loading your foods…")}</p> : (
                         <div className="food-pick-results">
                             {libKind === "meals"
-                                ? (libMeals.length > 0 ? mealSection(libMeals) : <p className="tool-hint food-pick-empty">{libFilter ? t("No saved meal matches.") : t("Put foods on the plate and tap Save as meal, or save foods from the log.")}</p>)
+                                ? (libMeals.length > 0 ? mealSection(libMeals) : <p className="ui-field-hint food-pick-empty">{libFilter ? t("No saved meal matches.") : t("Put foods on the plate and tap Save as meal, or save foods from the log.")}</p>)
                                 : libFoods.length > 0 ? foodSection(libFoods, false)
-                                : <p className="tool-hint food-pick-empty">{libFilter ? libKind === "recipes" ? t("No recipe matches “{query}”.", { query: libFilter.trim() }) : t("No food matches “{query}”.", { query: libFilter.trim() }) : libKind === "recipes" ? t("Your recipes show here.") : t("Foods you add or save show here.")}</p>}
+                                : <p className="ui-field-hint food-pick-empty">{libFilter ? libKind === "recipes" ? t("No recipe matches “{query}”.", { query: libFilter.trim() }) : t("No food matches “{query}”.", { query: libFilter.trim() }) : libKind === "recipes" ? t("Your recipes show here.") : t("Foods you add or save show here.")}</p>}
                         </div>
                     )}
                     <div className="food-pick-dock">
@@ -821,7 +815,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             {/* The foods tab and the plate log what's on the plate; the forms carry their own bottom bar. One bar at a time. */}
             {step.kind === "plate" && !pickingMealIcon && plate.length > 0 && (
                 <div className="food-sheet-foot">
-                    {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                    {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
                     <p className="food-muted food-plate-note" role="status">{plateNote}</p>
                     {mealName !== null ? (
                         // Save the plate as a meal: its name, then Save; the plate stays to log too.
@@ -841,9 +835,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             {plate.every(i => i.food) && (
                                 <Button variant="ghost" onClick={() => { setPlateNote(null); setMealName(""); }}>{t("Save as meal")}</Button>
                             )}
-                            <button type="button" className="button-component green food-primary food-foot-wide" disabled={logging} onClick={() => logAll()}>
-                                {logLabel(plate.length, plateTotals.kcal)}
-                            </button>
+                            <Button variant="primary" disabled={logging} onClick={() => logAll()}>{logLabel(plate.length, plateTotals.kcal)}</Button>
                         </div>
                     )}
                 </div>
@@ -1022,9 +1014,7 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
                     <span className="food-plate-quick-edit"><Pencil size={14} aria-hidden />{" "}{t("Edit")}</span>
                 </button>
             )}
-            <button type="button" className="food-icon-btn food-plate-remove" aria-label={t("Take {name} off the plate", { name: p.name })} onClick={onRemove}>
-                <X size={15} aria-hidden />
-            </button>
+            <Button variant="ghost" iconOnly icon={<X size={15} aria-hidden />} className="food-plate-remove" label={t("Take {name} off the plate", { name: p.name })} onClick={onRemove} />
         </li>
     );
 }
@@ -1059,7 +1049,7 @@ function PlateView({ plate, totals, day, targets, date, at, onAdd, onChange, onE
                 plate={plate.map(p => ({ foodId: p.body.foodId || null, grams: p.preview.grams ?? 0 }))} />
             <section className="food-nutrition" aria-labelledby="food-nutrition-heading">
                 <div className="food-section-head">
-                    <h3 id="food-nutrition-heading" className="food-section-title">{t("Nutrition")}</h3>
+                    <h3 id="food-nutrition-heading" className="ui-card-title">{t("Nutrition")}</h3>
                     <ScopeSwitch label={t("Show")} value={scope} onChange={setScope}
                         options={[{ value: "plate", label: t("Plate") }, { value: "day", label: t("Day") }]} />
                 </div>

@@ -409,7 +409,7 @@ test.describe("faster food logging", () => {
         await settle(page);
         await page.getByRole("button", { name: "Search for a food" }).click();
         await page.getByRole("tab", { name: "Library" }).click();
-        await expect(page.getByRole("button", { name: /Rolled oats/ })).toBeVisible();
+        await expect(page.getByRole("dialog").getByRole("button", { name: /Rolled oats/ })).toBeVisible();
         await page.getByRole("radio", { name: "Meals" }).click();
         await expect(page.getByRole("region", { name: "Saved meals" })).toContainText("Usual breakfast");
         await page.getByRole("searchbox", { name: "Filter the library" }).fill("lunch");
@@ -664,7 +664,7 @@ test.describe("expenditure estimate", () => {
                     return;
                 }
                 await expect(p.getByRole("heading", { name: "Deficit" })).toBeVisible();
-                await expect(p.getByText("Based on 5 of 7 days")).toBeVisible();
+                await expect(p.getByText("5/7 days complete")).toBeVisible();
                 await expect(p.getByText("In progress")).toBeVisible();
                 await p.getByRole("button", { name: "About Burned" }).click();
                 await expect(p.getByText(/Not checked against your weight yet/)).toBeVisible();

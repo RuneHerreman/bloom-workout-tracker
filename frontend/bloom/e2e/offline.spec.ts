@@ -31,7 +31,7 @@ test.describe("offline logging", () => {
 
     async function startFromTemplate(page: Page, name: string) {
         await page.keyboard.press("Control+k");
-        await page.getByRole("button", { name: /^Push\b/ }).click();
+        await page.getByRole("button", { name: /^Push \d/ }).click();
         await page.getByRole("textbox", { name: "Workout name" }).fill(name);
         // Long ago, so these sessions never change the dashboard and insights numbers other tests look at in parallel.
         await pickDate(page, page.getByLabel("Workout date"), "2019-03-04");
@@ -144,7 +144,7 @@ test.describe("offline logging", () => {
         await settle(page);
         await waitForOfflineCache(page);
         await page.keyboard.press("Control+k");
-        await page.getByRole("button", { name: /^Push\b/ }).click();
+        await page.getByRole("button", { name: /^Push \d/ }).click();
         await expect(page.locator(".set-row").first()).toBeVisible();
         const online = await firstSetPlaceholders(page);
         expect(online.some(p => /\d/.test(p)), "the seeded history should give placeholders").toBe(true);

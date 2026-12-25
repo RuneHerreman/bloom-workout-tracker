@@ -77,7 +77,7 @@ export function WorkoutsMetric({ def }: { def: MetricDef }) {
                 const best = pts.reduce<TrainingPoint | null>((b, x) => (!b || x.workouts > b.workouts ? x : b), null);
                 return [
                     { label: t("Training days"), value: fmt(pts.reduce((a, x) => a + x.activeDays, 0)) },
-                    ...(goal && p.bucket === "Week" ? [{ label: t("Weeks at goal"), value: t("{count} of {count2}", { count: pts.filter(x => x.activeDays >= goal).length, count2: pts.length }) }] : []),
+                    ...(goal && p.bucket === "Week" ? [{ label: t("Weeks at goal"), value: `${pts.filter(x => x.activeDays >= goal).length}/${pts.length}` }] : []),
                     { label: t("Busiest {value}", { value: p.bucket.toLowerCase() }), value: best && best.workouts ? `${best.workouts} · ${bucketLabel(best.start, p.bucket).replace(t("Week of "), "")}` : "–" },
                     { label: t("Sets per workout"), value: weeks.length ? fmt(pts.reduce((a, x) => a + x.sets, 0) / Math.max(1, pts.reduce((a, x) => a + x.workouts, 0)), 1) : "–" },
                 ];
@@ -91,7 +91,7 @@ export function WorkoutsMetric({ def }: { def: MetricDef }) {
 export function VolumeMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error } = useTraining(p);
-    const model = useMemo(() => countModel(data, loading, error, p.bucket, {
+    const model = useMemo((): MetricModel => ({ axis: "weight", ...countModel(data, loading, error, p.bucket, {
         pick: x => x.volumeKg, format: v => (v >= 10_000 ? fmt(v / 1000, 1) : fmt(v)), unit: v => (v >= 10_000 ? "t" : "kg"), seriesLabel: "Volume",
         empty: t("No weighted sets in this period yet."),
         facts: pts => {
@@ -106,7 +106,7 @@ export function VolumeMetric({ def }: { def: MetricDef }) {
             ];
         },
         row: x => ({ value: tonnes(x.volumeKg), sub: t("{sets} sets · {workouts} {value}", { sets: x.sets, workouts: x.workouts, value: unitOf(x.workouts, "workout") }) }),
-    }), [data, loading, error, p.bucket]);
+    }) }), [data, loading, error, p.bucket]);
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }
 
@@ -175,8 +175,8 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
         const top = sessions.reduce<typeof first | null>((b, s) => (!b || s.e1rmKg > b.e1rmKg ? s : b), null);
         const heaviest = sessions.reduce<typeof first | null>((b, s) => (!b || s.heaviestKg > b.heaviestKg ? s : b), null);
         if (show === "heaviest") {
-            // A new heaviest: more weight than every session before it in this period.
-            let running = -Infinity;
+            // A new heaviest: more weight than every session before it in this period. The first one is where you start, not a PR.
+            let running = sessions[0]?.heaviestKg ?? 0;
             const newHeaviest = new Set<string>();
             for (const s of sessions) if (s.heaviestKg > running) { running = s.heaviestKg; newHeaviest.add(s.workoutId); }
             const most = bucketize(sessions, s => s.date, s => s.heaviestKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
@@ -194,7 +194,7 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                 starts: most.map(b => b.start),
                 points: toPoints(most.map(b => b.start), { kg: most.map(b => b.value), pr: prs.map(b => b.value) }),
                 series: [
-                    { key: "kg", label: t("Heaviest set"), kind: "line", color: "var(--chart-1)" },
+                    { key: "kg", label: t("Heaviest set"), kind: "line", color: "var(--chart-1)", plain: true },
                     { key: "pr", label: t("New PR"), kind: "dots", color: "var(--chart-2)" },
                 ],
                 summary: {
@@ -206,8 +206,8 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                     return { value: v == null ? "–" : fmt(v, 1), unit: reps ? `kg × ${reps}` : "kg" };
                 },
                 legend: [
-                    { label: t("Heaviest set"), color: "var(--chart-1)", kind: "line", note: t("The most weight you lifted {period}, at any number of reps.", { period: p.bucket === "Day" ? t("per session") : per(p.bucket) }) },
-                    { label: t("New PR"), color: "var(--chart-2)", kind: "dot", note: t("More weight than every session before it in this period.") },
+                    { label: t("Heaviest set"), color: "var(--chart-1)", kind: "line" },
+                    { label: t("New PR"), color: "var(--chart-2)", kind: "dot" },
                 ],
                 facts: [
                     { label: t("Heaviest set"), value: heaviest ? `${fmt(heaviest.heaviestKg, 1)} kg × ${heaviest.repsAtHeaviest}` : "–" },
@@ -231,7 +231,7 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
             }),
             series: [
                 ...(prediction ? [{ key: "ahead", label: t("Projection"), kind: "line" as const, color: "var(--chart-1)", dashed: true, band: ["low", "high"] as [string, string] }] : []),
-                { key: "e1rm", label: t("Estimated 1RM"), kind: "line", color: "var(--chart-1)" },
+                { key: "e1rm", label: t("Estimated 1RM"), kind: "line", color: "var(--chart-1)", plain: true },
                 { key: "pr", label: t("Record"), kind: "dots", color: "var(--chart-2)" },
             ],
             summary: {
@@ -266,7 +266,7 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
     const name = data?.lifts.find(l => l.exerciseId === data.selected)?.name;
     return (
         <MetricPage title={name ?? def.title} model={model} {...rangeProps(p)}
-            controls={<Segmented label={t("Show")} size="sm" fill options={LIFT_SHOWS} value={show} onChange={v => setShow(v as LiftShow)} />}
+            controls={<Segmented label={t("Show")} options={LIFT_SHOWS} value={show} onChange={v => setShow(v as LiftShow)} />}
             picker={data && data.lifts.length > 0 ? (
                 <Picker base={metricPath("lifts")} selected={data.selected ?? null} allLabel={t("All lifts")}
                     items={data.lifts.map(l => ({

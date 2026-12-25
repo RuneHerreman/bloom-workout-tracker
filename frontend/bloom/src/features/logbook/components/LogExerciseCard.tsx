@@ -7,7 +7,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { peekLogs, type LoggedExercise, type LoggedSet } from "../api.ts";
 import { bestLoggedKg, weightDoubt } from "../weightDoubt.ts";
 import type { Exercise } from "../../exercises/api.ts";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import LogSortableSetRow, { type LogRowItem } from "./LogSortableSetRow.tsx";
 import { parseGpx, formatDuration, prefillSetFromGpx, type GpxStats } from "../gpxUtils.ts";
 import { workingSetNumbers, duplicateSet, defaultSet } from "../logbookUtils.ts";
@@ -244,9 +244,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     {isCardio && cardioModule && (discipline === "Run" || discipline === "Ride") && <CardioSessionFuel sport={discipline} seconds={cardioSeconds} />}
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {exerciseName}", { exerciseName })}><GripVertical size={16} /></span>
                     {onSwap && exerciseInfo && (
-                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={t("Swap {exerciseName}", { exerciseName })} title={t("Swap")} onClick={() => onSwap(exercise.order)}><ArrowLeftRight size={14} /></button>
+                        <Button variant="ghost" size="sm" iconOnly icon={<ArrowLeftRight size={14} />} className="exercise-delete-btn exercise-swap-btn" label={t("Swap {exerciseName}", { exerciseName })} onClick={() => onSwap(exercise.order)} />
                     )}
-                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={t("Remove {exerciseName}", { exerciseName })} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
+                    <Button variant="ghost" size="sm" iconOnly icon={<X size={14} />} className="exercise-delete-btn" tabIndex={-1} label={t("Remove {exerciseName}", { exerciseName })} onClick={() => onDelete(exercise.order)} />
                 </div>
                 {/* The track as a map under the exercise's name: one track or three, each sits with its exercise. */}
                 {/* One map for both, so the full track takes over from the line without the map being rebuilt. */}
@@ -291,18 +291,14 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             </section>
             {doubt && <p className="log-weight-doubt" role="status">{doubt}</p>}
             <section className="exercise-footer">
-                <Button text={isCardio ? t("Add interval") : t("Add set")} style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
+                <Button variant="ghost" icon={<PlusIcon size={15} />} onClick={handleAddSet}>{isCardio ? t("Add interval") : t("Add set")}</Button>
                 {!noteOpen && onNoteChange && (
-                    <Button
-                        text={t("Note")}
-                        style="modern"
-                        icon={<StickyNote size={14} />}
-                        onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
-                    />
+                    <Button variant="ghost" icon={<StickyNote size={14} />}
+                        onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}>{t("Note")}</Button>
                 )}
                 {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
                     // Touch screens only (CSS): with a mouse the link appears between the cards on hover.
-                    <Button text={t("Superset")} style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.order)} />
+                    <Button variant="ghost" className="superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.order)}>{t("Superset")}</Button>
                 )}
                 {showGear && (
                     <GearPicker
@@ -323,7 +319,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     ) : (
                         <>
                             <input ref={fileInputRef} type="file" accept=".gpx,.tcx" style={{ display: "none" }} onChange={handleGpxFile} />
-                            <Button text={t("Attach GPX/TCX")} style="modern" icon={<MapPin size={14} />} onClick={() => fileInputRef.current?.click()} />
+                            <Button variant="ghost" icon={<MapPin size={14} />} onClick={() => fileInputRef.current?.click()}>{t("Attach GPX/TCX")}</Button>
                         </>
                     )
                 )}

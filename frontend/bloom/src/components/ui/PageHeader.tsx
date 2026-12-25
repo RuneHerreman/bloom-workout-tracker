@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cameFrom } from "../useScrollMemory.ts";
 import { ChevronLeft, Info } from "../icons/index.tsx";
 import "./ui.css";
+import { useBelow } from "../../hooks/useBelow.ts";
 import {t} from "../../i18n/index.ts";
 
 interface Shortcut {
@@ -24,6 +25,7 @@ export interface PageHeaderProps {
 function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderProps) {
     const { key } = useLocation();
     const navigate = useNavigate();
+    const phone = useBelow("md");
     // Opened from the page this goes back to: step back, so that page is as you left it (scrolled, filtered).
     const goBack = (e: MouseEvent<HTMLAnchorElement>) => {
         if (back?.onClick) return back.onClick(e);
@@ -43,7 +45,8 @@ function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderPro
                 </div>
             </div>
             <div className="page-header-right">
-                {shortcuts && (
+                {/* Keyboard shortcuts: nothing to show on a phone. */}
+                {shortcuts && !phone && (
                     <div className="shortcuts-info tooltip-anchor">
                         <Info size={15} />
                         <div className="tooltip">

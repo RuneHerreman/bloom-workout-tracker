@@ -57,7 +57,7 @@ function AppsSection({
                 <GoogleHealthCard />
                 <SettingRow icon={<span className="app-logo inbox" aria-hidden><Inbox size={18} /></span>}
                     label={t("Workouts waiting")}
-                    hint={waiting ? t("{waiting} from your apps to log or dismiss", { waiting }) : t("Workouts from your apps that need a decision")}
+                    hint={waiting ? undefined : t("Nothing waiting")}
                     control={<Button size="sm" variant={waiting ? "secondary" : "ghost"} to="/logbook/inbox" iconEnd={<ChevronRight aria-hidden />}>{waiting ? t("Review {waiting}", { waiting }) : t("Open")}</Button>} />
             </div>
             {stravaImportResult !== null && (

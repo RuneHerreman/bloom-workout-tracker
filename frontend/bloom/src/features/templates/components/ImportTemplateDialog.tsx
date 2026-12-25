@@ -2,6 +2,7 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Badge from "../../../components/ui/Badge.tsx";
 import type { ImportSharedTemplateResponse } from "../share.ts";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t, tn} from "../../../i18n/index.ts";
 
 interface ImportTemplateDialogProps {
@@ -33,10 +34,9 @@ function ImportTemplateDialog({ preview, error, busy, onConfirm, onClose }: Impo
                         {created > 0 && <p className="template-import-hint">{t("New exercises are added to your own exercises.")}</p>}
                     </>
                 )}
-                <div className="template-import-actions">
-                    <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                <SheetActions>
                     {preview && <Button variant="primary" busy={busy} onClick={onConfirm}>{t("Import")}</Button>}
-                </div>
+                </SheetActions>
             </div>
         </Overlay>
     );

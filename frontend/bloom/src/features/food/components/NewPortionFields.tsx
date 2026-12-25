@@ -1,3 +1,6 @@
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { ServingSizeData } from "../types.ts";
 import { MAX_PORTION_NAME, newPortion } from "../foodMath.ts";
@@ -62,19 +65,16 @@ function NewPortionFields({ existing, onSave, onCancel, initialName = "", questi
         <div className="food-new-portion" role="group" aria-label={t("New portion")} onKeyDown={onKeyDown}>
             {question && <p className="food-muted">{question}</p>}
             <div className="food-new-portion-fields">
-                <label className="tool-field">
-                    <span>{t("Portion name")}</span>
-                    <input type="text" value={name} maxLength={MAX_PORTION_NAME} placeholder={t("piece")} autoComplete="off" autoFocus={!initialName}
+                <Field label={t("Portion name")}>
+                    <Input type="text" value={name} maxLength={MAX_PORTION_NAME} placeholder={t("piece")} autoComplete="off" autoFocus={!initialName}
                         onChange={e => setName(e.target.value)} />
-                </label>
+                </Field>
                 <NumberField label={t("Weight of one")} unit="g" value={grams} onChange={setGrams} placeholder="100" autoFocus={!!initialName} />
             </div>
-            {error && <p className="food-error" role="alert">{error}</p>}
+            {error && <p className="ui-field-hint error" role="alert">{error}</p>}
             <div className="food-foot-buttons">
-                <button type="button" className="button-component modern food-primary" onClick={onCancel}>{t("Cancel")}</button>
-                <button type="button" className="button-component green food-primary" disabled={saving} onClick={() => void save()}>
-                    {saving ? t("Saving…") : t("Save portion")}
-                </button>
+                <Button variant="secondary" onClick={onCancel}>{t("Cancel")}</Button>
+                <Button variant="primary" disabled={saving} onClick={() => void save()}>{saving ? t("Saving…") : t("Save portion")}</Button>
             </div>
         </div>
     );

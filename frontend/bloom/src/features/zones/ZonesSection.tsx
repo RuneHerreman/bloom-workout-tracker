@@ -1,3 +1,5 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
+import Skeleton from "../../components/general/Skeleton.tsx";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { HeartPulse, RotateCcw } from "../../components/icons/index.tsx";
 import { getZones, saveZones, type AutomaticZones, type ZonesState } from "./api.ts";
@@ -70,6 +72,7 @@ function ZonesSection() {
     const [notice, setNotice] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         let alive = true;
         getZones().then(
@@ -77,7 +80,7 @@ function ZonesSection() {
             e => { if (alive) setError(errorText(e, t("Couldn't load your heart-rate zones."))); },
         );
         return () => { alive = false; };
-    }, []);
+    }, [attempt]);
 
     const figures = useMemo(() => ({
         maxHr: draft ? toInt(draft.maxHr) : null,
@@ -89,7 +92,7 @@ function ZonesSection() {
         return (
             <Card as="section" className="profile-section" id="zones">
                 <CardHeader title={t("Heart-rate zones")} />
-                {error ? <div className="error-banner">{error}</div> : <EmptyState>{t("Loading…")}</EmptyState>}
+                {error ? <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your heart-rate zones.")}</LoadFailed> : <Skeleton height="10rem" radius="var(--radius-md)" />}
             </Card>
         );
     }

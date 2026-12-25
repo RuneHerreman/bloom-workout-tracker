@@ -1,11 +1,6 @@
 /* Programs (#156). */
 /* Body text here runs to two lines (names, "next:"), so it gets room between them. */
-.programs-page { line-height: 1.4; }
-.programs-body {
-    display: flex; flex-direction: column; gap: var(--section-gap, 1.5rem);
-    width: 100%; max-width: var(--page-wide); margin: 0 auto; padding: 1.5rem; box-sizing: border-box;
-}
-.program-title { margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.programs-page { display: flex; flex-direction: column; min-height: 100%; line-height: 1.4; }
 .program-muted { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
 .program-card { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .program-card > div { min-width: 0; }
@@ -25,7 +20,6 @@
 .program-editor-section { display: flex; flex-direction: column; gap: 0.75rem; }
 .program-editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
 .program-editor-head.is-start { justify-content: flex-start; align-items: baseline; }
-.program-editor-heading { margin: 0; font-size: var(--text-md); font-weight: 600; }
 .program-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* The weeks as a table: the progression reads down each column. Rows are separated by space, not lines. */
@@ -70,7 +64,7 @@
     border: 0; background: none; color: var(--ink-muted); font: inherit; text-align: left; cursor: pointer;
 }
 .program-block-week:disabled { cursor: default; }
-.program-block-bar { height: 0.5rem; border-radius: 999px; background: var(--surface-less-light); }
+.program-block-bar { height: 0.5rem; border-radius: var(--radius-round); background: var(--surface-less-light); }
 .program-block-week.is-past .program-block-bar { background: color-mix(in srgb, var(--primary-light) 45%, var(--surface-less-light)); }
 .program-block-week.is-now .program-block-bar { background: var(--primary-light); }
 .program-block-week.is-deload:not(.is-past, .is-now) .program-block-bar {
@@ -81,7 +75,6 @@
 .program-block-week:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; border-radius: var(--radius-sm); }
 
 /* Today: the one thing to do now, with the page's only green button. A rest day is a single line. */
-.program-now { padding: 1rem 1.25rem; border-radius: var(--radius-md); background: var(--surface-light); }
 .program-now-workout { display: flex; align-items: center; gap: 1rem; }
 .program-now-title { flex: 1; min-width: 0; }
 .program-now-title p, .program-now-rest { margin: 0; }
@@ -95,14 +88,14 @@
 /* Today is marked by its filled circle and bold label; a box around it as well only crowded the strip. */
 .program-day-label { font-size: var(--text-xs); color: var(--ink-muted); white-space: nowrap; }
 .program-days > li.is-today .program-day-label { color: var(--ink); font-weight: 600; }
-.program-days .ui-menu-trigger { display: block; width: 100%; min-height: 0; padding: 0.25rem 0; border-radius: var(--radius-md); color: inherit; }
+.program-days .ui-menu-trigger { display: block; width: 100%; min-height: 0; padding: 0.25rem 0; border-radius: var(--radius-control); color: inherit; }
 .program-day-btn { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; width: 100%; min-width: 0; }
 .program-day-mark { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 50%; font-weight: 700; }
 .program-day-mark.is-rest { width: 0.5rem; height: 0.5rem; margin: 0.875rem 0; background: var(--border); }
-.program-day-mark.is-planned { box-shadow: inset 0 0 0 2px var(--primary-light); color: var(--primary-light); }
+.program-day-mark.is-planned { box-shadow: inset 0 0 0 0.125rem var(--primary-light); color: var(--primary-light); }
 .program-day-mark.is-planned.is-today { background: var(--primary-light); box-shadow: none; color: var(--surface-lighter); }
 .program-day-mark.is-done { background: var(--primary-light); color: var(--surface-lighter); }
-.program-day-mark.is-missed { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); }
+.program-day-mark.is-missed { box-shadow: inset 0 0 0 0.125rem var(--accent); color: var(--accent); }
 .program-day-mark.is-skipped { background: var(--surface-less-light); }
 .program-day-name {
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -115,8 +108,7 @@
 .program-import-days > li { display: flex; gap: 0.75rem; }
 .program-import-days > li > :first-child { width: 6.5rem; flex-shrink: 0; font-weight: 600; }
 
-@media (max-width: 768px) {
-    .programs-body { padding: 1rem; gap: 1.25rem; }
+@media (max-width: 48rem) {
     /* A phone: the week to repeat becomes seven rows, the day beside its template. */
     .program-plan { grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
     .program-plan-day { flex-direction: row; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.875rem; }
@@ -144,22 +136,19 @@
     position: sticky; bottom: calc(-1 * var(--card-pad)); margin-bottom: calc(-1 * var(--card-pad));
     padding: 0.75rem 0 var(--card-pad); background: var(--surface-lighter);
 }
-@media (max-width: 768px) {
-    .plan-sheet-actions { bottom: calc(-1 * (var(--card-pad) + env(safe-area-inset-bottom, 0px))); margin-bottom: calc(-1 * (var(--card-pad) + env(safe-area-inset-bottom, 0px))); padding-bottom: calc(var(--card-pad) + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 48rem) {
+    .plan-sheet-actions { bottom: calc(-1 * (var(--card-pad) + env(safe-area-inset-bottom, 0rem))); margin-bottom: calc(-1 * (var(--card-pad) + env(safe-area-inset-bottom, 0rem))); padding-bottom: calc(var(--card-pad) + env(safe-area-inset-bottom, 0rem)); }
 }
 .plan-list { display: flex; flex-direction: column; gap: 0.5rem; }
-.plan-note { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--radius-md); background: var(--surface-light); font-size: var(--text-sm); }
 /* Like the compact view of a log: one ruled line per exercise, its sets as chips. */
 .plan-exercises { margin: 0; padding: 0; list-style: none; }
 .plan-exercise { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.625rem 0; }
-.plan-exercise + .plan-exercise { border-top: 1px solid var(--border-light); }
+.plan-exercise + .plan-exercise { border-top: 0.0625rem solid var(--border-light); }
 .plan-exercise-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
 .plan-exercise-name { min-width: 0; color: var(--ink); font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plan-rir { color: var(--ink-muted); font-size: var(--text-xs); white-space: nowrap; }
-.plan-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.plan-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .plan-missing { margin: 0; color: var(--ink-muted); font-size: var(--text-xs); }
-.plan-sheet-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.plan-sheet-actions .ui-menu-trigger { margin-right: auto; }
 
 /* Hybrid plans (#352): cardio on a day, weekly km, the long run and fuel rehearsal marks, the Today nudges. */
 .program-plan > li { flex-direction: column; gap: 0.25rem; }
@@ -168,7 +157,7 @@
 .program-nudge-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* A small phone: the week table keeps every column on screen. */
-@media (max-width: 480px) {
+@media (max-width: 30rem) {
     .program-weeks th, .program-weeks td { padding-inline: 0.125rem; }
     .program-weeks-deload .info-hint { display: none; }
 }

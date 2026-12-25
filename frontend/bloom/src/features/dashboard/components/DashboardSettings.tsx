@@ -46,11 +46,11 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     const labelOf = (ring: DashboardRing) => RINGS.find(r => r.key === ring)?.label ?? ring;
 
     return (
-        <Overlay title={t("Dashboard")} subtitle={t("Saved to your account")} onClose={onClose} panelClassName="dash-settings">
-            {error && <p className="dash-settings-error" role="alert">{error}</p>}
+        <Overlay title={t("Dashboard")} onClose={onClose} panelClassName="dash-settings">
+            {error && <p className="ui-field-hint error" role="alert">{error}</p>}
 
             <section className="dash-settings-group" aria-labelledby="dash-settings-today">
-                <h3 id="dash-settings-today" className="dash-settings-title">{t("Today")}</h3>
+                <h3 id="dash-settings-today" className="ui-stat-group-label">{t("Today")}</h3>
                 <Segmented label={t("Today style")} options={STYLES} value={dashboard.todayStyle} fill
                     onChange={v => save({ todayStyle: v as DashboardTodayStyle })} />
                 <ReorderList label={t("Rings, in order")} min={1}
@@ -68,7 +68,7 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
 
             {SECTIONS.filter(s => !s.module || modules[s.module]).map(s => (
                 <section key={s.key} className="dash-settings-group" aria-labelledby={`dash-settings-${s.key}`}>
-                    <h3 id={`dash-settings-${s.key}`} className="dash-settings-title">{s.title}</h3>
+                    <h3 id={`dash-settings-${s.key}`} className="ui-stat-group-label">{s.title}</h3>
                     <ul className="dash-settings-cards">
                         {CARDS.filter(c => c.section === s.key && (!c.module || modules[c.module])).map(c => {
                             const shown = !dashboard.hiddenCards.includes(c.key);
@@ -78,7 +78,6 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
                                 <li key={c.key} className="dash-settings-card">
                                     <span className="dash-settings-card-text">
                                         <span id={id} className="dash-settings-card-label">{c.label}</span>
-                                        <span className="dash-settings-card-hint">{c.hint}</span>
                                     </span>
                                     <button type="button" className="dash-pin" aria-pressed={pinned} onClick={() => togglePin(c.key)}
                                         aria-label={`${pinned ? "Unpin" : "Pin"} ${c.label}`} title={pinned ? t("Unpin from the top") : t("Pin to the top")}>

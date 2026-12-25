@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Trophy, Sprout, Flame, CalendarDays, Dumbbell, EyeOff } from "../../components/icons/index.tsx";
+import { Trophy, Flame, CalendarDays, Dumbbell, EyeOff } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
@@ -144,14 +144,13 @@ function LeaderboardContent() {
                 }
             />
 
-            <div className="lb-body">
+            <div className="page-body">
                 <div className="lb-toolbar">
                     <Segmented label={t("Ranking metric")} value={metric} onChange={setMetric} options={METRICS.map(m => {
                         const Icon = METRIC_ICONS[m.value];
                         return { value: m.value, label: <span className="lb-tab"><Icon size={14} aria-hidden /> {m.label}</span> };
                     })} />
                     <span className="lb-toolbar-hint">
-                        {metricInfo.describe}
                         <InfoHint title={t("How it's scored")} label={t("How the leaderboard is scored")}>
                             <ul className="info-hint-scale">
                                 <li><b>{t("Volume")}</b>{" "}{t("reps × weight, warm-ups excluded, lbs converted to kg")}</li>
@@ -180,8 +179,6 @@ function LeaderboardContent() {
                         <div className="lb-podium">
                             {[1, 0, 2].map(i => (
                                 <div key={i} className={`lb-podium-slot place-${i + 1}`}>
-                                    <Skeleton width="3rem" height="3rem" radius="50%" />
-                                    <Skeleton width="5rem" height="0.8rem" />
                                     <Skeleton width="100%" height={`${[7, 5, 4][i]}rem`} radius="0.5rem 0.5rem 0 0" />
                                 </div>
                             ))}
@@ -189,7 +186,7 @@ function LeaderboardContent() {
                         {[0, 1, 2, 3].map(i => <Skeleton key={i} height="3.25rem" radius="var(--radius-lg)" />)}
                     </div>
                 ) : data && ranked.length === 0 ? (
-                    <EmptyState variant="block" icon={<Sprout size={20} />} action={isCurrentMonth && <Button variant="soft" to="/logbook">{t("Log a workout")}</Button>}>
+                    <EmptyState ghost="rows" rows={4} action={isCurrentMonth && <Button variant="soft" to="/logbook">{t("Log a workout")}</Button>}>
                         {t(isCurrentMonth ? "{none} in {value} yet" : "{none} in {value}", { none: metricInfo.none, value: monthOnly(period.year, period.month) })}.
                     </EmptyState>
                 ) : data && (

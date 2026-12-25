@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import { useNavigate } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
@@ -48,10 +49,10 @@ function LiftChart({ lift }: { lift: KeyLift }) {
                         }}
                     />
                     <Line
-                        type="linear"
+                        type="monotone"
                         dataKey="value"
                         stroke="var(--viz-1)"
-                        strokeWidth={1.5}
+                        strokeWidth={2}
                         strokeLinejoin="round"
                         isAnimationActive={false}
                         activeDot={{ r: 3.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 1.5 }}
@@ -75,12 +76,12 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
         <Card className="key-lifts-widget" aria-busy={loading || undefined}>
             <CardHeader
                 title={t("Key lifts")}
-                subtitle={t("Your most-trained lifts, heaviest set per session over 6 months")}
+                subtitle={t("Last 6 months")}
                 action={<MoreLink to={metricPath("lifts")}>{t("All lifts")}</MoreLink>}
             />
-            {loading ? <div className="lift-table"><Skeleton height="1.5rem" /><Skeleton height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>
+            {loading ? <Skeleton height={`${LIFT_ROWS * 3.75 + 1.5}rem`} radius="var(--radius-md)" />
                 : lifts.length === 0
-                    ? <p className="widget-empty">{t("Log a lift a couple of times and its progress shows up here.")}</p>
+                    ? <EmptyState ghost="rows">{t("Train a lift twice")}</EmptyState>
                     : (
                         <div className="lift-table" role="table" aria-label={t("Key lifts")}>
                             <div className="lift-row lift-row-head" role="row">

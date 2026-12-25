@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { Activity, Bike, Check, Dumbbell, Run, GitMerge, Inbox, Walk, Plus, Swim, X } from "../../components/icons/index.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, Bike, Check, Dumbbell, Run, GitMerge, Walk, Plus, Swim, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
+import { SkeletonRows } from "../../components/general/Skeleton.tsx";
 import Card from "../../components/ui/Card.tsx";
 import DataTable, { type Columns } from "../../components/ui/DataTable.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -34,9 +35,9 @@ function ActivityInboxPage() {
     const { showToast } = useToast();
     const navigate = useNavigate();
 
-    useEffect(() => {
-        getActivityInbox().then(setItems).catch(() => { setItems([]); setError(t("Couldn't load your workouts.")); });
-    }, []);
+    const [failed, setFailed] = useState(false);
+    const load = useCallback(() => { getActivityInbox().then(entries => { setItems(entries); setFailed(false); }, () => setFailed(true)); }, []);
+    useEffect(load, [load]);
 
     const all = useMemo(() => items ?? [], [items]);
 
@@ -92,7 +93,7 @@ function ActivityInboxPage() {
                     <span className="inbox-facts">{facts}</span>
                     <span className="inbox-facts">{`${a.exercise} · ${sourceLabel(a.source)}`}</span>
                     {o && <span className="inbox-overlap">{t("Same time as {name}, logged {value} {value2}", { name: o.name, value: shortDay(o.loggedAt), value2: time(o.loggedAt) })}</span>}
-                    {failed && <span className="inbox-row-error" role="alert">{failed}</span>}
+                    {failed && <span className="ui-field-hint error" role="alert">{failed}</span>}
                 </span>
             </div>
         );
@@ -134,15 +135,15 @@ function ActivityInboxPage() {
         <div className="insights-page inbox-page">
             <HeaderComponent
                 title={t("Workouts waiting")}
-                subtitle={items ? t("{count} from your connected apps", { count: all.length }) : undefined}
                 back={{ to: "/logbook", label: t("Logbook") }}
             />
-            <div className="inbox-body">
+            <div className="page-body">
                 {error && <div className="error-banner" role="alert">{error}</div>}
-                {!items && <div role="status" aria-label={t("Loading workouts")}><Skeleton height="20rem" radius="var(--widget-border-radius)" /></div>}
+                {!items && failed && <LoadFailed onRetry={load}>{t("Couldn't load your workouts.")}</LoadFailed>}
+                {!items && !failed && <SkeletonRows count={5} height="4rem" label={t("Loading workouts")} />}
                 {items && all.length === 0 && !error && (
-                    <EmptyState variant="block" icon={<Inbox aria-hidden />} action={<Button to="/profile/connections">{t("Connected apps")}</Button>}>
-                        {t("Nothing waiting. Workouts from connected apps you still have to decide on show up here.")}
+                    <EmptyState ghost="rows" rows={4} action={<Button variant="soft" to="/profile/connections">{t("Connected apps")}</Button>}>
+                        {t("Nothing waiting")}
                     </EmptyState>
                 )}
                 {all.length > 0 && (

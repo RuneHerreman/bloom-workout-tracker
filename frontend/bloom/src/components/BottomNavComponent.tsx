@@ -1,6 +1,7 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Utensils, Dumbbell, ScanBarcode, Scale, type Icon as IconComponent } from "./icons/index.tsx";
+import "../assets/css/sidebar.css";
 import "../assets/css/bottom-nav.css";
 import { getMe } from "../features/auth/api.ts";
 import type { User } from "../features/auth/api.ts";
@@ -122,19 +123,19 @@ export default function MobileNavComponent() {
                         {g.title && <p className="more-title">{t(g.title)}</p>}
                         <div className="more-grid">
                             {g.pages.map(p => (
-                                <NavLink key={p.to} to={p.to} className="more-item" onClick={close}>
-                                    <p.icon size={18} aria-hidden /> {t(p.short ?? p.label)}
+                                <NavLink key={p.to} to={p.to} className="nav-item more-item" onClick={close}>
+                                    {({ isActive }) => <><p.icon size={18} filled={isActive} /> {t(p.short ?? p.label)}</>}
                                 </NavLink>
                             ))}
                         </div>
                     </div>
                 ))}
                 <div className="more-row">
-                    <NavLink to="/profile" className="more-item" onClick={close}><UserRound size={18} aria-hidden /> {user?.username ?? t("Profile")}</NavLink>
-                    <button type="button" className="more-item" onClick={toggle}>
+                    <NavLink to="/profile" className="nav-item more-item" onClick={close}><UserRound size={18} aria-hidden /> {user?.username ?? t("Profile")}</NavLink>
+                    <button type="button" className="nav-item more-item" onClick={toggle}>
                         {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {dark ? t("Light mode") : t("Dark mode")}
                     </button>
-                    <button type="button" className="more-item danger" onClick={logout}>
+                    <button type="button" className="nav-item more-item danger" onClick={logout}>
                         <LogOut size={18} aria-hidden /> {t("Log out")}
                     </button>
                 </div>

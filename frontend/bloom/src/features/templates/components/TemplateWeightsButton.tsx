@@ -1,3 +1,4 @@
+import { SkeletonRows } from "../../../components/general/Skeleton.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Dumbbell } from "../../../components/icons/index.tsx";
 import UiButton from "../../../components/ui/Button.tsx";
@@ -33,7 +34,8 @@ function TodaysPlan({ templateId }: { templateId: string }) {
         return () => { live = false; };
     }, [templateId, today]);
     return plan ? <SessionPlanList plan={plan} />
-        : <p className="program-muted">{failed ? t("Can't load the sets right now.") : t("Loading…")}</p>;
+        : failed ? <p className="program-muted">{t("Can't load the sets right now.")}</p>
+            : <SkeletonRows count={3} height="3rem" label={t("Loading")} />;
 }
 
 export default TemplateWeightsButton;

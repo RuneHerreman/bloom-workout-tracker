@@ -1,3 +1,6 @@
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus, ScanBarcode, X } from "../../../components/icons/index.tsx";
 import type { FoodBody, FoodData, NutrientData, ServingSizeData } from "../types.ts";
@@ -218,58 +221,51 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
             <div className="food-wizard-progress" role="progressbar" aria-label={t("Steps")} aria-valuemin={1} aria-valuemax={3} aria-valuenow={at + 1}>
                 <span style={{ width: `${((at + 1) / STEPS.length) * 100}%` }} />
             </div>
-            {notice && <p className="food-notice" role="status">{notice}</p>}
+            {notice && <p className="ui-panel food-notice" role="status">{notice}</p>}
 
             {step === "build" && (
                 <>
-                    <h3 className="food-wizard-title">{food ? t("Edit your food") : t("Build your food")}</h3>
+                    <h3 className="ui-card-title">{food ? t("Edit your food") : t("Build your food")}</h3>
                     <div className="food-wizard-field">
-                        <span className="food-wizard-label">{t("Food icon")}</span>
+                        <span className="ui-field-label">{t("Food icon")}</span>
                         <div className="food-icon-card">
                             <FoodIcon name={name} icon={icon} size={32} />
                             <span className="food-icon-card-text">
                                 <span>{name.trim() || t("Custom food")}</span>
                                 <span className="food-muted">{brand.trim() || t("Brand unknown")}</span>
                             </span>
-                            <button type="button" className="food-chip-btn" onClick={() => setPicking(true)}>{t("Edit icon")}</button>
+                            <Button variant="soft" onClick={() => setPicking(true)}>{t("Edit icon")}</Button>
                         </div>
                     </div>
-                    <label className="tool-field food-wizard-field">
-                        <span className="food-wizard-label">{t("Food name")}{" "}<em>{t("Required")}</em></span>
-                        <input type="text" value={name} maxLength={120} placeholder={t("Enter food name")} onChange={e => setName(e.target.value)} autoFocus />
-                    </label>
-                    <label className="tool-field food-wizard-field">
-                        <span className="food-wizard-label">{t("Brand name")}</span>
-                        <input type="text" value={brand} maxLength={80} placeholder={t("Enter brand name")} onChange={e => setBrand(e.target.value)} />
-                    </label>
+                    <Field label={<>{t("Food name")}{" "}<em>{t("Required")}</em></>} className="food-wizard-field">
+                        <Input type="text" value={name} maxLength={120} placeholder={t("Enter food name")} onChange={e => setName(e.target.value)} autoFocus />
+                    </Field>
+                    <Field label={t("Brand name")} className="food-wizard-field">
+                        <Input type="text" value={brand} maxLength={80} placeholder={t("Enter brand name")} onChange={e => setBrand(e.target.value)} />
+                    </Field>
                     {!food?.recipe && (
                         <div className="food-wizard-field">
-                            <label className="food-wizard-label" htmlFor="food-barcode-input">{t("Barcode")}</label>
+                            <label className="ui-field-label" htmlFor="food-barcode-input">{t("Barcode")}</label>
                             {barcodes.length > 0 && (
                                 <ul className="food-barcodes" aria-label={t("Barcodes")}>
                                     {barcodes.map(code => (
                                         <li key={code} className="food-barcode">
                                             <span>{code}</span>
-                                            <button type="button" className="food-icon-btn" aria-label={t("Remove barcode {code}", { code })}
-                                                onClick={() => setBarcodes(list => list.filter(c => c !== code))}>
-                                                <X size={15} aria-hidden />
-                                            </button>
+                                            <Button variant="ghost" iconOnly icon={<X size={15} aria-hidden />} label={t("Remove barcode {code}", { code })}
+                                                onClick={() => setBarcodes(list => list.filter(c => c !== code))} />
                                         </li>
                                     ))}
                                 </ul>
                             )}
-                            <div className="tool-field food-barcode-add">
-                                <input id="food-barcode-input" type="text" inputMode="numeric" value={barcodeText} maxLength={20}
+                            <div className="food-barcode-add">
+                                <Input id="food-barcode-input" type="text" inputMode="numeric" value={barcodeText} maxLength={20}
                                     placeholder={canScan ? t("Scan or type the number") : t("Type the number under the bars")}
                                     onChange={e => setBarcodeText(e.target.value)}
                                     onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!addBarcode(barcodeText)) setError(t("A barcode is 6 to 14 digits.")); } }} />
                                 {canScan && (
-                                    <button type="button" className="food-chip-btn food-barcode-scan" onClick={() => setScanningBarcode(true)}>
-                                        <ScanBarcode size={17} aria-hidden />{" "}{t("Scan")}
-                                    </button>
+                                    <Button variant="soft" className="food-barcode-scan" icon={<ScanBarcode aria-hidden />} onClick={() => setScanningBarcode(true)}>{t("Scan")}</Button>
                                 )}
                             </div>
-                            <span className="food-field-hint">{t("Scanning it later finds this food first, before the food databases.")}</span>
                         </div>
                     )}
                 </>
@@ -277,29 +273,26 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
 
             {step === "basis" && (
                 <>
-                    <h3 className="food-wizard-title">{t("What will you be entering nutrition for?")}</h3>
+                    <h3 className="ui-card-title">{t("What will you be entering nutrition for?")}</h3>
                     <Segmented label={t("Values are for")} fill value={basis} onChange={setBasis}
                         options={[{ value: "serving", label: t("Serving") }, { value: "100g", label: "100 g" }]} />
                     {basis === "serving" ? (
                         <>
-                            <h4 className="food-wizard-subtitle">{t("Describe this serving")}</h4>
+                            <h4 className="ui-stat-group-label">{t("Describe this serving")}</h4>
                             <div className="food-wizard-field">
-                                <NumberField label={t("Serving weight")} unit="g" value={servingGrams} onChange={setServingGrams} placeholder={t("Enter serving weight")}
-                                    hint={t("With the weight, you can log this food in grams too.")} />
+                                <NumberField label={t("Serving weight")} unit="g" value={servingGrams} onChange={setServingGrams} placeholder={t("Enter serving weight")} />
                             </div>
                             <div className="food-wizard-field">
-                                <span className="food-wizard-label" id="food-serving-size">{t("Serving size")}{" "}<em>{t("Required")}</em></span>
+                                <span className="ui-field-label" id="food-serving-size">{t("Serving size")}{" "}<em>{t("Required")}</em></span>
                                 <div className="food-serving-size" role="group" aria-labelledby="food-serving-size">
-                                    <label className="tool-field">
-                                        <span className="sr-only">{t("How many")}</span>
-                                        <input type="text" inputMode="decimal" value={servingCount} onChange={e => setServingCount(e.target.value)} />
-                                    </label>
-                                    <label className="tool-field">
-                                        <span className="sr-only">{t("Serving name")}</span>
-                                        <input type="text" value={servingName} maxLength={40} onChange={e => setServingName(e.target.value)} />
-                                    </label>
+                                    <Field label={t("How many")} hideLabel>
+                                        <Input type="text" inputMode="decimal" value={servingCount} onChange={e => setServingCount(e.target.value)} />
+                                    </Field>
+                                    <Field label={t("Serving name")} hideLabel>
+                                        <Input type="text" value={servingName} maxLength={40} onChange={e => setServingName(e.target.value)} />
+                                    </Field>
                                 </div>
-                                <span className="food-field-hint">{t("If a serving is 4 pieces, enter 4 and “pieces”.")}</span>
+                                <span className="ui-field-hint">{t("If a serving is 4 pieces, enter 4 and “pieces”.")}</span>
                             </div>
                         </>
                     ) : (
@@ -307,29 +300,20 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
                             <legend>{t("Serving sizes")}<em>{t("optional")}</em></legend>
                             {servings.map((s, i) => (
                                 <div key={i} className="food-serving-row">
-                                    <label className="tool-field">
-                                        <span className="sr-only">{t("Serving name")}</span>
-                                        <input type="text" value={s.name} maxLength={40} placeholder={t("slice")}
+                                    <Field label={t("Serving name")} hideLabel>
+                                        <Input type="text" value={s.name} maxLength={40} placeholder={t("slice")}
                                             onChange={e => setServings(list => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                                    </label>
-                                    <label className="tool-field">
-                                        <span className="sr-only">{t("Grams per serving")}</span>
-                                        <span className="tool-input-unit">
-                                            <input type="text" inputMode="decimal" value={s.grams} placeholder="30"
+                                    </Field>
+                                    <Field label={t("Grams per serving")} hideLabel>
+                                        <Input suffix="g" type="text" inputMode="decimal" value={s.grams} placeholder="30"
                                                 onChange={e => setServings(list => list.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} />
-                                            <span aria-hidden>g</span>
-                                        </span>
-                                    </label>
-                                    <button type="button" className="food-icon-btn" aria-label={t("Remove serving {value}", { value: s.name || i + 1 })}
-                                        onClick={() => setServings(list => list.filter((_, j) => j !== i))}>
-                                        <X size={15} />
-                                    </button>
+                                    </Field>
+                                    <Button variant="ghost" iconOnly icon={<X size={15} />} label={t("Remove serving {value}", { value: s.name || i + 1 })}
+                                        onClick={() => setServings(list => list.filter((_, j) => j !== i))} />
                                 </div>
                             ))}
                             {servings.length < 10 && (
-                                <button type="button" className="food-text-btn" onClick={() => setServings(list => [...list, { name: "", grams: "" }])}>
-                                    <Plus size={14} aria-hidden />{" "}{t("Add a serving size")}
-                                </button>
+                                <Button variant="ghost" icon={<Plus size={14} aria-hidden />} onClick={() => setServings(list => [...list, { name: "", grams: "" }])}>{t("Add a serving size")}</Button>
                             )}
                         </fieldset>
                     )}
@@ -338,7 +322,7 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
 
             {step === "nutrition" && (
                 <>
-                    <h3 className="food-wizard-title">{t("Nutrition facts")}</h3>
+                    <h3 className="ui-card-title">{t("Nutrition facts")}</h3>
                     <p className="food-muted food-wizard-per">{t("Values {per}", { per })}</p>
                     <div className="food-facts-fields">
                         <NumberField label={t("Calories")} unit="kcal" value={kcal} onChange={setKcal} autoFocus />
@@ -353,34 +337,24 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
                 </>
             )}
 
-            {confirmDelete && <p className="tool-hint" role="status">{t("Entries you already logged keep their numbers. Tap again to delete.")}</p>}
+            {confirmDelete && <p className="ui-field-hint" role="status">{t("Entries you already logged keep their numbers. Tap again to delete.")}</p>}
             <div className="food-sheet-foot">
                 {/* In the bar, so a refusal shows wherever the long nutrient list is scrolled to. */}
-                {error && <p className="food-error" role="alert">{error}</p>}
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 {taken && (
-                    <button type="button" className="food-text-btn food-barcode-move" disabled={saving}
-                        onClick={() => void send({ ...taken, moveBarcodes: true })}>
-                        {t("Move the barcode to this food")}
-                    </button>
+                    <Button variant="ghost" className="food-barcode-move" disabled={saving}
+                        onClick={() => void send({ ...taken, moveBarcodes: true })}>{t("Move the barcode to this food")}</Button>
                 )}
-                <div className="food-foot-buttons food-foot-stack">
-                    {step === "nutrition" ? (
-                        <button type="submit" className="button-component green food-primary" disabled={saving}>
-                            {saving ? t("Saving…") : food ? t("Save food") : t("Add food")}
-                        </button>
-                    ) : (
-                        <button type="submit" className="button-component green food-primary">{t("Next")}</button>
+                <div className="food-foot-buttons">
+                    {onDelete && (
+                        <Button variant="danger-ghost" onClick={remove} disabled={saving}>{confirmDelete ? t("Delete for good") : t("Delete food")}</Button>
                     )}
-                    <div className="food-wizard-secondary">
-                        {onDelete && (
-                            <button type="button" className="food-text-btn food-danger" onClick={remove} disabled={saving}>
-                                {confirmDelete ? t("Delete for good") : t("Delete food")}
-                            </button>
-                        )}
-                        <button type="button" className="food-text-btn" onClick={at === 0 ? onCancel : () => { setError(null); setStep(STEPS[at - 1]); }}>
-                            {at === 0 ? t("Cancel") : t("Back")}
-                        </button>
-                    </div>
+                    <Button variant="ghost" onClick={at === 0 ? onCancel : () => { setError(null); setStep(STEPS[at - 1]); }}>{t("Back")}</Button>
+                    {step === "nutrition" ? (
+                        <Button variant="primary" type="submit" disabled={saving}>{saving ? t("Saving…") : food ? t("Save food") : t("Add food")}</Button>
+                    ) : (
+                        <Button variant="primary" type="submit">{t("Next")}</Button>
+                    )}
                 </div>
             </div>
         </form>
@@ -399,7 +373,7 @@ function MoreNutrients({ catalog, values, onChange }: { catalog: NutrientData[];
     return (
         <section className="food-more-nutrients" aria-labelledby="food-more-nutrients-title">
             <div className="food-more-nutrients-head">
-                <h4 id="food-more-nutrients-title" className="food-wizard-subtitle">{t("More nutrients")}</h4>
+                <h4 id="food-more-nutrients-title" className="ui-stat-group-label">{t("More nutrients")}</h4>
                 <span>{t("All optional")}</span>
             </div>
             {MORE_GROUPS.map(({ group, title }) => {
@@ -428,7 +402,7 @@ export function IconPicker({ current, onPick, onCancel }: { current: string | nu
     const shown = group === "All" ? ICON_GROUPS.flatMap(g => g.icons) : ICON_GROUPS.find(g => g.name === group)?.icons ?? [];
     return (
         <div className="food-form food-sheet-form food-icon-picker">
-            <h3 className="food-wizard-title">{t("Choose icon")}</h3>
+            <h3 className="ui-card-title">{t("Choose icon")}</h3>
             <div className="food-tabs" role="tablist" aria-label={t("Icon groups")}>
                 {["All", ...ICON_GROUPS.map(g => g.name)].map(g => (
                     <button key={g} type="button" role="tab" aria-selected={group === g} className="food-tab" onClick={() => setGroup(g)}>{g}</button>
@@ -442,9 +416,9 @@ export function IconPicker({ current, onPick, onCancel }: { current: string | nu
                 ))}
             </div>
             <div className="food-sheet-foot">
-                <div className="food-foot-buttons food-foot-stack">
-                    <button type="button" className="button-component green food-primary" onClick={() => onPick(chosen)}>{t("Select icon")}</button>
-                    <button type="button" className="food-text-btn" onClick={onCancel}>{t("Cancel")}</button>
+                <div className="food-foot-buttons">
+                    <Button variant="ghost" onClick={onCancel}>{t("Back")}</Button>
+                    <Button variant="primary" onClick={() => onPick(chosen)}>{t("Select icon")}</Button>
                 </div>
             </div>
         </div>

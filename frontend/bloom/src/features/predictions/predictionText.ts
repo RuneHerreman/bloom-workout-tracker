@@ -9,7 +9,7 @@ const num = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 1 
 
 /** Under a race: its range and what it's from, or why there's no time. */
 export function raceDetail(r: RacePredictionData): string {
-    if (r.seconds == null || r.fastSeconds == null || r.slowSeconds == null) return t("Too far to say. Run a {value} first.", { value: r.neededLabel?.toLowerCase() ?? t("longer effort") });
+    if (r.seconds == null || r.fastSeconds == null || r.slowSeconds == null) return t("Run a {value} first", { value: r.neededLabel?.toLowerCase() ?? t("longer effort") });
     return t("{value}–{value2} · from your {value3} in {value4}", { value: formatTime(r.fastSeconds), value2: formatTime(r.slowSeconds), value3: r.fromLabel.toLowerCase(), value4: formatTime(r.fromSeconds) });
 }
 

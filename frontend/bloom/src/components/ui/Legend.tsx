@@ -7,8 +7,8 @@ export interface LegendItem {
     label: string;
     /** A CSS colour (use a token: `var(--chart-1)`). */
     color: string;
-    /** A dashed line swatch, for targets. */
-    dashed?: boolean;
+    /** The mark it stands for, drawn as in the chart: a line, a dot, an open dot (single readings), a bar (default) or a dashed line. */
+    kind?: "line" | "dot" | "reading" | "bar" | "dashed";
     /** What the series means; opens from an (i) next to the label. */
     hint?: ReactNode;
 }
@@ -19,7 +19,7 @@ function Legend({ items }: { items: LegendItem[] }) {
         <ul className="ui-legend">
             {items.map(i => (
                 <li key={i.label} className="ui-legend-item">
-                    <span aria-hidden className={`ui-legend-swatch${i.dashed ? " dashed" : ""}`} style={{ "--swatch": i.color } as CSSProperties} />
+                    <span aria-hidden className={`ui-legend-swatch${i.kind && i.kind !== "bar" ? ` ${i.kind}` : ""}`} style={{ "--swatch": i.color } as CSSProperties} />
                     <span>{i.label}</span>
                     {i.hint && <InfoHint title={i.label} label={t("About {label}", { label: i.label })}>{i.hint}</InfoHint>}
                 </li>

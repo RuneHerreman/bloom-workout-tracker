@@ -1,8 +1,12 @@
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useState, type FormEvent } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import { deleteBody, formatEntryDate, logBody, type BodyEntry } from "../../body/api.ts";
 import "../../../assets/css/tools-shared.css";
 import "../../body/body.css";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 const parse = (v: string): number | null => {
@@ -38,36 +42,28 @@ function WeighInDialog({ entry, onClose, onChanged }: { entry: BodyEntry; onClos
         <Overlay title={t("Weigh-in")} subtitle={formatEntryDate(entry.date)} onClose={onClose}>
             <form className="weigh-in-form" onSubmit={save} noValidate>
                 <div className="log-weight-fields">
-                    <label className="tool-field">
-                        <span>{t("Weight")}</span>
-                        <span className="tool-input-unit">
-                            <input type="text" inputMode="decimal" autoComplete="off" aria-label={t("Weight in kg")} value={weight} onChange={e => setWeight(e.target.value)} />
-                            <span aria-hidden>kg</span>
-                        </span>
-                    </label>
-                    <label className="tool-field">
-                        <span>{t("Body fat")}{" "}<em>{t("optional")}</em></span>
-                        <span className="tool-input-unit">
-                            <input type="text" inputMode="decimal" autoComplete="off" aria-label={t("Body fat in percent")} value={bodyFat} onChange={e => setBodyFat(e.target.value)} placeholder="—" />
-                            <span aria-hidden>%</span>
-                        </span>
-                    </label>
+                    <Field label={t("Weight")}>
+                        <Input suffix="kg" type="text" inputMode="decimal" autoComplete="off" aria-label={t("Weight in kg")} value={weight} onChange={e => setWeight(e.target.value)} />
+                    </Field>
+                    <Field label={<>{t("Body fat")}{" "}<em>{t("optional")}</em></>}>
+                        <Input suffix="%" type="text" inputMode="decimal" autoComplete="off" aria-label={t("Body fat in percent")} value={bodyFat} onChange={e => setBodyFat(e.target.value)} placeholder="—" />
+                    </Field>
                 </div>
-                {error && <p className="log-weight-error" role="alert">{error}</p>}
-                <div className="weigh-in-actions">
+                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
+                <SheetActions>
                     {confirm ? (
                         <>
                             <span className="weigh-in-confirm">{t("Delete this weigh-in?")}</span>
-                            <button type="button" className="button-component modern" onClick={() => setConfirm(false)} disabled={busy}>{t("Keep")}</button>
-                            <button type="button" className="button-component red" onClick={() => void run(() => deleteBody(entry.date), t("Couldn't delete"))} disabled={busy}>{t("Delete")}</button>
+                            <Button variant="secondary" onClick={() => setConfirm(false)} disabled={busy}>{t("Keep")}</Button>
+                            <Button variant="danger" onClick={() => void run(() => deleteBody(entry.date), t("Couldn't delete"))} disabled={busy}>{t("Delete")}</Button>
                         </>
                     ) : (
                         <>
-                            <button type="button" className="button-component modern weigh-in-delete" onClick={() => setConfirm(true)} disabled={busy}>{t("Delete")}</button>
-                            <button type="submit" className="button-component green" disabled={busy}>{busy ? t("Saving…") : t("Save")}</button>
+                            <Button variant="secondary" onClick={() => setConfirm(true)} disabled={busy}>{t("Delete")}</Button>
+                            <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Saving…") : t("Save")}</Button>
                         </>
                     )}
-                </div>
+                </SheetActions>
             </form>
         </Overlay>
     );

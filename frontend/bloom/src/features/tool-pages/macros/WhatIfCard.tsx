@@ -83,6 +83,15 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
             <CardHeader title={t("What if")} action={
                 <InfoHint title={t("What if")} label={t("How is this worked out?")}>
                     <p>{t("Your weight follows the gap between what you eat and what you burn, and what you burn falls as you get lighter. The band is how much your own numbers have scattered.")}</p>
+                    {projection && <p>
+                        {formula
+                            ? t("Burning about {kcal} kcal a day, from the formula: there is not enough logged data yet, or the expenditure estimate is off.", { kcal: num(projection.expenditureKcal, 0) })
+                            : t("Burning about {kcal} kcal a day, measured from your food and weight.", { kcal: num(projection.expenditureKcal, 0) })}
+                        {change && change.sessionsPerWeek !== 0 && " " + (change.basis === "Sessions"
+                            ? t("A session burns about {kcal} kcal, from your own sessions of this kind.", { kcal: change.kcalPerSession })
+                            : t("A session burns about {kcal} kcal, a standard estimate: none of this kind logged.", { kcal: change.kcalPerSession }))}
+                        {" "}{range}
+                    </p>}
                     <MethodLink to="what-if" />
                 </InfoHint>
             } />
@@ -109,12 +118,7 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                 <>
                     <ChartReadout
                         rest={{ label: t("Now"), value: num(projection.startWeightKg), unit: "kg" }}
-                        side={{ label: t("In {weeks} weeks", { weeks }), value: num(last.mid), unit: "kg" }} />
-                    <p className="tool-muted">
-                        {t("About {kg} kg by {date}, somewhere between {low} and {high} kg.", {
-                            kg: num(last.mid), date: fmtDate(last.ends), low: num(last.band[0]), high: num(last.band[1]),
-                        })}
-                    </p>
+                        side={{ label: t("In {weeks} weeks", { weeks }), value: num(last.mid), unit: `kg (${num(last.band[0])}–${num(last.band[1])})` }} />
                     <div className="viz-chart plan-chart" role="img"
                         aria-label={t("Weight if you eat {kcal} kcal a day: {from} kg now, about {to} kg in {weeks} weeks", { kcal: projection.intakeKcal, from: num(projection.startWeightKg), to: num(last.mid), weeks })}>
                         <ResponsiveContainer width="100%" height="100%">
@@ -135,25 +139,16 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                                     }} />
                                 <Area type="monotone" dataKey="band" stroke="none" fill="var(--viz-1)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
                                 <Line type="linear" dataKey="plan" stroke="var(--viz-axis)" strokeWidth={2} strokeDasharray="6 5" dot={false} activeDot={false} isAnimationActive={false} />
-                                <Line type="monotone" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.5} strokeLinecap="round" dot={false}
+                                <Line type="monotone" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round" dot={false}
                                     activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
                             </ComposedChart>
                         </ResponsiveContainer>
                     </div>
                     <Legend items={[
-                        { label: t("What if"), color: "var(--viz-1)" },
+                        { label: t("What if"), color: "var(--viz-1)", kind: "line" },
                         { label: t("Range"), color: "color-mix(in srgb, var(--viz-1) 25%, transparent)" },
-                        { label: t("Plan"), color: "var(--viz-axis)", dashed: true },
+                        { label: t("Plan"), color: "var(--viz-axis)", kind: "dashed" as const },
                     ]} />
-                    <p className="tool-muted">
-                        {formula
-                            ? t("Burning about {kcal} kcal a day, from the formula: there is not enough logged data yet, or the expenditure estimate is off.", { kcal: num(projection.expenditureKcal, 0) })
-                            : t("Burning about {kcal} kcal a day, measured from your food and weight.", { kcal: num(projection.expenditureKcal, 0) })}
-                        {change && change.sessionsPerWeek !== 0 && " " + (change.basis === "Sessions"
-                            ? t("A session burns about {kcal} kcal, from your own sessions of this kind.", { kcal: change.kcalPerSession })
-                            : t("A session burns about {kcal} kcal, a standard estimate: none of this kind logged.", { kcal: change.kcalPerSession }))}
-                        {" "}{range}
-                    </p>
                 </>
             )}
         </Card>

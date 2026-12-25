@@ -1,3 +1,6 @@
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useState, type FormEvent } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { FoodEntryData } from "../types.ts";
@@ -64,32 +67,24 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
             onClose={onClose} panelClassName="food-dialog">
             <form className="food-form" onSubmit={copy} noValidate>
                 <div className="food-action-row">
-                    <div className="tool-field">
-                        <span aria-hidden>{t("Copy")}{" "}{all ? t("the day") : t("the {what}", { what })}{" "}{t("to")}</span>
+                    <Field label={<>{t("Copy")}{" "}{all ? t("the day") : t("the {what}", { what })}{" "}{t("to")}</>}>
                         <DatePicker value={to} required onChange={setTo} aria-label={all ? t("Copy the day to") : t("Copy the {what} to", { what })} />
-                    </div>
-                    <button type="submit" className="button-component green food-primary" disabled={!!busy}>
-                        {busy === "copy" ? t("Copying…") : t("Copy")}
-                    </button>
+                    </Field>
+                    <Button variant="primary" type="submit" disabled={!!busy}>{busy === "copy" ? t("Copying…") : t("Copy")}</Button>
                 </div>
-                <p className="tool-hint">{t("New entries with your foods' current values;")}{" "}{all ? t("this day stays") : t("these stay")}{" "}{t("as")}{" "}{all ? t("it is") : t("they are")}.</p>
             </form>
 
-            <form className="food-form food-save-meal" onSubmit={save} noValidate>
+            <form className="food-form" onSubmit={save} noValidate>
                     <div className="food-action-row">
-                        <label className="tool-field">
-                            <span>{t("Save as a meal")}</span>
-                            <input type="text" value={name} maxLength={60} placeholder={t("Usual breakfast")}
+                        <Field label={t("Save as a meal")}>
+                            <Input type="text" value={name} maxLength={60} placeholder={t("Usual breakfast")}
                                 onChange={e => setName(e.target.value)} />
-                        </label>
-                        <button type="submit" className="button-component modern food-primary" disabled={!!busy}>
-                            {busy === "save" ? t("Saving…") : t("Save")}
-                        </button>
+                        </Field>
+                        <Button variant="secondary" type="submit" disabled={!!busy}>{busy === "save" ? t("Saving…") : t("Save")}</Button>
                     </div>
-                    <p className="tool-hint">{t("Log it again in one tap from Add.")}</p>
                 </form>
 
-            {error && <p className="food-error" role="alert">{error}</p>}
+            {error && <p className="ui-field-hint error" role="alert">{error}</p>}
         </Overlay>
     );
 }

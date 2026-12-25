@@ -1,3 +1,5 @@
+import InfoHint from "../../../components/general/InfoHint.tsx";
+import MethodHint from "../../methods/MethodHint.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Card from "../../../components/ui/Card.tsx";
@@ -7,7 +9,7 @@ import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { isSessionRpeEnabled } from "../../logbook/sessionRpe.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import { getTrainingLoad, type TrainingLoadData } from "../api.ts";
-import { buildingNote, coverageNote, estimateNote, explain, rampNote, signed } from "../loadText.ts";
+import { buildingNote, BUILDING_DAYS, coverageNote, estimateNote, explain, rampNote, signed } from "../loadText.ts";
 import MetricPage from "../metric/MetricPage.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import { loadingModel, type MetricModel } from "../metric/model.ts";
@@ -68,7 +70,7 @@ export function LoadMetric({ def }: { def: MetricDef }) {
             ],
             fromZero: true,
             summary: {
-                label: t("Form"), value: formOf(today?.form),
+                label: load.building ? tn(BUILDING_DAYS - load.dataDays, "Form in {count} day", "Form in {count} days") : t("Form"), value: formOf(today?.form),
                 diff: { label: t("Fitness · Fatigue"), value: pair(today?.fitness ?? null, today?.fatigue ?? null), tone: "neutral" },
             },
             pointHeadline: i => {
@@ -88,7 +90,7 @@ export function LoadMetric({ def }: { def: MetricDef }) {
                 { label: t("Fatigue"), value: whole(today?.fatigue) },
                 { label: t("Form"), value: formOf(today?.form) },
                 ...(load.ramp !== null ? [{ label: t("Last 7 days"), value: `${signed(load.ramp)}, ${rampNote(load.ramp)}` }] : []),
-                { label: t("Sessions with a load"), value: t("{rated} of {sessions}", { rated, sessions: load.coverage.sessions }) },
+                { label: t("Sessions with a load"), value: `${rated}/${load.coverage.sessions}` },
             ],
             rows: [...days].reverse().filter(d => (d.load ?? 0) > 0 || d.missing > 0).map(d => ({
                 key: d.date, label: dayLabel(d.date), value: d.load == null ? t("No load") : whole(d.load),
@@ -102,16 +104,16 @@ export function LoadMetric({ def }: { def: MetricDef }) {
         coverageNote(load.coverage),
         estimateNote(load.coverage, load.minutesPerSet),
     ].filter((n): n is string => !!n) : [];
+    const about = load && load.dataDays > 0
+        ? <MethodHint to="load" title={t("Training load")} label={t("About these numbers")}>{notes.map(n => <p key={n}>{n}</p>)}</MethodHint> : undefined;
     const ratingOff = !isSessionRpeEnabled(preferences.prompts.sessionRpe);
 
     return (
-        <MetricPage title={def.title} model={model} {...rangeProps(p)} buckets={["Day"]}
+        <MetricPage title={def.title} model={model} {...rangeProps(p)} buckets={["Day"]} about={about}
             insights={<InsightNotes page="load" topic={["Load", "CheckIn"]} max={2} reach />}>
-            {(notes.length > 0 || ratingOff) && (
-                <Card as="section" className="metric-panel" aria-label={t("About these numbers")}>
-                    {notes.map(n => <p key={n} className="metric-note">{n}</p>)}
-                    {ratingOff && <p className="metric-note">{t("Session effort is turned off, so new sessions get no load.")}{" "}<Link to="/profile/preferences#feedback">{t("Turn it on")}</Link></p>}
-                    <p className="metric-note"><Link to="/methods" className="widget-link">{t("How it's worked out")}</Link></p>
+            {ratingOff && load && load.dataDays > 0 && (
+                <Card as="section" className="metric-panel" aria-label={t("Session effort (RPE)")}>
+                    <p className="metric-note">{t("Session effort is turned off, so new sessions get no load.")}{" "}<Link to="/profile/preferences#feedback">{t("Turn it on")}</Link></p>
                 </Card>
             )}
             {load && load.heartRateSessions > 0 && <CardioLoad load={load} />}
@@ -130,7 +132,13 @@ function CardioLoad({ load }: { load: TrainingLoadData }) {
         : load.trimpMethod === "Edwards" ? t("Minutes, weighted by heart-rate zone (Edwards).") : null;
     return (
         <Card as="section" className="metric-panel" aria-label={t("Cardio load from heart rate")}>
-            <CardHeader title={t("Cardio load from heart rate")} subtitle={picked ? `${dayLabel(picked.date)}: ${picked.trimp == null ? "none" : whole(picked.trimp)}` : t("{value} in this period", { value: whole(total) })} />
+            <CardHeader title={t("Cardio load from heart rate")} info={load.trimpMethod && (
+                <InfoHint help size={14} title={t("Cardio load from heart rate")} label={t("How it's worked out")}>
+                    <p>{t("{method} A separate scale from the load above, which also counts strength sessions.", { method: method ?? "" })}</p>
+                    {load.trimpMethod === "Edwards" && <p>{t("With your sex, maximum and resting heart rate in your")}{" "}<Link to="/profile/body#zones">{t("profile")}</Link>{t(", Bloom uses the more precise Banister formula.")}</p>}
+                </InfoHint>
+            )}
+                subtitle={picked ? `${dayLabel(picked.date)}: ${picked.trimp == null ? "none" : whole(picked.trimp)}` : t("{value} in this period", { value: whole(total) })} />
             {load.trimpMethod === null ? (
                 <p className="metric-note">{t("Set your")}{" "}<Link to="/profile/body#zones">{t("heart-rate zones")}</Link>{" "}{t("to see how hard these were on your heart.")}</p>
             ) : measured.length === 0 ? (
@@ -140,10 +148,6 @@ function CardioLoad({ load }: { load: TrainingLoadData }) {
                     <TimeChart points={toPoints(days.map(d => d.date), { trimp: days.map(d => d.trimp) })} span={DAY_MS} fromZero height={160}
                         series={[{ key: "trimp", label: "TRIMP", kind: "bars", color: "var(--chart-1)" }]}
                         selected={selected} onSelect={setSelected} label={t("Cardio load (TRIMP) per day. Use the arrow keys to read each day.")} />
-                    <p className="metric-note">
-                        {t("{method} A separate scale from the load above, which also counts strength sessions.", { method: method ?? "" })}
-                        {load.trimpMethod === "Edwards" && <>{" "}{t("With your sex, maximum and resting heart rate in your")}{" "}<Link to="/profile/body#zones">{t("profile")}</Link>{t(", Bloom uses the more precise Banister formula.")}</>}
-                    </p>
                 </>
             )}
         </Card>

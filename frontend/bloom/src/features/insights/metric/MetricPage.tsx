@@ -1,3 +1,5 @@
+import LoadFailed from "../../../components/ui/LoadFailed.tsx";
+import { retryLoads } from "./useLoad.ts";
 import { useCallback, useState, type ReactNode } from "react";
 import DayNav from "./DayNav.tsx";
 import PeriodNav from "./PeriodNav.tsx";
@@ -8,6 +10,7 @@ import Button from "../../../components/ui/Button.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import DataTable, { type Columns } from "../../../components/ui/DataTable.tsx";
 import Card from "../../../components/ui/Card.tsx";
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
@@ -17,7 +20,7 @@ import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import { BUCKET_LABEL, bucketLabel, bucketMs, RANGE_LABEL, RANGES, type Bucket, type RangeKey } from "../range.ts";
 import type { DataRow, MetricModel } from "./model.ts";
 import "../../../assets/css/insights-shared.css";
-import ChangeNoiseTag from "../ChangeNoiseTag.tsx";
+import ChangeNoiseHint from "../ChangeNoiseHint.tsx";
 import "./metric.css";
 import {t} from "../../../i18n/index.ts";
 
@@ -44,8 +47,12 @@ interface MetricPageProps {
     picker?: ReactNode;
     /** Under the chart, before the legend (e.g. a Distance / Time / Pace switch). */
     controls?: ReactNode;
+    /** A "?" behind the headline's label: how far to trust the number. */
+    about?: ReactNode;
     /** A panel of its own, before the facts (e.g. race predictions). */
     children?: ReactNode;
+    /** Nothing to measure at all yet: shown in place of the chart, its numbers and its ranges. */
+    nothing?: ReactNode;
     /** The page's insight notes (`InsightNotes`): always last, so when they arrive nothing under them moves. */
     insights?: ReactNode;
     /** A chart of its own instead of the time chart (a night's stages); its points are the model's points. */
@@ -67,7 +74,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
 /** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
 const ZOOM_MIN_POINTS = 48;
 
-function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, children, insights, chart }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, about, children, insights, chart, nothing }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
     // mouse zooms too, and opens the strip on what you picked.
@@ -101,26 +108,26 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
     return (
         <div className="metric-page">
             <PageHeader title={title} back={{ to: "/insights", label: t("Insights") }} />
-            <div className="metric-body">
+            <div className="page-body reading metric-body">
                 {picker}
 
-                <Card as="section" className="metric-panel metric-main" aria-label={t("{title} chart", { title })}>
+                {nothing ? <Card>{nothing}</Card> : <Card as="section" className="metric-panel metric-main" aria-label={t("{title} chart", { title })}>
                     <div aria-live="polite">
-                        <ChartReadout rest={rest} hovered={point ? head : null}
-                            side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
+                        <ChartReadout rest={{ ...rest, hint: about }} hovered={point ? head : null}
+                            side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone, hint: point ? undefined : <ChangeNoiseHint clear={model.changeClear} /> } : undefined} />
                     </div>
 
                     {isDay && <DayNav day={shownDay} today={today} onDay={onDay} extra={zoomButton} />}
                     {!isDay && shown && onWindowEnd && <PeriodNav range={range} from={shown.from} to={shown.to} today={today} onEnd={onWindowEnd} extra={zoomButton} />}
                     {!isDay && !(shown && onWindowEnd) && zoomButton && <div className="metric-day"><span /><span /><span className="metric-day-end">{zoomButton}</span></div>}
 
-                    {model.error ? <p className="metric-empty">{model.error}</p>
+                    {model.error ? <div className="metric-empty"><LoadFailed onRetry={retryLoads}>{t("Couldn't load this.")}</LoadFailed></div>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
-                        : model.empty ? <p className="metric-empty">{model.empty}</p>
+                        : model.empty ? <div className="metric-empty"><EmptyState ghost="chart">{model.empty}</EmptyState></div>
                         : chart ? chart({ selected, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
                         : (
                             <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target} refBand={model.refBand}
-                                invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
+                                invert={model.invert} fromZero={model.fromZero} axis={model.axis} hideValues={model.hideValues} selected={selected} onSelect={select}
                                 focus={focus} ticks={model.ticks} activities={model.activities} pointLabel={model.ticks ? (i => headAt(i).label) : undefined} zoom={zoom} onZoom={onZoom} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
                                 label={t("{title}, {value}. Use the arrow keys to read each point.", { title, value: BUCKET_LABEL[model.bucket].toLowerCase() })} />
                         )}
@@ -130,19 +137,17 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                             min={Math.max(3, (model.zoomStep ?? 1) * 2)} />
                     )}
 
-                    {model.changeClear != null && <ChangeNoiseTag clear={model.changeClear} />}
-
                     {model.legend.length > 0 && (
-                        <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, dashed: l.kind === "target", hint: l.note }))} />
+                        <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, kind: l.kind === "target" ? "dashed" as const : l.kind, hint: l.note }))} />
                     )}
 
                     {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
                     <div className="metric-range-tray">
                         <Segmented label={t("Range")} options={ranges.map(r => ({ value: r, label: RANGE_LABEL[r] }))} value={range} onChange={onRange} fill />
-                        {buckets.length > 1 && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
+                        {buckets.length > 1 && buckets.includes(model.bucket) && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
                     </div>
                     {controls && <div className="metric-extra">{controls}</div>}
-                </Card>
+                </Card>}
 
                 {children}
 

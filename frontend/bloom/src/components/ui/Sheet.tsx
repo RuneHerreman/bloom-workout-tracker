@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { useFocusTrap } from "../../hooks/useFocusTrap.ts";
+import { focusables, useFocusTrap } from "../../hooks/useFocusTrap.ts";
 import { useBelow } from "../../hooks/useBelow.ts";
 import Overlay from "../general/OverlayComponent.tsx";
+import { X } from "../icons/index.tsx";
+import { t } from "../../i18n/index.ts";
 import "./ui.css";
 
 interface SheetProps {
@@ -32,7 +34,7 @@ function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelCl
     const phone = useBelow("md");
     // Portalled: the sheet is opened from inside cards and lists whose layout (grids, clipping) would otherwise box it in.
     return phone
-        ? createPortal(<Overlay title={title} subtitle={subtitle} panelClassName={panelClassName} onClose={onClose}>{phoneChildren ?? children}</Overlay>, document.body)
+        ? createPortal(<Overlay title={title} subtitle={subtitle} panelClassName={panelClassName} onClose={onClose} grow={!menu}>{phoneChildren ?? children}</Overlay>, document.body)
         // In a portal: an ancestor with a container query or a transform would otherwise hold (and clip) the fixed popover.
         : createPortal(<Popover title={title} onClose={onClose} anchor={anchor} width={width} menu={menu}>{children}</Popover>, document.body);
 }
@@ -41,7 +43,11 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
     const ref = useRef<HTMLDivElement>(null);
     const titleId = useId();
     const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean; max?: number } | null>(null);
-    useFocusTrap(ref, onClose);
+    // Start on the first control in the body, not the close button.
+    useFocusTrap(ref, onClose, root => {
+        const body = root.querySelector<HTMLElement>(".ui-sheet-body");
+        return body ? focusables(body)[0] : null;
+    });
 
     useLayoutEffect(() => {
         function place() {
@@ -83,10 +89,10 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
     // A click anywhere else closes it. A click on the anchor is left to the anchor's own button, which toggles.
     useEffect(() => {
         function onDown(e: PointerEvent) {
-            const t = e.target as Node;
+            const hit = e.target as Node;
             // A popup opened from inside this one (a date field's calendar, a select's list) is part of it.
-            const nested = t instanceof Element && t.closest(".ui-sheet-pop, .overlay") && !t.closest(".ui-sheet-pop")?.isSameNode(ref.current);
-            if (!ref.current?.contains(t) && !anchor.current?.contains(t) && !nested) onClose();
+            const nested = hit instanceof Element && hit.closest(".ui-sheet-pop, .overlay") && !hit.closest(".ui-sheet-pop")?.isSameNode(ref.current);
+            if (!ref.current?.contains(hit) && !anchor.current?.contains(hit) && !nested) onClose();
         }
         document.addEventListener("pointerdown", onDown, true);
         return () => document.removeEventListener("pointerdown", onDown, true);
@@ -98,7 +104,12 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
     return createPortal(
         <div ref={ref} className={`ui-sheet-pop${menu ? " menu" : ""}`} role="dialog" aria-labelledby={menu ? undefined : titleId} aria-label={menu ? title : undefined} tabIndex={-1}
             data-side={pos?.above ? "above" : "below"} style={style as CSSProperties}>
-            {!menu && <h2 id={titleId} className="ui-sheet-title">{title}</h2>}
+            {!menu && (
+                <header className="ui-sheet-head">
+                    <h2 id={titleId} className="ui-sheet-title">{title}</h2>
+                    <button type="button" className="overlay-close" onClick={onClose} aria-label={t("Close")}><X size={14} /></button>
+                </header>
+            )}
             <div className="ui-sheet-body">{children}</div>
         </div>,
         document.body,

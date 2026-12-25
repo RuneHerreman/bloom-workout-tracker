@@ -1,3 +1,6 @@
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useState, type FormEvent } from "react";
 import Select from "../../../components/ui/Select.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
@@ -75,11 +78,11 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
         <form className="food-form food-sheet-form food-quick" onSubmit={submit} noValidate>
             <div className="food-energy-row">
                 {/* In kJ the field shows what that is in kcal, where the unit would sit. */}
-                <NumberField big label={t("Energy")} value={kcal} onChange={setKcal} error={tried ? kcalError : null}
+                <NumberField label={t("Energy")} value={kcal} onChange={setKcal} error={tried ? kcalError : null}
                     unit={unit === "kJ" && k != null && !Number.isNaN(k) && kcal.trim() ? `${formatKcal(k)} kcal` : ""}
                     hint={t("Macro sum is {value} kcal", { value: formatKcal(macroKcal) })} />
                 <span className="food-energy-unit">
-                    <Select bare aria-label={t("Energy unit")} value={unit} onChange={v => setUnit(v as "kcal" | "kJ")}
+                    <Select aria-label={t("Energy unit")} value={unit} onChange={v => setUnit(v as "kcal" | "kJ")}
                         options={[{ value: "kcal", label: "kcal" }, { value: "kJ", label: "kJ" }]} />
                 </span>
             </div>
@@ -88,10 +91,9 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
                 <NumberField label={t("Fat")} unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
                 <NumberField label={t("Carbs")} unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
             </div>
-            <label className="tool-field">
-                <span>{t("Name")}</span>
-                <input type="text" value={name} maxLength={120} placeholder={t("Optional, e.g. Restaurant dinner")} onChange={e => setName(e.target.value)} />
-            </label>
+            <Field label={t("Name")}>
+                <Input type="text" value={name} maxLength={120} placeholder={t("Optional, e.g. Restaurant dinner")} onChange={e => setName(e.target.value)} />
+            </Field>
             {detailed && (
                 <details className="food-quick-more" open={QUICK_EXTRAS.some(x => start?.other?.[x.key] != null) || undefined}>
                     <summary>{t("More nutrients")}</summary>
@@ -105,19 +107,15 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
                 </details>
             )}
             <div className="food-sheet-foot">
-                {plateError && <p className="food-error" role="alert">{plateError}</p>}
-                <div className="food-foot-buttons food-foot-stack">
+                {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
+                <div className="food-foot-buttons">
                     {initial ? (
-                        <button type="submit" className="button-component green food-primary">{t("Update")}</button>
+                        <Button variant="primary" type="submit">{t("Update")}</Button>
                     ) : (
                         <>
-                            <button type="button" className="button-component modern food-primary" disabled={busy}
-                                onClick={() => { if (valid) onAdd(build()); else setTried(true); }}>
-                                {t("Add to plate")}
-                            </button>
-                            <button type="submit" className="button-component green food-primary" disabled={busy}>
-                                {busy ? t("Logging…") : logLabel(plate.count + (valid ? 1 : 0), plate.kcal + (valid ? k ?? 0 : 0))}
-                            </button>
+                            <Button variant="secondary" disabled={busy}
+                                onClick={() => { if (valid) onAdd(build()); else setTried(true); }}>{t("Add to plate")}</Button>
+                            <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Logging…") : logLabel(plate.count + (valid ? 1 : 0), plate.kcal + (valid ? k ?? 0 : 0))}</Button>
                         </>
                     )}
                 </div>

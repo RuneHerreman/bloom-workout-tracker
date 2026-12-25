@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import type { ButtonHTMLAttributes, FormEvent, ReactNode } from "react";
 import { ChevronLeft } from "../../../components/icons/index.tsx";
 import type { NutrientsData, NutritionTargetsData } from "../types.ts";
@@ -58,9 +59,7 @@ function FoodDetail({ name, brand, onBack, actions, n, day, targets, date, break
         <form className="food-form food-sheet-form food-detail" onSubmit={onSubmit} noValidate>
             <div className="food-detail-title">
                 {onBack && (
-                    <button type="button" className="food-icon-btn food-step-back" aria-label={t("Back")} onClick={onBack}>
-                        <ChevronLeft size={20} aria-hidden />
-                    </button>
+                    <Button variant="ghost" iconOnly icon={<ChevronLeft size={20} aria-hidden />} label={t("Back")} onClick={onBack} />
                 )}
                 <p className="food-step-name"><FoodName name={name} brand={brand} /></p>
             </div>

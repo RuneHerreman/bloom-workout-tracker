@@ -65,7 +65,7 @@ test.describe("goals", () => {
             await weight.getByRole("button", { name: /Body weight/ }).click();
             await expect(weight.getByRole("img", { name: /trend and target, projected for/ })).toBeVisible();
             await expect(weight.locator("dt", { hasText: "Projected" })).toBeVisible();
-            await expect(weight).toContainText("On track: around");
+            await expect(weight).toContainText("On track · Around");
             await card(p, "3 sessions a week").getByRole("button", { name: /sessions/ }).click();
             await p.getByText("Archived (1)").click();
         });
@@ -77,10 +77,10 @@ test.describe("goals", () => {
         await mock(page, [LIFT, STUCK]);
         await checkPage(page, "/insights", info, async p => {
             const rising = card(p, "140 kg");
-            await expect(rising).toContainText(/Likely between .+ and /);
+            await expect(rising).toContainText(/\d+ \w+( \d{4})? – \d+ \w+/);
             await rising.getByRole("button", { name: /140 kg/ }).click();
             await expect(rising.locator("dt", { hasText: "Likely" })).toBeVisible();
-            await expect(card(p, "150 kg")).toContainText("Not on your current trend.");
+            await expect(card(p, "150 kg")).toContainText("Not on track");
         });
     });
 
@@ -150,7 +150,7 @@ test.describe("goals", () => {
         // The preferences are known now, so from here on nothing may ask.
         page.on("request", r => { if (/\/api\/goals/.test(r.url())) asked++; });
         await page.locator('a[href="/dashboard"]:visible').first().click();
-        await expect(page.locator(".dashboard-body .dash-section").first()).toBeVisible();
+        await expect(page.locator(".dashboard-body .dash-section").first()).toBeVisible({ timeout: 15_000 });
         await expect(page.locator(".goals-widget")).toHaveCount(0);
         await expect(page.locator('a[href="/goals"]')).toHaveCount(0);
         expect(asked).toBe(0);

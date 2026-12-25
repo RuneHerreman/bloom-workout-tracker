@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Crosshair, Funnel, List, Map as MapIcon, Maximize2, X } from "../../components/icons/index.tsx";
+import { Crosshair, Funnel, List, Maximize2, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
@@ -109,8 +109,8 @@ function RouteExplorer() {
     if (!all.length) {
         return (
             <div className="rx-state">
-                <EmptyState variant="block" icon={<MapIcon aria-hidden />} action={<Button to="/logbook">{t("Open logbook")}</Button>}>
-                    {t("No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.")}
+                <EmptyState ghost="rows" rows={4} action={<Button variant="soft" to="/logbook">{t("Open logbook")}</Button>}>
+                    {t("No routes yet")}
                 </EmptyState>
             </div>
         );
@@ -208,14 +208,14 @@ function RouteExplorer() {
                     {jumps}
                     {/* A fresh pick goes first: it is what the click was for. */}
                     {pick && list}
-                    <h2 className="rx-panel-title">{t("Filters")}</h2>
+                    <h2 className="ui-card-title">{t("Filters")}</h2>
                     {filterForm}
                     {!pick && list}
                 </aside>
             )}
 
             {phone && sheet && (
-                <Overlay title={t("Filters")} subtitle={t("{count} of {count2} activities", { count: filtered.length, count2: all.length })} onClose={() => setSheet(false)}>
+                <Overlay title={t("Filters")} subtitle={t("{count}/{total} activities", { count: filtered.length, total: all.length })} onClose={() => setSheet(false)}>
                     <div className="rx-sheet">
                         {jumps}
                         <RouteFilterForm filters={filters} options={options} onChange={changeFilters} action={
@@ -239,7 +239,6 @@ export default function RouteExplorerPage() {
         <div className="route-explorer">
             <HeaderComponent
                 title={t("Route explorer")}
-                subtitle={t("Everywhere you've been, brightest where you go most.")}
                 back={{ to: "/insights", label: t("Insights") }}
             />
             {/* A new device starts on the defaults, so wait for the user's own settings before fetching anything. */}

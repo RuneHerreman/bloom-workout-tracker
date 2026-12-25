@@ -6,6 +6,7 @@ import Chip from "../../../components/ui/Chip.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Input from "../../../components/ui/Input.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
+import KindIcon, { type TrainingKind } from "../../../components/ui/KindIcon.tsx";
 import ExerciseForm from "../../exercises/components/ExerciseForm.tsx";
 import { useRecentExercises } from "../hooks/useRecentExercises.ts";
 import { useLoggedExerciseUsage } from "../hooks/useLoggedExerciseUsage.ts";
@@ -39,8 +40,6 @@ function MuscleChips({ area, muscles, active, onToggle }: { area: string; muscle
 
 /** How many exercises the "Recently used" list shows. */
 const RECENT_COUNT = 8;
-
-const TYPE_LABELS: Record<string, string> = { Strength: "Strength", Cardio: "Cardio", Plyometric: "Plyo" };
 
 /** Rows rendered per page; more are added as you scroll or arrow towards the end. */
 const PAGE = 60;
@@ -121,7 +120,7 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
             className="exercise-library-row"
             highlighted={highlighted}
             onClick={() => onSelect(e)}
-            leading={<span className={`type-dot ${e.type.toLowerCase()}`} data-label={TYPE_LABELS[e.type] ?? e.type} />}
+            leading={<KindIcon kind={e.type.toLowerCase() as TrainingKind} discipline={e.discipline} />}
             // An empty slot without a description, so the pencil (left of it) never lands on the name.
             trailing={e.description ? <InfoTooltip description={e.description} /> : <span className="exercise-library-row-info" />}
             actions={e.isCustom && onEdit ? (

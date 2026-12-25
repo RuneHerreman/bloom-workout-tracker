@@ -5,7 +5,6 @@ import Tooltip from "../../components/ui/Tooltip.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import DataTable, { Num, type Columns } from "../../components/ui/DataTable.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
-import LegacyButton from "../../components/general/ButtonComponent.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
@@ -13,9 +12,9 @@ import Combobox from "../../components/ui/Combobox.tsx";
 import Switch from "../../components/ui/Switch.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
+import KindIcon, { type TrainingKind } from "../../components/ui/KindIcon.tsx";
 import InsightNote, { InsightNoteGone, InsightNoteLink, InsightReach, InsightThumbs } from "../../components/ui/InsightNote.tsx";
 import Toolbar, { SearchField } from "../../components/ui/Toolbar.tsx";
-import Stepper from "../../components/ui/Stepper.tsx";
 import Badge from "../../components/ui/Badge.tsx";
 import FilterMenu from "../../components/ui/FilterMenu.tsx";
 import Menu from "../../components/ui/Menu.tsx";
@@ -29,6 +28,7 @@ import StatGrid from "../../components/ui/StatGrid.tsx";
 import Legend from "../../components/ui/Legend.tsx";
 import ChartReadout from "../../components/ui/ChartReadout.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
@@ -38,7 +38,7 @@ import DatePicker from "../../components/ui/DatePicker.tsx";
 import ReorderList from "../../components/ui/ReorderList.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
 import InlineArrow from "../../components/ui/InlineArrow.tsx";
-import ChangeArrow from "../../components/ui/ChangeArrow.tsx";
+import Change from "../../components/ui/Change.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import Skeleton, { SkeletonChart, SkeletonText } from "../../components/general/Skeleton.tsx";
 import TimeChart, { type ChartPoint, type ChartSeries } from "../../components/charts/TimeChart.tsx";
@@ -100,6 +100,10 @@ function SheetDemo() {
             {open && (
                 <Sheet title="Heart rate zones" anchor={anchor} onClose={() => setOpen(false)}>
                     <p>A bottom sheet at 768 px and below, a popover with a caret above that. Escape or a click outside closes it.</p>
+                    <SheetActions>
+                        <Button variant="danger-ghost">Delete</Button>
+                        <Button variant="primary" onClick={() => setOpen(false)}>Save</Button>
+                    </SheetActions>
                 </Sheet>
             )}
         </>
@@ -144,7 +148,7 @@ function ChartCardDemo({ kind }: { kind: "weight" | "macros" }) {
                 <Segmented label="Range" fill value={range} onChange={setRange} options={["1W", "1M", "3M", "6M", "1Y"].map(r => ({ value: r, label: r }))} />
             </div>
             <Legend items={weight
-                ? [{ label: "Trend", color: "var(--chart-1)" }, { label: "Weigh-ins", color: "var(--chart-1)" }, { label: "Goal 80 kg", color: "var(--chart-target)", dashed: true }]
+                ? [{ label: "Trend", color: "var(--chart-1)" }, { label: "Weigh-ins", color: "var(--chart-1)" }, { label: "Goal 80 kg", color: "var(--chart-target)", kind: "dashed" as const }]
                 : [{ label: "Protein", color: "var(--macro-protein)" }, { label: "Fat", color: "var(--macro-fat)" }, { label: "Carbs", color: "var(--macro-carbs)" }]} />
         </Card>
     );
@@ -189,7 +193,7 @@ const FOODS: DemoFood[] = [
 ];
 
 /** The log list's rows, as the logbook sidebar draws them. */
-const LOG_MONTHS: { label: string; count: number; logs: { name: string; meta: string; type: string; active?: boolean }[] }[] = [
+const LOG_MONTHS: { label: string; count: number; logs: { name: string; meta: string; type: TrainingKind; active?: boolean }[] }[] = [
     { label: "December", count: 1, logs: [{ name: "First day back ouleh", meta: "6d ago · 4 ex · 9 sets", type: "strength", active: true }] },
     { label: "November", count: 3, logs: [
         { name: "Legs", meta: "18 Nov · 5 ex · 15 sets", type: "strength" },
@@ -237,16 +241,6 @@ function ButtonsDemo() {
                         {VARIANTS.filter(v => v !== "link").map(v => <Button key={`${v}-i`} variant={v} size="sm" iconOnly label="Settings" icon={<Settings2 aria-hidden />} />)}
                     </div>
                     <div className="gallery-row"><code className="gallery-code">block</code><div style={{ flex: 1 }}><Button variant="primary" block>Start workout</Button></div></div>
-                </div>
-            </Card>
-            <Card>
-                <div className="gallery-row">
-                    <code className="gallery-code">legacy</code>
-                    <LegacyButton style="green" text="green" onClick={() => {}} />
-                    <LegacyButton style="white" text="white" onClick={() => {}} />
-                    <LegacyButton style="modern" text="modern" onClick={() => {}} />
-                    <LegacyButton style="red" text="red" onClick={() => {}} />
-                    <span className="gallery-note">ButtonComponent and ~40 one-off button classes; each page moves to Button as it is redone</span>
                 </div>
             </Card>
         </Demo>
@@ -314,7 +308,6 @@ function FormsDemo() {
     const [types, setTypes] = useState<string[]>(["strength"]);
     const [muscles, setMuscles] = useState<string[]>([]);
     const [sort, setSort] = useState<string[]>(["new"]);
-    const [week, setWeek] = useState(50);
     return (
         <>
             <Demo name="Field / Input / Select" note="label above, unit inside the box, hint or error below; native select with Bloom's box">
@@ -349,7 +342,7 @@ function FormsDemo() {
                 <div className="gallery-row"><Switch checked={on} onChange={setOn} label="Alone" /><Switch checked={false} onChange={() => {}} label="Off" disabled /></div>
             </Demo>
 
-            <Demo name="Toolbar / SearchField / FilterMenu / Stepper / Menu" note="filters above a list: search grows, menus say what is picked">
+            <Demo name="Toolbar / SearchField / FilterMenu / Menu" note="filters above a list: search grows, menus say what is picked">
                 <Card>
                     <Toolbar label="Filter logs" end={<Menu actions={[{ label: "Export", icon: <Download size={16} />, onSelect: () => {} }, { label: "Duplicate", icon: <Copy size={16} />, onSelect: () => {} }, { label: "Delete", icon: <Trash2 size={16} />, onSelect: () => {}, danger: true }]} />}>
                         <SearchField value={q} onChange={setQ} placeholder="Search logs" />
@@ -361,22 +354,31 @@ function FormsDemo() {
                             options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }]} selected={sort} onChange={setSort} />
                     </Toolbar>
                 </Card>
-                <div className="gallery-row">
-                    <Stepper unit="week" value={`2026 W${week}`} onPrev={() => setWeek(w => w - 1)} onNext={() => setWeek(w => w + 1)} nextDisabled={week >= 50} />
-                    <Stepper unit="month" value="December 2026" onPrev={() => {}} onNext={() => {}} nextDisabled />
-                </div>
             </Demo>
 
             <Demo name="Badge" note="counts and statuses">
                 <div className="gallery-row"><Badge>3</Badge><Badge tone="accent">New</Badge><Badge tone="danger">Undone</Badge><Badge tone="warn">Draft</Badge><Badge icon={<Dumbbell size={11} />}>Custom</Badge></div>
             </Demo>
 
-            <Demo name="EmptyState" note="inline: one quiet line in a card; block: an empty page or list">
+            <Demo name="KindIcon" note="what kind of training a row is; the discipline picks the cardio icon">
+                <div className="gallery-row">
+                    <KindIcon kind="strength" /><KindIcon kind="mix" />
+                    {(["Run", "Walk", "Ride", "Swim", null] as const).map(d => <KindIcon key={d ?? "other"} kind="cardio" discipline={d} />)}
+                </div>
+            </Demo>
+
+            <Demo name="EmptyState" note="inline: one quiet line in a card; block: an empty page or list; ghost: faint rows or a chart, for nothing here yet">
                 <Card>
                     <EmptyState icon={<Dumbbell size={16} />}>No strength sets this week</EmptyState>
                 </Card>
                 <Card>
                     <EmptyState variant="block" icon={<Dumbbell size={20} />} action={<button type="button" className="gallery-btn">Log a workout</button>}>No workouts in December yet</EmptyState>
+                </Card>
+                <Card>
+                    <EmptyState ghost="rows" action={<Button variant="primary" icon={<Plus aria-hidden />}>Log workout</Button>}>No workouts yet</EmptyState>
+                </Card>
+                <Card>
+                    <EmptyState ghost="chart">No gear yet</EmptyState>
                 </Card>
             </Demo>
 
@@ -409,7 +411,7 @@ function UiGalleryPage() {
         <div className="gallery">
             <PageHeader title="UI gallery" subtitle="Every shared component in its states (dev builds only)" back={{ to: "/dashboard", label: "Dashboard" }}
                 actions={<button type="button" className="gallery-btn" onClick={toggle}>{dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}{dark ? "Light" : "Dark"}</button>} />
-            <div className="gallery-body">
+            <div className="page-body sections">
                 <ButtonsDemo />
                 <FormsDemo />
                 <OverlaysDemo />
@@ -436,7 +438,7 @@ function UiGalleryPage() {
                     <div className="gallery-cols">
                         <Card><CardHeader title="Goals" subtitle="What you are working toward" action={<MoreLink to="/insights">All goals</MoreLink>} /><p className="gallery-p">Content goes here.</p></Card>
                         <Card><CardHeader title="No action" subtitle="Just a title and subtitle" /><p className="gallery-p">Content goes here.</p></Card>
-                        <Card><CardHeader title={LONG} subtitle={LONG} action={<button type="button" className="icon-btn danger" aria-label="Delete"><Trash2 size={14} aria-hidden /></button>} /></Card>
+                        <Card><CardHeader title={LONG} subtitle={LONG} action={<Button variant="danger-ghost" iconOnly icon={<Trash2 size={14} aria-hidden />} label="Delete" />} /></Card>
                         <Card as="button" type="button"><CardHeader title="Interactive card" subtitle="A button: lifts on hover" /></Card>
                     </div>
                 </Demo>
@@ -479,7 +481,7 @@ function UiGalleryPage() {
                             { label: "REM", color: "var(--chart-2)" },
                             { label: "Light", color: "var(--macro-carbs)" },
                             { label: "Awake", color: "var(--macro-fat)" },
-                            { label: "Target 8 h", color: "var(--chart-target)", dashed: true },
+                            { label: "Target 8 h", color: "var(--chart-target)", kind: "dashed" as const },
                         ]} />
                     </Card>
                 </Demo>
@@ -503,7 +505,7 @@ function UiGalleryPage() {
                     </div>
                 </Demo>
 
-                <Demo name="Sheet" note="bottom sheet at ≤768, anchored popover above">
+                <Demo name="Sheet / SheetActions" note="bottom sheet at ≤768, anchored popover above; one wide button at its foot, no Cancel">
                     <Card><SheetDemo /></Card>
                 </Demo>
 
@@ -526,8 +528,8 @@ function UiGalleryPage() {
                             <section key={m.label} className="sidebar-month" aria-label={m.label}>
                                 <h3 className="sidebar-month-header"><span className="sidebar-month-label">{m.label}</span><span className="sidebar-month-count">{m.count} workout{m.count !== 1 ? "s" : ""}</span></h3>
                                 {m.logs.map(l => (
-                                    <div key={l.name} className={`sidebar-card ${l.type}${l.active ? " active" : ""}`}>
-                                        <span className={`type-dot ${l.type}`} />
+                                    <div key={l.name} className={`sidebar-card${l.active ? " active" : ""}`}>
+                                        <KindIcon kind={l.type} />
                                         <p className="sidebar-card-name">{l.name}</p>
                                         <span className="sidebar-card-meta">{l.meta}</span>
                                     </div>
@@ -554,13 +556,13 @@ function UiGalleryPage() {
                     </div>
                 </Demo>
 
-                <Demo name="MoreLink / InlineArrow / ChangeArrow" note="icons instead of text arrows">
+                <Demo name="MoreLink / InlineArrow / Change" note="icons instead of text arrows">
                     <div className="gallery-row">
                         <MoreLink to="/logbook">Logbook</MoreLink>
                         <span>80<InlineArrow />85 kg</span>
-                        <span><ChangeArrow change={4} />4%</span>
-                        <span><ChangeArrow change={-2} />2%</span>
-                        <span><ChangeArrow change={0} />0%</span>
+                        <Change percent={4} />
+                        <Change percent={-2} />
+                        <Change percent={0} />
                     </div>
                 </Demo>
             </div>

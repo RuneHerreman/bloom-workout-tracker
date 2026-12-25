@@ -45,8 +45,8 @@ function AccountSection({
                 <FieldGrid>
                     <Field label={t("First name")}><Input value={firstName} maxLength={100} autoComplete="given-name" onChange={e => setFirstName(e.target.value)} /></Field>
                     <Field label={t("Last name")}><Input value={lastName} maxLength={100} autoComplete="family-name" onChange={e => setLastName(e.target.value)} /></Field>
-                    <Field label={t("Username")} info={t("Shows on the leaderboard.")}><Input value={username} maxLength={128} autoComplete="username" onChange={e => setUsername(e.target.value)} /></Field>
-                    <Field label={t("Email")}><Input type="email" value={email} autoComplete="email" onChange={e => setEmail(e.target.value)} /></Field>
+                    <Field long label={t("Username")} info={t("Shows on the leaderboard.")}><Input value={username} maxLength={128} autoComplete="username" onChange={e => setUsername(e.target.value)} /></Field>
+                    <Field long label={t("Email")}><Input type="email" value={email} autoComplete="email" onChange={e => setEmail(e.target.value)} /></Field>
                 </FieldGrid>
             </Card>
 
@@ -54,9 +54,9 @@ function AccountSection({
                 <CardHeader title={t("Password")} />
                 <form onSubmit={handleSavePassword} className="profile-form">
                     <FieldGrid cols={3}>
-                        <Field label={t("Current password")}><PasswordInput value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} /></Field>
-                        <Field label={t("New password")} hint={t("At least 8 characters")}><PasswordInput value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} /></Field>
-                        <Field label={t("Confirm new password")} error={pwError}><PasswordInput value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} /></Field>
+                        <Field long label={t("Current password")}><PasswordInput value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} /></Field>
+                        <Field long label={t("New password")} hint={t("At least 8 characters")}><PasswordInput value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} /></Field>
+                        <Field long label={t("Confirm new password")} error={pwError}><PasswordInput value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} /></Field>
                     </FieldGrid>
                     <div className="profile-form-actions">
                         {pwSuccess && <span className="profile-ok" role="status">{t("Password changed")}</span>}
@@ -68,9 +68,9 @@ function AccountSection({
             <Card as="section" className="profile-section" id="data">
                 <CardHeader title={t("Your data")} />
                 <div className="settings-rows">
-                    <SettingRow label={t("Export everything")} hint={t("Workouts, food and body data as a file")} control={<Button size="sm" icon={<Download aria-hidden />} onClick={onExport}>{t("Export")}</Button>} />
-                    <SettingRow label={t("Import")} hint={t("From a CSV, Excel, Bloom backup or MacroFactor")} control={<Button size="sm" icon={<Upload aria-hidden />} to="/import">{t("Import")}</Button>} />
-                    <SettingRow label={t("Delete account")} hint={t("Deletes everything. This can't be undone.")} control={<Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} onClick={onDelete}>{t("Delete")}</Button>} />
+                    <SettingRow label={t("Export everything")} control={<Button size="sm" icon={<Download aria-hidden />} onClick={onExport}>{t("Export")}</Button>} />
+                    <SettingRow label={t("Import")} control={<Button size="sm" icon={<Upload aria-hidden />} to="/import">{t("Import")}</Button>} />
+                    <SettingRow label={t("Delete account")} control={<Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} onClick={onDelete}>{t("Delete")}</Button>} />
                 </div>
             </Card>
         </>

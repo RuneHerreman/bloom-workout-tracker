@@ -1,5 +1,7 @@
+import { useParams } from "react-router-dom";
+import EmptyState from "../../../components/ui/EmptyState.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
 import { peekExercises, searchExercises } from "../../exercises/api.ts";
 import { getMe, peekMe } from "../../auth/api.ts";
@@ -42,7 +44,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
 
     const model = useMemo((): MetricModel => {
         if (!gear) return { ...loadingModel(p.bucket), loading, error };
-        if (!item) return { ...loadingModel(p.bucket), loading: false, error, empty: t("No gear yet. Add shoes, a bike or a belt in your profile, then pick it on exercises in your logbook.") };
+        if (!item) return { ...loadingModel(p.bucket), loading: false, error, empty: t("No gear yet") };
         const sessions = item.sessions.filter(s => s.date.slice(0, 10) >= gear.from && s.date.slice(0, 10) <= p.today);
         const byKm = item.total.km > 0;
         const b = bucketize(sessions, s => s.date.slice(0, 10), s => (byKm ? s.km : s.sets), gear.from, p.today, p.bucket, vs => vs.reduce((a, v) => a + v, 0));
@@ -79,7 +81,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
                 <Picker base={metricPath("gear")} selected={item?.name ?? null} allLabel={t("All gear")}
                     items={gear.items.map(g => ({ id: g.name, name: g.name, meta: g.total.km ? t("{value} km in all", { value: fmt(g.total.km) }) : t("{sessions} sessions in all", { sessions: g.total.sessions }) }))} />
             ) : null}
-            controls={gear && !gear.items.length ? <Link to="/profile/training" className="text-btn">{t("Add gear in your profile")}</Link> : undefined} />
+            nothing={gear && !gear.items.length ? <EmptyState ghost="rows" action={<Button variant="soft" to="/profile/training">{t("Add gear")}</Button>}>{t("No gear yet")}</EmptyState> : undefined} />
     );
 }
 

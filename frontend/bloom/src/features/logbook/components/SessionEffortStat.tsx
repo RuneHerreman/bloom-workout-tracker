@@ -1,8 +1,10 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import SessionRpePicker from "./SessionRpePicker.tsx";
 import { describeSessionRpe, SESSION_RPE_ANCHORS, SESSION_RPE_TICKS, SESSION_RPE_VALUES } from "../sessionRpe.ts";
+import SheetActions from "../../../components/ui/SheetActions.tsx";
 import {t} from "../../../i18n/index.ts";
 
 interface SessionEffortStatProps {
@@ -67,14 +69,14 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
             <dd className="ui-stat-note">
                 {value === null ? t("How hard was it?") : describeSessionRpe(value)}
                 {shown && (
-                    <Sheet title={title} subtitle={t("The whole session, 0 to 10. You can change it later.")} anchor={tileRef} onClose={close}
+                    <Sheet title={title} anchor={tileRef} onClose={close}
                         width={19} panelClassName="effort-sheet"
                         phoneChildren={<EffortSliderBody value={value} prompt={prompt} onSave={save} onClose={close} />}>
                         <SessionRpePicker label={title} value={value} onChange={(n, picked) => (picked ? save(n) : undefined)} />
                         <div className="effort-popover-actions">
                             {prompt
-                                ? <button type="button" className="link-btn" onClick={close}>{t("Skip")}</button>
-                                : value !== null && <button type="button" className="link-btn" onClick={() => save(null)}>{t("Clear")}</button>}
+                                ? <Button variant="link" onClick={close}>{t("Skip")}</Button>
+                                : value !== null && <Button variant="link" onClick={() => save(null)}>{t("Clear")}</Button>}
                         </div>
                     </Sheet>
                 )}
@@ -109,12 +111,12 @@ function EffortSliderBody({ value, prompt, onSave, onClose }: SliderProps) {
                         <span key={n} style={{ "--rpe-n": n } as CSSProperties}>{n === 10 ? t("Max") : SESSION_RPE_ANCHORS[n]}</span>
                     ))}
                 </div>
-                <div className="effort-sheet-actions">
+                <SheetActions>
                     {prompt
-                        ? <button type="button" className="button-component grey" onClick={onClose}>{t("Skip")}</button>
-                        : value !== null && <button type="button" className="button-component grey" onClick={() => onSave(null)}>{t("Clear")}</button>}
-                    <button type="button" className="button-component green" onClick={() => onSave(draft)}>{t("Save")}</button>
-                </div>
+                        ? <Button variant="secondary" onClick={onClose}>{t("Skip")}</Button>
+                        : value !== null && <Button variant="secondary" onClick={() => onSave(null)}>{t("Clear")}</Button>}
+                    <Button variant="primary" onClick={() => onSave(draft)}>{t("Save")}</Button>
+                </SheetActions>
             </div>
     );
 }

@@ -42,7 +42,7 @@ function Suggestions({ current, names, onPick }: { current: RouteRef; names: Map
     if (found.length === 0) return <EmptyState variant="block" icon={<Route size={20} />}>{t("No other activity follows this route yet.")}</EmptyState>;
     return (
         <section className="activity-section" aria-labelledby="compare-pick">
-            <h2 className="activity-section-title" id="compare-pick">{t("On the same route")}</h2>
+            <h2 className="ui-section-title" id="compare-pick">{t("On the same route")}</h2>
             <ListCard>
                 {found.map(r => (
                     <ListCardItem key={r.id} onClick={() => onPick(r.workoutId, r.exercise)} trailing={formatKm(r.distanceKm)}>
@@ -95,19 +95,19 @@ function Comparison({ current, other }: { current: Streams; other: Streams }) {
     }, [xDomain]);
     const legend = [
         { label: day(current.startedAt), color: "var(--act-pace)" },
-        { label: day(other.startedAt), color: "var(--ink-muted)", dashed: true },
+        { label: day(other.startedAt), color: "var(--ink-muted)", kind: "dashed" as const },
     ];
 
     return (
         <>
             <section className="activity-section" aria-labelledby="compare-map">
-                <h2 className="activity-section-title" id="compare-map">{t("Route")}</h2>
+                <h2 className="ui-section-title" id="compare-map">{t("Route")}</h2>
                 <Legend items={legend} />
                 <CompareMap current={current} other={other} cursor={cursor} onCursor={setCursor} />
             </section>
             <section className="activity-section" aria-labelledby="compare-charts">
-                <h2 className="activity-section-title" id="compare-charts">{t("Analysis")}</h2>
-                <div className="activity-charts">
+                <h2 className="ui-section-title" id="compare-charts">{t("Analysis")}</h2>
+                <div className="ui-card activity-charts">
                     {specs.map((spec, i) => (
                         <StackedChart
                             key={spec.key}
@@ -170,7 +170,7 @@ function CompareContent({ current, other }: { current: RouteRef; other: RouteRef
                 back={{ to: back, label: t("Activity") }}
                 actions={other && <Button variant="soft" onClick={() => pick(null)}>{t("Choose another")}</Button>}
             />
-            <div className="activity-body">
+            <div className="page-body sections activity-body">
                 {!other && <Suggestions current={current} names={names} onPick={pick} />}
                 {other && !settled && (
                     <div aria-busy="true" className="activity-loading">

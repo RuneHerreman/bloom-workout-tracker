@@ -1,3 +1,5 @@
+import Button from "../ui/Button.tsx";
+import SheetActions from "../ui/SheetActions.tsx";
 import Overlay from "./OverlayComponent.tsx";
 import {t} from "../../i18n/index.ts";
 
@@ -19,12 +21,10 @@ function UnsavedChangesDialog({ name, date, saving, onSave, onDiscard, onCancel 
                 <p className="unsaved-dialog-body">
                     {t("You have unsaved changes for")}{" "}<strong>{label}</strong>
                 </p>
-                <div className="unsaved-dialog-actions">
-                    <button className="unsaved-dialog-discard" onClick={onDiscard}>{t("I don't care")}</button>
-                    <button className="unsaved-dialog-save" onClick={onSave} disabled={saving}>
-                        {saving ? t("Saving…") : t("Save")}
-                    </button>
-                </div>
+                <SheetActions>
+                    <Button variant="ghost" onClick={onDiscard}>{t("I don't care")}</Button>
+                    <Button variant="primary" busy={saving} onClick={onSave}>{t("Save")}</Button>
+                </SheetActions>
             </div>
         </Overlay>
     );

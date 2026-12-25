@@ -92,7 +92,7 @@ function DocsPage({ sections, children, ...header }: DocsPageProps) {
     return (
         <div className="docs" ref={rootRef}>
             <PageHeader {...header} />
-            <div className="docs-body">
+            <div className="page-body docs-body">
                 {narrow ? (
                     <div className="docs-jump">
                         <Select aria-label={t("Section")} value={active} onChange={jumpTo} options={sections.map(([value, label]) => ({ value, label }))} />
@@ -103,7 +103,7 @@ function DocsPage({ sections, children, ...header }: DocsPageProps) {
                             <a
                                 key={id}
                                 href={`#${id}`}
-                                className={active === id ? "active" : ""}
+                                className={`nav-item${active === id ? " active" : ""}`}
                                 aria-current={active === id ? "location" : undefined}
                                 onClick={e => { e.preventDefault(); jumpTo(id); }}
                             >

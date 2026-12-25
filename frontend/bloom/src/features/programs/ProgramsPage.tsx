@@ -1,5 +1,7 @@
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
+import { SkeletonRows } from "../../components/general/Skeleton.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarRange, FileInput, Pencil, Play, Share2, StopCircle, Trash2 } from "../../components/icons/index.tsx";
+import { FileInput, Pencil, Play, Share2, StopCircle, Trash2 } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
@@ -33,6 +35,7 @@ import { WEEKDAYS } from "./programMath.ts";
 import { buildProgramFile, importProgram, readProgramFile, shareProgram, type SharedProgramBody } from "./share.ts";
 import type { CreateProgramBody, ProgramData } from "./types.ts";
 import "./programs.css";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import {t, tn} from "../../i18n/index.ts";
 import { weekdayName } from "../../i18n/index.ts";
 
@@ -147,7 +150,7 @@ function ProgramsContent() {
     const others = data?.programs.filter(p => p !== running) ?? [];
 
     return (
-        <div className="insights-page tool-page programs-page">
+        <div className="programs-page">
             <HeaderComponent title={t("Programs")} action={
                 <div className="header-action-group">
                     <Menu label={t("Program actions")} actions={[
@@ -161,9 +164,10 @@ function ProgramsContent() {
                 e.target.value = "";
                 if (file) readProgramFile(file).then(body => setShared({ body, error: null }), err => setShared({ body: null, error: (err as Error).message }));
             }} />
-            <div className="programs-body" ref={list}>
-                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                {!data && !error && <p className="program-muted">{t("Loading…")}</p>}
+            <div className="page-body sections programs-body" ref={list}>
+                {error && (data ? <p className="ui-field-hint error" role="alert">{error}</p>
+                    : <LoadFailed onRetry={() => { setError(null); void load(); }}>{error}</LoadFailed>)}
+                {!data && !error && <SkeletonRows count={3} height="7rem" gap="var(--grid-gap)" label={t("Loading")} />}
                 {data && editing && (
                     <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
                 )}
@@ -173,8 +177,8 @@ function ProgramsContent() {
                         onLogPlanned={logPlanned} />
                 )}
                 {data && !editing && data.programs.length === 0 && (
-                    <EmptyState variant="block" icon={<CalendarRange size={20} />} action={<Button onClick={() => setEditing("new")}>{t("New program")}</Button>}>
-                        {t("Plan a block of weeks: your templates on days, RIR and reps per week.")}
+                    <EmptyState ghost="rows" rows={4} action={<Button variant="soft" onClick={() => setEditing("new")}>{t("New program")}</Button>}>
+                        {t("No programs yet")}
                     </EmptyState>
                 )}
                 {data && !editing && others.length > 0 && (
@@ -183,7 +187,7 @@ function ProgramsContent() {
                         {others.map(p => (
                             <Card as="article" key={p.id} className="program-card">
                                 <div>
-                                    <h3 className="program-title">{p.name}</h3>
+                                    <h3 className="ui-card-title">{p.name}</h3>
                                     <p className="program-muted">{t("{value} · {value2} a week", { value: tn(p.weeks.length, "{count} week", "{count} weeks"), value2: tn(p.days.length, "{count} day", "{count} days") })}</p>
                                 </div>
                                 <Button size="sm" variant="soft" icon={<Play aria-hidden />} onClick={() => setStarting(p)}>{t("Start")}</Button>
@@ -216,10 +220,9 @@ function ProgramsContent() {
                                 <p className="program-muted">{t("Adds {value} to yours, as copies.", { value: tn(shared.body.templates.length, "{count} template", "{count} templates") })}</p>
                             </>
                         )}
-                        <div className="program-actions">
+                        <SheetActions>
                             {shared.body && <Button variant="primary" busy={importing} onClick={() => void confirmImport()}>{t("Import")}</Button>}
-                            <Button variant="ghost" onClick={() => setShared(null)}>{t("Cancel")}</Button>
-                        </div>
+                        </SheetActions>
                     </div>
                 </Overlay>
             )}

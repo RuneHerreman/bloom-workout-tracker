@@ -6,6 +6,7 @@ import ExerciseForm from "../exercises/components/ExerciseForm.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
+import KindIcon, { type TrainingKind } from "../../components/ui/KindIcon.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import { Pencil, Plus } from "../../components/icons/index.tsx";
 import {t} from "../../i18n/index.ts";
@@ -73,14 +74,14 @@ function CustomExercisesSection() {
                     />
                 </div>
             ) : !loaded ? null : mine.length === 0 ? (
-                <EmptyState>{t("None yet")}</EmptyState>
+                <EmptyState ghost="rows">{t("None yet")}</EmptyState>
             ) : (
                 <ul className="settings-rows custom-ex-list">
                     {mine.map(e => {
                         const n = uses.get(e.id) ?? 0;
                         return (
                             <li key={e.id} className="ui-setting">
-                                <span className={`type-dot ${e.type.toLowerCase()}`} title={e.type} aria-hidden />
+                                <KindIcon kind={e.type.toLowerCase() as TrainingKind} discipline={e.discipline} decorative />
                                 <div className="ui-setting-text">
                                     <span className="ui-setting-label">{e.name}</span>
                                     <span className="ui-setting-hint">

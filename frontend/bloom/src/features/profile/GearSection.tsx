@@ -225,7 +225,7 @@ function GearSection({ initialGear, initialIcons = {} }: GearSectionProps) {
                     })}
                 </ul>
             ) : (
-                <EmptyState>{t("No gear yet")}</EmptyState>
+                <EmptyState ghost="rows">{t("No gear yet")}</EmptyState>
             )}
 
             <form className="gear-add" onSubmit={e => { e.preventDefault(); add(input); }}>

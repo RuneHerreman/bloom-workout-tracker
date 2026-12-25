@@ -89,7 +89,7 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
                                         <circle cx={props.cx} cy={props.cy} r={dense ? 2 : 3} fill="var(--viz-axis)" fillOpacity={dense ? 0.45 : 0.7} />
                                     )}
                             />}
-                        {!bars && <Line type="monotone" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2} dot={points.length === 1} isAnimationActive={false}
+                        {!bars && <Line type="monotone" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} dot={points.length === 1} isAnimationActive={false}
                             activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} />}
                         {ahead && <Line type="linear" dataKey="ahead" stroke="var(--viz-1)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />}
                     </ComposedChart>

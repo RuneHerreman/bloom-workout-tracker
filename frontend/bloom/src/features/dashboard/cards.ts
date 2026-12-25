@@ -28,8 +28,6 @@ export type CardSize = "metric" | "wide" | "full";
 export interface CardDef {
     key: DashboardCard;
     label: string;
-    /** One line in the settings sheet. */
-    hint: string;
     section: SectionKey;
     size: CardSize;
     module?: Module;
@@ -37,33 +35,33 @@ export interface CardDef {
 
 /** Every dashboard card, in the order the sections show them. */
 export const CARDS: CardDef[] = [
-    { key: "UpNext", label: t("Today"), hint: t("Recovery, sleep, steps and the template you're most rested for"), section: "training", size: "full" },
-    { key: "Workouts", label: t("Workouts"), hint: t("Sessions per week"), section: "training", size: "metric" },
-    { key: "Volume", label: t("Volume"), hint: t("Weight lifted per week"), section: "training", size: "metric" },
-    { key: "WeekStreak", label: t("Week streak"), hint: t("Weeks in a row at your goal"), section: "training", size: "metric" },
-    { key: "EstimatedOneRepMax", label: t("Est. 1RM"), hint: t("Your most-trained lift's estimated max"), section: "training", size: "metric" },
-    { key: "Effort", label: t("Effort"), hint: t("Average reps in reserve per week: lower is harder"), section: "training", size: "metric" },
-    { key: "Goals", label: t("Goals"), hint: t("What you're working toward"), section: "training", size: "wide", module: "goals" },
-    { key: "TechniqueNotes", label: t("Technique notes"), hint: t("Your own cues, saved as you type"), section: "training", size: "wide" },
-    { key: "TrainingDays", label: t("Training days"), hint: t("A square per day you trained"), section: "habits", size: "metric" },
-    { key: "FoodLogging", label: t("Food logging"), hint: t("A square per day with food logged"), section: "habits", size: "metric", module: "nutrition" },
-    { key: "WeighIns", label: t("Weigh-ins"), hint: t("A square per day you weighed in"), section: "habits", size: "metric" },
-    { key: "Calories", label: t("Calories"), hint: t("Today against your target"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "Protein", label: t("Protein"), hint: t("Today against your target"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "Fat", label: t("Fat"), hint: t("Today against your target"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "Carbs", label: t("Carbs"), hint: t("Today against your target"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "Expenditure", label: t("Expenditure"), hint: t("What Bloom thinks you burn a day"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "EnergyBalance", label: t("Energy balance"), hint: t("What you burned against what you ate"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "ProteinPerKg", label: t("Protein per kg"), hint: t("Grams per kg of body weight, 7-day average"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "WeightTrend", label: t("Weight trend"), hint: t("The smoothed trend of your weigh-ins"), section: "body", size: "metric" },
-    { key: "Sleep", label: t("Sleep"), hint: t("Last night and the week"), section: "body", size: "metric", module: "healthData" },
-    { key: "Steps", label: t("Steps"), hint: t("Today and the last 7 days"), section: "body", size: "metric", module: "healthData" },
-    { key: "RestingHeartRate", label: t("Resting heart rate"), hint: t("This morning and the week"), section: "body", size: "metric", module: "healthData" },
-    { key: "Hrv", label: "HRV", hint: t("Last night against your 2-week normal"), section: "body", size: "metric", module: "healthData" },
-    { key: "YearCalendar", label: t("Last 12 months"), hint: t("A square per day: strength, cardio or both"), section: "history", size: "full" },
-    { key: "RecentWorkouts", label: t("Recent workouts"), hint: t("Your last sessions"), section: "history", size: "wide" },
-    { key: "KeyLifts", label: t("Key lifts"), hint: t("Your most-trained lifts over 6 months"), section: "history", size: "wide" },
-    { key: "TrainingFocus", label: t("Training focus"), hint: t("Sets per muscle per week"), section: "history", size: "wide" },
+    { key: "UpNext", label: t("Today"), section: "training", size: "full" },
+    { key: "Workouts", label: t("Workouts"), section: "training", size: "metric" },
+    { key: "Volume", label: t("Volume"), section: "training", size: "metric" },
+    { key: "WeekStreak", label: t("Week streak"), section: "training", size: "metric" },
+    { key: "EstimatedOneRepMax", label: t("Est. 1RM"), section: "training", size: "metric" },
+    { key: "Effort", label: t("Effort"), section: "training", size: "metric" },
+    { key: "Goals", label: t("Goals"), section: "training", size: "wide", module: "goals" },
+    { key: "TechniqueNotes", label: t("Technique notes"), section: "training", size: "wide" },
+    { key: "TrainingDays", label: t("Training days"), section: "habits", size: "metric" },
+    { key: "FoodLogging", label: t("Food logging"), section: "habits", size: "metric", module: "nutrition" },
+    { key: "WeighIns", label: t("Weigh-ins"), section: "habits", size: "metric" },
+    { key: "Calories", label: t("Calories"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "Protein", label: t("Protein"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "Fat", label: t("Fat"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "Carbs", label: t("Carbs"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "Expenditure", label: t("Expenditure"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "EnergyBalance", label: t("Energy balance"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "ProteinPerKg", label: t("Protein per kg"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "WeightTrend", label: t("Weight trend"), section: "body", size: "metric" },
+    { key: "Sleep", label: t("Sleep"), section: "body", size: "metric", module: "healthData" },
+    { key: "Steps", label: t("Steps"), section: "body", size: "metric", module: "healthData" },
+    { key: "RestingHeartRate", label: t("Resting heart rate"), section: "body", size: "metric", module: "healthData" },
+    { key: "Hrv", label: "HRV", section: "body", size: "metric", module: "healthData" },
+    { key: "YearCalendar", label: t("Last 12 months"), section: "history", size: "full" },
+    { key: "RecentWorkouts", label: t("Recent workouts"), section: "history", size: "wide" },
+    { key: "KeyLifts", label: t("Key lifts"), section: "history", size: "wide" },
+    { key: "TrainingFocus", label: t("Training focus"), section: "history", size: "wide" },
 ];
 
 export const CARD_BY_KEY = Object.fromEntries(CARDS.map(c => [c.key, c])) as Record<DashboardCard, CardDef>;

@@ -109,7 +109,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
     const showMic = voice && speech.supported;
     return (
         <form className="quicklog" onSubmit={submit} role="search" aria-label={t("Quick-log")}>
-            <div className="quicklog-row">
+            <div className="ui-card quicklog-row">
                 <Zap size={15} aria-hidden className="quicklog-icon" />
                 <input
                     ref={inputRef}
@@ -141,7 +141,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                                     </li>
                                 ))}
                             </ul>
-                            <p className="quicklog-help-note">
+                            <p className="ui-field-hint">
                                 {t("Tap one to try it. Also")}{" "}<code>rir 2</code>, <code>60s</code>, <code>+10</code>.
                                 {showMic && t(" Voice uses your browser's speech service.")}
                             </p>
@@ -168,7 +168,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
             {speech.error && <p className="quicklog-problem shown" role="alert">{speech.error}</p>}
 
             {trimmed.length > 0 && (
-                <div className="quicklog-preview" id={listId} aria-live="polite">
+                <div className="ui-card quicklog-preview" id={listId} aria-live="polite">
                     {resolved.map((r, i) => {
                         const bodyweight = !!r.exercise?.bodyweightShare;
                         const others = r.exercise ? r.matches.filter(m => m.exercise.id !== r.exercise?.id) : [];

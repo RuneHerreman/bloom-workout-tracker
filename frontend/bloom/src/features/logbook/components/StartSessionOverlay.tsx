@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import { useEffect, useState } from "react";
 import { getTemplates } from "../../templates/api.ts";
 import type { WorkoutTemplate } from "../../templates/api.ts";
@@ -43,7 +44,7 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
                 <p className="start-session-label">{t("From a template")}</p>
                 {templates === null ? (
                     <div className="start-session-grid">
-                        {[0, 1, 2].map(i => <Skeleton key={i} height="3.6rem" radius="var(--widget-border-radius)" />)}
+                        {[0, 1, 2].map(i => <Skeleton key={i} height="3.6rem" radius="var(--radius-lg)" />)}
                     </div>
                 ) : templates.length > 0 ? (
                     <div className="start-session-grid">
@@ -57,7 +58,7 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
                         ))}
                     </div>
                 ) : (
-                    <p className="start-session-empty">{t("No templates yet")}</p>
+                    <EmptyState ghost="rows">{t("No templates yet")}</EmptyState>
                 )}
             </div>
         </Overlay>

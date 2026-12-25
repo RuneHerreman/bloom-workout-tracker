@@ -38,11 +38,11 @@ function ActivityHrSource({ streams, onChange }: { streams: Streams; onChange: (
         finally { setBusy(false); }
     }
     return (
-        <div className="activity-hr-gaps" data-testid="hr-gaps">
+        <div className="ui-panel activity-hr-gaps" data-testid="hr-gaps">
             <HeartPulse size={18} aria-hidden />
             <p>
                 <span id={labelId} className="activity-hr-gaps-title">{t("Fill heart-rate gaps")}</span>
-                <span className="activity-hr-gaps-sub" role={error ? "alert" : undefined}>
+                <span className="ui-field-hint" role={error ? "alert" : undefined}>
                     {error ?? (on
                         ? t("{share} % filled in from what your watch recorded.", { share: share < 1 ? "<1" : share })
                         : streams.hrGapFill === true

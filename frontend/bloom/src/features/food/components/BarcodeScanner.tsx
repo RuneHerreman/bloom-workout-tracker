@@ -1,3 +1,4 @@
+import Button from "../../../components/ui/Button.tsx";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Camera } from "../../../components/icons/index.tsx";
 import { canScanLive, createBarcodeDetector, isBarcode, readBarcodeFromImage } from "../barcode.ts";
@@ -75,16 +76,16 @@ function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
 
     return (
         <div className="food-scanner">
-            {error && <p className="food-error" role="alert">{error}</p>}
+            {error && <p className="ui-field-hint error" role="alert">{error}</p>}
             {(!live || error) && (
                 <div className="food-actions">
-                    <label className="button-component green food-primary food-photo-btn">
-                        <Camera size={18} aria-hidden /> {reading ? t("Reading…") : t("Take a photo of the barcode")}
+                    <label className="ui-btn primary food-photo-btn">
+                        <Camera aria-hidden /> <span className="ui-btn-label">{reading ? t("Reading…") : t("Take a photo of the barcode")}</span>
                         <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={reading}
                             onChange={e => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
                     </label>
-                    {!live && <p className="tool-hint">{t("Live scanning needs HTTPS, so Bloom opens your camera app instead.")}</p>}
-                    {photoMiss && <p className="food-error" role="alert">{t("No barcode found. Get closer, keep it flat and sharp, and try again.")}</p>}
+                    {!live && <p className="ui-field-hint">{t("Live scanning needs HTTPS, so Bloom opens your camera app instead.")}</p>}
+                    {photoMiss && <p className="ui-field-hint error" role="alert">{t("No barcode found. Get closer, keep it flat and sharp, and try again.")}</p>}
                 </div>
             )}
             {live && !error && (
@@ -93,11 +94,11 @@ function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
                         <video ref={videoRef} muted playsInline aria-label={t("Camera view for the barcode")} />
                         <span className="food-scanner-guide" aria-hidden />
                     </div>
-                    <p className="tool-hint" role="status">{t("Hold the barcode inside the frame.")}</p>
+                    <p className="ui-field-hint" role="status">{t("Hold the barcode inside the frame.")}</p>
                 </>
             )}
             <div className="food-actions">
-                <button type="button" className="food-text-btn" onClick={onCancel}><ChevronLeft size={14} aria-hidden />{" "}{t("Type it instead")}</button>
+                <Button variant="ghost" icon={<ChevronLeft size={14} aria-hidden />} onClick={onCancel}>{t("Type it instead")}</Button>
             </div>
         </div>
     );

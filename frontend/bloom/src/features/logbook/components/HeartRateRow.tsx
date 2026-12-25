@@ -91,11 +91,11 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                             series={[{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
                     ) : loading ? <SkeletonChart height={perSet && tiles.length > 0 ? 190 : 160} /> : (
-                        <p className="log-hr-note">{t("No heart-rate readings stored for this session.")}</p>
+                        <p className="ui-field-hint">{t("No heart-rate readings stored for this session.")}</p>
                     )}
                     {placing && (
                         <div className="log-hr-sets">
-                            {!confirmed && <p className="log-hr-note">{t("Bloom matched the peaks to your sets in order. Check them before they count.")}</p>}
+                            {!confirmed && <p className="ui-field-hint">{t("Bloom matched the peaks to your sets in order. Check them before they count.")}</p>}
                             <button type="button" className="log-summary-disclosure log-hr-sets-toggle" aria-expanded={tilesShown} onClick={() => setSetsOpen(!tilesShown)}>
                                 <span>{t("Set peaks")}</span>
                                 <span className="log-summary-disclosure-names">{t("{count} sets", { count: tiles.length })}{confirmed ? t(" · confirmed") : ""}</span>
@@ -132,7 +132,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                         <PeakEditor tiles={tiles} points={raw} start={start} initial={shown} guess={guess} startAt={editing} bounds={bounds}
                             onSave={next => onConfirm(withDropSets(sets, next))} onClose={() => setEditing(null)} />
                     )}
-                    <p className="log-hr-note">{facts}</p>
+                    <p className="ui-field-hint">{facts}</p>
                 </div>
             )}
         </>

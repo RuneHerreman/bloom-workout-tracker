@@ -1,3 +1,4 @@
+import EmptyState from "../../../components/ui/EmptyState.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import type { LoggedExercise } from "../api.ts";
 import { describeGroup, groupSets } from "../groupSets.ts";
@@ -21,10 +22,10 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
 
 /** Dense, read-only page of a log or template: a ruled line per exercise with its sets summed up. */
 function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewProps) {
-    if (exercises.length === 0) return <p className="log-read-empty">{t("No exercises yet.")}</p>;
+    if (exercises.length === 0) return <EmptyState>{t("No exercises yet.")}</EmptyState>;
     const ordered = [...exercises].sort((a, b) => a.order - b.order);
     return (
-        <ol className="log-read-list">
+        <ol className="ui-card log-read-list">
             {ordered.map((ex, i) => {
                 const grouping = groupAttrs(ex.group, groupFlags(ordered, i));
                 const info = exerciseInfo[ex.exerciseId];

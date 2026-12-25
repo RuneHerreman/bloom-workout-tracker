@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Trophy } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { markGoalSeen, type GoalData } from "../api.ts";
 import { formatGoalDate } from "../goalText.ts";
 import "../goals.css";
@@ -32,7 +32,7 @@ function GoalNotice({ goals, titleOf }: { goals: GoalData[]; titleOf: (g: GoalDa
                 <p className="goal-notice-title">{t("Goal reached: {value}", { value: titleOf(g) })}</p>
                 <p className="goal-notice-text">{t("On {value}", { value: formatGoalDate(g.achievedOn!) })}</p>
             </div>
-            <Button text={t("Nice")} style="green" onClick={() => dismiss(g.id)} />
+            <Button variant="primary" onClick={() => dismiss(g.id)}>{t("Nice")}</Button>
         </Card>
     ));
 }

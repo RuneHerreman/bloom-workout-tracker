@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Undo2 } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import {t} from "../../i18n/index.ts";
 
 /** "Undo" for one import, with a confirm: it removes everything that import added. */
@@ -16,10 +17,9 @@ function UndoImport({ onUndo, busy, label = "Undo" }: { onUndo: () => void; busy
             {open && (
                 <Sheet title={t("Undo this import?")} anchor={anchor} onClose={() => setOpen(false)}>
                     <p className="imp-muted">{t("Everything it added is removed. Your own entries stay.")}</p>
-                    <div className="imp-actions">
-                        <Button variant="ghost" onClick={() => setOpen(false)}>{t("Keep it")}</Button>
+                    <SheetActions>
                         <Button variant="danger" onClick={() => { setOpen(false); onUndo(); }}>{t("Undo import")}</Button>
-                    </div>
+                    </SheetActions>
                 </Sheet>
             )}
         </span>

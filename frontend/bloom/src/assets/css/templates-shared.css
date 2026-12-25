@@ -1,6 +1,6 @@
 /* ── Responsive ──────────────────────────────────────────────────────────────── */
 
-@media (max-width: 1024px) {
+@media (max-width: 64rem) {
     .feature-sidebar {
         width: 14rem;
     }
@@ -10,14 +10,9 @@
     }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
     .feature-sidebar {
         width: 100%;
     }
 
-
-
-    .template-title-input {
-        font-size: var(--text-2xl);
-    }
 }

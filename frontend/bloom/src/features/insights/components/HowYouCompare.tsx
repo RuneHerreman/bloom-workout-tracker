@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import InfoHint from "../../../components/general/InfoHint.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
@@ -35,18 +36,19 @@ export default function HowYouCompare() {
 
     return (
         <Card as="section" className="peer-card" aria-label={CARD_TITLE()}>
-            <CardHeader title={CARD_TITLE()} />
+            <CardHeader title={CARD_TITLE()} info={
+                <InfoHint help size={14} title={CARD_TITLE()} label={t("How it's worked out")}>
+                    <p>{CARD_FOOTER()}</p>
+                    {lines.map(l => l.note && <p key={l.key}><b>{l.label}</b>{" "}{l.note}</p>)}
+                    {methods && <p><Link to="/methods#peer-norms" className="widget-link">{t("Sources")}</Link></p>}
+                </InfoHint>
+            } />
             {lines.map(l => (
                 <div key={l.key} className="peer-line">
                     <h3>{l.label}{l.value && <b>{l.value}</b>}</h3>
                     <p>{l.text}</p>
-                    {l.note && <p className="peer-note">{l.note}</p>}
                 </div>
             ))}
-            <p className="peer-note">
-                {CARD_FOOTER()}
-                {methods && <> <Link to="/methods#peer-norms">{t("Sources")}</Link></>}
-            </p>
         </Card>
     );
 }

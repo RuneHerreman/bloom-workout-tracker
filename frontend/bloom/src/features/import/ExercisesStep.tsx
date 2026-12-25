@@ -116,7 +116,7 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                     <div className="imp-queue-head">
                         <div className="imp-queue-title">
                             <h2>{t("Exercises")}</h2>
-                            <span>{t("{done} of {count} done", { done, count: keys.length })}</span>
+                            <span>{`${done}/${keys.length}`}</span>
                         </div>
                         <div className="imp-progress" aria-hidden><span style={{ width: `${keys.length ? (done / keys.length) * 100 : 100}%` }} /></div>
                         <Segmented label={t("Show")} size="sm" fill value={filter} onChange={setFilter}
@@ -275,7 +275,7 @@ function Detail({ ev, choice, catalog, byId, logged, muscleOptions, problem, onD
             {status && <p className={`imp-status${choice.checked ? " done" : ""}`}>{status}</p>}
 
             {best && (
-                <div className={`imp-best${usingBest ? " chosen" : ""}`}>
+                <div className={`ui-panel imp-best${usingBest ? " chosen" : ""}`}>
                     <div className="imp-best-text">
                         <p className="imp-eyebrow accent">{best.score >= 0.99 ? t("Same name") : choice.checked ? t("Best match") : t("Suggested")}</p>
                         <p className="imp-best-name">{best.exercise.name}</p>
