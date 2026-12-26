@@ -19,5 +19,5 @@ export function VizTooltip({ title, rows }: { title: string; rows: { label: stri
 }
 
 /** Axis tick styling: recessive, tabular numbers. */
-export const AXIS_TICK = { fill: "var(--ink-muted)", fontSize: 11 } as const;
+export const AXIS_TICK = { fill: "var(--ink-muted)", fontSize: "0.6875rem" } as const;
 

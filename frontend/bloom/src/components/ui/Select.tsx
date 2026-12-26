@@ -3,6 +3,7 @@ import { Check } from "../icons/index.tsx";
 import { useField } from "./Field.tsx";
 import Sheet from "./Sheet.tsx";
 import { nativeListLooksRight } from "./pickers.ts";
+import { rootScale } from "../../hooks/useRootScale.ts";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";
 
@@ -74,7 +75,7 @@ const DrawnSelect = forwardRef<HTMLSelectElement, DrawnProps>(function DrawnSele
     const [open, setOpen] = useState(false);
     // The list is at least as wide as the box, measured when it opens.
     const [width, setWidth] = useState(10);
-    const toggle = () => { setWidth(Math.max(10, (button.current?.offsetWidth ?? 160) / 16)); setOpen(o => !o); };
+    const toggle = () => { setWidth(Math.max(10, (button.current?.offsetWidth ?? 160) / 16 / rootScale())); setOpen(o => !o); };
     const picked = options.find(o => o.value === current);
     const enabled = options.filter(o => !o.disabled);
 

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { clockLabel, clockScale, compactNumber, dateTickLabel, dateTicks, niceScale, tickStep, weightLabel } from "./axis.ts";
 import { straightPath } from "./straightPath.ts";
 import { useEasedRange } from "./motion.ts";
+import { chartFrame, rem, useChartBox } from "./chartBox.ts";
 import { nearestWithData, stepWithData } from "./nearest.ts";
 import { RotateCcw } from "../icons/index.tsx";
 import Button from "../ui/Button.tsx";
@@ -110,7 +111,7 @@ interface Drag { anchor: number; x: number; active: boolean }
  */
 function TimeChart({ points: allPoints, span, series, target, refBand, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, axis, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, moment, tickSteps, dataKey, zoom, onZoom }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
+    const { width, scale: rootScale } = useChartBox(boxRef);
     const pressed = useRef(false);
     const zoneId = useId();
     const downX = useRef(0);
@@ -133,14 +134,6 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const onOpen = onOpenAll ? (i: number) => onOpenAll(i + offset) : undefined;
     const markers = markersAll?.flatMap(m => (local(m.index) == null ? [] : [{ ...m, index: m.index - offset }]));
 
-    useLayoutEffect(() => {
-        const el = boxRef.current;
-        if (!el) return;
-        const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
-        ro.observe(el);
-        setWidth(Math.floor(el.getBoundingClientRect().width));
-        return () => ro.disconnect();
-    }, []);
     // A new range or bucket makes the old index meaningless (keyed on the data's shape, not its identity).
     const shape = `${points.length}:${points[0]?.t ?? ""}:${points[points.length - 1]?.t ?? ""}:${span}`;
     useEffect(() => { onSelect(null); }, [shape, onSelect]);
@@ -228,7 +221,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const nearest = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
         if (!box || !n) return null;
-        const i = nearestWithData(points.slice(first, last + 1), k => xOf(points[k + first].t), clientX - box.left, keys);
+        const i = nearestWithData(points.slice(first, last + 1), k => xOf(points[k + first].t), (clientX - box.left) / rootScale, keys);
         return i == null ? null : i + first;
     };
     const pick = (clientX: number) => onSelect(nearest(clientX));
@@ -236,7 +229,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const indexAt = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
         if (!box || !n) return 0;
-        const x = clientX - box.left;
+        const x = (clientX - box.left) / rootScale;
         let best = first;
         points.forEach((p, i) => { if (i >= first && i <= last && Math.abs(xOf(p.t) - x) < Math.abs(xOf(points[best].t) - x)) best = i; });
         return best;
@@ -345,10 +338,10 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                 <Button variant="soft" size="sm" className="tchart-reset" icon={<RotateCcw size={14} aria-hidden />}
                     onClick={() => setView(null)}>{tr("Reset zoom")}</Button>
             )}
-            <div ref={boxRef} className="tchart" style={{ height }} tabIndex={0} role="img" aria-label={label}
+            <div ref={boxRef} className="tchart" style={{ height: rem(height) }} tabIndex={0} role="img" aria-label={label}
                 onKeyDown={onKey} onBlur={() => onSelect(null)}>
                 {width > 0 && (
-                    <svg ref={svgRef} width={width} height={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+                    <svg ref={svgRef} {...chartFrame(width, height, rootScale)} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
                         onPointerUp={onPointerUp} onDoubleClick={() => setView(null)}
                         onPointerCancel={() => { endDrag(); release(); }}
                         onPointerLeave={e => { if (e.pointerType === "mouse" && !drag.current?.active) release(); }}>
@@ -481,7 +474,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                 )}
             </div>
             {width > 0 && activities && activities.length > 0 && (
-                <ActivityRow style={{ left: 0, right: 0, top: PAD.top - 6, height: ACTIVITY_ROOM }} items={activities
+                <ActivityRow style={{ left: 0, right: 0, top: rem(PAD.top - 6), height: rem(ACTIVITY_ROOM) }} items={activities
                     .map(a => ({ ...a, left: edgeOf(a.start), width: edgeOf(a.end) - edgeOf(a.start) }))
                     .filter(a => a.width > 0.5)} />
             )}

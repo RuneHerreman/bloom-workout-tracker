@@ -4,6 +4,7 @@ import { formatTick, niceAxis, timeTicks } from "../../insights/components/chart
 import type { GoalData } from "../api.ts";
 import { formatGoalDate, formatValue, isPeriodic, periodWord } from "../goalText.ts";
 import {t} from "../../../i18n/index.ts";
+import { useRootScale } from "../../../hooks/useRootScale.ts";
 
 const DAY = 86_400_000;
 const at = (date: string) => { const [y, m, d] = date.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
@@ -12,6 +13,7 @@ interface Point { t: number; date: string; value?: number; trend?: number | null
 
 /** What was logged, the trend through it, the target and, dashed, where the trend gets there. Totals per week or month as bars. */
 function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
+    const rem = useRootScale();
     const progress = goal.progress!;
     const bars = isPeriodic(goal.kind);
     const points: Point[] = progress.points.map(p => ({ ...p, t: at(p.date) }));
@@ -37,9 +39,10 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
             <div className="viz-chart goal-chart" role="img"
                 aria-label={[`${title}: ${bars ? t("total per {period} and target", { period: periodWord(goal.kind) }) : t("trend and target")}`, ahead ? t("projected for {date}", { date: formatGoalDate(progress.projectedOn!) }) : null].filter(Boolean).join(", ")}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
+                    <ComposedChart data={points} margin={{ top: 12 * rem, right: 12 * rem, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
                         <XAxis
+                            height={30 * rem}
                             dataKey="t"
                             type="number"
                             scale="time"
@@ -49,7 +52,7 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
                             tick={AXIS_TICK}
                             tickLine={false}
                             axisLine={false}
-                            tickMargin={8}
+                            tickMargin={8 * rem}
                         />
                         <YAxis
                             domain={domain}
@@ -59,7 +62,7 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
                             tick={AXIS_TICK}
                             tickLine={false}
                             axisLine={false}
-                            width={58}
+                            width={58 * rem}
                         />
                         <Tooltip
                             cursor={{ stroke: "var(--viz-axis)", strokeDasharray: "3 3" }}
@@ -80,18 +83,18 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
                         />
                         <ReferenceLine y={goal.target} stroke="var(--viz-goal)" strokeDasharray="4 4" />
                         {bars
-                            ? <Bar dataKey="value" fill="var(--viz-1)" maxBarSize={22} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                            ? <Bar dataKey="value" fill="var(--viz-1)" maxBarSize={22 * rem} radius={[2, 2, 0, 0]} isAnimationActive={false} />
                             : <Scatter
                                 dataKey="value"
                                 isAnimationActive={false}
                                 shape={(props: { cx?: number; cy?: number; payload?: Point }) =>
                                     props.cx == null || props.cy == null || props.payload?.value == null ? <g /> : (
-                                        <circle cx={props.cx} cy={props.cy} r={dense ? 2 : 3} fill="var(--viz-axis)" fillOpacity={dense ? 0.45 : 0.7} />
+                                        <circle cx={props.cx} cy={props.cy} r={(dense ? 2 : 3) * rem} fill="var(--viz-axis)" fillOpacity={dense ? 0.45 : 0.7} />
                                     )}
                             />}
-                        {!bars && <Line type="linear" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} dot={points.length === 1} isAnimationActive={false}
-                            activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} />}
-                        {ahead && <Line type="linear" dataKey="ahead" stroke="var(--viz-1)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />}
+                        {!bars && <Line type="linear" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25 * rem} dot={points.length === 1} isAnimationActive={false}
+                            activeDot={{ r: 4.5 * rem, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 * rem }} />}
+                        {ahead && <Line type="linear" dataKey="ahead" stroke="var(--viz-1)" strokeWidth={1.5 * rem} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />}
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>

@@ -4,7 +4,9 @@ import { API_URL } from "../playwright.config.ts";
 
 // Bodyweight exercises (#157): added or assisted, by tap (+ / −, touch screens) and by keyboard, down to 320 px.
 test.describe("bodyweight exercises", () => {
-    test("/logbook (added and assisted weight, and the refusal)", async ({ page }, info) => {
+    // At 110% too: a small window on a big screen, where saving scrolls the refusal out of sight.
+    for (const size of ["", "110"]) test(`/logbook (added and assisted weight, and the refusal${size && `, display size ${size}%`})`, async ({ page }, info) => {
+        if (size) await page.addInitScript(s => localStorage.setItem("bloom.displaySize", s), size);
         const res = await page.request.get(`${API_URL}/api/exercises`);
         const pullUp = ((await res.json()) as { id: string; name: string }[]).find(e => e.name === "Pull Up");
         expect(pullUp, "seeded Pull Up").toBeTruthy();

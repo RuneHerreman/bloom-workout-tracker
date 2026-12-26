@@ -9,6 +9,7 @@ import Legend from "../../../components/ui/Legend.tsx";
 import type { BestSet } from "./liftHistory.ts";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
+import { useRootScale } from "../../../hooks/useRootScale.ts";
 
 export const RANGES = [
     { key: "3m", label: "3m", days: 91 },
@@ -33,6 +34,7 @@ const fmtSet = (s: BestSet) => `${round1(s.weightKg)} kg × ${s.reps}${s.rir ? `
  * Smoothing and records run over all sessions, so a short range starts warm.
  */
 function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; range: RangeKey; name: string; onRange: (r: RangeKey) => void }) {
+    const rem = useRootScale();
     const [now] = useState(() => Date.now());
     const rows = useMemo(() => {
         const all: Row[] = [];
@@ -68,12 +70,12 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
                 side={{ label: t("Record"), value: String(lastRow.best), unit: "kg" }} />
             <div className="viz-chart e1rm-chart" role="img" aria-label={t("{name}: estimated 1RM per session, with trend and record", { name })}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={rows} margin={{ top: 10, right: 0, bottom: 0, left: 0 }}>
+                    <ComposedChart data={rows} margin={{ top: 10 * rem, right: 0, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
-                        <XAxis dataKey="t" type="number" scale="time" domain={[start.getTime(), end.getTime()]} ticks={xTicks}
+                        <XAxis height={30 * rem} dataKey="t" type="number" scale="time" domain={[start.getTime(), end.getTime()]} ticks={xTicks}
                             tickFormatter={(entry: number, i: number) => formatTick(entry, xTicks[i - 1], spanDays)}
-                            tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8} />
-                        <YAxis orientation="right" domain={domain} ticks={ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
+                            tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8 * rem} />
+                        <YAxis orientation="right" domain={domain} ticks={ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36 * rem} />
                         <Tooltip
                             cursor={{ stroke: "var(--viz-axis)", strokeDasharray: "3 3" }}
                             content={({ active, payload }) => {
@@ -92,11 +94,11 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
                             dot={(p: { cx?: number; cy?: number; index?: number; payload?: Row }) => {
                                 if (p.cx == null || p.cy == null || !p.payload) return <g key={p.index} />;
                                 return p.payload.record
-                                    ? <circle key={p.index} cx={p.cx} cy={p.cy} r={4} fill="var(--chart-2)" stroke="var(--viz-surface)" strokeWidth={2} />
-                                    : <circle key={p.index} cx={p.cx} cy={p.cy} r={2.25} fill="var(--viz-surface)" stroke="var(--viz-1)" strokeWidth={1.25} opacity={0.65} />;
+                                    ? <circle key={p.index} cx={p.cx} cy={p.cy} r={4 * rem} fill="var(--chart-2)" stroke="var(--viz-surface)" strokeWidth={2 * rem} />
+                                    : <circle key={p.index} cx={p.cx} cy={p.cy} r={2.25 * rem} fill="var(--viz-surface)" stroke="var(--viz-1)" strokeWidth={1.25 * rem} opacity={0.65} />;
                             }} />
-                        <Line type="linear" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round"
-                            dot={false} activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
+                        <Line type="linear" dataKey="trend" stroke="var(--viz-1)" strokeWidth={2.25 * rem} strokeLinecap="round"
+                            dot={false} activeDot={{ r: 4.5 * rem, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 * rem }} isAnimationActive={false} />
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>

@@ -90,7 +90,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                             markers={placing ? tiles.flatMap(s => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(s.number) }] : []; }) : undefined}
                             series={[{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
-                    ) : loading ? <SkeletonChart height={perSet && tiles.length > 0 ? 190 : 160} /> : (
+                    ) : loading ? <SkeletonChart height={perSet && tiles.length > 0 ? "11.875rem" : "10rem"} /> : (
                         <p className="ui-field-hint">{t("No heart-rate readings stored for this session.")}</p>
                     )}
                     {placing && (

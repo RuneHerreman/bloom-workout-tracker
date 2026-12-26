@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { chartFrame, rem, useChartBox } from "./chartBox.ts";
 import "./charts.css";
 import { locale } from "../../i18n/index.ts";
 
@@ -40,17 +41,9 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: 
  */
 function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, height = 208 }: HypnogramProps) {
     const boxRef = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
+    const { width, scale } = useChartBox(boxRef);
     const pressed = useRef(false);
 
-    useLayoutEffect(() => {
-        const el = boxRef.current;
-        if (!el) return;
-        const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
-        ro.observe(el);
-        setWidth(Math.floor(el.getBoundingClientRect().width));
-        return () => ro.disconnect();
-    }, []);
     useEffect(() => { onSelect(null); }, [start, onSelect]);
 
     const plotW = Math.max(1, width - PAD.left - PAD.right);
@@ -73,7 +66,7 @@ function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, he
     const at = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
         if (!box || !spans.length) return null;
-        const min = ((clientX - box.left - PAD.left) / plotW) * totalMin;
+        const min = (((clientX - box.left) / scale - PAD.left) / plotW) * totalMin;
         let best = 0, dist = Infinity;
         spans.forEach((s, i) => {
             const d = min < s.startMin ? s.startMin - min : min > s.endMin ? min - s.endMin : 0;
@@ -94,10 +87,10 @@ function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, he
     };
 
     return (
-        <div ref={boxRef} className="tchart" style={{ height }} tabIndex={0} role="img" aria-label={label}
+        <div ref={boxRef} className="tchart" style={{ height: rem(height) }} tabIndex={0} role="img" aria-label={label}
             onKeyDown={onKey} onBlur={() => onSelect(null)}>
             {width > 0 && (
-                <svg width={width} height={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+                <svg {...chartFrame(width, height, scale)} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
                     onPointerUp={e => { if (e.pointerType !== "mouse") release(); else pressed.current = false; }}
                     onPointerCancel={release} onPointerLeave={e => { if (e.pointerType === "mouse") release(); }}>
                     {rows.map(r => (

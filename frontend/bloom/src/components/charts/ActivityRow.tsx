@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Dumbbell, Run, Sleep, type Icon } from "../icons/index.tsx";
 import Button from "../ui/Button.tsx";
+import { rem } from "./chartBox.ts";
 import "./charts.css";
 
 export type ActivityKind = "sleep" | "strength" | "cardio";
@@ -19,7 +20,7 @@ export interface ActivitySpan {
 
 const ICON: Record<ActivityKind, Icon> = { sleep: Sleep, strength: Dumbbell, cardio: Run };
 
-/** Placed by the chart: pixels from the row's left edge. */
+/** Placed by the chart: its own units (1/16 rem) from the row's left edge. */
 export interface PlacedActivity extends ActivitySpan { left: number; width: number }
 
 /**
@@ -33,7 +34,7 @@ function ActivityRow({ items, style }: { items: PlacedActivity[]; style?: CSSPro
                 const Glyph = ICON[a.kind];
                 const icon = <Glyph size={18} filled />;
                 return (
-                    <div key={a.key} className={`ui-activity ${a.kind}`} style={{ left: a.left, width: Math.max(2, a.width) }}>
+                    <div key={a.key} className={`ui-activity ${a.kind}`} style={{ left: rem(a.left), width: rem(Math.max(2, a.width)) }}>
                         <span className="ui-activity-line" aria-hidden />
                         {a.href
                             ? <Button variant="ghost" size="sm" iconOnly label={a.label} icon={icon} to={a.href} className="ui-activity-icon" />

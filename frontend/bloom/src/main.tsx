@@ -3,9 +3,11 @@ import './assets/css/reset.css'
 import './assets/css/screen.css'
 import { loadLanguage } from './i18n/index.ts'
 import { trackKeyboard } from './utils/keyboard.ts'
+import { startDisplaySize } from './utils/displaySize.ts'
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 trackKeyboard();
+startDisplaySize();
 
 async function start() {
   // A translation that can't load leaves the app in English.

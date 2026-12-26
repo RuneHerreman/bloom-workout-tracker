@@ -17,6 +17,7 @@ import Select from "../../../components/ui/Select.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import MethodLink from "../../methods/MethodLink.tsx";
 import { locale, t } from "../../../i18n/index.ts";
+import { useRootScale } from "../../../hooks/useRootScale.ts";
 
 const WEEKS = [4, 8, 12, 26];
 const SESSIONS = [-2, -1, 0, 1, 2, 3];
@@ -39,6 +40,7 @@ interface Row { week: number; ends: string; mid: number; band: [number, number];
  * next to the straight plan line the page already shows. Same answer the assistant gets from `what_if`.
  */
 function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; planKgPerWeek: number }) {
+    const rem = useRootScale();
     // The plan's intake until the person types their own: a new goal or rate moves it along.
     const [typed, setTyped] = useState<string | null>(null);
     const intake = typed ?? String(defaultIntake);
@@ -122,11 +124,11 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                     <div className="viz-chart plan-chart" role="img"
                         aria-label={t("Weight if you eat {kcal} kcal a day: {from} kg now, about {to} kg in {weeks} weeks", { kcal: projection.intakeKcal, from: num(projection.startWeightKg), to: num(last.mid), weeks })}>
                         <ResponsiveContainer width="100%" height="100%">
-                            <ComposedChart data={rows} margin={{ top: 10, right: 0, bottom: 0, left: 0 }}>
+                            <ComposedChart data={rows} margin={{ top: 10 * rem, right: 0, bottom: 0, left: 0 }}>
                                 <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
-                                <XAxis dataKey="week" type="number" domain={[0, weeks]} tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8}
+                                <XAxis height={30 * rem} dataKey="week" type="number" domain={[0, weeks]} tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8 * rem}
                                     tickFormatter={(w: number) => t("{count} wk", { count: w })} />
-                                <YAxis orientation="right" domain={axis.domain} ticks={axis.ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
+                                <YAxis orientation="right" domain={axis.domain} ticks={axis.ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36 * rem} />
                                 <Tooltip
                                     cursor={{ stroke: "var(--viz-axis)", strokeDasharray: "3 3" }}
                                     content={({ active, payload }) => {
@@ -138,9 +140,9 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                                         ]} />;
                                     }} />
                                 <Area type="linear" dataKey="band" stroke="none" fill="var(--viz-1)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
-                                <Line type="linear" dataKey="plan" stroke="var(--viz-axis)" strokeWidth={2} strokeDasharray="6 5" dot={false} activeDot={false} isAnimationActive={false} />
-                                <Line type="linear" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.25} strokeLinecap="round" dot={false}
-                                    activeDot={{ r: 4.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 }} isAnimationActive={false} />
+                                <Line type="linear" dataKey="plan" stroke="var(--viz-axis)" strokeWidth={2 * rem} strokeDasharray="6 5" dot={false} activeDot={false} isAnimationActive={false} />
+                                <Line type="linear" dataKey="mid" stroke="var(--viz-1)" strokeWidth={2.25 * rem} strokeLinecap="round" dot={false}
+                                    activeDot={{ r: 4.5 * rem, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 2 * rem }} isAnimationActive={false} />
                             </ComposedChart>
                         </ResponsiveContainer>
                     </div>

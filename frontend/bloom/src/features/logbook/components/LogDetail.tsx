@@ -215,6 +215,8 @@ function LogDetail({
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
+    const bannerRef = useRef<HTMLDivElement>(null);
+    const failed = !!error;
     const titleInputRef = useRef<HTMLTextAreaElement>(null);
 
     useMountEffect(() => {
@@ -284,7 +286,8 @@ function LogDetail({
     }, [isDraft, name, note, date, logExercises]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
-        const el = actionsRef.current;
+        // The banner sits above the buttons, so it's the first to scroll away.
+        const el = failed ? bannerRef.current : actionsRef.current;
         if (!el) return;
         const panel = el.closest('.panel-detail') as HTMLElement | null;
         const top = Math.max(0, Math.round(panel?.getBoundingClientRect().top ?? 0));
@@ -295,7 +298,7 @@ function LogDetail({
         );
         observer.observe(el);
         return () => observer.disconnect();
-    }, []);
+    }, [failed]);
 
 
     function handleSetsChange(exerciseOrder: number, sets: LoggedSet[]) {
@@ -499,7 +502,7 @@ function LogDetail({
                 />
             )}
 
-            {error && <div className="error-banner" role="alert">{error}</div>}
+            {error && <div ref={bannerRef} className="error-banner" role="alert">{error}</div>}
 
             {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>

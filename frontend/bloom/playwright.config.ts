@@ -16,6 +16,8 @@ const DB = process.env.E2E_DB_CONNECTION
     ?? "Host=localhost;Port=5433;Database=bloom_e2e;Username={username};Password={password}";
 
 const touch = { isMobile: true, hasTouch: true };
+// The screen too: Bloom picks its display size from it (utils/displaySize.ts), and Desktop Chrome brings a 1080p one.
+const size = (width: number, height: number) => ({ viewport: { width, height }, screen: { width, height } });
 const ALL_OFF = "e2e/.auth/all-off.json";
 
 export default defineConfig({
@@ -40,18 +42,18 @@ export default defineConfig({
     },
     projects: [
         //                                              band (max-width) it falls in
-        { name: "phone-small",      use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 320,  height: 640 } } },  // xs ≤480
-        { name: "phone",            use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 390,  height: 844 } } },  // xs ≤480
-        { name: "phone-landscape",  use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 600,  height: 390 } } },  // sm ≤640
-        { name: "tablet",           use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 768,  height: 1024 } } }, // md ≤768
-        { name: "tablet-landscape", use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 1024, height: 768 } } },  // lg ≤1024
-        { name: "laptop",           use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },            // xl ≤1300
-        { name: "desktop",          use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },            // 2xl ≤1500
-        { name: "wide",             use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } } },           // base styles
+        { name: "phone-small",      use: { ...devices["Desktop Chrome"], ...touch, ...size(320,  640) } },  // xs ≤480
+        { name: "phone",            use: { ...devices["Desktop Chrome"], ...touch, ...size(390,  844) } },  // xs ≤480
+        { name: "phone-landscape",  use: { ...devices["Desktop Chrome"], ...touch, ...size(600,  390) } },  // sm ≤640
+        { name: "tablet",           use: { ...devices["Desktop Chrome"], ...touch, ...size(768,  1024) } }, // md ≤768
+        { name: "tablet-landscape", use: { ...devices["Desktop Chrome"], ...touch, ...size(1024, 768) } },  // lg ≤1024
+        { name: "laptop",           use: { ...devices["Desktop Chrome"], ...size(1280, 800) } },            // xl ≤1300
+        { name: "desktop",          use: { ...devices["Desktop Chrome"], ...size(1440, 900) } },            // 2xl ≤1500
+        { name: "wide",             use: { ...devices["Desktop Chrome"], ...size(1920, 1080) } },           // base styles
         // Every feature turned off (e2e/global-setup.ts): no page may break when modules are off. A phone
         // and a desktop width cover the sidebar and bottom-nav layouts without doubling the whole suite.
-        { name: "phone-all-off",    use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 390,  height: 844 }, storageState: ALL_OFF } },
-        { name: "desktop-all-off",  use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, storageState: ALL_OFF } },
+        { name: "phone-all-off",    use: { ...devices["Desktop Chrome"], ...touch, ...size(390,  844), storageState: ALL_OFF } },
+        { name: "desktop-all-off",  use: { ...devices["Desktop Chrome"], ...size(1440, 900), storageState: ALL_OFF } },
     ],
     webServer: [
         {

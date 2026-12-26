@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { ChartPoint } from "./TimeChart.tsx";
 import type { ActivitySpan } from "./ActivityRow.tsx";
 import { t } from "../../i18n/index.ts";
 import { useGlide } from "./motion.ts";
+import { chartFrame, rem, useChartBox } from "./chartBox.ts";
 import "./charts.css";
 
 /**
@@ -40,18 +41,10 @@ type Grab = { part: "start" | "end" | "window"; x: number; view: [number, number
  */
 function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = labelOf, activities, step = 1, min = 3 }: ZoomStripProps) {
     const box = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
+    const { width, scale } = useChartBox(box);
     const grab = useRef<Grab | null>(null);
     const [active, setActive] = useState(false);
 
-    useLayoutEffect(() => {
-        const el = box.current;
-        if (!el) return;
-        const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
-        ro.observe(el);
-        setWidth(Math.floor(el.getBoundingClientRect().width));
-        return () => ro.disconnect();
-    }, []);
 
     const n = points.length;
     const last = n - 1;
@@ -60,7 +53,7 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = label
     const xAt = (i: number) => PAD.left + i * perPoint;
     const indexAt = (clientX: number) => {
         const left = box.current?.getBoundingClientRect().left ?? 0;
-        return Math.round((clientX - left - PAD.left) / perPoint);
+        return Math.round(((clientX - left) / scale - PAD.left) / perPoint);
     };
     const { glide, stop } = useGlide(onView);
     const clamp = (v: [number, number]): [number, number] => {
@@ -108,7 +101,7 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = label
     const onMove = (e: PointerEvent<HTMLElement | SVGElement>) => {
         const g = grab.current;
         if (!g) return;
-        const by = (e.clientX - g.x) / perPoint;
+        const by = (e.clientX - g.x) / scale / perPoint;
         if (g.part === "window") onView(move(g.view, by));
         else if (g.part === "start") onView(clamp([Math.min(g.view[0] + by, g.view[1] - min + 1), g.view[1]]));
         else onView(clamp([g.view[0], Math.max(g.view[1] + by, g.view[0] + min - 1)]));
@@ -131,9 +124,9 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = label
 
     return (
         <div className={`ui-zoomstrip${active ? " is-active" : ""}`}>
-            <div ref={box} className="ui-zoomstrip-track" style={{ height: HEIGHT }} onPointerDown={onDown(null)}>
+            <div ref={box} className="ui-zoomstrip-track" style={{ height: rem(HEIGHT) }} onPointerDown={onDown(null)}>
                 {width > 0 && (
-                    <svg width={width} height={HEIGHT} aria-hidden>
+                    <svg {...chartFrame(width, HEIGHT, scale)} aria-hidden>
                         <rect x={0} y={0} width={width} height={HEIGHT} rx={8} className="ui-zoomstrip-bg" />
                         <path d={path} className="ui-zoomstrip-line" />
                         {activities?.map(a => {
@@ -151,10 +144,10 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = label
                 )}
                 {width > 0 && (
                     <>
-                        <div className="ui-zoomstrip-window" style={{ left: x1, width: Math.max(4, x2 - x1) }}
+                        <div className="ui-zoomstrip-window" style={{ left: rem(x1), width: rem(Math.max(4, x2 - x1)) }}
                             onPointerDown={onDown("window")} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
                         {(["start", "end"] as const).map(part => (
-                            <div key={part} className={`ui-zoomstrip-grip ${part}`} style={{ left: part === "start" ? x1 : x2 }}
+                            <div key={part} className={`ui-zoomstrip-grip ${part}`} style={{ left: rem(part === "start" ? x1 : x2) }}
                                 role="slider" tabIndex={0}
                                 aria-label={part === "start" ? t("Zoom start") : t("Zoom end")}
                                 aria-valuemin={0} aria-valuemax={last} aria-valuenow={Math.round(part === "start" ? view[0] : view[1])}
@@ -169,7 +162,7 @@ function ZoomStrip({ points, valueKey, view, onView, labelOf, endLabelOf = label
             </div>
             {/* The chart's own axis shows the window's times; this only follows a drag, over the window. */}
             {active && (
-                <p className="ui-zoomstrip-label" style={{ left: Math.min(Math.max((x1 + x2) / 2, 48), width - 48) }}>
+                <p className="ui-zoomstrip-label" style={{ left: rem(Math.min(Math.max((x1 + x2) / 2, 48), width - 48)) }}>
                     {labelOf(Math.round(view[0]))} – {endLabelOf(Math.round(view[1]))}
                 </p>
             )}

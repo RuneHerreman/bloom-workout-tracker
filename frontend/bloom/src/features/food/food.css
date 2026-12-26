@@ -461,6 +461,7 @@
 .food-sheet-time-btn:hover { background: var(--border-light); }
 .food-sheet-time-btn b { font-size: var(--text-base); font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .food-sheet-day { font-size: var(--text-xs); line-height: 1.2; color: var(--ink-muted); }
+.food-sheet-time-btn:hover .food-sheet-day { color: var(--ink); } /* muted is too faint on the hover colour */
 .food-sheet-kcal {
     display: inline-flex;
     align-items: center;

@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { nearestIndex, type Series } from "../activityData.ts";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import { toRange, type Range } from "../rangeStats.ts";
+import { chartFrame, useChartBox } from "../../../components/charts/chartBox.ts";
 import {t} from "../../../i18n/index.ts";
 
 /** A horizontal stripe behind the line, between two values of the chart's unit (null = open ended). */
@@ -79,22 +80,6 @@ const M = { left: 44, right: 10, top: 8, bottom: 6 };
 const PLOT_H = 84;
 const AXIS_H = 20;
 
-function useWidth() {
-    const ref = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
-    useLayoutEffect(() => {
-        if (ref.current) setWidth(ref.current.clientWidth);
-    }, []);
-    useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-        ro.observe(el);
-        return () => ro.disconnect();
-    }, []);
-    return [ref, width] as const;
-}
-
 function percentile(sorted: number[], p: number) {
     return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))];
 }
@@ -125,7 +110,8 @@ function segments(points: (readonly [number, number] | null)[]): string {
  * at that sample. Charts are drawn as SVG so the cursor can sit exactly on the sample.
  */
 function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, onCursor, backdrop, showXAxis, selection, onSelect }: Props) {
-    const [ref, width] = useWidth();
+    const ref = useRef<HTMLDivElement>(null);
+    const { width, scale } = useChartBox(ref);
     const height = M.top + PLOT_H + M.bottom + (showXAxis ? AXIS_H : 0);
     const plotW = Math.max(0, width - M.left - M.right);
 
@@ -175,7 +161,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
 
     const pointAt = (clientX: number, el: Element) => {
         const rect = el.getBoundingClientRect();
-        const f = (clientX - rect.left - M.left) / (plotW || 1);
+        const f = ((clientX - rect.left) / scale - M.left) / (plotW || 1);
         const x = xDomain[0] + Math.min(1, Math.max(0, f)) * (xDomain[1] - xDomain[0]);
         return nearestIndex(xs, x);
     };
@@ -272,8 +258,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
                 {width > 0 && (
                     <svg
                         className="activity-chart-surface"
-                        width={width}
-                        height={height}
+                        {...chartFrame(width, height, scale)}
                         aria-hidden="true"
                         ref={surface}
                         onPointerMove={onMove}

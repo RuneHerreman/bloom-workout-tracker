@@ -121,6 +121,8 @@
   "Location": "Lieu",
   "Time zone": "Fuseau horaire",
   "Automatic (this device)": "Automatique (cet appareil)",
+  "Display size": "Taille d'affichage",
+  "On this device.": "Sur cet appareil.",
   "Food data: {value}": "Données alimentaires : {value}",
   "Bloom default": "Par défaut de Bloom",
   "Food search lists products sold here first.": "La recherche d'aliments liste d'abord les produits vendus ici.",

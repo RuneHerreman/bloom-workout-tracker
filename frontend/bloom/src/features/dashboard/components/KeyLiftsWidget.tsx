@@ -10,6 +10,7 @@ import { VizTooltip } from "../../insights/components/ChartParts.tsx";
 import type { KeyLift, LiftPoint } from "../transforms.ts";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
+import { useRootScale } from "../../../hooks/useRootScale.ts";
 
 /** Rows of the table (the most-trained lifts); a skeleton is as tall as a full table. */
 const LIFT_ROWS = 3;
@@ -19,6 +20,7 @@ const fmtMonth = (d: string) => new Date(d).toLocaleDateString(locale(), { month
 
 /** Heaviest set per session over six months; the record shows as a dashed line when it's in reach. */
 function LiftChart({ lift }: { lift: KeyLift }) {
+    const rem = useRootScale();
     const values = lift.points.map(p => p.value);
     const lo = Math.min(...values), recentHi = Math.max(...values);
     // A record far above recent training would flatten the line; then it stays in the record column only.
@@ -28,7 +30,7 @@ function LiftChart({ lift }: { lift: KeyLift }) {
     return (
         <div className="lift-chart">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={lift.points} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+                <LineChart data={lift.points} margin={{ top: 4 * rem, right: 4 * rem, bottom: 4 * rem, left: 4 * rem }}>
                     <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} hide />
                     <YAxis domain={[Math.max(0, lo - pad), hi + pad]} hide />
                     {showRecord && <ReferenceLine y={lift.record.weight} stroke="var(--viz-1)" strokeOpacity={0.5} strokeDasharray="3 3" />}
@@ -52,13 +54,13 @@ function LiftChart({ lift }: { lift: KeyLift }) {
                         type="linear"
                         dataKey="value"
                         stroke="var(--viz-1)"
-                        strokeWidth={2}
+                        strokeWidth={2 * rem}
                         strokeLinejoin="round"
                         isAnimationActive={false}
-                        activeDot={{ r: 3.5, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 1.5 }}
+                        activeDot={{ r: 3.5 * rem, fill: "var(--viz-1)", stroke: "var(--viz-surface)", strokeWidth: 1.5 * rem }}
                         dot={(props: { cx?: number; cy?: number; index?: number; payload?: LiftPoint }) =>
                             props.payload?.record && props.cx != null && props.cy != null
-                                ? <circle key={props.index} cx={props.cx} cy={props.cy} r={2.5} fill="var(--viz-1)" />
+                                ? <circle key={props.index} cx={props.cx} cy={props.cy} r={2.5 * rem} fill="var(--viz-1)" />
                                 : <g key={props.index} />}
                     />
                 </LineChart>

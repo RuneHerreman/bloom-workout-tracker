@@ -121,6 +121,8 @@
   "Location": "Standort",
   "Time zone": "Zeitzone",
   "Automatic (this device)": "Automatisch (dieses Gerät)",
+  "Display size": "Anzeigegröße",
+  "On this device.": "Auf diesem Gerät.",
   "Food data: {value}": "Lebensmitteldaten: {value}",
   "Bloom default": "Bloom-Standard",
   "Food search lists products sold here first.": "Die Lebensmittelsuche zeigt zuerst hier verkaufte Produkte.",

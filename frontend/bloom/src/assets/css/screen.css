@@ -10,9 +10,8 @@
     box-sizing: border-box;
 }
 
-/* The root stays at the browser's 16px so every rem means the same on every screen;
-   body text takes the (phone-bumped) size. A root of var(--text-md) made 1rem 17px on
-   phones and scaled every padding, gap and font in the app up with it. */
+/* A rem is the browser's font size times Bloom's display size (utils/displaySize.ts puts the % on the root). Body text
+   takes the (phone-bumped) size here; never the root, that would scale every padding, gap and font with it. */
 html { font-size: 100%; }
 body { font-size: var(--text-md); }
 

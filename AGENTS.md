@@ -168,8 +168,11 @@ that run every route as a user with everything off.
 - At every viewport (320 → 1920) no page scrolls sideways, nothing sticks out of the screen unless it's inside a
   container that scrolls/clips on purpose, and text is never cut without an ellipsis (`e2e/layout.spec.ts`; feature interactions in `e2e/<feature>.spec.ts`).
   Wide content (tables, sheets, code) goes in an `overflow-x: auto` wrapper.
-- Use `rem` for sizes (root stays 16px), the CSS custom properties in `shared.css` (`--text-*`, `--radius-*`,
+- Use `rem` for sizes, the CSS custom properties in `shared.css` (`--text-*`, `--radius-*`,
   colours) and the shared button system in `screen.css`. Don't hard-code colours or sizes in components.
+- The root font size is the browser's times the **Display size** (`utils/displaySize.ts`): picked once from the screen,
+  then the user's, per device. It never follows the window, or browser zoom stops working. So 1rem isn't always 16px: in TypeScript never divide by 16,
+  use `useRootScale()`; a chart drawn as SVG uses `useChartBox` + `chartFrame` (`components/charts/chartBox.ts`).
 
 ### Text and languages **(tested: `i18n.test.ts`)**
 - Text the user reads goes through `t("English text")` (`src/i18n`); the English is the key. Add the Dutch, French and
