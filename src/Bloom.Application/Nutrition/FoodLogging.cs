@@ -1,6 +1,8 @@
+using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.Nutrition;
 
@@ -41,6 +43,26 @@ public static class FoodLogging
         var ingredients = await repo.WithIds(food.UserId, food.Ingredients.Select(i => i.FoodId).ToList(), ct);
         food.RefreshRecipe(ingredients);
         await repo.Save(food);
+    }
+
+    /// <summary>Logs one food with an amount, or a quick add, on <paramref name="day"/>. Saves nothing: the caller saves the day once.</summary>
+    internal static async Task<FoodEntry> LogItem(
+        IFoodRepository foods, ICurrentUser currentUser, FoodDay day, Guid? clientId, FoodEntryItem item, DateTime? at, CancellationToken ct)
+    {
+        if (item.FoodId is { } foodId)
+        {
+            if (item.Grams is not { } grams) throw new InvalidNutritionException("Say how much of the food you had.");
+            NutritionInput.Grams(grams);
+            var food = await OwnFood.Load(foods, currentUser, foodId);
+            await Refresh(foods, food, ct);
+            return day.LogFood(clientId, food, grams, item.ServingName, item.ServingCount, at);
+        }
+        if (item.Nutrients is { } nutrients)
+        {
+            NutritionInput.QuickName(item.Name);
+            return day.QuickAdd(clientId, item.Name ?? "", NutritionInput.Nutrients(nutrients, per100G: false), at);
+        }
+        throw new InvalidNutritionException("Log a food with an amount, or calories and macros for a quick add.");
     }
 
     /// <summary>Logs the items in order on <paramref name="day"/>, each at the time <paramref name="at"/> gives (null: now).</summary>

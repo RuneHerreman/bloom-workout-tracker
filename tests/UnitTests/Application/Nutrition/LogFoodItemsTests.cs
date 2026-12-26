@@ -2,6 +2,7 @@ using Bloom.Application.Nutrition;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
 
@@ -24,7 +25,7 @@ public sealed class LogFoodItemsTests : ApplicationTestBase
 
     private Task<LogFoodItemsOutput> Log(params FoodItemRequest[] items) =>
         new LogFoodItems(new ListSavedMeals(UnitOfWork, Me), new GetRecentFoods(UnitOfWork, Me), new ListFoods(UnitOfWork, Me),
-                new LogFoodEntry(UnitOfWork, Me, CreateLogger<LogFoodEntry>()), new LogSavedMeal(UnitOfWork, Me, CreateLogger<LogSavedMeal>()))
+                UnitOfWork, Me, CreateLogger<LogFoodItems>())
             .Execute(new LogFoodItemsInput(items, Today));
 
     private async Task<int> Entries() => (await FoodDayRepository.OnDate(_user.Id, Today))?.Entries.Count ?? 0;
@@ -52,6 +53,24 @@ public sealed class LogFoodItemsTests : ApplicationTestBase
         Assert.Equal(2, Assert.Single(output.Unclear).Candidates.Count);
         Assert.Empty(output.Logged);
         Assert.Equal(0, await Entries());
+    }
+
+    [Fact]
+    public async Task One_bad_item_logs_nothing_and_a_retry_logs_each_once()
+    {
+        var egg = await Food("Egg");
+        var day = FoodDay.Create(_user.Id, Today.AddDays(-60));
+        day.LogFood(null, await Food("Breakfast bar"), 40);
+        var breakfast = SavedMeal.Create(_user.Id, "Breakfast", day.Entries.Select(MealItem.From));
+        await SavedMealRepository.Save(breakfast);
+        FoodItemRequest[] good = [new(FoodId: egg.Id.Value, Grams: 60), new(SavedMealId: breakfast.Id.Value)];
+
+        await Assert.ThrowsAsync<InvalidNutritionException>(() => Log([.. good, new FoodItemRequest(Name: "Coffee", Kcal: -5)]));
+        Assert.Equal(0, await Entries());
+
+        var output = await Log([.. good, new FoodItemRequest(Name: "Coffee", Kcal: 5)]);
+        Assert.Equal(["Egg", "Breakfast", "Coffee"], output.Logged);
+        Assert.Equal(3, await Entries());
     }
 
     [Fact]

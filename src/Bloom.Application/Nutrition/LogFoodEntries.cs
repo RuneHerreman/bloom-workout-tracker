@@ -42,27 +42,7 @@ public class LogFoodEntries(IUnitOfWork uow, ICurrentUser currentUser, ILogger<L
 
         var logged = new List<FoodEntry>(input.Items.Count);
         for (var i = 0; i < input.Items.Count; i++)
-        {
-            var item = input.Items[i];
-            var clientId = FoodLogging.ItemClientId(input.ClientId, i);
-            if (item.FoodId is { } foodId)
-            {
-                if (item.Grams is not { } grams) throw new InvalidNutritionException("Say how much of the food you had.");
-                NutritionInput.Grams(grams);
-                var food = await OwnFood.Load(foods, currentUser, foodId);
-                await FoodLogging.Refresh(foods, food, ct);
-                logged.Add(day.LogFood(clientId, food, grams, item.ServingName, item.ServingCount, at));
-            }
-            else if (item.Nutrients is { } nutrients)
-            {
-                NutritionInput.QuickName(item.Name);
-                logged.Add(day.QuickAdd(clientId, item.Name ?? "", NutritionInput.Nutrients(nutrients, per100G: false), at));
-            }
-            else
-            {
-                throw new InvalidNutritionException("Log a food with an amount, or calories and macros for a quick add.");
-            }
-        }
+            logged.Add(await FoodLogging.LogItem(foods, currentUser, day, FoodLogging.ItemClientId(input.ClientId, i), input.Items[i], at, ct));
 
         await days.Save(day);
         await ExpenditureSync.MarkStale(uow, userId, ct);

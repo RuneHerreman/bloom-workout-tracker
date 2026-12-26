@@ -1,5 +1,7 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Nutrition;
 using Bloom.Shared.Exceptions;
+using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Nutrition;
 
@@ -21,14 +23,16 @@ public sealed record FoodCandidateData(Guid? FoodId, Guid? SavedMealId, string N
 
 /// <summary>
 /// Logs several things at once by id or name (#132). Everything is worked out first: a name that could be more than one
-/// food returns the candidates and nothing is logged.
+/// food returns the candidates and nothing is logged. Then every item or none (one save), so asking again after a
+/// refused item logs nothing twice (#380).
 /// </summary>
 public class LogFoodItems(
     IUseCase<ListSavedMealsInput, ListSavedMealsOutput> savedMeals,
     IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput> recentFoods,
     IUseCase<ListFoodsInput, ListFoodsOutput> ownFoods,
-    IUseCase<LogFoodEntryInput, LogFoodEntryOutput> logFood,
-    IUseCase<LogSavedMealInput, LogSavedMealOutput> logMeal) : IUseCase<LogFoodItemsInput, LogFoodItemsOutput>
+    IUnitOfWork uow,
+    ICurrentUser currentUser,
+    ILogger<LogFoodItems> logger) : IUseCase<LogFoodItemsInput, LogFoodItemsOutput>
 {
     public const int MaxItems = 30;
 
@@ -40,7 +44,7 @@ public class LogFoodItems(
         var usual = (await recentFoods.Execute(new GetRecentFoodsInput(input.Date), ct)).Foods.ToDictionary(r => r.Food.Id, r => r.Grams);
 
         var unclear = new List<UnclearItemData>();
-        var ready = new List<(string Name, Func<Task> Log)>();
+        var ready = new List<(string Name, Guid? SavedMealId, FoodEntryItem? Item)>();
 
         foreach (var item in input.Items)
         {
@@ -52,8 +56,7 @@ public class LogFoodItems(
                     continue;
                 }
                 var values = new NutrientsData(kcal, item.ProteinG ?? 0, item.CarbsG ?? 0, item.FatG ?? 0);
-                ready.Add((item.Name, () => logFood.Execute(
-                    new LogFoodEntryInput(input.Date, Name: item.Name, Nutrients: values, LoggedAt: input.LoggedAt), ct)));
+                ready.Add((item.Name, null, new FoodEntryItem(Name: item.Name, Nutrients: values)));
                 continue;
             }
 
@@ -67,17 +70,46 @@ public class LogFoodItems(
 
             var found = candidates[0];
             if (found.SavedMealId is { } mealId)
-                ready.Add((found.Name, () => logMeal.Execute(new LogSavedMealInput(mealId, input.Date, LoggedAt: input.LoggedAt), ct)));
+                ready.Add((found.Name, mealId, null));
             else if ((item.Grams ?? (usual.TryGetValue(found.FoodId!.Value, out var last) ? last : null)) is { } grams)
-                ready.Add((found.Name, () => logFood.Execute(
-                    new LogFoodEntryInput(input.Date, FoodId: found.FoodId, Grams: grams, LoggedAt: input.LoggedAt), ct)));
+                ready.Add((found.Name, null, new FoodEntryItem(found.FoodId, grams)));
             else
                 unclear.Add(new UnclearItemData(asked, "Say how many grams.", candidates));
         }
 
         if (unclear.Count > 0) return new LogFoodItemsOutput([], unclear);
-        foreach (var (_, log) in ready) await log();
+        await LogAll(input, ready, ct);
         return new LogFoodItemsOutput([.. ready.Select(r => r.Name)], []);
+    }
+
+    private async Task LogAll(
+        LogFoodItemsInput input, IReadOnlyList<(string Name, Guid? SavedMealId, FoodEntryItem? Item)> ready, CancellationToken ct)
+    {
+        NutritionInput.FoodDate(input.Date);
+        var userId = currentUser.UserId;
+        var days = uow.Repo<IFoodDayRepository>();
+        var foods = uow.Repo<IFoodRepository>();
+        var day = await days.OnDate(userId, input.Date, ct) ?? FoodDay.Create(userId, input.Date);
+        var at = NutritionInput.LoggedAt(day, input.LoggedAt);
+
+        foreach (var (_, savedMealId, item) in ready)
+        {
+            if (savedMealId is { } mealId)
+            {
+                var meal = await OwnSavedMeal.Load(uow.Repo<ISavedMealRepository>(), currentUser, mealId);
+                var current = await FoodLogging.CurrentFoods(foods, userId, meal.Items.Select(i => i.FoodId), ct);
+                FoodLogging.LogItems(day, null, meal.Items, current, _ => at);
+            }
+            else
+            {
+                await FoodLogging.LogItem(foods, currentUser, day, null, item!, at, ct);
+            }
+        }
+
+        await days.Save(day);
+        await ExpenditureSync.MarkStale(uow, userId, ct);
+        await uow.Do(ct);
+        logger.LogInformation("Food items logged | User: {UserId} - Date: {Date} - Count: {Count}", userId, input.Date, ready.Count);
     }
 
     private static List<FoodCandidateData> Find(FoodItemRequest item, IReadOnlyList<SavedMealData> meals, IReadOnlyList<FoodData> foods) =>
