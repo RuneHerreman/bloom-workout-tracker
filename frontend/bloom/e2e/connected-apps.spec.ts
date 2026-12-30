@@ -17,20 +17,22 @@ test.describe("connected apps with Google Health", () => {
     });
 });
 
-// The intervals.icu card only shows when the instance has an app there; mocked like the one above.
+// Mocked like the one above. The first test is an instance without an app at intervals.icu, the default.
 test.describe("connected apps with intervals.icu", () => {
     test("connects with an API key", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with Cardio & routes off");
         let connected = false;
         await page.route(url => url.pathname.endsWith("/api/intervals-icu/status"), route => route.fulfill({
-            json: { signInAvailable: true, apiKeyAvailable: true, connected, athleteName: null, connectedAt: null, inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] },
+            json: { signInAvailable: false, apiKeyAvailable: true, connected, athleteName: null, connectedAt: null, inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] },
         }));
         await page.route(url => url.pathname.endsWith("/api/intervals-icu/api-key"), route => {
             connected = route.request().postDataJSON().apiKey === "good";
             return route.fulfill(connected ? { status: 204 } : { status: 400, json: { detail: "no" } });
         });
         await checkPage(page, "/profile/connections", info, async p => {
-            await p.getByRole("button", { name: "Use API key" }).click({ timeout: 15_000 });
+            await p.locator(".ui-setting", { hasText: "intervals.icu" }).getByRole("button", { name: "Connect", exact: true }).click({ timeout: 15_000 });
+            await expect(p.getByText("Signing in at intervals.icu isn't set up on this Bloom yet.")).toBeVisible();
+            await p.getByRole("button", { name: "Use API key" }).click();
             const sheet = p.getByRole("dialog", { name: "Connect intervals.icu" });
             await sheet.getByLabel("API key").fill("wrong");
             await sheet.getByRole("button", { name: "Connect", exact: true }).click();

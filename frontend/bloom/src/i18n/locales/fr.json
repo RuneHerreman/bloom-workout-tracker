@@ -2401,6 +2401,7 @@
   "At intervals.icu: Settings, Developer Settings.": "Sur intervals.icu : Settings, Developer Settings.",
   "intervals.icu didn't accept that key.": "intervals.icu n'a pas accepté cette clé.",
   "Couldn't reach intervals.icu. Try again.": "Impossible de joindre intervals.icu. Réessayez.",
+  "Signing in at intervals.icu isn't set up on this Bloom yet.": "La connexion à intervals.icu n'est pas encore configurée sur ce Bloom.",
   "Disconnect Google Health": "Déconnecter Google Health",
   "Bloom stops syncing. What it imported stays unless you tick the box.": "Bloom arrête la synchronisation. Les données importées restent, sauf si vous cochez la case.",
   "Also delete what Google Health imported": "Supprimer aussi les données importées de Google Health",

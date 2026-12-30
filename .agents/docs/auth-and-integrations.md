@@ -162,8 +162,8 @@ an hour) and subscribes connections made before webhooks were on. The app calls 
 source, same throttles, failures per source swallowed, refused access named in `reconnect`. It drops cached pages only when
 something came in. "Sync now" (`SyncHealthSource`) ignores the throttle.
 
-**intervals.icu** (`Infrastructure/IntervalsIcu`, tested: `IntervalsIcuActivitySourceTests`) is an `IActivitySource` with polling only, shown when
-`IntervalsIcu:ClientId` is set (sign in there) or `IntervalsIcu:ApiKeysEnabled` is on (the person's own API key, `ConnectActivitySourceWithKey`; stored as an
+**intervals.icu** (`Infrastructure/IntervalsIcu`, tested: `IntervalsIcuActivitySourceTests`) is an `IActivitySource` with polling only. Its card always shows
+(with Cardio on): sign in there, which needs `IntervalsIcu:ClientId`, or `IntervalsIcu:ApiKeysEnabled` (the person's own API key, `ConnectActivitySourceWithKey`; stored as an
 `api-key:` token and sent as Basic auth). Keys are on by default; an instance for several people turns them off, because its terms ask such an app to use OAuth. Its access tokens don't expire and there is no refresh token (`RefreshToken` is empty); a 401 or 403 means reconnect.
 Every sync re-reads three days for late uploads. Activities it got from Strava come as empty stubs (Strava's terms) and are skipped. The OpenAPI document
 doesn't say how `latlng` is shaped: `IntervalsIcuTrack` reads latitudes/longitudes in `data`/`data2` and pairs, and throws on anything else.
