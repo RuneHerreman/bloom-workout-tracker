@@ -15,5 +15,5 @@ public sealed record GetUsualMealsRequest(
 public static class GetUsualMealsController
 {
     public static async Task<Ok<GetUsualMealsOutput>> Invoke([AsParameters] GetUsualMealsRequest request, CancellationToken ct) =>
-        TypedResults.Ok(await request.UseCase.Execute(new GetUsualMealsInput(request.At), ct));
+        TypedResults.Ok(await request.UseCase.Execute(new GetUsualMealsInput(request.At, QuickAdds: true), ct));
 }

@@ -3620,5 +3620,11 @@
   "Replace after": "Ersetzen nach",
   "Tap the body or a name. The first name in each row is the whole area.": "Tippe auf den Körper oder einen Namen. Der erste Name jeder Zeile ist der ganze Bereich.",
   "e.g. Neck": "z. B. Nacken",
-  "{km} km so far": "Bisher {km} km"
+  "{km} km so far": "Bisher {km} km",
+  "Also in your foods": "Auch in deinen Lebensmitteln",
+  "Last on {day}": "Zuletzt am {day}",
+  "Saved meal": "Gespeicherte Mahlzeit",
+  "Recipe": "Rezept",
+  "Idea": "Idee",
+  "Meals for {value}": "Mahlzeiten für {value}"
 }

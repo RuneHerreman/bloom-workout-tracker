@@ -158,6 +158,13 @@ public sealed class FdcDatasetTests
     [InlineData("chick", "Chicken, ground, raw", "CHICK-FIL-A, hash browns")]
     [InlineData("chick", "Chicken, ground, raw", "Chicken, capons, giblets, raw")]
     [InlineData("chicken", "Chicken, broilers or fryers, breast, meat only, raw", "Chicken, liver, all classes, raw")]
+    [InlineData("chicken", "Chicken, ground, raw", "Chicken egg, raw")]
+    [InlineData("chicken", "Chicken breast fillet, raw", "Chicken stomach, raw")]
+    [InlineData("milk", "Milk, whole", "Milk, human")]
+    [InlineData("milk", "Milk, whole", "Milk, whole, raw")]
+    [InlineData("milk", "Milk, whole", "Milk 'n Cereal bar")]
+    [InlineData("milk chocolate", "Milk chocolate", "Milk, whole")]
+    [InlineData("rice", "Rice, white, raw", "Rice, red, raw")]
     [InlineData("chicken liver", "Chicken, liver, all classes, raw", "Chicken, ground, raw")]
     public void Ranks_plain_foods_named_after_the_query_first(string query, string better, string worse)
     {

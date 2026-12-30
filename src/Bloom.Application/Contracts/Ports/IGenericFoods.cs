@@ -7,6 +7,12 @@ namespace Bloom.Application.Contracts.Ports;
 /// </summary>
 public interface IGenericFoods
 {
+    /// <summary>
+    /// Generic foods for a search, best first, without calling out: what <see cref="IFoodDatabase.Search"/> lists before the
+    /// products. <see cref="FoodSearchResult.Guessed"/> when nothing matched as typed.
+    /// </summary>
+    Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default);
+
     /// <summary>Generic foods that have every word of the name, the most likely one meant first.</summary>
     Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default);
 }

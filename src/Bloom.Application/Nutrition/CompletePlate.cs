@@ -45,6 +45,9 @@ public class CompletePlate(IUnitOfWork uow, ICurrentUser currentUser, ITrainingD
         var error = MealFit.Error(gap, scale);
         if (error < CloseEnough || gap.Kcal < 0) return none;
 
+        var plate = input.Plate.Select(p => p.FoodId).ToHashSet();
+        var together = (await FoodHistory.Baskets(uow, currentUser, input.Date, input.At.Offset, ct) ?? [])
+            .Where(b => b.Foods.Keys.Any(plate.Contains)).SelectMany(b => b.Foods.Keys).ToHashSet();
         var recent = (await new GetRecentFoods(uow, currentUser).Execute(new GetRecentFoodsInput(input.Date, input.At.UtcDateTime), ct)).Foods;
         var offers = recent
             .Where(r => input.Plate.All(p => p.FoodId != r.Food.Id))
@@ -56,7 +59,9 @@ public class CompletePlate(IUnitOfWork uow, ICurrentUser currentUser, ITrainingD
                 return (r.Food, Grams: grams, Added: added, Cut: 1 - MealFit.Error(gap - added, scale) / error, r.TimesAround, r.TimesLogged);
             })
             .Where(o => o.Grams > 0 && o.Cut >= MinCut)
-            .OrderByDescending(o => o.Cut).ThenByDescending(o => o.TimesAround).ThenByDescending(o => o.TimesLogged)
+            // Something you eat with this or at this hour, before what only has the right macros.
+            .OrderByDescending(o => together.Contains(o.Food.Id) || o.TimesAround > 0)
+            .ThenByDescending(o => o.Cut).ThenByDescending(o => o.TimesAround).ThenByDescending(o => o.TimesLogged)
             .Take(Count)
             .Select(o => Offer(o.Food, o.Grams, o.Added, gap, scale))
             .ToList();

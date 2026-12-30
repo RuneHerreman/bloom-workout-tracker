@@ -4534,6 +4534,8 @@ export interface components {
             factor: number | string;
             totals: components["schemas"]["NutrientsData"];
             items: components["schemas"]["SuggestionItemData"][];
+            /** Format: date */
+            last?: null | string;
         };
         MergeInboxActivityBody: {
             /** Format: uuid */
@@ -8566,6 +8568,7 @@ export interface operations {
         parameters: {
             query: {
                 Q: string;
+                Local?: boolean;
             };
             header?: never;
             path?: never;

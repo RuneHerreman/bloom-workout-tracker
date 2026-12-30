@@ -78,7 +78,12 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - `GET /api/food/days?from=&days=` (`GetFoodDays`, at most 42 days) feeds the week strip: each day's totals against
   the targets that applied.
 - `GET /api/food/recent?at=` ranks foods eaten within 90 minutes of that time of day first ("Picks for HH:00"), with
-  the amount from those times; the window wraps past midnight.
+  the amount from those times; the window wraps past midnight. Within that, recent days count more (`Habit`, half after 14 days).
+- Quick adds you repeat count too (`QuickFoods`: one "food" per name, notes in brackets ignored, from 2 days on). They have no id
+  in the database: `source` is `"QuickAdd"` and the client logs them as a quick add again. Only the web endpoints ask for them
+  (`QuickAdds: true`); every other caller of `GetRecentFoods` looks foods up by id.
+- The sheet asks for its picks, usual meals and suggestions together (`getPicks`), and the food page asks ahead, so they're
+  there on the first tap and nothing pops in later.
   The list shows ten; the rest of the answer gives last time's portion and count when a food is picked another way.
 - "New portion…" in the amount step (`NewPortionFields`) adds a portion to your copy of the food through `PUT /api/food/foods/{id}`;
   recipes don't have it (their portions come from the ingredients).
@@ -97,8 +102,11 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
   `GenericFoodDatabase` (the local `GenericFoods` table) and the cached Open Food Facts client. A plain query lists
   generic foods first (at most half the list), then products; a query that contains a whole brand of the products
-  found ("yoplait skyr") lists the products first. A barcode finds your own food with it first; only an unknown one
+  found ("yoplait skyr") lists the products first, unless that "brand" is just a food's name, in the language typed too ("Milk", "Appel"). A barcode finds your own food with it first; only an unknown one
   goes to Open Food Facts.
+- `GET /api/food/search?local=true` leaves Open Food Facts out: your own and generic foods, at once. The sheet asks for that first
+  and for everything once typing pauses.
+- Tapping a product doesn't save it. It's saved to your foods when it goes on the plate, is logged, edited or picked for a recipe.
 - Open Food Facts down: the generic matches still come back with `FoodSearchResult.Incomplete`, which the use case turns
   into `OnlineUnavailable`; only when nothing generic matched does it throw as before.
 - The table is reference data, not a domain aggregate. `import-generic-foods <zip|json>...` (`GenericFoodImporter`,
@@ -106,7 +114,8 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (Foundation Foods often has no published kcal); RACC portions are skipped. Ids are `usda:<fdcId>`, saved as the
   copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
   whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name
-  (or after a USDA category like "Fish,") before later, raw before prepared. A word only found inside another ("kip" in "skipjack") doesn't match.
+  (or after a USDA category like "Fish,") before later, raw before prepared. Another food named after it comes later ("Chicken egg", "Milk chocolate": `AnotherFood`), and so
+  do offal and unusual kinds. Foods without calories or a macro are never listed (`WithValues`). For a few words the plain name is the wrong food ("coffee" = the grounds): `Usual` lists what is meant. A word only found inside another ("kip" in "skipjack") doesn't match.
 - The words as typed are matched with `ILIKE '%word%'` on `Name` or `LocalName`; both have a `pg_trgm` GIN index (#273,
   tested: `GenericFoodsTests`). The extension is only for those indexes.
 - **Forgiving search**: only when the words as typed find nothing, own and generic foods are matched with typos
@@ -117,6 +126,8 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   brand is the same food whatever its calories; pack sizes, capitals, accents and word order don't count. `OffResults`
   keeps the complete, local, most scanned Open Food Facts record; `GenericFoodDatabase` lists a USDA name once;
   `SearchFoods` hides the duplicates of products you saved. A barcode is never filtered.
+- **Nothing empty or impossible** (`LabelCheck.Usable`): a search leaves out foods without calories or a macro, more than 100 g of
+  macros in 100 g, and products with only zeros that aren't a drink, sweetener or seasoning. A barcode still finds them.
 - **Wrong labels** (`LabelCheck`, tested: `LabelCheckTests`): Open Food Facts calories that can't fit their macros are left
   out of a search; a scan still finds them, with `Complete = false` so the form asks to check. kJ typed as kcal is
   corrected. Only clear contradictions: alcohol, sweeteners and fibre are allowed for, and USDA foods aren't judged.
@@ -131,8 +142,12 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   portion text ("1 cup (8 fl oz)" → "1 cup"; weights, volumes and "Quantity not specified" are skipped); `forMeals: true`
   (meal ideas) keeps every food as it was. There is no plain "coffee with milk" in the survey, so `EuropeanFoodWords` maps
   "koffie (met) melk", "koffie verkeerd", "café au lait" to the latte and "boterham met kaas" to the cheese sandwich.
-- NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
-  agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
+- **NEVO-online 2025/9.0** (tested: `NevoDatasetTests`, `GenericFoodsTests`): the Dutch table, 2,275 foods per 100 g (the 53 per 100 ml are
+  left out). CC BY 4.0 since 11 Dec 2026 (before that it could only be used unchanged, so it wasn't included); credit
+  "NEVO-online version 2025/9.0, RIVM". `NevoDataset` reads the CSV in the zip and turns "Kool bloem- rauw" into "Bloemkool rauw";
+  `GenericFood.Synonyms` holds its other names. For someone using Bloom in Dutch (or when nothing else matches) `DutchNames` matches those names,
+  plurals included: exactly the food typed goes first, a kind of it ("Room zure" for "room") after the plain food of another table.
+  It has no portions, so they're borrowed from the matching USDA food and marked "≈".
 - **BLS 4.0 and Ciqual 2025** (#275, #276; tested: `BlsDatasetTests`, `CiqualDatasetTests`, `GenericFoodsTests`): two more downloads in
   `GenericFoods:Sources`, imported by the same seeder (`GenericFoodImporter` picks the reader by file: `.7z` → Ciqual, a zip holding
   an Excel file → BLS, else USDA). Ids are `bls:<code>` (letters and digits, e.g. `bls:M713500`) and `ciqual:<code>`; datasets "BLS"
@@ -209,6 +224,11 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - Nothing is saved while it sits on the plate: the client saves the picked generic food (`foods/from-database`) on Log or
   Save as meal, so logging such a plate needs a connection.
 
+- **Right food, right amount**: `MealRank` follows the search's `Rank` (another food, offal, words nobody asked for, then cooked or raw).
+  Without an amount written it's `TypicalPortions.Serving`, by the words asked for, never by other words in the name.
+- `EuropeanFoodWords` is still needed in Dutch: NEVO alone finds about 80% of 281 everyday words (no mozzarella, spaghetti, biefstuk), and the
+  list links Dutch words to the English tables and to your own foods.
+
 ## Nutrient catalog **(tested: `NutrientCatalogTests`, `NutritionDomainTests`, `FoodLogTests`, `FoodRepositoryTests`, `e2e/food.spec.ts`)**
 - Every nutrient Bloom logs is one line in `Domain/Nutrition/NutrientCatalog.cs` (key, name, unit, group, parent for the
   breakdown tree). Keys are stored with every food and entry: never rename or remove one (`NutrientCatalogTests` pins
@@ -262,6 +282,10 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - All computed on read, all off with `feedback.foodSuggestions`. Pure maths: `FoodPairs` (eating occasions of the last
   90 days as baskets; "goes with" = support 3, confidence 0.3, lift > 1.2; usual meals = closed Apriori sets of 2-6 foods
   on 3 days) and `MealFit` (weighted error against the next meal's budget, protein heaviest).
+- Suggestions are up to 3 different meals: saved, usual, recipes and ("again") what you had around this time in the last 30 days;
+  at most a quarter bigger than usual, with sauces, oil and spoonfuls as they were (`FitItem.Fixed`);
+  never one you only have at another time of day, nor one eaten today. Recent days count more (`Habit`).
+- "To round it off" puts foods you eat with what's on the plate, or at this hour, before ones that only have the right macros.
 - `GET /api/food/usual-meals`, `goes-with`, `next-meal/suggestions` (#181), `next-meal/complete` (#182).
 - **Meal ideas** (`feedback.mealIdeas`, port `IMealIdeas`): `import-meal-ideas <DR1IFF.xpt> <FNDDS json|zip>` rebuilds the
   `MealIdeas` table from NHANES Individual Foods and FNDDS survey foods, offline like `import-generic-foods`. NHANES

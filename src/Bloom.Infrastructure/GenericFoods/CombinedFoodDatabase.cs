@@ -28,7 +28,7 @@ public sealed class CombinedFoodDatabase(IFoodDatabase generic, IFoodDatabase pr
         if (guessed)
             return new FoodSearchResult(productsFound.Take(limit - genericFound.Count).Concat(genericFound).ToList(), Incomplete: productsDown);
 
-        var (first, then) = NamesABrand(query, productsFound) ? (productsFound, genericFound) : (genericFound, productsFound);
+        var (first, then) = NamesABrand(query, productsFound, genericFound, language) ? (productsFound, genericFound) : (genericFound, productsFound);
         return new FoodSearchResult(first.Concat(then).Take(limit).ToList(), Incomplete: productsDown);
     }
 
@@ -48,15 +48,24 @@ public sealed class CombinedFoodDatabase(IFoodDatabase generic, IFoodDatabase pr
         }
     }
 
-    /// <summary>Whether a whole brand of one of the products ("Yoplait", "Ben & Jerry's") is in the query.</summary>
-    public static bool NamesABrand(string query, IEnumerable<FoodCandidate> found)
+    /// <summary>
+    /// Whether a whole brand of one of the products ("Yoplait", "Ben & Jerry's") is in the query. A "brand" that is just the
+    /// name of a food doesn't count: products with the brand "Milk" or "Chicken" exist, and nobody typing that means them;
+    /// so do "Appel" and "Yoghurt", hence the food's English name too.
+    /// </summary>
+    public static bool NamesABrand(string query, IEnumerable<FoodCandidate> found, IEnumerable<FoodCandidate>? foods = null, string? language = null)
     {
+        var foodNames = (foods ?? [])
+            .SelectMany(f => new[] { f.Name, EuropeanFoodWords.ToUsda(f.Name, language) })   // shown as "Rijst, gekookt" in Dutch
+            .Select(name => GenericFoodDatabase.Words(name).Select(GenericFoodDatabase.Singular).ToHashSet()).ToList();
+        bool Named(string words) => foodNames.Any(name => GenericFoodDatabase.Words(words).All(w => name.Contains(GenericFoodDatabase.Singular(w))));
+        bool IsAFood(string brand) => Named(brand) || Named(EuropeanFoodWords.ToUsda(brand, language));
         var text = $" {string.Join(' ', GenericFoodDatabase.Words(query))} ";
         return found
             .Where(p => p.Brand is not null)
             .SelectMany(p => p.Brand!.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
             .Select(b => string.Join(' ', GenericFoodDatabase.Words(b)))
             .Where(b => b.Length >= 2)
-            .Any(b => text.Contains($" {b} ", StringComparison.Ordinal));
+            .Any(b => text.Contains($" {b} ", StringComparison.Ordinal) && !IsAFood(b));
     }
 }

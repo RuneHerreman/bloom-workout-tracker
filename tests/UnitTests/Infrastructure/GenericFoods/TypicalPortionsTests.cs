@@ -26,9 +26,36 @@ public sealed class TypicalPortionsTests
     [InlineData("Tomato soup")]
     [InlineData("Cheese, cottage, lowfat")]
     [InlineData("Rice, white, cooked")]
+    [InlineData("Pasta egg-free, boiled")]
     public void Another_thing_made_from_it_or_an_unknown_food_has_none(string name)
     {
         Assert.Empty(TypicalPortions.For(name));
+    }
+
+    [Theory]
+    [InlineData("butter", 740, true, 10)]
+    [InlineData("peanut butter", 600, true, 20)]
+    [InlineData("almonds", 600, true, 25)]
+    [InlineData("soup", 45, false, 250)]
+    [InlineData("tangerines", 53, true, 75)]   // not a cup of sections
+    [InlineData("lettuce", 16, true, 50)]       // not a head
+    [InlineData("omelette plain", 160, true, 120)]
+    [InlineData("unheard of oil", 900, false, 10)]
+    [InlineData("zorbel", 520, false, 25)]    // not in the table: by how dense it is
+    public void Without_an_amount_it_is_what_someone_usually_has(string words, int kcal, bool ownPortions, int grams)
+    {
+        Assert.Equal(grams, TypicalPortions.Serving(words.Split(' '), kcal, ownPortions)?.Grams);
+    }
+
+    [Fact]
+    public void A_pepper_is_a_normal_one_before_a_mini_one() =>
+        Assert.Equal(["≈ 1 bell pepper", "≈ 1 mini bell pepper"], TypicalPortions.For("Peppers, sweet, red, raw").Select(p => p.Name));
+
+    [Fact]
+    public void A_food_with_its_own_portions_and_no_row_keeps_them()
+    {
+        Assert.Null(TypicalPortions.Serving(["zorbel"], 520, known: true));
+        Assert.Empty(TypicalPortions.For("Pudding, with boiled ham"));
     }
 
     [Fact]

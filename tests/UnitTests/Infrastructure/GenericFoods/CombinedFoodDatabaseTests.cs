@@ -46,6 +46,29 @@ public sealed class CombinedFoodDatabaseTests
         Assert.Equal(["Banana", "Skyr banana", "Bananas, raw"], found.Found.Select(f => f.Name));
     }
 
+    [Fact]
+    public async Task A_product_whose_brand_is_just_the_food_does_not_push_the_food_down()
+    {
+        var found = await Combined(new StubFoodDatabase(Generic("usda:1", "Milk, whole", 61)), new StubFoodDatabase(Product("40000001", "Milk yogurt mix", "Milk", 139)))
+            .Search("milk", 20);
+
+        Assert.Equal(["Milk, whole", "Milk yogurt mix"], found.Found.Select(f => f.Name));
+    }
+
+    [Theory]
+    [InlineData("appel", "Appel", "Apples, raw", false)]
+    [InlineData("yoghurt", "Yoghurt", "Yogurt, plain", false)]
+    [InlineData("havermout", "Havermout", "Oats, raw", false)]
+    [InlineData("noten", "Noten", "Nuts", false)]
+    [InlineData("gekookte rijst", "Gekookte rijst", "Rijst, gekookt", false)]
+    [InlineData("gekookte rijst", "Gekookte rijst", "Rice, cooked", false)]
+    [InlineData("mars", "Mars", "Marshmallow", true)]
+    [InlineData("alpro yoghurt", "Alpro", "Yogurt, plain", true)]
+    public void A_brand_that_is_a_food_in_the_language_typed_is_no_brand(string query, string brand, string food, bool names)
+    {
+        Assert.Equal(names, CombinedFoodDatabase.NamesABrand(query, [Product("12345678", "x", brand, 1)], [Generic("usda:1", food, 50)], "nl"));
+    }
+
     [Theory]
     [InlineData("chicken breast", "Chicken Tonight", false)]
     [InlineData("ben & jerry's cookie dough", "Ben & Jerry's", true)]

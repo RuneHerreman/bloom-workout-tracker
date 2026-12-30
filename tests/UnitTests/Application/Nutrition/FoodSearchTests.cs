@@ -38,7 +38,7 @@ public sealed class FoodSearchTests : ApplicationTestBase
         var result = await Search(_alice).Execute(new SearchFoodsInput("skyr"));
 
         Assert.Equal(["Homemade skyr bowl"], result.Foods.Select(f => f.Name));
-        Assert.Equal(["Skyr nature 0%", "Skyr drink"], result.Products.Select(p => p.Name));
+        Assert.Equal(["Skyr nature 0%"], result.Products.Select(p => p.Name));   // the drink has no calories
         Assert.False(result.OnlineUnavailable);
     }
 
@@ -54,6 +54,30 @@ public sealed class FoodSearchTests : ApplicationTestBase
         var result = await search.Execute(new SearchFoodsInput(query, language));
 
         Assert.Equal([saved], result.Foods.Select(f => f.Name));
+    }
+
+    [Fact]
+    public async Task A_translation_doesnt_find_a_food_by_its_brand_or_the_middle_of_a_word()
+    {
+        await Create(_alice).Execute(new CreateFoodInput("XL Cookies", "Milka", new NutrientsData(510, 6, 62, 26)));
+        await Create(_alice).Execute(new CreateFoodInput("Whole milk", null, new NutrientsData(64, 3, 5, 4)));
+        var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), _database, CreateLogger<SearchFoods>(),
+            new Bloom.Infrastructure.GenericFoods.FoodWords());
+
+        Assert.Equal(["Whole milk"], (await search.Execute(new SearchFoodsInput("melk", "nl"))).Foods.Select(f => f.Name));
+    }
+
+    [Fact]
+    public async Task A_local_search_gives_your_foods_and_the_common_ones_without_asking_for_products()
+    {
+        await Create(_alice).Execute(new CreateFoodInput("Homemade skyr bowl", null, new NutrientsData(90, 8, 10, 2)));
+        var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), _database, CreateLogger<SearchFoods>(), generic: new StubGenericFoods("Skyr, plain"));
+
+        var result = await search.Execute(new SearchFoodsInput("skyr", LocalOnly: true));
+
+        Assert.Equal(["Homemade skyr bowl"], result.Foods.Select(f => f.Name));
+        Assert.Equal(["Skyr, plain"], result.Products.Select(p => p.Name));
+        Assert.Equal(0, _database.Calls);
     }
 
     [Fact]
@@ -110,7 +134,7 @@ public sealed class FoodSearchTests : ApplicationTestBase
         Assert.Equal(first.Food.Id, Assert.Single(again.Foods).Id);
         Assert.Empty(again.Products);
         Assert.Equal([first.Food.Id], byName.Foods.Select(f => f.Id));
-        Assert.Equal(["Skyr drink"], byName.Products.Select(p => p.Name));
+        Assert.Empty(byName.Products);
     }
 
     [Fact]

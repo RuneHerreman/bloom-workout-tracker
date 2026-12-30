@@ -13,7 +13,7 @@ import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx
 import { useToast } from "../../context/ToastContext.tsx";
 import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
+import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getPicks, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, queueFoodEntry, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, formatKcal, sumNutrients } from "./foodMath.ts";
 import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
@@ -122,6 +122,10 @@ function FoodContent() {
         getWeeklyCheckIn().then(w => { if (live) setWeekly(w); }).catch(() => {});
         return () => { live = false; };
     }, [showCheckIn]);
+    // What the add sheet opens with, asked ahead (and again after a change), so it's there on the first tap.
+    useEffect(() => {
+        if (result?.date === date && !result.error) void getPicks(date, defaultTime(date, today), today, showMealsLeft);
+    }, [result, date, today, showMealsLeft]);
     // An entry saved offline reached the server: show the server's version of the day.
     useEffect(() => foodOutbox.onSynced(entry => { if (entry.date === date) load(date); }), [date, load]);
     // The server refused something logged optimistically: take all of it off the day again (a plate or meal is one

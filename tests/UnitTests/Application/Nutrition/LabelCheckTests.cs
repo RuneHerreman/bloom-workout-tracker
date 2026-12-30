@@ -60,4 +60,22 @@ public sealed class LabelCheckTests
         // Wrong in another way: no telling which number is the typo, so nothing is made up.
         Assert.Equal(4m, LabelCheck.Corrected(Label(4, 0, 75, 12)).Kcal);
     }
+
+    [Theory]
+    [InlineData("Melk", 64d, 3.3d, 4.7d, 3.6d, true)]
+    [InlineData("Coca-Cola Zero", 0.3d, 0d, 0d, 0d, true)]
+    [InlineData("Eau minérale", 0d, 0d, 0d, 0d, true)]
+    [InlineData("Lasagne", 0d, 0d, 0d, 0d, false)]          // zeros typed to get past the form
+    [InlineData("Lasagne", null, 7d, 12d, 6d, false)]
+    [InlineData("Lasagne", 130d, null, 12d, 6d, false)]
+    [InlineData("Lasagne", 4500d, 7d, 12d, 6d, false)]
+    [InlineData("Lasagne", 130d, 70d, 60d, 6d, false)]      // more than 100 g in 100 g
+    [InlineData("1", 130d, 7d, 12d, 6d, false)]
+    public void Only_products_with_believable_values_are_worth_listing(string name, double? kcal, double? protein, double? carbs, double? fat, bool usable)
+    {
+        var food = new FoodCandidate("12345678", name, null,
+            new FoodCandidateNutrients((decimal?)kcal, (decimal?)protein, (decimal?)carbs, (decimal?)fat, null), null);
+
+        Assert.Equal(usable, LabelCheck.Usable(food));
+    }
 }

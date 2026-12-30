@@ -28,6 +28,9 @@ public sealed class DescribeScreenshotMealTests : ApplicationTestBase
     /// <summary>A few USDA foods, found the way the real database finds them: the query goes through the word list first.</summary>
     private sealed class UsdaCatalog(params GenericFood[] foods) : IGenericFoods
     {
+        public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) =>
+            new(await ForMeal(query, limit, language, ct));
+
         public Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default)
         {
             var words = FoodIdentity.Words(EuropeanFoodWords.ToUsda(name, language));

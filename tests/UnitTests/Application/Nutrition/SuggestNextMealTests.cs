@@ -55,4 +55,21 @@ public sealed class SuggestNextMealTests : ApplicationTestBase
 
         Assert.Empty((await Suggest.Execute(new SuggestNextMealInput(Today, At8))).Suggestions);
     }
+
+    [Fact]
+    public async Task MealsYouHadLatelyAroundThisTime_AreOffered_NotThoseOfAnotherTime()
+    {
+        await Seed(new PreferenceChanges { MealIdeas = false });
+        var log = new LogFoodEntry(UnitOfWork, StubCurrentUser.With(_user.Id), CreateLogger<LogFoodEntry>());
+        Task Eat(int daysAgo, int hour, string name) => log.Execute(new LogFoodEntryInput(Today.AddDays(-daysAgo), Name: name, Nutrients: new(400, 25, 45, 11),
+            LoggedAt: Today.AddDays(-daysAgo).ToDateTime(new TimeOnly(hour, 0), DateTimeKind.Utc)));
+        await Eat(1, 8, "Pancakes");
+        await Eat(2, 8, "Porridge");
+        await Eat(1, 19, "Lasagne");
+
+        var output = await Suggest.Execute(new SuggestNextMealInput(Today, At8, QuickAdds: true));
+
+        Assert.Equal([("again", "Pancakes", Today.AddDays(-1)), ("again", "Porridge", Today.AddDays(-2))],
+            output.Suggestions.Select(m => (m.Kind, m.Items.Single().Food!.Name, m.Last!.Value)).OrderBy(m => m.Name));
+    }
 }

@@ -3620,5 +3620,11 @@
   "Replace after": "À remplacer après",
   "Tap the body or a name. The first name in each row is the whole area.": "Touche le corps ou un nom. Le premier nom de chaque ligne est toute la zone.",
   "e.g. Neck": "p. ex. Cou",
-  "{km} km so far": "{km} km jusqu’ici"
+  "{km} km so far": "{km} km jusqu’ici",
+  "Also in your foods": "Aussi dans vos aliments",
+  "Last on {day}": "Dernière fois le {day}",
+  "Saved meal": "Repas enregistré",
+  "Recipe": "Recette",
+  "Idea": "Idée",
+  "Meals for {value}": "Repas pour {value}"
 }

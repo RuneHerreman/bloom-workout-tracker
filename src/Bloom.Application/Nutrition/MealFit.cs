@@ -10,7 +10,14 @@ public readonly record struct Macros(double Kcal, double Protein, double Carbs, 
 }
 
 /// <summary>A food at an amount, with its portion weight when it has one.</summary>
-public readonly record struct FitItem(NutrientsData Per100G, double Grams, double? Portion);
+public readonly record struct FitItem(NutrientsData Per100G, double Grams, double? Portion)
+{
+    /// <summary>
+    /// Sauce, oil, butter, a spoon of something: nearly all fat, or at most <see cref="MealFit.SpoonGrams"/>. A bigger meal doesn't
+    /// take more of it.
+    /// </summary>
+    public bool Fixed => Grams <= MealFit.SpoonGrams || (Per100G.Kcal > 0 && Per100G.FatG * 9 >= Per100G.Kcal * 0.8m);
+}
 
 /// <param name="Factor">What the whole meal was multiplied by.</param>
 /// <param name="Grams">The rounded amount of each item, in order.</param>
@@ -24,7 +31,9 @@ public sealed record FittedMeal(double Factor, IReadOnlyList<double> Grams, Macr
 public static class MealFit
 {
     public const double MinFactor = 0.5;
-    public const double MaxFactor = 1.5;
+    /// <summary>A quarter more is a bigger plate; beyond that it's another meal (five eggs, half a kilo of chicken and rice).</summary>
+    public const double MaxFactor = 1.25;
+    public const double SpoonGrams = 30;
     public const double Step = 5;
     private const double KcalWeight = 2, ProteinWeight = 3, CarbsWeight = 1, FatWeight = 1;
     private const double Weights = KcalWeight + ProteinWeight + CarbsWeight + FatWeight;
@@ -47,25 +56,26 @@ public static class MealFit
         return Math.Max(1, Math.Round(grams / step, MidpointRounding.AwayFromZero)) * step;
     }
 
-    /// <summary>One portion factor for the whole meal.</summary>
+    /// <summary>One portion factor for the whole meal, except what stays as it is (<see cref="FitItem.Fixed"/>).</summary>
     public static FittedMeal Fit(IReadOnlyList<FitItem> items, Macros budget, Macros dayTarget)
     {
         var scale = Scale(budget, dayTarget);
-        var usual = items.Aggregate(default(Macros), (sum, i) => sum + Macros.Of(i.Per100G, i.Grams));
+        Macros Sum(bool stays) => items.Where(i => i.Fixed == stays).Aggregate(default(Macros), (sum, i) => sum + Macros.Of(i.Per100G, i.Grams));
+        var usual = Sum(stays: false);
         var square = Dot(usual, usual, scale);
-        var factor = square > 0 ? Math.Clamp(Dot(usual, budget, scale) / square, MinFactor, MaxFactor) : 1;
-        var grams = items.Select(i => Round(i.Grams * factor, i.Grams, i.Portion)).ToList();
+        var factor = square > 0 ? Math.Clamp(Dot(usual, budget - Sum(stays: true), scale) / square, MinFactor, MaxFactor) : 1;
+        var grams = items.Select(i => i.Fixed ? i.Grams : Round(i.Grams * factor, i.Grams, i.Portion)).ToList();
         var totals = items.Zip(grams, (i, g) => Macros.Of(i.Per100G, g)).Aggregate(default(Macros), (sum, m) => sum + m);
         return new FittedMeal(factor, grams, totals, Math.Clamp(1 - Error(totals - budget, scale), 0, 1));
     }
 
-    /// <summary>The amount of one more food that best closes <paramref name="gap"/>, 0.5-2 times the usual amount.</summary>
+    /// <summary>The amount of one more food that best closes <paramref name="gap"/>, 0.5-1.5 times the usual amount.</summary>
     public static double Complement(FitItem food, Macros gap, Macros scale)
     {
         var per100 = Macros.Of(food.Per100G, 100);
         var square = Dot(per100, per100, scale);
         if (square <= 0) return 0;
-        double min = food.Grams * 0.5, max = food.Grams * 2;
+        double min = food.Grams * 0.5, max = food.Grams * 1.5;
         var grams = Math.Clamp(Dot(per100, gap, scale) / square * 100, min, max);
         var rounded = Round(grams, food.Grams, food.Portion);
         var step = food.Portion is { } p && p > 0 && p <= food.Grams ? p : Step;

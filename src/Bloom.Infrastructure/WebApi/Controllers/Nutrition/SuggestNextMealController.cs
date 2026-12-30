@@ -17,5 +17,5 @@ public sealed record SuggestNextMealRequest(
 public static class SuggestNextMealController
 {
     public static async Task<Ok<SuggestNextMealOutput>> Invoke([AsParameters] SuggestNextMealRequest request, CancellationToken ct) =>
-        TypedResults.Ok(await request.UseCase.Execute(new SuggestNextMealInput(request.Date, request.At), ct));
+        TypedResults.Ok(await request.UseCase.Execute(new SuggestNextMealInput(request.Date, request.At, QuickAdds: true), ct));
 }

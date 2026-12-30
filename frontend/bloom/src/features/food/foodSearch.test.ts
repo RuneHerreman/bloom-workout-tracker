@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchTier, rankFoods, TYPO } from "./foodSearch.ts";
+import { isStrongMatch, matchTier, rankFoods, TYPO } from "./foodSearch.ts";
 import type { FoodData, RecentFoodData } from "./types.ts";
 
 const food = (id: string, name: string, brand: string | null = null) => ({ id, name, brand }) as FoodData;
@@ -22,6 +22,14 @@ describe("food search ranking", () => {
     it("puts a food you log often above an equal match you never logged", () => {
         const never = food("a", "Oat bar"), often = food("b", "Oat milk");
         expect(rankFoods([never, often], "oat", [logged(often)])).toEqual([often, never]);
+    });
+
+    it("keeps a saved food out of the top when only its brand starts with what you typed, unless you eat it", () => {
+        const cookies = { ...food("c", "XL Cookies", "Milka"), source: "OpenFoodFacts" } as FoodData;
+        expect(isStrongMatch(cookies, "milk", [])).toBe(false);
+        expect(isStrongMatch(cookies, "milk", [logged(cookies)])).toBe(true);
+        expect(isStrongMatch(cookies, "milka", [])).toBe(true);
+        expect(isStrongMatch(food("m", "Milk, whole"), "mil", [])).toBe(true);
     });
 
     it("puts the food that is what you typed above a recent snack that only has the word in its name", () => {

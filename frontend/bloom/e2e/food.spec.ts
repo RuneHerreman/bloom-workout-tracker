@@ -202,7 +202,10 @@ test.describe("generic foods", () => {
             await generic.getByRole("button", { name: /Bananas, raw/ }).click();
             await expect(p.getByRole("textbox", { name: "Amount" })).toBeVisible();
             await expect(p.getByRole("combobox", { name: "Unit" }).getByRole("option", { name: `${medium.name} (118 g)` })).toHaveCount(1);
+            expect(saved).toBeNull(); // looking at a food doesn't save it
         });
+        await page.getByRole("button", { name: "Add to plate" }).click();
+        await expect.poll(() => saved).not.toBeNull();
         // The dataset's other nutrients go with the copy (#nutrients step 2).
         expect(saved).toMatchObject({ externalId: "usda:173944", source: "Generic", servings: banana.servings,
             per100G: { kcal: 89, other: { potassium: 358, vitamin_c: 8.7, sugars: 12.23 } } });

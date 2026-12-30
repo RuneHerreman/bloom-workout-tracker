@@ -16,6 +16,14 @@ export function matchTier(food: Pick<FoodData, "name" | "brand">, query: string)
     return Math.max(0, ...searchWords(query).map(tier));
 }
 
+/**
+ * Whether one of your foods belongs above the common ones: you eat it, or its name has what was typed. A saved food only
+ * found through the start of its brand (Milka's cookies for "milk"), another language or a typo goes under them.
+ */
+export function isStrongMatch(food: FoodData, query: string, usual: RecentFoodData[]): boolean {
+    return matchTier(food, query) === 0 || matchTier({ name: food.name, brand: null }, query) < TYPO || usual.some(r => r.food.id === food.id);
+}
+
 /** How many words the name has beyond the ones typed: "Mini Paprika" adds none to "paprika", a snack named after the flavour adds three. */
 export function extraWords(food: Pick<FoodData, "name">, query: string): number {
     const typed = searchWords(query);

@@ -3631,6 +3631,13 @@
               "minLength": 2,
               "type": "string"
             }
+          },
+          {
+            "name": "Local",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -15157,6 +15164,13 @@
             "items": {
               "$ref": "#/components/schemas/SuggestionItemData"
             }
+          },
+          "last": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
