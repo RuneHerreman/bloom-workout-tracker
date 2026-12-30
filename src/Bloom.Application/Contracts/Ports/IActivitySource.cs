@@ -2,6 +2,7 @@ using Bloom.Domain.Users.ValueObjects;
 
 namespace Bloom.Application.Contracts.Ports;
 
+/// <param name="RefreshToken">Empty when the source has none: its access token doesn't expire (<paramref name="ExpiresAt"/> far away).</param>
 public sealed record SourceTokens(string AccessToken, string RefreshToken, DateTime ExpiresAt);
 
 /// <summary>The account a person just linked: its id and name at the source, and the tokens to read it.</summary>
@@ -68,6 +69,9 @@ public interface IActivitySource
 
     string BuildAuthUrl(string state);
     Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default);
+    /// <summary>The account a person's own API key belongs to, for a source that has those; null when it refused the key.</summary>
+    Task<SourceAccount?> AccountForKey(string apiKey, CancellationToken ct = default) =>
+        throw new NotSupportedException($"{DisplayName} has no API keys.");
     /// <summary>New tokens, or null when the app refuses the refresh token (reconnecting is the only fix). Anything else that
     /// goes wrong throws.</summary>
     Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);

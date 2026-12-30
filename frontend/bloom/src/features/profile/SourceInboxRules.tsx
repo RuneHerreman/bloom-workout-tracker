@@ -27,7 +27,7 @@ const CATEGORIES = [
     { value: "other", label: t("Other") },
 ];
 
-/** What happens to the workouts a connected app reports (Google Health, Strava). Saved as soon as it changes. */
+/** What happens to the workouts a connected app reports (Google Health, Strava, intervals.icu). Saved as soon as it changes. */
 function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, categories: initialCategories, onSave }: InboxRules & {
     /** Tells the rows of several apps apart. */
     id: string;

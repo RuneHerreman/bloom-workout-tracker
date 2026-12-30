@@ -26,7 +26,7 @@ public class LayerDependencyTests
     {
         // Sources (Strava, Google Health, …) are adapters behind IActivitySource / IHealthDataSource; the core only knows the ports.
         // The stored vendor values in the Health enums are the one place a name remains (until sources get an open id).
-        var vendors = new[] { "Google", "Strava" };
+        var vendors = new[] { "Google", "Strava", "IntervalsIcu" };
         var offenders = Domain.GetTypes().Concat(Application.GetTypes())
             .Where(t => !t.IsNested && !t.Name.StartsWith('<') && vendors.Any(v => t.Name.Contains(v, StringComparison.Ordinal)))
             .Select(t => t.FullName).ToList();

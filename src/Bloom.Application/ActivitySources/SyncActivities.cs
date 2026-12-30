@@ -4,7 +4,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.ActivitySources;
 
-public sealed record SyncActivitiesInput(string Source);
+/// <param name="Now">The person pressed "Sync now": ask the source even when it was asked a moment ago.</param>
+public sealed record SyncActivitiesInput(string Source, bool Now = false);
 public sealed record SyncActivitiesOutput(int Imported);
 
 /// <summary>Imports the current user's new activities from one source (the app asks on load). Throttled, see <see cref="Due"/>.</summary>
@@ -30,7 +31,7 @@ public class SyncActivities(
     {
         var source = sources.Named(input.Source);
         var connection = await uow.Repo<IActivitySourceConnectionRepository>().ByUserId(currentUser.UserId, input.Source, ct);
-        if (!connection.HasValue || !Due(source, connection.Value, DateTime.UtcNow)) return new SyncActivitiesOutput(0);
+        if (!connection.HasValue || (!input.Now && !Due(source, connection.Value, DateTime.UtcNow))) return new SyncActivitiesOutput(0);
         if (!await ActivitySourceLookup.Enabled(source, uow, currentUser.UserId)) return new SyncActivitiesOutput(0);
 
         var imported = await importer.CatchUp(source, connection.Value, uow, ct);

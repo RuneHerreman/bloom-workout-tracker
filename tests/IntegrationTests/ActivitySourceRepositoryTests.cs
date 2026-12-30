@@ -34,6 +34,21 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task A_connection_whose_token_never_expires_and_has_no_refresh_token_survives_a_round_trip()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var never = new DateTime(9999, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var connection = ActivitySourceConnection.Create(user.Id, "intervals-icu", $"i{Random.Shared.NextInt64()}", "access-secret", "", never, "Test Athlete");
+        await TestData.Save(db, ctx => new ActivitySourceConnectionRepository(ctx).Save(connection));
+
+        await using var ctx = db.NewDomainContext();
+        var loaded = (await new ActivitySourceConnectionRepository(ctx).ByUserId(user.Id, "intervals-icu")).Value;
+        Assert.Equal(("access-secret", "", never), (loaded.AccessToken, loaded.RefreshToken, loaded.ExpiresAt));
+        Assert.False(loaded.IsExpired());
+    }
+
+    [SkippableFact]
     public async Task Every_inbox_mode_round_trips_including_the_enums_zero()
     {
         db.SkipIfUnavailable();

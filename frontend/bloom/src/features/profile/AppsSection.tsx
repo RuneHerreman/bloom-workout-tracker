@@ -5,6 +5,7 @@ import { setStravaInboxRules, stravaReconnectReason, type StravaStatus } from ".
 import SourceInboxRules from "./SourceInboxRules.tsx";
 import StravaLogo from "./StravaLogo.tsx";
 import GoogleHealthCard from "./GoogleHealthCard.tsx";
+import IntervalsIcuCard from "./IntervalsIcuCard.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -31,7 +32,8 @@ function AppsSection({
 }: AppsSectionProps) {
     // How many imported workouts still wait for a decision (null: unknown, the row still links there).
     const [waiting, setWaiting] = useState<number | null>(null);
-    useEffect(() => { getActivityInbox().then(items => setWaiting(items.length)).catch(() => null); }, []);
+    const countWaiting = () => { getActivityInbox().then(items => setWaiting(items.length)).catch(() => null); };
+    useEffect(countWaiting, []);
     // Strava refused Bloom's access at the last sync: say so, and offer to connect again.
     const reconnect = strava?.connected ? stravaReconnectReason() : null;
     return (
@@ -55,6 +57,7 @@ function AppsSection({
                         onSave={setStravaInboxRules} />
                 )}
                 <GoogleHealthCard />
+                <IntervalsIcuCard onSynced={countWaiting} />
                 <SettingRow icon={<span className="app-logo inbox" aria-hidden><Inbox size={18} /></span>}
                     label={t("Workouts waiting")}
                     hint={waiting ? undefined : t("Nothing waiting")}

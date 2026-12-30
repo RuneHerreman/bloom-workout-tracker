@@ -312,6 +312,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput>, SetSourceInboxRules>();
         services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
         services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();
+        services.AddScoped<IUseCase<ConnectActivitySourceWithKeyInput, ConnectActivitySourceWithKeyOutput>, ConnectActivitySourceWithKey>();
         services.AddScoped<IUseCase<DisconnectActivitySourceInput>, DisconnectActivitySource>();
         services.AddScoped<IUseCase<ImportActivityHistoryInput, ImportActivityHistoryOutput>, ImportActivityHistory>();
         services.AddScoped<IUseCase<SyncActivitiesInput, SyncActivitiesOutput>, SyncActivities>();

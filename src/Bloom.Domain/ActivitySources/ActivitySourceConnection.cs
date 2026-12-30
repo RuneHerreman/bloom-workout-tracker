@@ -17,6 +17,7 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     /// <summary>The person's account id at the source (Strava's athlete id).</summary>
     public string ExternalAccountId { get; private set; } = string.Empty;
     public string AccessToken { get; private set; } = string.Empty;
+    /// <summary>Empty for a source whose access token doesn't expire.</summary>
     public string RefreshToken { get; private set; } = string.Empty;
     public DateTime ExpiresAt { get; private set; }
     public string AccountName { get; private set; } = string.Empty;
@@ -163,6 +164,5 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         Asserts.EnsureNotEmpty(Source);
         Asserts.EnsureNotEmpty(ExternalAccountId);
         Asserts.EnsureNotEmpty(AccessToken);
-        Asserts.EnsureNotEmpty(RefreshToken);
     }
 }

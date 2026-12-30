@@ -10,6 +10,7 @@ using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Insights;
+using Bloom.Infrastructure.WebApi.Controllers.IntervalsIcu;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 using Bloom.Infrastructure.WebApi.Controllers.Nutrition;
@@ -43,6 +44,7 @@ public static class Routes
         webApi.MapEmailingEndpoints();
         webApi.MapStravaEndpoints();
         webApi.MapGoogleHealthEndpoints();
+        webApi.MapIntervalsIcuEndpoints();
         webApi.MapSourcesEndpoints();
         webApi.MapActivityInboxEndpoints();
         webApi.MapLeaderboardEndpoints();
