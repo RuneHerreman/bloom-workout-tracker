@@ -11,7 +11,8 @@ test.describe("connected apps with Google Health", () => {
         await checkPage(page, "/profile/connections", info, async p => {
             // The card waits for preferences and status to load, which can be slow under the parallel suite.
             await expect(p.getByText("Google Health", { exact: true })).toBeVisible({ timeout: 15_000 });
-            await p.getByRole("button", { name: "Disconnect" }).last().click();
+            await p.getByRole("button", { name: "Google Health settings" }).click();
+            await p.getByRole("button", { name: "Disconnect" }).click();
             await expect(p.getByRole("group", { name: "Disconnect Google Health" })).toBeVisible();
         });
     });
@@ -32,7 +33,10 @@ test.describe("connected apps with intervals.icu", () => {
         await checkPage(page, "/profile/connections", info, async p => {
             await p.locator(".ui-setting", { hasText: "intervals.icu" }).getByRole("button", { name: "Connect", exact: true }).click({ timeout: 15_000 });
             await expect(p.getByText("Signing in at intervals.icu isn't set up on this Bloom yet.")).toBeVisible();
-            await p.getByRole("button", { name: "Use API key" }).click();
+            await p.getByRole("button", { name: "API key" }).click();
+            // Both buttons fit on the app's own line, on a phone too.
+            if (info.project.name !== "phone-small")
+                expect((await p.locator(".ui-setting", { has: p.locator(".app-logo.intervals-icu") }).boundingBox())!.height).toBeLessThan(90);
             const sheet = p.getByRole("dialog", { name: "Connect intervals.icu" });
             await sheet.getByLabel("API key").fill("wrong");
             await sheet.getByRole("button", { name: "Connect", exact: true }).click();
@@ -41,7 +45,8 @@ test.describe("connected apps with intervals.icu", () => {
         const sheet = page.getByRole("dialog", { name: "Connect intervals.icu" });
         await sheet.getByLabel("API key").fill("good");
         await sheet.getByRole("button", { name: "Connect", exact: true }).click();
-        await expect(page.getByRole("button", { name: "Sync now" })).toBeVisible();
+        await page.getByRole("button", { name: "intervals.icu settings" }).click();
+        await expect(page.getByRole("dialog", { name: "intervals.icu" }).getByRole("button", { name: "Sync now" })).toBeVisible();
     });
 
     test("/profile/apps (intervals.icu)", async ({ page }, info) => {
@@ -57,13 +62,16 @@ test.describe("connected apps with intervals.icu", () => {
         });
         await checkPage(page, "/profile/connections", info, async p => {
             await expect(p.getByText("intervals.icu", { exact: true })).toBeVisible({ timeout: 15_000 });
+            await p.getByRole("button", { name: "intervals.icu settings" }).click();
             await p.getByRole("button", { name: "Sync now" }).click();
             await expect(p.getByText("2 new workouts.")).toBeVisible();
-            await expect(p.getByRole("link", { name: "Review 2" })).toBeVisible();
+            await expect(p.getByText("2 waiting")).toBeAttached();
 
             // Access withdrawn at intervals.icu: the card offers to connect again.
             await p.route(url => url.pathname.endsWith("/api/intervals-icu/sync"), route => route.fulfill({ status: 409, json: { detail: "Connect it again." } }));
             await p.getByRole("button", { name: "Sync now" }).click();
+            await p.keyboard.press("Escape");
+            await expect(p.getByText("No longer syncing")).toBeVisible();
             await expect(p.getByRole("button", { name: "Reconnect" })).toBeVisible();
         });
     });

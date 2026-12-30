@@ -1,9 +1,11 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
 import type { SetMarker, SetHint } from "./api.ts";
+import { isWorkout } from "./api.ts";
 import { toKm, toMinutes } from "../insights/analysis.ts";
 import type { GetSessionPlanOutput, PlannedSet, SessionPlanExerciseData, WorkoutTemplate } from "../templates/api.ts";
 import {
     dominantType as _dominantType,
+    daysAgo,
     formatDate,
     relativeDate,
     toDateInputValue,
@@ -99,7 +101,7 @@ export type PreviousSetsLookup = (exerciseId: string, beforeIso?: string) => Log
  */
 export function buildPreviousSetsLookup(logs: LoggedWorkout[], excludeLogId?: string): PreviousSetsLookup {
     const sorted = logs
-        .filter(l => l.id !== excludeLogId)
+        .filter(l => l.id !== excludeLogId && isWorkout(l))
         .sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime());
     return (exerciseId, beforeIso) => {
         const before = beforeIso ? new Date(beforeIso).getTime() : Infinity;
@@ -187,6 +189,12 @@ export function cardioSummary(log: LoggedWorkout): string | null {
         min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m` : min > 0 ? `${min} min` : null,
     ].filter(Boolean);
     return parts.length ? parts.join(" · ") : null;
+}
+
+/** "Today", "Tue" in the last week, else the date: a day in as little room as it takes, for one-line rows. */
+export function shortDay(iso: string): string {
+    const days = daysAgo(iso);
+    return days > 0 && days < 7 ? new Date(iso).toLocaleDateString(locale(), { weekday: "short" }) : relativeDate(iso);
 }
 
 export const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();

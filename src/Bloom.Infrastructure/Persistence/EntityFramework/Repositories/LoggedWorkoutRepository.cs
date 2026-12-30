@@ -1,5 +1,6 @@
 using Aornis;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Microsoft.EntityFrameworkCore;
@@ -48,13 +49,22 @@ public class LoggedWorkoutRepository(DomainDbContext context) : EfCoreGenericRep
         return existing.ToHashSet();
     }
 
-    public Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default) =>
-        Context.LoggedWorkouts.CountAsync(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to, ct);
+    public Task<int> CountBetween(UserId userId, WorkoutKinds kinds, DateTime from, DateTime to, CancellationToken ct = default) =>
+        Of(kinds).CountAsync(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to, ct);
 
-    public async Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default) =>
-        await Context.LoggedWorkouts.AsNoTracking()
+    public async Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, WorkoutKinds kinds, DateTime from, DateTime to, CancellationToken ct = default) =>
+        await Of(kinds).AsNoTracking()
             .Where(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to)
             .OrderBy(lw => lw.LoggedAt)
             .Select(lw => new LoggedWorkoutBrief(lw.Id.Value, lw.Name, lw.LoggedAt))
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ExternalLogBrief>> WithExternalId(UserId userId, WorkoutKinds kinds, CancellationToken ct = default) =>
+        await Of(kinds).AsNoTracking()
+            .Where(lw => lw.UserId == userId && lw.ExternalId != null)
+            .Select(lw => new ExternalLogBrief(lw.Id.Value, lw.ExternalId!, lw.LoggedAt, (int?)lw.Activity!.ElapsedSeconds))
+            .ToListAsync(ct);
+
+    private IQueryable<LoggedWorkout> Of(WorkoutKinds kinds) =>
+        kinds.Only() is { } kind ? Context.LoggedWorkouts.Where(lw => lw.Kind == kind) : Context.LoggedWorkouts;
 }

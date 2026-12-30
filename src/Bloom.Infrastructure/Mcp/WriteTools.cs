@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using ModelContextProtocol.Server;
 
 namespace Bloom.Infrastructure.Mcp;
@@ -23,8 +24,10 @@ public sealed class WriteTools
         string? note = null,
         [Description("When it was done, ISO 8601 with the user's UTC offset, such as 2026-12-13T18:30+01:00. Now when left out.")] string? at = null,
         [Description("How hard the session felt, 0-10.")] int? sessionRpe = null,
+        [Description(McpArguments.KindHelp + " Workout when left out.")] string? kind = null,
         CancellationToken ct = default) =>
-        log.Execute(new LogWorkoutByNameInput(exercises, name, note, McpArguments.Moment(at)?.UtcDateTime, sessionRpe), ct);
+        log.Execute(new LogWorkoutByNameInput(exercises, name, note, McpArguments.Moment(at)?.UtcDateTime, sessionRpe,
+            McpArguments.Kind(kind) ?? WorkoutKind.Workout), ct);
 
     [McpServerTool(Name = "log_sets", Destructive = false), McpMeta("ui", JsonValue = McpApps.SetLoggerUi), McpMeta("ui/resourceUri", McpApps.SetLogger), Description(
         "Log a few sets at a time while training. They go on the given workout, or on today's workout (started when there is none), " +

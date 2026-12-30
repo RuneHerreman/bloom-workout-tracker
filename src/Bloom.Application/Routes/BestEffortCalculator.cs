@@ -171,6 +171,7 @@ public static class BestEffortCalculator
                     duration = def.Target;
                     break;
                 default:
+                    if (distance <= Epsilon) return null; // indoors without a speed sensor
                     duration = def.Target;
                     break;
             }

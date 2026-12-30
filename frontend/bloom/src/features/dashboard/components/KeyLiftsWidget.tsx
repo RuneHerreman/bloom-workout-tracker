@@ -2,7 +2,7 @@ import EmptyState from "../../../components/ui/EmptyState.tsx";
 import { useNavigate } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
-import { metricPath } from "../../insights/metrics.ts";
+import { strengthPath } from "../../insights/metrics.ts";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
@@ -72,14 +72,14 @@ function LiftChart({ lift }: { lift: KeyLift }) {
 /** One row per lift: name, six-month line, last session, record. */
 function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolean }) {
     const navigate = useNavigate();
-    const open = (id: string) => navigate(metricPath("lifts", id));
+    const open = (id: string) => navigate(strengthPath(id, "heaviest"));
 
     return (
         <Card className="key-lifts-widget" aria-busy={loading || undefined}>
             <CardHeader
                 title={t("Key lifts")}
                 subtitle={t("Last 6 months")}
-                action={<MoreLink to={metricPath("lifts")}>{t("All lifts")}</MoreLink>}
+                action={<MoreLink to={strengthPath(null, "heaviest")}>{t("All lifts")}</MoreLink>}
             />
             {loading ? <Skeleton height={`${LIFT_ROWS * 3.75 + 1.5}rem`} radius="var(--radius-md)" />
                 : lifts.length === 0

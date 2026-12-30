@@ -106,10 +106,11 @@ public static class Expenditure
 
     /// <summary>
     /// One estimate per day, from the first day with food or a weigh-in (at most <see cref="MaxHistoryDays"/> back) up to
-    /// <paramref name="through"/>. Empty when there is nothing logged.
+    /// <paramref name="through"/>. Empty when there is nothing logged, or nothing to start from: no formula (the profile
+    /// misses something) and no imported estimate.
     /// </summary>
     public static IReadOnlyList<DailyExpenditure> Calculate(
-        IEnumerable<IntakeDay> intake, IEnumerable<(DateOnly Date, double Kg)> weighIns, double formulaKcal, DateOnly through,
+        IEnumerable<IntakeDay> intake, IEnumerable<(DateOnly Date, double Kg)> weighIns, double? formulaKcal, DateOnly through,
         IEnumerable<ImportedExpenditure>? imported = null)
     {
         var complete = intake.Where(d => d.Complete && d.Date <= through).ToDictionary(d => d.Date, d => d.Kcal);
@@ -123,7 +124,8 @@ public static class Expenditure
         var output = new List<DailyExpenditure>();
         var start = imported?.Where(d => d.Date <= first && d.Date >= first.AddDays(-ImportedMaxAgeDays)).MaxBy(d => d.Date);
         var startQuality = start is null ? EstimateQuality.Formula : EstimateQuality.Imported;
-        var estimate = Math.Clamp(start?.Kcal ?? formulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
+        if ((start?.Kcal ?? formulaKcal) is not { } startKcal) return [];
+        var estimate = Math.Clamp(startKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
         var hadData = false;
         var quality = EstimateQuality.Low;
         DateOnly? changed = null;

@@ -111,6 +111,13 @@ internal static class GoogleExerciseTypes
         ["TRX"] = new("Weight Training", "strength"),
     };
 
+    /// <summary>The kind behind an imported exercise: the one category all its types share, else null.</summary>
+    internal static string? CategoryOfExercise(string exercise)
+    {
+        var categories = Known.Values.Where(k => k.Exercise == exercise).Select(k => k.Category).Distinct().ToList();
+        return categories.Count == 1 ? categories[0] : null;
+    }
+
     /// <summary>What a Google exercise type becomes; null for chores and hobbies. A type Bloom doesn't know yet is a generic workout.</summary>
     internal static Kind? Of(string? googleType)
     {

@@ -19,14 +19,7 @@ public sealed record RegisterUserRequest(
 
 public sealed record RegisterUserBody(
     [Required, EmailAddress] string Email,
-    [Required, MinLength(3), MaxLength(128)] string Username,
-    [Required, MinLength(8)] string Password,
-    [Required, MinLength(1), MaxLength(100)] string FirstName,
-    [Required, MinLength(1), MaxLength(100)] string LastName,
-    [Range(typeof(decimal), "0.1", "500", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal Weight,
-    [Range(1, 300)] int Height,
-    [Range(0, 7)] int ActiveDays,
-    [Required] DateOnly BirthDate
+    [Required, MinLength(8)] string Password
 );
 
 public static class RegisterUserController
@@ -36,17 +29,7 @@ public static class RegisterUserController
         CancellationToken ct
     )
     {
-        var output = await request.UseCase.Execute(new RegisterUserInput(
-            request.Body.Email,
-            request.Body.Username,
-            request.Body.Password,
-            request.Body.FirstName,
-            request.Body.LastName,
-            request.Body.Weight,
-            request.Body.Height,
-            request.Body.ActiveDays,
-            request.Body.BirthDate
-        ), ct);
+        var output = await request.UseCase.Execute(new RegisterUserInput(request.Body.Email, request.Body.Password), ct);
 
         AuthCookie.Append(request.HttpContext, request.JwtOptions.Value, output.Token, persistent: true, request.Clock.GetUtcNow());
 

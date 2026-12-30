@@ -1,5 +1,7 @@
 using Bloom.Application.Health;
+using Bloom.Application.SickDays;
 using Bloom.Domain.Health;
+using Bloom.Domain.SickDays;
 using Bloom.Domain.Users;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
@@ -75,6 +77,82 @@ public sealed class GetReadinessTests : ApplicationTestBase
         user.UpdatePreferences(new PreferenceChanges { UnusualNights = true, HealthDataModule = false });
         await UserRepository.Save(user);
         Assert.Null((await Output(user)).UnusualNights);
+    }
+
+    private Task SickDays(User user, int from, int? to) =>
+        SickPeriodRepository.Save(SickPeriod.Create(user.Id, Today.AddDays(-from), to is { } t ? Today.AddDays(-t) : null));
+
+    private static PreferenceChanges Asking => new() { UnusualNights = true, AskAboutSickDays = true };
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Unusual_nights_ask_about_sick_days_once_until_there_are_new_ones(int ago)
+    {
+        var user = await SeedUser(Asking);
+        await UnusualHeart(user, ago);
+        Assert.Equal(Today.AddDays(-ago - 1), (await Output(user)).AskAboutSickDays);
+
+        await new AnswerSickQuestion(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(new AnswerSickQuestionInput(Today));
+        var after = await Output(user);
+        Assert.Null(after.AskAboutSickDays);
+        Assert.NotNull(after.UnusualNights);
+    }
+
+    [Fact]
+    public async Task An_older_answer_does_not_stop_the_question_but_marked_days_do()
+    {
+        var user = await SeedUser(Asking);
+        await UnusualHeart(user);
+        user.AnswerSickQuestion(Today.AddDays(-2));
+        Assert.NotNull((await Output(user)).AskAboutSickDays);
+
+        await SickDays(user, 1, null);
+        Assert.Null((await Output(user)).AskAboutSickDays);
+    }
+
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public async Task The_question_needs_the_prompt_unusual_nights_and_sick_days(bool prompt, bool nights, bool sickDays)
+    {
+        var user = await SeedUser(new PreferenceChanges { AskAboutSickDays = prompt, UnusualNights = nights, SickDaysModule = sickDays });
+        await UnusualHeart(user);
+        Assert.Null((await Output(user)).AskAboutSickDays);
+    }
+
+    [Fact]
+    public async Task Sick_nights_are_no_part_of_what_is_usual()
+    {
+        // A month of high nights, for whatever reason, makes two more look usual.
+        var user = await SeedUser(Asking);
+        for (var day = 74; day >= 0; day--)
+        {
+            var high = day < 2 || day is >= 10 and < 40;
+            await HeartMetricsRepository.Save(HeartMetrics.Create(user.Id, Today.AddDays(-day), HealthDataSource.Oura, $"s-{day}",
+                restingHr: high ? 62 : 50 + day % 3, respiratoryRate: high ? 18m : 14m + day % 3 * 0.2m));
+        }
+        Assert.Null((await Output(user)).UnusualNights);
+
+        await SickDays(user, 39, 10);
+        Assert.NotNull((await Output(user)).UnusualNights);
+    }
+
+    [Fact]
+    public async Task Sick_days_are_left_out_of_the_baseline_but_not_of_this_week()
+    {
+        var user = await SeedUser();
+        await Heart(user, HealthDataSource.Oura, 60, ago => ago < 7 ? 52 : ago is >= 20 and < 34 ? 30 : Hrv(ago));
+        Assert.Equal("Within", Signal((await Get(user))!, "Hrv").State);
+
+        await SickDays(user, 33, 20);
+        var hrv = Signal((await Get(user))!, "Hrv");
+        Assert.Equal(("Below", 52.0), (hrv.State, hrv.WeekMean!.Value));
+
+        // Sick now: this week is still what is judged.
+        await SickDays(user, 6, null);
+        Assert.Equal(hrv, Signal((await Get(user))!, "Hrv"));
     }
 
     private static ReadinessSignalData Signal(ReadinessData r, string key) => r.Signals.Single(s => s.Signal == key);

@@ -81,7 +81,7 @@ public sealed class SendYearInReviewEmails(
         {
             ct.ThrowIfCancellationRequested();
 
-            var name = string.IsNullOrWhiteSpace(user.FirstName) ? user.Username.Value : user.FirstName;
+            var name = user.CallName;
             var message = Template.Render(user.Email.Value, new Dictionary<string, string>
             {
                 ["name"] = name,

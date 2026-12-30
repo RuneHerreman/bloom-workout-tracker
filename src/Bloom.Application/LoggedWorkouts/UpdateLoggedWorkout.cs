@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.LoggedWorkouts;
 
+/// <param name="Kind">Workout or everyday; null keeps what it was.</param>
 public sealed record UpdateLoggedWorkoutInput(
     Guid LoggedWorkoutId,
     string Name,
@@ -15,7 +17,8 @@ public sealed record UpdateLoggedWorkoutInput(
     List<LoggedExerciseInput> Exercises,
     string? Note = null,
     int? SessionRpe = null,
-    int? SessionMinutes = null
+    int? SessionMinutes = null,
+    WorkoutKind? Kind = null
 );
 
 public sealed record UpdateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -46,6 +49,7 @@ public class UpdateLoggedWorkout(
         log.Value.Update(input.Name, input.Note, input.LoggedAt, exercises,
             input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null,
             input.SessionMinutes);
+        if (input.Kind is { } kind) log.Value.ChangeKind(kind);
 
         await logRepo.Save(log.Value);
         await routes.Sync(uow, log.Value, ct);

@@ -1,4 +1,6 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Injuries;
+using Bloom.Application.SickDays;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Goals.ValueObjects;
 using Microsoft.Extensions.Logging;
@@ -42,10 +44,12 @@ public class GetGoals(IUnitOfWork uow, ICurrentUser currentUser, ITrainingSetsQu
         if (open.Count > 0)
         {
             var history = await GoalHistory.Load(uow, setsQuery, user, [.. open.Select(g => g.Target)], open.Min(g => g.StartDate), ct);
+            var sick = await SickDaySet.Of(uow, user, ct);
+            var injured = await InjurySet.Of(uow, user, ct);
             var changed = false;
             foreach (var goal in open)
             {
-                var p = progress[goal.Id] = GoalMath.Of(goal, history.Points(goal.Target), input.Today, user.Preferences.Predictions);
+                var p = progress[goal.Id] = GoalMath.Of(goal, history.Points(goal.Target), input.Today, user.Preferences.Predictions, sick, injured);
                 if (!goal.SetReached(p.ReachedOn)) continue;
                 await uow.Save<IGoalRepository>(goal);
                 changed = true;

@@ -7,6 +7,9 @@ using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
+using Bloom.Domain.Injuries;
+using Bloom.Domain.Injuries.Enums;
+using Bloom.Domain.Injuries.ValueObjects;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Nutrition;
@@ -14,6 +17,7 @@ using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Shared;
+using Bloom.Domain.SickDays;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using UnitTests.Application.Mocks;
@@ -103,6 +107,95 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         var early = (await Get())!.Insights;
         Assert.NotEmpty(early);
         Assert.All(early, i => Assert.True(i is { Steady: false, Weeks: >= InsightEngine.EarlyWeeks and < InsightEngine.SteadyWeeks }, $"{i.Weeks} weeks"));
+    }
+
+    [Fact]
+    public async Task Sick_days_are_nothing_to_learn_from()
+    {
+        await StrongerWithHrv();
+
+        // Five weak sessions while sick.
+        var sick = Days(60).Skip(30).Take(5).ToList();
+        foreach (var date in sick)
+        {
+            _sets.Sets.RemoveAll(s => s.Day == date);
+            Lift(date, 92);
+        }
+        await SickPeriodRepository.Save(SickPeriod.Create(_user.Id, sick[0], sick[^1]));
+        var i = Assert.Single((await Get())!.Insights);
+        Assert.Equal(("HrvVsNormal", 55), (i.Predictor, i.Days));
+        Assert.InRange(i.Effect, 1, 3);
+
+        // Switched off, or without any, those sessions count like the others.
+        _user.UpdatePreferences(new PreferenceChanges { SickDaysModule = false });
+        var off = JsonSerializer.Serialize(await Get());
+        await SickPeriodRepository.Remove((await SickPeriodRepository.ForUser(_user.Id))[0]);
+        Assert.Equal(JsonSerializer.Serialize(await Get()), off);
+        Assert.Contains("\"Days\":60", off);
+    }
+
+    [Fact]
+    public async Task A_lift_held_back_by_an_injury_is_nothing_to_learn_from()
+    {
+        await StrongerWithHrv();
+        var days = Days(60).Skip(30).Take(5).ToList();
+        foreach (var date in days)
+        {
+            _sets.Sets.RemoveAll(s => s.Day == date);
+            Lift(date, 92);
+        }
+        Injury Hurt(Guid exercise) => Injury.Create(_user.Id, InjuryArea.Knee, null, days[0], days[^1], [InjuryExercise.Create(exercise, avoid: true)]);
+
+        // Another exercise's injury changes nothing.
+        var without = JsonSerializer.Serialize(await Get());
+        await InjuryRepository.Save(Hurt(Guid.NewGuid()));
+        Assert.Equal(without, JsonSerializer.Serialize(await Get()));
+
+        await InjuryRepository.Save(Hurt(Squat));
+        Assert.Equal(("HrvVsNormal", 55), Assert.Single((await Get())!.Insights) is var i ? (i.Predictor, i.Days) : default);
+
+        _user.UpdatePreferences(new PreferenceChanges { SickDaysModule = false });
+        Assert.Equal(without, JsonSerializer.Serialize(await Get()));
+    }
+
+    /// <summary>Weaker the day after more movement; <paramref name="ran"/> minutes of it logged as a training run.</summary>
+    private async Task WeakerAfterMoving(int ran = 0)
+    {
+        var random = new Random(5);
+        foreach (var (date, i) in Days(80).Select((d, i) => (d, i)))
+        {
+            var moved = random.Next(0, 121);
+            await DailyActivityRepository.Save(DailyActivity.Create(_user.Id, date.AddDays(-1), HealthDataSource.GoogleHealth, $"m{i}", steps: 8000, activeMinutes: moved + ran));
+            Lift(date, 100 * (1 - 0.0005 * moved) * (1 + Wobble(i)));
+            if (ran > 0)
+                _sets.Sets.Add(new TrainingSetData(Guid.NewGuid(), date.AddDays(-1).ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), Guid.NewGuid(), ExerciseType.Cardio, null,
+                    null, null, null, null, TimeSpan.FromMinutes(ran)));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(45)]
+    public async Task Movement_outside_training_the_day_before_is_asked_of_strength(int ran)
+    {
+        await WeakerAfterMoving(ran);
+
+        var i = Assert.Single((await Get())!.Insights, x => x.Predictor == "MovementDayBefore");
+
+        Assert.Equal(("Strength", InsightTopic.Movement, 30d, "Minutes", false), (i.Outcome, i.Topic, i.Step, i.StepUnit, i.Better));
+        Assert.InRange(i.Effect, -2.2, -0.9);
+    }
+
+    [Fact]
+    public async Task Movement_is_not_asked_about_when_muted_or_with_health_data_off()
+    {
+        await WeakerAfterMoving();
+
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [InsightTopic.Movement] });
+        Assert.Equal(0, (await Get())!.Insights.Count(x => x.Topic == InsightTopic.Movement));
+
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [], HealthDataModule = false });
+        Assert.Equal(0, (await Get())!.Insights.Count(x => x.Topic == InsightTopic.Movement));
     }
 
     [Fact]

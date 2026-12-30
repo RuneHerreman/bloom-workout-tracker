@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using UnitTests.Application.Exercises;
@@ -298,5 +299,23 @@ public sealed class ImportLoggedWorkoutsTests : ApplicationTestBase
             new MockFindLoggedWorkoutsQuery([]), new MockSearchExerciseCatalogQuery(Catalog), CreateLogger<ImportLoggedWorkouts>(), Routes);
 
         await Assert.ThrowsAsync<UserNotFoundException>(() => useCase.Execute(new ImportLoggedWorkoutsInput([Push(Monday)])));
+    }
+
+    [Fact]
+    public async Task An_imported_everyday_log_stays_everyday()
+    {
+        var useCase = await Setup();
+
+        await useCase.Execute(new ImportLoggedWorkoutsInput([Push(Monday), Push(Monday.AddDays(1)) with { Kind = WorkoutKind.Everyday }]));
+
+        Assert.Equal([WorkoutKind.Workout, WorkoutKind.Everyday], LoggedWorkoutRepository.All.OrderBy(w => w.LoggedAt).Select(w => w.Kind));
+    }
+
+    [Fact]
+    public async Task An_everyday_log_that_is_already_there_is_not_imported_again()
+    {
+        var useCase = await Setup(id => [new LoggedWorkoutData { Id = Guid.NewGuid(), UserId = id, Name = "Push", LoggedAt = Monday, Kind = WorkoutKind.Everyday }]);
+
+        Assert.Equal(1, (await useCase.Execute(new ImportLoggedWorkoutsInput([Push(Monday)]))).Skipped);
     }
 }

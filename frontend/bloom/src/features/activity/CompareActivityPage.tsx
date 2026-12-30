@@ -12,12 +12,12 @@ import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { locale, t } from "../../i18n/index.ts";
 import { useLoad } from "../insights/metric/useLoad.ts";
-import { getLogs, peekLogs } from "../logbook/api.ts";
+import { getLogsOfEveryKind, peekLogsOfEveryKind } from "../logbook/api.ts";
 import { routeLinesLoad } from "../logbook/logLoads.ts";
 import { formatKm } from "../routes/routeGeometry.ts";
 import { getRouteStreams, routeError } from "./api.ts";
 import {
-    formatClock, formatPaceMinKm, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries, type Series, type Streams,
+    formatClock, formatPaceMinKm, hasGps, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries, type Series, type Streams,
 } from "./activityData.ts";
 import { alignOnDistance, similarRoutes, timeGap, type RouteRef } from "./compare.ts";
 import CompareMap from "./components/CompareMap.tsx";
@@ -100,11 +100,11 @@ function Comparison({ current, other }: { current: Streams; other: Streams }) {
 
     return (
         <>
-            <section className="activity-section" aria-labelledby="compare-map">
+            {hasGps(current) && hasGps(other) && <section className="activity-section" aria-labelledby="compare-map">
                 <h2 className="ui-section-title" id="compare-map">{t("Route")}</h2>
                 <Legend items={legend} />
                 <CompareMap current={current} other={other} cursor={cursor} onCursor={setCursor} />
-            </section>
+            </section>}
             <section className="activity-section" aria-labelledby="compare-charts">
                 <h2 className="ui-section-title" id="compare-charts">{t("Analysis")}</h2>
                 <div className="ui-card activity-charts">
@@ -135,7 +135,7 @@ interface Loaded { key: string; streams?: [Streams, Streams]; error?: string }
 function CompareContent({ current, other }: { current: RouteRef; other: RouteRef | null }) {
     const [, setParams] = useSearchParams();
     const [result, setResult] = useState<Loaded | null>(null);
-    const logs = useLoad("logs", getLogs, peekLogs);
+    const logs = useLoad("logs-every-kind", getLogsOfEveryKind, peekLogsOfEveryKind);
     const names = useMemo(() => new Map((logs.data ?? []).map(l => [l.id, l.name?.trim() ?? ""])), [logs.data]);
 
     const { workoutId, exercise } = current;
@@ -196,7 +196,7 @@ function CompareActivityPage() {
     const { id } = useParams();
     const [params] = useSearchParams();
     const enabled = useFeature("cardio");
-    if (!enabled) return <ModuleOffPage title={t("Cardio & routes")} />;
+    if (!enabled) return <ModuleOffPage setting="cardio" title={t("Cardio & routes")} />;
     const withId = params.get("with");
     return (
         <CompareContent

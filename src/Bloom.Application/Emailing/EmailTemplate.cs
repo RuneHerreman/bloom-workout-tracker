@@ -29,8 +29,10 @@ public sealed class EmailTemplate(string subject, string html, string text)
 
             result.Append(template, i, open - i);
             var key = template.AsSpan(open + 2, close - open - 2).Trim().ToString();
-            if (values.TryGetValue(key, out var value))
-                result.Append(encode ? WebUtility.HtmlEncode(value) : value);
+            if (!values.TryGetValue(key, out var value)) value = string.Empty;
+            // "Hi {{name}}," without a name is "Hi,".
+            if (value.Length == 0 && key == "name" && result.Length > 0 && result[^1] == ' ') result.Length--;
+            result.Append(encode ? WebUtility.HtmlEncode(value) : value);
             i = close + 2;
         }
 

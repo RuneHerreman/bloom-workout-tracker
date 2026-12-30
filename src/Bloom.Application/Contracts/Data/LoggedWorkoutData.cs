@@ -20,6 +20,7 @@ public sealed record LoggedWorkoutData
     public Guid? TemplateId { get; init; }
     public DateTime? StartedAt { get; init; }
     public DateTime? EndedAt { get; init; }
+    public WorkoutKind Kind { get; init; }
     public List<LoggedExerciseData> LoggedExercises { get; init; } = [];
 }
 

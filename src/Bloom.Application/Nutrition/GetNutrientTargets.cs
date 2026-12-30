@@ -47,9 +47,8 @@ internal static class NutrientTargetsResolver
     {
         var weighIns = await uow.Repo<IBodyMeasurementRepository>().ForUser(user.Id, date.AddDays(-WeightDays), date, ct);
         var trend = WeightTrend.Trend(weighIns.Select(w => new WeighIn(WeighIn.DayIndex(w.Date), (double)w.WeightKg)));
-        var weight = trend.Count > 0 ? trend[^1] : (double)user.Weight;
-        var age = date.Year - user.BirthDate.Year - (date < user.BirthDate.AddYears(date.Year - user.BirthDate.Year) ? 1 : 0);
-        var reference = NutrientReference.For(new ReferenceProfile(age, user.Sex, weight > 0 ? weight : null, daily?.Kcal));
+        var weight = trend.Count > 0 ? trend[^1] : (double?)user.Weight;
+        var reference = NutrientReference.For(new ReferenceProfile(user.AgeOn(date) ?? ReferenceProfile.UnknownAge, user.Sex, weight, daily?.Kcal));
         var own = (daily?.Nutrients ?? []).ToDictionary(n => n.Key, StringComparer.Ordinal);
 
         var rows = new List<NutrientTargetData>();

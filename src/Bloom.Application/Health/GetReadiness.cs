@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.SickDays;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -13,7 +14,11 @@ public sealed record GetReadinessInput(DateOnly Date);
 /// <param name="UnusualNights">
 /// Null unless the last two nights were unusual, and when Unusual nights or Health data are switched off (#324).
 /// </param>
-public sealed record GetReadinessOutput(ReadinessData? Readiness, UnusualNightsData? UnusualNights);
+/// <param name="AskAboutSickDays">
+/// The first of these unusual nights when it's time to ask whether they were sick days (#395); null when not: the prompt is
+/// off, those days are marked already, or these nights were asked about before.
+/// </param>
+public sealed record GetReadinessOutput(ReadinessData? Readiness, UnusualNightsData? UnusualNights, DateOnly? AskAboutSickDays = null);
 
 /// <param name="Signals">RestingHr, RespiratoryRate and/or SkinTemperature: higher than usual on those nights.</param>
 public sealed record UnusualNightsData(IReadOnlyList<string> Signals);
@@ -65,15 +70,33 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
         var found = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
         if (!found.HasValue)
             throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
-        var p = found.Value.Preferences;
+        var user = found.Value;
+        var p = user.Preferences;
+        var sick = await SickDaySet.Of(uow, user, ct);
         var readiness = p is { TrainingScienceModule: true, HealthDataModule: true, ReadinessCard: true }
-            ? await For(uow, currentUser.UserId, input.Date, options, ct)
+            ? await For(uow, currentUser.UserId, input.Date, options, sick, ct)
             : null;
-        var unusual = p is { HealthDataModule: true, UnusualNights: true } ? await Unusual(input.Date, ct) : null;
-        return new GetReadinessOutput(readiness, unusual);
+        var high = p is { HealthDataModule: true, UnusualNights: true } ? await Unusual(input.Date, sick, ct) : [];
+        return high.Count == 0
+            ? new GetReadinessOutput(readiness, null)
+            : new GetReadinessOutput(readiness, new UnusualNightsData([.. high.Select(s => s.ToString())]),
+                p is { SickDaysModule: true, AskAboutSickDays: true } ? await AskAboutSickDays(user, input.Date, sick, ct) : null);
     }
 
-    private async Task<UnusualNightsData?> Unusual(DateOnly date, CancellationToken ct)
+    /// <summary>How far back a run of unusual nights is followed; a longer one is asked about again.</summary>
+    private const int LongestRun = 28;
+
+    /// <summary>The first night of this run of unusual nights, unless it was asked about before or is (partly) marked as sick.</summary>
+    private async Task<DateOnly?> AskAboutSickDays(User user, DateOnly date, SickDaySet sick, CancellationToken ct)
+    {
+        // Before today's night is in, the run can end yesterday.
+        var last = (await Unusual(date.AddDays(-1), sick, ct)).Count > 0 ? date.AddDays(-1) : date;
+        while (last > date.AddDays(-LongestRun) && (await Unusual(last.AddDays(-1), sick, ct)).Count > 0) last = last.AddDays(-1);
+        var first = last.AddDays(1 - UnusualNights.NightsInARow);
+        return user.SickQuestionAnsweredOn >= first || sick.Touches(first, date) ? null : first;
+    }
+
+    private async Task<IReadOnlyList<NightSignal>> Unusual(DateOnly date, SickDaySet sick, CancellationToken ct)
     {
         var from = date.AddDays(-(UnusualNights.BaselineNights + UnusualNights.NightsInARow));
         var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(currentUser.UserId, from, date, ct);
@@ -89,22 +112,29 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
 
         // Before today's night is in, the two nights up to yesterday.
         var last = signals.Values.Any(r => r.Any(x => x.Date == date)) ? date : date.AddDays(-1);
-        var high = UnusualNights.Find(signals, last);
-        return high.Count == 0 ? null : new UnusualNightsData([.. high.Select(s => s.ToString())]);
+        // Sick nights aren't what's usual (#395); the two being judged always count.
+        foreach (var readings in signals.Values) readings.RemoveAll(r => r.Date <= last.AddDays(-UnusualNights.NightsInARow) && sick.Contains(r.Date));
+        return UnusualNights.Find(signals, last);
     }
 
     /// <summary>Readiness from the measurements, whatever is switched on: the caller checks that.</summary>
-    internal static async Task<ReadinessData> For(IUnitOfWork uow, UserId userId, DateOnly date, ReadinessOptions options, CancellationToken ct)
+    internal static async Task<ReadinessData> For(IUnitOfWork uow, UserId userId, DateOnly date, ReadinessOptions options, SickDaySet sick, CancellationToken ct)
     {
         var from = date.AddDays(1 - ReadinessMath.WindowDays);
         var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(userId, from, date, ct);
         var sleep = await uow.Repo<ISleepSessionRepository>().ForUser(userId, from, date, ct);
-        return From(heart, sleep, date, options);
+        return From(heart, sleep, date, options, sick);
     }
 
     /// <summary>Readiness on a day from the measurements of the 60 days up to it. Pure, so insights can ask it of every day (#254).</summary>
-    internal static ReadinessData From(IReadOnlyList<HeartMetrics> heart, IReadOnlyList<SleepSession> sleep, DateOnly date, ReadinessOptions options)
+    /// <param name="sick">Left out of what's normal (#395). The week being judged keeps them: it's about how they are now.</param>
+    internal static ReadinessData From(IReadOnlyList<HeartMetrics> heart, IReadOnlyList<SleepSession> sleep, DateOnly date, ReadinessOptions options, SickDaySet sick)
     {
+        if (sick.Any)
+        {
+            heart = [.. heart.Where(h => !OutOfBaseline(h.Date, date, sick))];
+            sleep = [.. sleep.Where(s => !OutOfBaseline(s.Date, date, sick))];
+        }
         (ReadinessSignalData Data, double? Worse)[] signals =
         [
             Assess(Hrv, BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options),
@@ -112,13 +142,16 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
             Assess(Sleep, sleep.GroupBy(s => s.Source).ToDictionary(g => g.Key,
                 g => g.GroupBy(s => s.Date).Select(d => new Reading(d.Key, d.Sum(s => s.AsleepMin))).ToList()), date, options),
         ];
-        return Combine(date, signals) with { Variation = HrvVariation(BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options) };
+        return Combine(date, signals) with { Variation = HrvVariation(BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options, sick) };
     }
 
-    private static ReadinessVariationData? HrvVariation(Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date, ReadinessOptions options)
+    /// <summary>A sick day from before the week being judged.</summary>
+    internal static bool OutOfBaseline(DateOnly day, DateOnly judged, SickDaySet sick) => day <= judged.AddDays(-ReadinessMath.WeekDays) && sick.Contains(day);
+
+    private static ReadinessVariationData? HrvVariation(Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date, ReadinessOptions options, SickDaySet sick)
     {
         if (Preferred(bySource, date) is not { } source) return null;
-        var a = ReadinessMath.AssessVariation(bySource[source], date, options);
+        var a = ReadinessMath.AssessVariation(bySource[source], date, options, sick.Any ? sick.Contains : null);
         if (a is not { State: { } state, Week: { } cv, Mean: { } usual }) return null;
         var reason = state == SignalState.Above
             ? $"HRV is more up and down than usual: {One(cv)}% day to day over the last {ReadinessMath.WeekDays} days, normally about {One(usual)}%."

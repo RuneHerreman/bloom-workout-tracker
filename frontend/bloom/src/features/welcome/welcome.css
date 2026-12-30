@@ -1,0 +1,21 @@
+.welcome-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.5rem; }
+.welcome-track {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.25rem;
+    min-height: 7rem; padding: 1rem; border: 0; border-radius: var(--radius-lg);
+    background: var(--surface-less-light); color: var(--ink); font: inherit; font-size: var(--text-base); font-weight: 600; text-align: left; cursor: pointer;
+}
+.welcome-track svg { color: var(--ink-muted); }
+.welcome-track[aria-pressed="true"], .welcome-day[aria-checked="true"] { background: var(--primary-light); color: white; }
+.welcome-track[aria-pressed="true"] svg { color: inherit; }
+.welcome-track:focus-visible, .welcome-day:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+
+.welcome-days { display: flex; gap: 0.375rem; margin-top: 1.5rem; }
+.welcome-day {
+    flex: 1; min-width: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+    background: var(--surface-less-light); color: var(--ink); font: inherit; font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.loginsignup-form > .welcome-note { margin: 0.75rem 0 0; }
+
+.welcome-apps { margin-top: 1.25rem; }
+.welcome-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 2rem; }
+.welcome-actions > .ui-btn { height: 2.75rem; }

@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -23,6 +24,7 @@ public class LoggedWorkoutDataConfiguration : IEntityTypeConfiguration<LoggedWor
         builder.Property(l => l.TemplateId).IsRequired(false);
         builder.Property(l => l.StartedAt).IsRequired(false);
         builder.Property(l => l.EndedAt).IsRequired(false);
+        builder.Property(l => l.Kind).HasConversion<string>().IsRequired();
 
         builder.OwnsMany(l => l.LoggedExercises, exercises =>
         {

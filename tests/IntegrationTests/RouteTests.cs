@@ -7,6 +7,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Routes;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
@@ -145,14 +146,14 @@ public sealed class RouteTests(PostgresFixture db)
         Assert.Equal(analysis.Streams.TimeS, loaded.Streams.TimeS);
         Assert.Equal(analysis.Streams.Lat, loaded.Streams.Lat);
 
-        var listed = await repo.Polylines(user.Id, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "outdoor run");
+        var listed = await repo.Polylines(user.Id, WorkoutKinds.Workout, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "outdoor run");
         var item = Assert.Single(listed);
         Assert.Equal(workout.Id.Value, item.WorkoutId);
         Assert.Equal(analysis.Stats.DistanceM, item.DistanceM);
-        Assert.Empty(await repo.Polylines(user.Id, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "Road Cycling"));
+        Assert.Empty(await repo.Polylines(user.Id, WorkoutKinds.Workout, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "Road Cycling"));
         // "_" and "%" in a sport name are literal, not wildcards.
-        Assert.Empty(await repo.Polylines(user.Id, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "Outdoor_Run"));
-        Assert.Empty(await repo.Polylines(user.Id, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "%"));
+        Assert.Empty(await repo.Polylines(user.Id, WorkoutKinds.Workout, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "Outdoor_Run"));
+        Assert.Empty(await repo.Polylines(user.Id, WorkoutKinds.Workout, new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), "%"));
     }
 
     [SkippableFact]
@@ -365,7 +366,7 @@ public sealed class RouteTests(PostgresFixture db)
         var routes = new ActivityRouteRepository(ctx);
 
         Assert.Equal(weather, (await routes.ByWorkout(workouts[0].Id)).Value.Weather);
-        Assert.Equal(weather, (await routes.EffortsOf(user.Id)).Single(e => e.WorkoutId == workouts[0].Id.Value).Weather);
+        Assert.Equal(weather, (await routes.EffortsOf(user.Id, WorkoutKinds.Workout)).Single(e => e.WorkoutId == workouts[0].Id.Value).Weather);
         var needing = await routes.NeedingWeather(user.Id, DateTime.UtcNow, DateTime.UtcNow.AddHours(-1), 10);
         Assert.Equal(workouts[1].Id, Assert.Single(needing).LoggedWorkoutId);
     }
@@ -408,8 +409,8 @@ public sealed class RouteTests(PostgresFixture db)
         Assert.Equal(new[] { stale.Id.Value, never.Id.Value }.Order(), needing.Select(r => r.LoggedWorkoutId.Value).Order());
         Assert.Equal(new[] { counted.Id.Value, stale.Id.Value }.Order(), (await routes.NeedingZoneTimes(user.Id, null, 10)).Select(r => r.LoggedWorkoutId.Value).Order());
         Assert.Single(await routes.NeedingZoneTimes(user.Id, zones.Fingerprint, 1));
-        Assert.Equal(178, (await routes.HeartRatePeaks(user.Id)).Max(p => p.MaxHr));
-        Assert.All(await routes.HeartRatePeaks(user.Id), p => Assert.Null(p.SessionRpe));
+        Assert.Equal(178, (await routes.HeartRatePeaks(user.Id, WorkoutKinds.Workout)).Max(p => p.MaxHr));
+        Assert.All(await routes.HeartRatePeaks(user.Id, WorkoutKinds.Workout), p => Assert.Null(p.SessionRpe));
 
         // Rated afterwards, the peak carries how hard the session was; that is what may lower the automatic max.
         await TestData.Save(db, async save =>
@@ -419,7 +420,7 @@ public sealed class RouteTests(PostgresFixture db)
             workout.RateSession(SessionRpe.Create(9));
             await workouts.Save(workout);
         });
-        Assert.Equal(9, Assert.Single(await routes.HeartRatePeaks(user.Id), p => p.SessionRpe is not null).SessionRpe);
+        Assert.Equal(9, Assert.Single(await routes.HeartRatePeaks(user.Id, WorkoutKinds.Workout), p => p.SessionRpe is not null).SessionRpe);
         Assert.Equal(3, (await routes.OfSport(user.Id, routeCounted.Sport)).Count);
     }
 
@@ -466,7 +467,7 @@ public sealed class RouteTests(PostgresFixture db)
         Assert.Equal(new[] { calculated.Id.Value, empty.Id.Value, never.Id.Value }.Order(), afterBump);
 
         // The read side lists only routes that have efforts, without their streams.
-        var all = await routes.BestEffortsOf(user.Id);
+        var all = await routes.BestEffortsOf(user.Id, WorkoutKinds.Workout);
         var item = Assert.Single(all);
         Assert.Equal(calculated.Id.Value, item.WorkoutId);
         Assert.Equal(7, item.Efforts.Count);

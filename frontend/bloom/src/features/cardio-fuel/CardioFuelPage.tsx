@@ -173,5 +173,5 @@ function CardioFuelContent() {
 
 export default function CardioFuelPage() {
     const { preferences } = usePreferences();
-    return cardioFuelOn(preferences) ? <CardioFuelContent /> : <ModuleOffPage title={t("Cardio fuel")} />;
+    return cardioFuelOn(preferences) ? <CardioFuelContent /> : <ModuleOffPage setting="cardioFuel" title={t("Cardio fuel")} />;
 }

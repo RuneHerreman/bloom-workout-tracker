@@ -58,6 +58,16 @@ public sealed class BodyweightLoggingTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Without_a_known_body_weight_assistance_is_kept_as_logged()
+    {
+        var (_, pullUp, _) = await Seed();
+        var user = User.Register("new@example.com", "hash");
+        await UserRepository.Save(user);
+
+        Assert.Equal(-80, await Log(user, pullUp, -80));
+    }
+
+    [Fact]
     public async Task Weight_under_0_on_a_normal_exercise_is_refused()
     {
         var (user, _, bench) = await Seed();

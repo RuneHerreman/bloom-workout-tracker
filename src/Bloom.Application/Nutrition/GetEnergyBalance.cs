@@ -3,6 +3,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Health;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
@@ -66,19 +67,15 @@ public class GetEnergyBalance(IUnitOfWork uow, ICurrentUser currentUser, IEnergy
             return new GetEnergyBalanceOutput(null);
 
         var inputs = await ExpenditureSync.Load(uow, user, input.Today, ct);
-        var missing = new List<string>();
-        if (inputs.Person.WeightKg <= 0) missing.Add("weight");
-        if (user.Height <= 0) missing.Add("height");
-        if (user.BirthDate == default) missing.Add("birthDate");
-        if (missing.Count > 0)
-            return new GetEnergyBalanceOutput(new EnergyBalanceData(missing, []));
+        if (inputs.Person is not { } person)
+            return new GetEnergyBalanceOutput(new EnergyBalanceData(inputs.Missing, []));
 
         var monday = input.Date.AddDays(-(((int)input.Date.DayOfWeek + 6) % 7));
         var first = monday.AddDays(-7 * (input.Weeks - 1));
         // The anchor looks back a whole estimate window from the first week.
         var from = first.AddDays(-Expenditure.WindowDays);
         var to = monday.AddDays(6) < input.Today ? monday.AddDays(6) : input.Today;
-        var days = await Burns(user, inputs, from, to, ct);
+        var days = await Burns(user, inputs, person, from, to, ct);
 
         var weeks = Enumerable.Range(0, input.Weeks)
             .Select(i => Week(first.AddDays(7 * i), days, inputs, input.Today, on.ExpenditureEstimate))
@@ -89,15 +86,15 @@ public class GetEnergyBalance(IUnitOfWork uow, ICurrentUser currentUser, IEnergy
     private sealed record Burned(double Kcal, double? Intake, bool Counted, bool Estimated);
 
     private async Task<Dictionary<DateOnly, Burned>> Burns(
-        User user, ExpenditureSync.Inputs inputs, DateOnly from, DateOnly to, CancellationToken ct)
+        User user, ExpenditureSync.Inputs inputs, FormulaInputs profile, DateOnly from, DateOnly to, CancellationToken ct)
     {
         var zone = LocalDays.ZoneOf(user);
         var start = LocalDays.StartUtc(from, zone);
         var end = LocalDays.StartUtc(to.AddDays(1), zone);
         var efforts = user.Preferences.CardioModule
-            ? (await uow.Repo<IActivityRouteRepository>().EffortsOf(user.Id, ct)).ToLookup(e => e.WorkoutId)
+            ? (await uow.Repo<IActivityRouteRepository>().EffortsOf(user.Id, WorkoutKinds.All, ct)).ToLookup(e => e.WorkoutId)
             : Enumerable.Empty<RouteEffort>().ToLookup(e => e.WorkoutId);
-        var workouts = (await workoutsQuery.Fetch(user.Id.Value, start, end, ct))
+        var workouts = (await workoutsQuery.Fetch(user.Id.Value, WorkoutKinds.All, start, end, ct))
             .Select(w => WithFiles(w, [.. efforts[w.WorkoutId]]))
             .ToLookup(w => LocalDays.Of(w.LoggedAt, zone));
 
@@ -117,9 +114,9 @@ public class GetEnergyBalance(IUnitOfWork uow, ICurrentUser currentUser, IEnergy
         {
             var weighed = -1;
             while (weighed + 1 < inputs.Weighins.Count && inputs.Weighins[weighed + 1].Date <= date) weighed++;
-            var weight = weighed >= 0 ? trend[weighed] : trend.Count > 0 ? trend[0] : inputs.Person.WeightKg;
-            var age = date.Year - user.BirthDate.Year - (date < user.BirthDate.AddYears(date.Year - user.BirthDate.Year) ? 1 : 0);
-            var resting = Expenditure.Bmr(inputs.Person with { WeightKg = weight, Age = age });
+            var weight = weighed >= 0 ? trend[weighed] : trend.Count > 0 ? trend[0] : profile.WeightKg;
+            var age = user.AgeOn(date) ?? profile.Age;
+            var resting = Expenditure.Bmr(profile with { WeightKg = weight, Age = age });
             var person = new BurnPerson(weight, age, user.Sex);
             var (kcal, estimated) = EnergyBurn.Activity(
                 active.TryGetValue(date, out var measured) ? measured : null,

@@ -41,7 +41,7 @@ export function WeightMetric({ def }: { def: MetricDef }) {
         const kg = (v: number) => (hide ? HIDDEN : fmt(v, 1));
         const kgs = present(inRange.map(r => r.weightKg));
         return {
-            loading: false, error, bucket: p.bucket, hideValues: hide,
+            loading: false, error, bucket: p.bucket, hideValues: hide, dayRows: true,
             empty: inRange.length ? null : t("No weigh-ins in this period. Log your weight from the dashboard or the + button."),
             starts,
             points: toPoints(starts, { scale: scale.map(b => b.value), trend: line.map(b => b.value) }),
@@ -91,7 +91,7 @@ export function BodyFatMetric({ def }: { def: MetricDef }) {
         const b = bucketize(inRange, r => r.date, r => r.bodyFatPct, from, p.today, p.bucket);
         const first = inRange[0], last = inRange[inRange.length - 1];
         return {
-            loading: false, error, bucket: p.bucket,
+            loading: false, error, bucket: p.bucket, dayRows: true,
             empty: inRange.length ? null : t("No body fat readings in this period. Add one when you log your weight."),
             starts: b.map(x => x.start),
             points: toPoints(b.map(x => x.start), { bf: b.map(x => x.value) }),

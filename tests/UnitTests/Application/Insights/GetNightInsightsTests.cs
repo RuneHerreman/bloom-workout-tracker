@@ -94,6 +94,20 @@ public sealed class GetNightInsightsTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Movement_outside_training_is_asked_of_the_nights_until_the_topic_is_muted()
+    {
+        await Drinking();
+        for (var i = 0; i < Nights; i++)
+            await DailyActivityRepository.Save(DailyActivity.Create(_user.Id, Morning(i).AddDays(-1), HealthDataSource.GoogleHealth, $"m{i}", activeMinutes: _random.Next(0, 90)));
+
+        Assert.Contains(AllPairs(await Get()).Concat((await Get())!.Detectable), x => x is { Outcome: "NightHrv", Predictor: "MovementDayBefore", Topic: InsightTopic.Movement });
+
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [InsightTopic.Movement] });
+        var muted = (await Get())!;
+        Assert.DoesNotContain(AllPairs(muted).Concat(muted.Detectable), x => x.Predictor is "MovementDayBefore" or "StepsDayBefore");
+    }
+
+    [Fact]
     public async Task Without_the_health_data_module_the_nights_are_not_an_outcome()
     {
         await Drinking();

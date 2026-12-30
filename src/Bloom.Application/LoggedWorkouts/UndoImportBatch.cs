@@ -3,6 +3,7 @@ using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
@@ -67,7 +68,7 @@ public class UndoImportBatch(
         var uid = userId.Value;
         var batchWorkouts = batch.WorkoutIds.ToHashSet();
         var batchTemplates = batch.TemplateIds.ToHashSet();
-        var usedByLogs = (await logsQuery.Fetch(l => l.UserId == uid, ct))
+        var usedByLogs = (await logsQuery.Fetch(WorkoutKinds.All, l => l.UserId == uid, ct))
             .Where(l => !batchWorkouts.Contains(l.Id))
             .SelectMany(l => l.LoggedExercises.Select(e => e.ExerciseId));
         var usedByTemplates = (await templatesQuery.Fetch(t => t.UserId == uid, ct))

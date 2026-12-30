@@ -34,7 +34,7 @@ public class GetExerciseHistory(ICurrentUser currentUser, ITrainingSetsQuery set
     {
         var userId = currentUser.UserId.Value;
         var catalog = await exerciseQuery.Fetch(e => e.OwnerUserId == null || e.OwnerUserId == userId, ct);
-        var sets = await setsQuery.Fetch(userId, null, ct);
+        var sets = await setsQuery.Fetch(userId, WorkoutKinds.Workout, null, ct);
         var logged = sets.Select(s => s.ExerciseId).ToHashSet();
 
         var (match, candidates) = ExerciseNames.Find(input.Exercise, catalog, logged);

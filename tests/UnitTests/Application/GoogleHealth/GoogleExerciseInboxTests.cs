@@ -5,6 +5,7 @@ using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Infrastructure.GoogleHealth;
 using Bloom.Shared.Exceptions;
@@ -50,7 +51,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
         Assert.Equal(2, await Import());
 
         Assert.Equal(2, await InboxActivityRepository.CountPending(_user.Id));
-        Assert.Equal(0, await LoggedWorkoutRepository.CountBetween(_user.Id, DateTime.MinValue, DateTime.MaxValue));
+        Assert.Equal(0, await LoggedWorkoutRepository.CountBetween(_user.Id, WorkoutKinds.All, DateTime.MinValue, DateTime.MaxValue));
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 
         Assert.Equal(InboxStatus.Merged, item.Status);
         Assert.Equal(mine.Id.Value, item.LoggedWorkoutId);
-        Assert.Equal(1, await LoggedWorkoutRepository.CountBetween(_user.Id, DateTime.MinValue, DateTime.MaxValue));
+        Assert.Equal(1, await LoggedWorkoutRepository.CountBetween(_user.Id, WorkoutKinds.All, DateTime.MinValue, DateTime.MaxValue));
         // The workout keeps the recording: when it ran and what the device measured.
         Assert.Equal("google-health", mine.Activity?.Source);
         Assert.Equal(item.StartedAt, mine.Activity!.StartedAtUtc);

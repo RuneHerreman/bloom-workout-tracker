@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace Bloom.Application.Insights;
 
@@ -33,7 +34,7 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
     public async Task<GetLiftSeriesOutput> Execute(GetLiftSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, null, ct);
+        var sets = await setsQuery.Fetch(userId, WorkoutKinds.Workout, null, ct);
         var (from, to) = InsightSeries.Period(input.From, input.To, InsightBucket.Week, sets);
 
         // Every session of every weighted lift, all time: records need what came before the period.

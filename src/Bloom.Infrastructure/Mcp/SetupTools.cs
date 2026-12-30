@@ -182,7 +182,7 @@ public sealed class SetupTools
     private static Type? Scalar(Type type)
     {
         var inner = Nullable.GetUnderlyingType(type) ?? type;
-        return inner == typeof(bool) || inner == typeof(int) || inner == typeof(string) || inner.IsEnum ? inner : null;
+        return inner == typeof(bool) || inner == typeof(int) || inner == typeof(IReadOnlyList<string>) || inner.IsEnum ? inner : null;
     }
 
     private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
@@ -200,7 +200,7 @@ public sealed class SetupTools
     }
 
     [McpServerTool(Name = "change_setting", Destructive = true, Idempotent = true), Description(
-        "Change one setting, as in Settings, and see it as old → new. Names are get_settings'; true/false for switches, a number, or a name for choices. " +
+        "Change one setting, as in Settings, and see it as old → new. Names are get_settings'; true/false for switches, a number, or a name for choices; foodCountries takes several, separated by commas (\"en:belgium, en:france\"). " +
         "'Turn off nutrition' is nutritionModule false: the tools of a module that is off disappear, its data stays. An unknown name changes nothing and returns the settings it could mean.")]
     public static async Task<McpSettingChange> ChangeSetting(
         IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput> get,
@@ -244,6 +244,7 @@ public sealed class SetupTools
     {
         null => null,
         bool b => b ? "true" : "false",
+        IReadOnlyList<string> list => string.Join(", ", list),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString(),
     };
@@ -258,7 +259,7 @@ public sealed class SetupTools
     private static object Parse(Type kind, string value)
     {
         if (kind == typeof(bool)) return ParseBool(value);
-        if (kind == typeof(string)) return value.Trim();
+        if (kind == typeof(IReadOnlyList<string>)) return value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (kind == typeof(int))
             return int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
                 ? number : throw new McpException("That setting is a whole number.");

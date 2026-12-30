@@ -197,14 +197,17 @@ export interface ExpenditureWeekData {
 
 /** What Bloom thinks you burn a day (#110). */
 export interface ExpenditureData {
-    kcal: number;
+    /** Null while `missing` keeps it from being worked out. */
+    kcal: number | null;
     /** How sure: Formula or Imported (not enough data yet: the formula, or where MacroFactor left off), Low, Medium or High. */
     quality: string;
     /** Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is. */
     reason: string | null;
     /** Resting energy × activity, what it starts from without an imported estimate. */
-    formulaKcal: number;
+    formulaKcal: number | null;
     weeks: ExpenditureWeekData[];
+    /** What the formula still needs from you: "weight", "height" and "birthDate". */
+    missing: string[];
 }
 
 export interface GetExpenditureOutput {

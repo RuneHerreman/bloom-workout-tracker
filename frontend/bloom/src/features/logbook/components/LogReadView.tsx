@@ -5,6 +5,8 @@ import { describeGroup, groupSets } from "../groupSets.ts";
 import { MapPin } from "../../../components/icons/index.tsx";
 import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";
 import "../log-read.css";
+import InjuryFlag from "../../injuries/InjuryFlag.tsx";
+import type { InjuryFlagData } from "../../injuries/useInjuryFlags.ts";
 import {t} from "../../../i18n/index.ts";
 
 interface LogReadViewProps {
@@ -12,6 +14,8 @@ interface LogReadViewProps {
     exerciseInfo: Record<string, Exercise>;
     /** Opens the editor scrolled to this exercise. */
     onEditExercise: (order: number) => void;
+    /** What an injury says to avoid, by exercise id. */
+    injuries?: ReadonlyMap<string, InjuryFlagData>;
 }
 
 const MARKER: Record<string, { short: string; cls: string; title: string }> = {
@@ -21,7 +25,7 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
 };
 
 /** Dense, read-only page of a log or template: the sets of an exercise under its name, warm-ups on their own row. */
-function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewProps) {
+function LogReadView({ exercises, exerciseInfo, onEditExercise, injuries }: LogReadViewProps) {
     if (exercises.length === 0) return <EmptyState>{t("No exercises yet.")}</EmptyState>;
     const ordered = [...exercises].sort((a, b) => a.order - b.order);
     return (
@@ -45,8 +49,9 @@ function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewPro
                             >
                                 {name}
                             </button>
-                            {(ex.gpxData || ex.hasRoute) && <MapPin size={18} className="log-read-gpx" aria-label={t("Has a GPS track")} />}
+                            {(ex.gpxData || ex.hasRoute) && <MapPin size={18} className="log-read-gpx" aria-label={t("Has an activity file")} />}
                             {ex.note?.trim() && <span className="log-read-note">{ex.note}</span>}
+                            <InjuryFlag flag={injuries?.get(ex.exerciseId)} name={name} />
                         </div>
                         <div className="log-read-sets">
                             {warmUps.length > 0 && <SetChips groups={warmUps} label={t("Warm-up")} bodyweight={bodyweight} />}

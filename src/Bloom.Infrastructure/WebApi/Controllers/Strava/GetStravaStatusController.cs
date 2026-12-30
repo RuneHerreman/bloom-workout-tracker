@@ -15,8 +15,9 @@ public sealed record GetStravaStatusRequest(
 /// <param name="InboxMode">What happens to the activities Strava reports: Inbox (they wait), Auto (rules) or Off.</param>
 /// <param name="InboxMinMinutes">With Auto: shorter activities wait in the inbox.</param>
 /// <param name="InboxCategories">With Auto: the kinds logged at once; empty means all.</param>
+/// <param name="EverydayRules">What becomes everyday activity by itself.</param>
 public sealed record GetStravaStatusResponse(bool Connected, string? AthleteName, DateTime? ConnectedAt,
-    InboxMode InboxMode, int InboxMinMinutes, IReadOnlyList<string> InboxCategories);
+    InboxMode InboxMode, int InboxMinMinutes, IReadOnlyList<string> InboxCategories, IReadOnlyList<EverydayRuleData> EverydayRules);
 
 public static class GetStravaStatusController
 {
@@ -26,6 +27,6 @@ public static class GetStravaStatusController
     {
         var output = await request.UseCase.Execute(new GetActivitySourceStatusInput(StravaActivitySource.SourceName), ct);
         return TypedResults.Ok(new GetStravaStatusResponse(output.Connected, output.AccountName, output.ConnectedAt,
-            output.InboxMode, output.InboxMinMinutes, output.InboxCategories ?? []));
+            output.InboxMode, output.InboxMinMinutes, output.InboxCategories ?? [], output.EverydayRules ?? []));
     }
 }

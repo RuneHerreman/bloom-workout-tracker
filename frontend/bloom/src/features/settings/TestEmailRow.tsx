@@ -2,15 +2,14 @@ import { useState } from "react";
 import { Mail } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import { sendTestEmail } from "./api.ts";
-import Card from "../../components/ui/Card.tsx";
-import CardHeader from "../../components/ui/CardHeader.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
 import {t} from "../../i18n/index.ts";
 
 /**
  * Proves the host's SMTP settings work by mailing a short message to your own address. Not a setting, so it has no
  * toggle: it only sends when pressed. When the instance has no mail server the server says so and it shows here.
  */
-function TestEmailSection() {
+function TestEmailRow() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [sentTo, setSentTo] = useState<string | null>(null);
@@ -29,18 +28,12 @@ function TestEmailSection() {
     }
 
     return (
-        <Card as="section" className="profile-section" id="test-email">
-            <CardHeader title={t("Email")} />
-            {error && <div className="error-banner" role="alert">{error}</div>}
-            <div className="profile-toggle-row">
-                <div className="profile-toggle-text">
-                    <span className="profile-toggle-label">{t("Test email")}</span>
-                </div>
-                <Button variant="secondary" icon={<Mail size={14} />} disabled={busy} onClick={send}>{busy ? t("Sending…") : t("Send test email")}</Button>
-            </div>
-            {sentTo && <p className="strava-import-success" role="status">{t("Sent to {sentTo}. It should arrive within a minute.", { sentTo })}</p>}
-        </Card>
+        <>
+            <SettingRow label={t("Test email")} control={<Button size="sm" variant="secondary" icon={<Mail aria-hidden />} busy={busy} onClick={send}>{t("Send")}</Button>} />
+            {error && <p className="ui-field-hint error" role="alert">{error}</p>}
+            {sentTo && <p className="ui-field-hint" role="status">{t("Sent to {sentTo}. It should arrive within a minute.", { sentTo })}</p>}
+        </>
     );
 }
 
-export default TestEmailSection;
+export default TestEmailRow;

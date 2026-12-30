@@ -16,9 +16,17 @@ public static class ActivityInboxEndpoints
             .WithName(nameof(GetActivityInboxController))
             .WithDescription("Activities connected apps reported that wait for a decision, newest first, with the workouts logged around the same time.");
 
+        group.MapGet("/everyday-suggestion", GetEverydaySuggestionController.Invoke)
+            .WithName(nameof(GetEverydaySuggestionController))
+            .WithDescription("A rule worth offering: three or more activities of one app and kind were made everyday by hand. Null when there is none.");
+
+        group.MapPost("/everyday-suggestion", AnswerEverydaySuggestionController.Invoke)
+            .WithName(nameof(AnswerEverydaySuggestionController))
+            .WithDescription("Answer the suggested rule: accept adds it, otherwise the no is remembered for that app and kind.");
+
         group.MapPost("/{Id}/accept", AcceptInboxActivityController.Invoke)
             .WithName(nameof(AcceptInboxActivityController))
-            .WithDescription("Log the activity as a workout.");
+            .WithDescription("Log the activity as a workout, or as everyday activity with kind=Everyday.");
 
         group.MapPost("/{Id}/merge", MergeInboxActivityController.Invoke)
             .WithName(nameof(MergeInboxActivityController))

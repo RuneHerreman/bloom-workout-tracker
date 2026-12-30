@@ -79,8 +79,26 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool>("ActiveMinutesBackfilled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTime>("ConnectedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EverydayAnswered")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("EverydayRules")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
@@ -389,6 +407,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<int?>("Floors")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("LightMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -402,6 +423,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("VigorousMinutes")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -699,6 +723,36 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("ImportBatches", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Injuries.Injury", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Side")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Injuries", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Insights.InsightFeedback", b =>
                 {
                     b.Property<Guid>("Id")
@@ -751,6 +805,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<string>("ExternalId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Workout");
 
                     b.Property<DateTime>("LoggedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1386,6 +1447,28 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("ActivityRoutes", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.SickDays.SickPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "StartDate")
+                        .IsUnique();
+
+                    b.ToTable("SickPeriods", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.TrainingPrograms.TrainingProgram", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1429,7 +1512,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<int>("ActiveDays")
                         .HasColumnType("integer");
 
-                    b.Property<DateOnly>("BirthDate")
+                    b.Property<DateOnly?>("BirthDate")
                         .HasColumnType("date");
 
                     b.Property<string>("Email")
@@ -1463,7 +1546,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<string>("HeartRateZones")
                         .HasColumnType("jsonb");
 
-                    b.Property<int>("Height")
+                    b.Property<int?>("Height")
                         .HasColumnType("integer");
 
                     b.Property<string>("Language")
@@ -1487,6 +1570,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<bool>("ShowOnLeaderboard")
                         .HasColumnType("boolean");
 
+                    b.Property<DateOnly?>("SickQuestionAnsweredOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("TechnicalPoints")
                         .HasColumnType("text");
 
@@ -1495,10 +1581,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasColumnType("character varying(64)");
 
                     b.Property<string>("Username")
-                        .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<decimal>("Weight")
+                    b.Property<decimal?>("Weight")
                         .HasColumnType("numeric(5,2)");
 
                     b.HasKey("Id");
@@ -1900,6 +1985,40 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Injuries.Injury", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.Injuries.ValueObjects.InjuryExercise", "Exercises", b1 =>
+                        {
+                            b1.Property<Guid>("InjuryId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<bool>("Avoid");
+
+                            b1.Property<Guid>("ExerciseId");
+
+                            b1.HasKey("InjuryId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Injuries");
+
+                            b1
+                                .ToJson("Exercises")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("InjuryId");
+                        });
+
+                    b.Navigation("Exercises");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Insights.InsightFeedback", b =>
@@ -2624,6 +2743,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bloom.Domain.SickDays.SickPeriod", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bloom.Domain.TrainingPrograms.TrainingProgram", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
@@ -2640,6 +2768,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .ValueGeneratedOnAdd();
 
                             b1.Property<DateOnly>("Date");
+
+                            b1.Property<bool>("Sick");
 
                             b1.Property<DateOnly?>("To");
 
@@ -2682,6 +2812,29 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasForeignKey("TrainingProgramId");
                         });
 
+                    b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramShift", "Shifts", b1 =>
+                        {
+                            b1.Property<Guid>("TrainingProgramId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("From");
+
+                            b1.Property<int>("Weeks");
+
+                            b1.HasKey("TrainingProgramId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TrainingPrograms");
+
+                            b1
+                                .ToJson("Shifts")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TrainingProgramId");
+                        });
+
                     b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramWeek", "Weeks", b1 =>
                         {
                             b1.Property<Guid>("TrainingProgramId");
@@ -2714,6 +2867,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Navigation("Changes");
 
                     b.Navigation("Days");
+
+                    b.Navigation("Shifts");
 
                     b.Navigation("Weeks");
                 });

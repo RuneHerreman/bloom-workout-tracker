@@ -14,13 +14,12 @@ namespace Bloom.Application.Contracts.Ports;
 public sealed record SessionTicket(
     UserId UserId,
     Email Email,
-    Username Username,
     string Stamp,
     bool Persistent
 )
 {
     public static SessionTicket For(User user, bool persistent) =>
-        new(user.Id, user.Email, user.Username, StampOf(user), persistent);
+        new(user.Id, user.Email, StampOf(user), persistent);
 
     public static string StampOf(User user)
     {

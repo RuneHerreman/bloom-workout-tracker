@@ -36,6 +36,10 @@ public static class ProgramsEndpoints
             .WithName(nameof(MoveProgramWorkoutController))
             .WithDescription("Move the workout planned on a date to another day of that week, or skip it.");
 
+        programs.MapPost("/{Id:guid}/skip", SkipProgramWorkoutsController.Invoke)
+            .WithName(nameof(SkipProgramWorkoutsController))
+            .WithDescription("Skip the workouts planned on these dates because of being sick; ending the sick period brings back those still to come.");
+
         return programs;
     }
 }

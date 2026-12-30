@@ -22,7 +22,6 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
         [
             new(JwtRegisteredClaimNames.Sub, ticket.UserId.Value.ToString()),
             new(JwtRegisteredClaimNames.Email, ticket.Email.Value),
-            new(JwtRegisteredClaimNames.Name, ticket.Username.Value),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
             new(SessionClaims.Stamp, ticket.Stamp),

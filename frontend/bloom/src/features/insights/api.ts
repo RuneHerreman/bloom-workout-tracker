@@ -1,5 +1,6 @@
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { Bucket } from "./range.ts";
+import type { WorkoutKind } from "../logbook/api.ts";
 import type { BestEffort } from "../activity/bestEfforts.ts";
 import type { InsightTopic } from "../settings/types.ts";
 
@@ -71,39 +72,34 @@ export interface GetMuscleSeriesOutput {
     points: MusclePoint[];
 }
 
-export interface CardioActivitySummary {
-    exerciseId: string;
-    name: string;
-    sessions: number;
-    distanceKm: number;
-    minutes: number;
-}
+// One exercise, or all strength or all cardio: how much of it was done, with training and everyday activity apart (#393).
 
-export interface CardioPoint {
-    start: string;
-    sessions: number;
-    distanceKm: number;
-    minutes: number;
-    paceSecPerKm: number | null;
-}
-
-export interface CardioWorkout {
+export type ExerciseMeasure = "Strength" | "Cardio";
+export interface ExerciseSeriesItem { exerciseId: string; name: string; measure: ExerciseMeasure; sessions: number; lastDay: string }
+export interface ExerciseAmount { sessions: number; sets: number; volumeKg: number; distanceKm: number; minutes: number; paceSecPerKm: number | null }
+export interface ExercisePoint { start: string; all: ExerciseAmount; training: ExerciseAmount; everyday: ExerciseAmount }
+export interface ExerciseSession {
     workoutId: string;
     exerciseId: string;
     date: string;
+    kind: WorkoutKind;
+    sets: number;
+    volumeKg: number;
     distanceKm: number;
     minutes: number;
     paceSecPerKm: number | null;
 }
-
-export interface GetCardioSeriesOutput {
+export interface GetExerciseSeriesOutput {
     from: string;
     to: string;
     bucket: Bucket;
-    activities: CardioActivitySummary[];
+    exercises: ExerciseSeriesItem[];
+    /** Null for a total, or when nothing was ever logged. */
     selected: string | null;
-    points: CardioPoint[];
-    sessions: CardioWorkout[];
+    measure: ExerciseMeasure | null;
+    hasEveryday: boolean;
+    points: ExercisePoint[];
+    sessions: ExerciseSession[];
 }
 
 // The Insights index in one call: just what its tiles draw. A section is null when its module or setting is off.
@@ -120,7 +116,7 @@ export interface OverviewTraining {
 }
 export interface OverviewBodyStats { trendKg: number | null; weightLine: number[]; weightDots: number[]; bodyFat: number[] }
 export interface OverviewCardio { weeklyKm: number[]; best: BestEffort | null; bestSport: string | null; bestProgression: number[] }
-export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[]; heartRate: (number | null)[]; vo2Max: (number | null)[]; spO2: (number | null)[]; respiratory: (number | null)[]; sleepStages: (OverviewSleepStages | null)[]; vo2MaxEstimate: Vo2MaxEstimate | null }
+export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[]; heartRate: (number | null)[]; vo2Max: (number | null)[]; spO2: (number | null)[]; respiratory: (number | null)[]; sleepStages: (OverviewSleepStages | null)[]; vo2MaxEstimate: Vo2MaxEstimate | null; activeMinutes: (number | null)[] }
 /** VO2 max worked out from one run's best effort; `date` is that run's day. */
 export interface Vo2MaxEstimate { value: number; workoutId: string; date: string; label: string; durationS: number }
 /** `estimate` is null when switched off, when a watch sent a value in the same 90 days, or without a long enough run. */
@@ -146,7 +142,6 @@ export const getInsightsOverview = (today: string) => fetchFromServer<GetInsight
 export type TrainingSeries = GetTrainingSeriesOutput;
 export type LiftSeries = GetLiftSeriesOutput;
 export type MuscleSeries = GetMuscleSeriesOutput;
-export type CardioSeries = GetCardioSeriesOutput;
 
 const cache = new Map<string, Promise<unknown>>();
 
@@ -171,13 +166,15 @@ export function forgetSeries(): void {
 
 export const trainingPath = (from: string | null, to: string, bucket: Bucket) => `insights/training?${query({ from, to, bucket })}`;
 export const liftsPath = (exerciseId: string | null, from: string | null, to: string) => `insights/lifts?${query({ exerciseId, from, to })}`;
+export const exercisesPath = (exerciseId: string | null, total: ExerciseMeasure | null, from: string | null, to: string, bucket: Bucket) =>
+    `insights/exercises?${query({ exerciseId, total, from, to, bucket })}`;
 export const musclesPath = (muscle: string | null, from: string | null, to: string, bucket: Bucket) => `insights/muscles?${query({ muscle, from, to, bucket })}`;
-export const cardioPath = (exerciseId: string | null, from: string | null, to: string, bucket: Bucket) => `insights/cardio?${query({ exerciseId, from, to, bucket })}`;
 
 export const getTrainingSeries = (from: string | null, to: string, bucket: Bucket) => cached<TrainingSeries>(trainingPath(from, to, bucket));
 export const getLiftSeries = (exerciseId: string | null, from: string | null, to: string) => cached<LiftSeries>(liftsPath(exerciseId, from, to));
+export const getExerciseSeries = (exerciseId: string | null, total: ExerciseMeasure | null, from: string | null, to: string, bucket: Bucket) =>
+    cached<GetExerciseSeriesOutput>(exercisesPath(exerciseId, total, from, to, bucket));
 export const getMuscleSeries = (muscle: string | null, from: string | null, to: string, bucket: Bucket) => cached<MuscleSeries>(musclesPath(muscle, from, to, bucket));
-export const getCardioSeries = (exerciseId: string | null, from: string | null, to: string, bucket: Bucket) => cached<CardioSeries>(cardioPath(exerciseId, from, to, bucket));
 
 /** A series already loaded this session, so a page can draw at once on Back. */
 export function peekSeries<T>(path: string): T | undefined {
@@ -191,6 +188,8 @@ export interface TrainingLoadDay {
     date: string;
     /** 0 on a rest day, null when the day's sessions have no load. */
     load: number | null;
+    /** The part of `load` that is estimated from heart rate (everyday activity); 0 when none. */
+    estimatedLoad: number;
     /** Null before the first session with a load. */
     fitness: number | null;
     fatigue: number | null;
@@ -206,6 +205,8 @@ export interface LoadCoverage {
     notRated: number;
     noLength: number;
     estimatedLength: number;
+    /** Everyday activities whose effort was estimated from heart rate; not part of `sessions`. */
+    estimatedEffort: number;
 }
 
 export interface TrainingLoadData {

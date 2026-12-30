@@ -19,6 +19,9 @@ public interface IInboxActivityRepository : IRepository<InboxActivity, InboxActi
     /// <summary>The user's logged or linked activities of one source whose track still has to be fetched, newest first.</summary>
     Task<IReadOnlyList<InboxActivity>> OwedTracks(UserId userId, string source, int limit, CancellationToken ct = default);
 
+    /// <summary>The user's activities that were logged from the inbox, newest first.</summary>
+    Task<IReadOnlyList<InboxActivity>> Accepted(UserId userId, CancellationToken ct = default);
+
     /// <summary>Everything one source put in the inbox, e.g. to delete it when that app is disconnected.</summary>
     Task<IReadOnlyList<InboxActivity>> BySource(UserId userId, string source, CancellationToken ct = default);
 }

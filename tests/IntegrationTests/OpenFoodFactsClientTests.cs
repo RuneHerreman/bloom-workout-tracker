@@ -132,8 +132,8 @@ public class OpenFoodFactsClientTests
     {
         var (client, handler) = Serving("search-skyr.json");
 
-        await client.Search("skyr", 5, "en:france");
-        await client.Search("skyr", 5, "en:atlantis\" OR code:1");
+        await client.Search("skyr", 5, ["en:france"]);
+        await client.Search("skyr", 5, ["en:atlantis\" OR code:1"]);
 
         var picked = Uri.UnescapeDataString(handler.Requests[0].RequestUri!.Query);
         Assert.Contains("countries:\"en:france\"^4", picked);
@@ -207,9 +207,28 @@ public class OpenFoodFactsClientTests
     public void Products_sold_in_the_home_country_score_higher_and_nothing_is_left_out()
     {
         Assert.Equal("(skyr) AND (countries:\"en:belgium\"^4 OR (countries:\"en:france\" OR countries:\"en:netherlands\") OR code:*)",
-            OpenFoodFactsClient.NearFirst("skyr", "en:belgium", "en:france, en:netherlands"));
+            OpenFoodFactsClient.NearFirst("skyr", ["en:belgium"], ["en:france", "en:netherlands"]));
         // No preference, or one that isn't a country tag: the search as it was.
-        Assert.Equal("skyr", OpenFoodFactsClient.NearFirst("skyr", "", "\" OR code:1"));
+        Assert.Equal("skyr", OpenFoodFactsClient.NearFirst("skyr", [""], ["\" OR code:1"]));
+    }
+
+    [Fact]
+    public void Several_home_countries_weigh_the_same_and_a_product_sold_in_two_counts_once()
+    {
+        // A plain tag scores by its rarity: Belgian products would always beat Spanish ones. A wildcard has a fixed score.
+        Assert.Equal("(skyr) AND (countries:en\\:belgium*^20 OR (countries:en\\:spain*^20 AND NOT countries:en\\:belgium*) OR (countries:\"en:france\") OR code:*)",
+            OpenFoodFactsClient.NearFirst("skyr", ["en:belgium", "en:spain"], ["en:france"]));
+    }
+
+    [Fact]
+    public async Task The_countries_picked_replace_the_servers_and_their_neighbours_come_next()
+    {
+        var (client, handler) = Client((_, _) => Task.FromResult(Json("""{"hits":[]}""")));
+
+        await client.Search("skyr", 5, ["en:spain", "en:portugal", "en:atlantis"]);
+
+        var query = Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.Query);
+        Assert.Contains("(countries:en\\:portugal*^20 OR (countries:en\\:spain*^20 AND NOT countries:en\\:portugal*) OR (countries:\"en:france\" OR countries:\"en:italy\") OR code:*)", query, StringComparison.Ordinal);
     }
 
     [Fact]

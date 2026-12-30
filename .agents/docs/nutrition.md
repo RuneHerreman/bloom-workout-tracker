@@ -135,6 +135,9 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (`OpenFoodFactsClient.NearFirst`; the search index calls the field `countries`, not `countries_tags`); among equally
   good matches, products only sold outside Europe come last. Dutch, French and British words become USDA's in
   `EuropeanFoodWords` (leave out words that are another food in English).
+- **Your countries** (`loggingAids.foodCountries`, Preferences → Food → Products from; at most `FoodRegions.MaxPicked`, none = the server's): replace
+  `HomeCountry`, with their neighbours after them. One keeps the tag's own score; several each get a fixed one and a product counts
+  once, or the country with the fewest products would win. Search-a-licious ignores a boost on a group: put it on the term.
 - **Survey foods (FNDDS)** (#277, tested: `FdcDatasetTests`): the third download in `GenericFoods:Sources` (the 2024-10 survey
   file, 4 MB zipped) adds ready-made drinks and dishes ("Coffee, Latte", "Cappuccino", "Cheese sandwich, American cheese, on
   white bread"). They are `GenericFood`s with the usual `usda:<fdcId>` id (meal ideas already store ids that way) and dataset
@@ -210,7 +213,7 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   as one generic food (or one of yours) before the two apart. Size words (mini, klein, groot, petit, grand, small, large)
   move out of the name into `Size`, which picks the small or large portion. "1 tbsp"/"1 tsp" with no spoon portion is 15/5 g.
 - A part nothing generic matches (a brand product like "wortelwrap") asks Open Food Facts (`IFoodDatabase`, in the person's
-  food region) for its best product; it goes on the plate as a guess (`generic[0].food.source` is `OpenFoodFacts`, the
+  countries) for its best product; it goes on the plate as a guess (`generic[0].food.source` is `OpenFoodFacts`, the
   client says "a guess: check it").
 - Your own foods are matched closest first across recent and saved together (`ParseMealText.Ranked`): the same name, a name made
   only of the words written ("mini paprika" finds "Mini Paprika"), then the fewest extra words; a food adding more than two

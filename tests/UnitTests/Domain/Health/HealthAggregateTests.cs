@@ -70,6 +70,38 @@ public sealed class HealthAggregateTests
         Assert.Throws<ArgumentException>(() => DailyActivity.Create(User, Day, HealthDataSource.Garmin, new string('x', 201), steps: 1));
 
     [Fact]
+    public void Activity_GuidelineMinutes_CountVigorousTwiceAndLightNever()
+    {
+        var a = DailyActivity.Create(User, Day, HealthDataSource.GoogleHealth, "x", activeMinutes: 40, vigorousMinutes: 15, lightMinutes: 200);
+        var unsplit = DailyActivity.Create(User, Day, HealthDataSource.Garmin, "x", activeMinutes: 40);
+
+        Assert.Equal(55, a.GuidelineMinutes);
+        Assert.Equal(40, unsplit.GuidelineMinutes);
+        Assert.Null(DailyActivity.Create(User, Day, HealthDataSource.Garmin, "x", steps: 1).GuidelineMinutes);
+    }
+
+    [Theory]
+    [InlineData(10, 11, null)] // more vigorous than active
+    [InlineData(null, 5, null)] // vigorous of nothing
+    [InlineData(10, null, -1)]
+    [InlineData(10, null, 1_441)]
+    public void Activity_Create_WithImpossibleSplit_ShouldThrow(int? active, int? vigorous, int? light) =>
+        Assert.Throws<ArgumentException>(() => DailyActivity.Create(User, Day, HealthDataSource.Garmin, "x", steps: 1,
+            activeMinutes: active, vigorousMinutes: vigorous, lightMinutes: light));
+
+    [Fact]
+    public void Activity_UpdateStepsAndMinutes_LeaveTheRestAlone()
+    {
+        var a = DailyActivity.Create(User, Day, HealthDataSource.GoogleHealth, "x", 9000, 450m, 6500m, 12, 45, 10, 120);
+
+        a.UpdateSteps(9500);
+        Assert.Equal((9500, 45, 10, 120, 12), (a.Steps, a.ActiveMinutes, a.VigorousMinutes, a.LightMinutes, a.Floors));
+
+        a.UpdateActiveMinutes(50, 12, 130);
+        Assert.Equal((9500, 50, 12, 130, 450m), (a.Steps, a.ActiveMinutes, a.VigorousMinutes, a.LightMinutes, a.ActiveKcal));
+    }
+
+    [Fact]
     public void Activity_Update_ShouldReplaceValues()
     {
         var a = Activity();

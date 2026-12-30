@@ -5,6 +5,7 @@ using Bloom.Application.Routes;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
@@ -131,7 +132,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         Assert.False(string.IsNullOrWhiteSpace(route.FailureReason));
         Assert.Null(route.Stats);
         Assert.Null(route.Streams);
-        Assert.Empty((await ActivityRouteRepository.Polylines(_user.Id, DateTime.MinValue, DateTime.MaxValue, null)));
+        Assert.Empty((await ActivityRouteRepository.Polylines(_user.Id, WorkoutKinds.Workout, DateTime.MinValue, DateTime.MaxValue, null)));
     }
 
     [Fact]
@@ -296,7 +297,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         Assert.Equal(output.Count, output.DistanceM.Length);
         Assert.Equal(output.Count, output.Hr!.Length);
         Assert.InRange(output.Stats.DistanceM, 10400, 10500);
-        Assert.NotEmpty(output.Polyline);
+        Assert.NotEmpty(output.Polyline!);
 
         await Assert.ThrowsAsync<RouteNotFoundException>(() =>
             new GetRouteStreams(UnitOfWork, StubCurrentUser.Random(), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId)));

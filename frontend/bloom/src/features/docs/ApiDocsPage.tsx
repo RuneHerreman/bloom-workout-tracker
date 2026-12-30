@@ -58,7 +58,9 @@ const DAILY_ACTIVITY_FIELDS: Field[] = [
     { name: "activeKcal", type: "number", values: t("0 or more") },
     { name: "distanceM", type: "number", values: t("Metres, 0 or more") },
     { name: "floors", type: "integer", values: t("0 or more") },
-    { name: "activeMinutes", type: "integer", values: "0–1440", notes: t("At least one of the metrics is required.") },
+    { name: "activeMinutes", type: "integer", values: "0–1440", notes: t("Moderate and vigorous together, without light.") },
+    { name: "vigorousMinutes", type: "integer", values: "0–1440", notes: t("The vigorous part of activeMinutes.") },
+    { name: "lightMinutes", type: "integer", values: "0–1440", notes: t("Not part of activeMinutes. At least one of the metrics is required.") },
 ];
 
 const SLEEP_FIELDS: Field[] = [

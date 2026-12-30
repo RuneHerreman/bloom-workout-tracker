@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Data.Filters;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
 
@@ -19,7 +20,7 @@ public class FindLoggedWorkoutById(
     public async Task<FindLoggedWorkoutByIdOutput> Execute(FindLoggedWorkoutByIdInput input, CancellationToken ct = default)
     {
         var logs = await query.FetchWithTracks(
-            LoggedWorkoutDataFilters.ById(EntityId.New<LoggedWorkoutId>(input.LoggedWorkoutId)), ct
+            WorkoutKinds.All, LoggedWorkoutDataFilters.ById(EntityId.New<LoggedWorkoutId>(input.LoggedWorkoutId)), ct
         );
 
         var result = logs.FirstOrDefault()

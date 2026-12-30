@@ -4,8 +4,8 @@ import { checkPage } from "./helpers.ts";
 const rootSize = (page: Page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
 
 test.describe("display size", () => {
-    test("/profile/preferences (display size: picked from the screen, changed, and kept)", async ({ page }, info) => {
-        await checkPage(page, "/profile/preferences", info, async p => {
+    test("/profile/preferences/general (display size: picked from the screen, changed, and kept)", async ({ page }, info) => {
+        await checkPage(page, "/profile/preferences/general", info, async p => {
             expect(await rootSize(p)).toBeCloseTo(info.project.name === "wide" ? 17.6 : 16, 1);
             const size = p.locator(".ui-setting", { hasText: "Display size" }).locator("select");
             await size.selectOption("90");

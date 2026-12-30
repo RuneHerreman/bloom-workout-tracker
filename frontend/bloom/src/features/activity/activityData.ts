@@ -37,6 +37,7 @@ export interface Streams {
     count: number;
     distanceM: number[];
     timeS: number[] | null;
+    /** With `lon`: empty for an activity without GPS. */
     lat: number[];
     lon: number[];
     eleM: Series | null;
@@ -44,6 +45,8 @@ export interface Streams {
     cadence: Series | null;
     powerW: Series | null;
     speedMps: Series | null;
+    /** The simplified line; null without GPS. */
+    polyline?: string | null;
     /** The user's heart-rate zones (#51): automatic unless they set their own. */
     zones?: HeartRateZones | null;
     /** Moving seconds in each of the five zones, adding up to the moving time; null without heart rate or clock. */
@@ -80,6 +83,7 @@ interface StreamsWire {
     cadence: readonly (Num | null)[] | null;
     powerW: readonly (Num | null)[] | null;
     speedMps: readonly (Num | null)[] | null;
+    polyline?: string | null;
     zones?: Parameters<typeof normalizeZones>[0];
     zoneSeconds?: readonly Num[] | null;
     hrSource?: string | null;
@@ -127,6 +131,7 @@ export function normalizeStreams(o: StreamsWire): Streams {
         cadence: series(o.cadence),
         powerW: series(o.powerW),
         speedMps: series(o.speedMps),
+        polyline: o.polyline ?? null,
         zones: normalizeZones(o.zones),
         zoneSeconds: o.zoneSeconds ? o.zoneSeconds.map(num) : null,
         hrSource: o.hrSource === "GoogleHealth" ? "GoogleHealth" : null,
@@ -135,6 +140,10 @@ export function normalizeStreams(o: StreamsWire): Streams {
         hrGapFill: o.hrGapFill ?? null,
     };
 }
+
+export const hasGps = (s: Pick<Streams, "lat">) => s.lat.length > 0;
+/** Indoors without a speed sensor nothing says how far it was: only the clock. */
+export const hasDistance = (s: Pick<Streams, "stats">) => s.stats.distanceM > 0;
 
 /** A stream is worth a chart when it has at least two readings. */
 export function hasValues(s: Series | null): s is Series {

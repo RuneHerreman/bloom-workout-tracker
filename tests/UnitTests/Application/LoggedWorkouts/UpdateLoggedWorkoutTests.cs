@@ -1,6 +1,7 @@
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
@@ -91,5 +92,36 @@ public sealed class UpdateLoggedWorkoutTests : ApplicationTestBase
             ]);
 
         await Assert.ThrowsAsync<LoggedWorkoutAccessDeniedException>(() => useCase.Execute(input));
+    }
+
+    [Fact]
+    public async Task The_kind_is_kept_when_left_out_and_changed_when_given()
+    {
+        var userId = EntityId.New<UserId>();
+        var workout = await SeedLoggedWorkout(userId);
+        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateLoggedWorkout>(), Routes);
+        var input = new UpdateLoggedWorkoutInput(workout.Id.Value, "Ride", DateTime.UtcNow, []);
+
+        await useCase.Execute(input with { Kind = WorkoutKind.Everyday });
+        Assert.Equal(WorkoutKind.Everyday, workout.Kind);
+        await useCase.Execute(input);
+        Assert.Equal(WorkoutKind.Everyday, workout.Kind);
+    }
+
+    [Fact]
+    public async Task Only_the_owner_switches_the_kind()
+    {
+        var userId = EntityId.New<UserId>();
+        var workout = await SeedLoggedWorkout(userId);
+        var input = new SetWorkoutKindInput(workout.Id.Value, WorkoutKind.Everyday);
+
+        await Assert.ThrowsAsync<LoggedWorkoutAccessDeniedException>(() =>
+            new SetWorkoutKind(UnitOfWork, StubCurrentUser.With(EntityId.New<UserId>())).Execute(input));
+        await Assert.ThrowsAsync<LoggedWorkoutNotFoundException>(() =>
+            new SetWorkoutKind(UnitOfWork, StubCurrentUser.With(userId)).Execute(input with { LoggedWorkoutId = Guid.NewGuid() }));
+        Assert.Equal(WorkoutKind.Workout, workout.Kind);
+
+        await new SetWorkoutKind(UnitOfWork, StubCurrentUser.With(userId)).Execute(input);
+        Assert.Equal(WorkoutKind.Everyday, workout.Kind);
     }
 }

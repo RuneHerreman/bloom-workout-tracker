@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Ruler, Settings2, Sun, Trash2, Upload } from "../../components/icons/index.tsx";
+import { BookOpen, ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Ruler, Search, Settings2, Sun, Trash2, Upload } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Tooltip from "../../components/ui/Tooltip.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
@@ -17,6 +17,7 @@ import InsightNote, { InsightNoteGone, InsightNoteLink, InsightReach, InsightThu
 import Toolbar, { SearchField } from "../../components/ui/Toolbar.tsx";
 import Badge from "../../components/ui/Badge.tsx";
 import FilterMenu from "../../components/ui/FilterMenu.tsx";
+import FiltersMenu from "../../components/ui/FiltersMenu.tsx";
 import Menu from "../../components/ui/Menu.tsx";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
@@ -99,7 +100,7 @@ function SheetDemo() {
             <button ref={anchor} type="button" className="gallery-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>Open the sheet</button>
             {open && (
                 <Sheet title="Heart rate zones" anchor={anchor} onClose={() => setOpen(false)}>
-                    <p>A bottom sheet at 768 px and below, a popover with a caret above that. Escape or a click outside closes it.</p>
+                    <p>A bottom sheet at 768 px and below, above that a popover lined up with its button. Escape or a click outside closes it.</p>
                     <SheetActions>
                         <Button variant="danger-ghost">Delete</Button>
                         <Button variant="primary" onClick={() => setOpen(false)}>Save</Button>
@@ -342,12 +343,13 @@ function FormsDemo() {
                 <div className="gallery-row"><Switch checked={on} onChange={setOn} label="Alone" /><Switch checked={false} onChange={() => {}} label="Off" disabled /></div>
             </Demo>
 
-            <Demo name="Toolbar / SearchField / FilterMenu / Menu" note="filters above a list: search grows, menus say what is picked">
+            <Demo name="Toolbar / SearchField / FilterMenu / FiltersMenu / Menu" note="filters above a list: search grows, menus say what is picked">
                 <Card>
                     <Toolbar label="Filter logs" end={<Menu actions={[{ label: "Export", icon: <Download size={16} />, onSelect: () => {} }, { label: "Duplicate", icon: <Copy size={16} />, onSelect: () => {} }, { label: "Delete", icon: <Trash2 size={16} />, onSelect: () => {}, danger: true }]} />}>
                         <SearchField value={q} onChange={setQ} placeholder="Search logs" />
                         <FilterMenu label="Type" options={TYPES} selected={types} onChange={setTypes} />
                         <FilterMenu label="Muscles" options={MUSCLES} selected={muscles} onChange={setMuscles} />
+                        <FiltersMenu iconOnly groups={[{ label: "Type", options: TYPES, selected: types, onChange: v => setTypes(v as typeof types) }, { label: "Muscles", options: MUSCLES, selected: muscles, onChange: v => setMuscles(v as typeof muscles) }]} />
                         <Button icon={<Plus aria-hidden />}>New</Button>
                         <FilterMenu label="Sort" single options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }, { value: "vol", label: "Most volume" }]} selected={sort} onChange={setSort} />
                         <FilterMenu label="Sort" single trigger={{ content: "Own trigger", className: "ui-btn soft" }}
@@ -553,6 +555,7 @@ function UiGalleryPage() {
                     </div>
                     <div className="gallery-row">
                         <Segmented label="Range" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M" }, { value: "3m", label: "3M" }, { value: "all", label: "All" }]} />
+                        <Segmented label="Views" tabs value={range} onChange={setRange} options={[{ value: "1w", label: "Search", icon: <Search size={16} aria-hidden /> }, { value: "1m", label: "Library", icon: <BookOpen size={16} aria-hidden /> }]} />
                         <Segmented label="Suggested" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M", suggested: true }, { value: "3m", label: "3M" }]} />
                     </div>
                 </Demo>

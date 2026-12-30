@@ -101,6 +101,13 @@ public class LoggedSet : Entity<LoggedSetId>
         return true;
     }
 
+    /// <summary>The distance and time of a track, where the set has none of its own.</summary>
+    internal void FillFromTrack(decimal km, TimeSpan time)
+    {
+        if (Distance is null) TakeTrackDistance(km);
+        if (Duration is null && time > TimeSpan.Zero) Duration = ValueObjects.Duration.Create(time);
+    }
+
     public override void ValidateState()
     {
         Asserts.EnsureNotNegative(Order);

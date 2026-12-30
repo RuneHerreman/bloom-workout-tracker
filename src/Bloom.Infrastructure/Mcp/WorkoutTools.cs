@@ -4,6 +4,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Reviews;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -15,7 +16,7 @@ public sealed record McpSet(
 
 public sealed record McpExercise(string Name, string? Note, IReadOnlyList<McpSet> Sets);
 
-public sealed record McpWorkout(Guid Id, DateTime LoggedAt, string Name, string? Note, int? SessionRpe, IReadOnlyList<McpExercise> Exercises);
+public sealed record McpWorkout(Guid Id, DateTime LoggedAt, string Name, string? Note, int? SessionRpe, IReadOnlyList<McpExercise> Exercises, WorkoutKind Kind);
 
 public sealed record McpExerciseMatch(Guid Id, string Name, string Type, IReadOnlyList<string> Muscles, IReadOnlyList<string> MainMuscles);
 
@@ -31,18 +32,19 @@ public sealed class WorkoutTools
     private const int MaxResults = 100;
 
     [McpServerTool(Name = "list_workouts", ReadOnly = true), Description(
-        "The user's logged workouts, newest first, in short: exercise names, sets, volume, distance. Use get_workout for the sets of one.")]
+        "The user's logged workouts, newest first, in short: exercise names, sets, volume, distance. Everyday activity (a ride to work, a walk) isn't a workout and is left out unless asked for with kind. Use get_workout for the sets of one.")]
     public static Task<ListWorkoutSummariesOutput> List(
         IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput> list,
         [Description("First day, yyyy-MM-dd.")] string? from = null,
         [Description("Last day, yyyy-MM-dd.")] string? to = null,
         [Description("Only workouts with this kind of exercise: Strength, Cardio or Plyometric.")] string? type = null,
         [Description("How many at most (1-100).")] int limit = 20,
+        [Description(McpArguments.KindsHelp)] string? kind = null,
         CancellationToken ct = default) =>
         list.Execute(new ListWorkoutSummariesInput(
-            McpArguments.OptionalDate(from), McpArguments.OptionalDate(to), type, McpArguments.Limit(limit, MaxResults)), ct);
+            McpArguments.OptionalDate(from), McpArguments.OptionalDate(to), type, McpArguments.Limit(limit, MaxResults), McpArguments.Kinds(kind)), ct);
 
-    [McpServerTool(Name = "get_workout", ReadOnly = true), Description("One workout with every exercise and set.")]
+    [McpServerTool(Name = "get_workout", ReadOnly = true), Description("One workout with every exercise and set; kind says whether it is a workout or everyday activity.")]
     public static async Task<McpWorkout> Get(
         IUseCase<FindLoggedWorkoutByIdInput, FindLoggedWorkoutByIdOutput> find,
         IUseCase<SearchExerciseCatalogInput, SearchExerciseCatalogOutput> catalog,
@@ -56,7 +58,7 @@ public sealed class WorkoutTools
         return new McpWorkout(log.Id, log.LoggedAt, log.Name, log.Note, log.SessionRpe,
             log.LoggedExercises.OrderBy(e => e.Order).Select(e => new McpExercise(
                 names.GetValueOrDefault(e.ExerciseId, "Unknown exercise"), e.Note,
-                e.Sets.OrderBy(s => s.Order).Select(ToSet).ToList())).ToList());
+                e.Sets.OrderBy(s => s.Order).Select(ToSet).ToList())).ToList(), log.Kind);
     }
 
     [McpServerTool(Name = "find_workout", ReadOnly = true), Description(
@@ -71,9 +73,10 @@ public sealed class WorkoutTools
         [Description("First day, yyyy-MM-dd.")] string? from = null,
         [Description("Last day, yyyy-MM-dd.")] string? to = null,
         [Description("How many at most (1-20).")] int limit = 5,
+        [Description(McpArguments.KindsHelp)] string? kind = null,
         CancellationToken ct = default) =>
         find.Execute(new FindWorkoutByDescriptionInput(text, exercise, weightKg, distanceKm,
-            McpArguments.OptionalDate(from), McpArguments.OptionalDate(to), McpArguments.Limit(limit, 20)), ct);
+            McpArguments.OptionalDate(from), McpArguments.OptionalDate(to), McpArguments.Limit(limit, 20), McpArguments.Kinds(kind)), ct);
 
     [McpServerTool(Name = "compare", ReadOnly = true), Description(
         "Two workouts (firstWorkoutId, secondWorkoutId, from find_workout or list_workouts): per exercise the sets, top set, estimated 1RM and volume side by side, and the change from the first to the second. " +

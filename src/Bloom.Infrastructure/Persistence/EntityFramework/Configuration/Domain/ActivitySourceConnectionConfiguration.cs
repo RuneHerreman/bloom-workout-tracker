@@ -41,6 +41,7 @@ public class ActivitySourceConnectionConfiguration(IDataProtector? tokenProtecto
         builder.Property(c => c.HealthSyncedAt).IsRequired(false);
         builder.Property(c => c.ReconnectEmailSentAt).IsRequired(false);
         builder.Property(c => c.SleepStagesBackfilled).HasDefaultValue(false);
+        builder.Property(c => c.ActiveMinutesBackfilled).HasDefaultValue(false);
         builder.Property(c => c.SyncedThrough).IsRequired(false);
         builder.Property(c => c.SubscriptionId).IsRequired(false).HasMaxLength(64);
         // No database default: Inbox is the enum's zero, so EF would take it for "not set" and the default would win.
@@ -48,6 +49,8 @@ public class ActivitySourceConnectionConfiguration(IDataProtector? tokenProtecto
         builder.Property(c => c.InboxMinMinutes).HasDefaultValue(0);
         builder.Property(c => c.InboxReviewOverlaps).HasDefaultValue(false);
         builder.Property(c => c.InboxCategoryRules).HasMaxLength(100).HasDefaultValue(string.Empty);
+        builder.Property(c => c.EverydayRules).HasColumnType("jsonb").HasConversion(EverydayRulesJson.Converter, EverydayRulesJson.Comparer).HasDefaultValueSql("'[]'::jsonb");
+        builder.Property(c => c.EverydayAnswered).HasMaxLength(100).HasDefaultValue(string.Empty);
 
         builder.HasIndex(c => new { c.UserId, c.Source }).IsUnique();
         builder.HasIndex(c => new { c.Source, c.ExternalAccountId }).IsUnique();

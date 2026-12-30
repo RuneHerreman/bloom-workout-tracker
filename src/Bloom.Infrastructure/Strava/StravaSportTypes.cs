@@ -15,6 +15,13 @@ public static class StravaSportTypes
         _ => "other",
     };
 
+    /// <summary>The kind behind an imported exercise: the one category all its sport types share, else null.</summary>
+    public static string? CategoryOfExercise(string exercise)
+    {
+        var categories = ExerciseNames.Where(e => e.Value == exercise).Select(e => Category(e.Key)).Distinct().ToList();
+        return categories.Count == 1 ? categories[0] : null;
+    }
+
     /// <summary>What a sport type missing from <see cref="ExerciseNames"/> (one Strava added later) becomes.</summary>
     public const string Fallback = "Outdoor Run";
 

@@ -10,7 +10,7 @@ import EmptyState from "../../components/ui/EmptyState.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
-import { metricPath } from "../insights/metrics.ts";
+import { strengthPath } from "../insights/metrics.ts";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
@@ -153,7 +153,7 @@ function Records({ prs }: { prs: YearInReview["prs"] }) {
                         {shown.map(p => (
                             <ListCardItem
                                 key={p.exerciseId}
-                                onClick={() => navigate(metricPath("lifts", p.exerciseId))}
+                                onClick={() => navigate(strengthPath(p.exerciseId, "heaviest"))}
                                 trailing={<span className="year-record-value"><b>{formatNumber(p.weightKg)} kg</b><span>{signed(p.weightKg - p.previousBestKg)} kg</span></span>}
                             >
                                 <span className="year-record-name">{p.exerciseName}</span>

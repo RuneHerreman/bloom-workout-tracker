@@ -36,7 +36,7 @@ public class CreatePasswordReset(IUnitOfWork uow, IPasswordResetSecrets secrets,
         await resets.Save(reset);
         await uow.Do(ct);
 
-        var name = string.IsNullOrWhiteSpace(user.FirstName) ? user.Username.Value : user.FirstName;
+        var name = user.CallName;
         return new CreatePasswordResetOutput(secret, user.Email.Value, name);
     }
 }

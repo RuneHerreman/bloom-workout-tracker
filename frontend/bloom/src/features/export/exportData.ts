@@ -76,7 +76,7 @@ const sortedLogs = (logs: LoggedWorkout[]) =>
 export const SET_COLUMNS = [
     "Date", "Time", "Workout", "Exercise", "Exercise type", "Target muscles",
     "Set", "Set type", "Reps", "Weight", "Weight unit", "RIR", "Volume (kg)",
-    "Distance", "Distance unit", "Duration", "Duration (s)", "Gear", "Exercise note", "Workout note", "Superset",
+    "Distance", "Distance unit", "Duration", "Duration (s)", "Gear", "Exercise note", "Workout note", "Kind", "Superset",
 ] as const;
 
 export function setRows(logs: LoggedWorkout[], exercises: Record<string, Exercise>): CellValue[][] {
@@ -96,7 +96,7 @@ export function setRows(logs: LoggedWorkout[], exercises: Record<string, Exercis
                     s.reps, s.weight, s.weight != null ? s.weightUnit : null, s.rir, volume,
                     s.distance, s.distance != null ? s.distanceUnit : null,
                     s.duration, durationSeconds(s.duration),
-                    (ex.gear ?? []).join(", "), ex.note ?? "", log.note ?? "", groupLabel(ex) ?? "",
+                    (ex.gear ?? []).join(", "), ex.note ?? "", log.note ?? "", log.kind ?? "Workout", groupLabel(ex) ?? "",
                 ]);
             });
         }
@@ -105,7 +105,7 @@ export function setRows(logs: LoggedWorkout[], exercises: Record<string, Exercis
 }
 
 export const WORKOUT_COLUMNS = [
-    "Date", "Workout", "Exercises", "Sets", "Working sets", "Volume (kg)", "Distance (km)", "Duration (min)", "Note",
+    "Date", "Workout", "Exercises", "Sets", "Working sets", "Volume (kg)", "Distance (km)", "Duration (min)", "Note", "Kind",
 ] as const;
 
 export function workoutRows(logs: LoggedWorkout[]): CellValue[][] {
@@ -118,7 +118,7 @@ export function workoutRows(logs: LoggedWorkout[]): CellValue[][] {
             new Date(log.loggedAt), log.name, log.exercises.length, sets.length,
             sets.filter(s => s.marker !== "WarmUp").length,
             volume ? round(volume, 1) : null, km ? round(km) : null, seconds ? round(seconds / 60, 1) : null,
-            log.note ?? "",
+            log.note ?? "", log.kind ?? "Workout",
         ];
     });
 }
@@ -208,12 +208,12 @@ export function buildWorkbook(
         {
             name: "Sets",
             rows: [[...SET_COLUMNS], ...setRows(logs, exercises)],
-            widths: [11, 7, 24, 26, 12, 24, 5, 11, 6, 8, 7, 5, 11, 9, 9, 10, 11, 18, 30, 30, 9],
+            widths: [11, 7, 24, 26, 12, 24, 5, 11, 6, 8, 7, 5, 11, 9, 9, 10, 11, 18, 30, 30, 9, 9],
         },
         {
             name: "Workouts",
             rows: [[...WORKOUT_COLUMNS], ...workoutRows(logs)],
-            widths: [11, 26, 10, 6, 12, 12, 13, 14, 40],
+            widths: [11, 26, 10, 6, 12, 12, 13, 14, 40, 9],
         },
         ...(body.length ? [{
             name: "Body",
@@ -251,6 +251,7 @@ export function buildJson(
             loggedAt: l.loggedAt,
             name: l.name,
             note: l.note,
+            kind: l.kind ?? "Workout",
             exercises: [...l.exercises].sort((a, b) => a.order - b.order).map(e => ({
                 exerciseId: e.exerciseId,
                 exerciseName: exerciseName(e.exerciseId),

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkPage } from "./helpers.ts";
+import { checkPage, isWorkoutList } from "./helpers.ts";
 import { API_URL } from "../playwright.config.ts";
 
 // Bodyweight exercises (#157): added or assisted, by tap (+ / −, touch screens) and by keyboard, down to 320 px.
@@ -13,7 +13,7 @@ test.describe("bodyweight exercises", () => {
         let saves = 0;
         await page.route(url => url.pathname.includes("/api/logs"), async route => {
             if (route.request().method() !== "GET") { saves++; return route.abort(); }
-            if (!new URL(route.request().url()).pathname.endsWith("/api/logs")) return route.continue();
+            if (!isWorkoutList(new URL(route.request().url()))) return route.continue();
             return route.fulfill({ json: [{
                 id: "00000000-0000-0000-0000-0000000000c7", userId: "00000000-0000-0000-0000-000000000001", name: "E2E bodyweight",
                 loggedAt: new Date(Date.now() + 3_600_000).toISOString(), note: null, sessionRpe: null,

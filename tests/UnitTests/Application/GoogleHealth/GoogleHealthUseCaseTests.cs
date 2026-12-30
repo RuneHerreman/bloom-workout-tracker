@@ -527,6 +527,90 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         await Assert.ThrowsAsync<HealthSourceNotConnectedException>(() => Disconnect(user).Execute(new DisconnectHealthSourceInput(FakeGoogleHealth.SourceKey)));
     }
 
+    private async Task<ActivitySourceConnection> Connected(User user)
+    {
+        var conn = GoogleConnection(user.Id, $"acc-{Guid.NewGuid():N}", "token", "refresh", DateTime.UtcNow.AddHours(1));
+        await ActivitySourceConnectionRepository.Save(conn);
+        return conn;
+    }
+
+    private async Task<Dictionary<DateOnly, DailyActivity>> Days(User user) =>
+        (await DailyActivityRepository.ForUser(user.Id, Today.AddDays(-900), Today)).ToDictionary(a => a.Date);
+
+    [Fact]
+    public async Task A_sync_stores_active_minutes_next_to_the_steps_and_neither_wipes_the_other()
+    {
+        var user = await SeedUser();
+        var conn = await Connected(user);
+        _google.WithDays(3, Today);
+        _google.ActiveMinutes.AddRange([new(Today, 180, 20, 5), new(Today.AddDays(-1), 200, 0, 0)]);
+
+        await Import().Import(conn, Today.AddDays(-400), Today, HealthData.Steps, UnitOfWork, default);
+
+        var days = await Days(user);
+        Assert.Equal((8000, 25, 5, 180), (days[Today].Steps, days[Today].ActiveMinutes, days[Today].VigorousMinutes, days[Today].LightMinutes));
+        Assert.Equal(0, days[Today.AddDays(-1)].ActiveMinutes);
+        Assert.Null(days[Today.AddDays(-2)].ActiveMinutes);
+        // Not asked for the year before there were any steps.
+        Assert.Equal((Today.AddDays(-2), Today.AddDays(1)), Assert.Single(_google.ActiveMinuteRanges));
+
+        // The steps go on counting while the minutes can't be read: what was stored stays.
+        _google.Steps[0] = new StepsDay(Today, 9100);
+        _google.ExtrasFail = true;
+        var second = await Import().Import(conn, Today.AddDays(-2), Today, HealthData.Steps, UnitOfWork, default);
+        Assert.Equal(1, second.Steps);
+        Assert.Equal((9100, 25), ((await Days(user))[Today].Steps, (await Days(user))[Today].ActiveMinutes));
+    }
+
+    [Fact]
+    public async Task More_minutes_than_a_day_has_are_left_out_and_the_steps_kept()
+    {
+        var user = await SeedUser();
+        var conn = await Connected(user);
+        _google.WithDays(1, Today);
+        _google.ActiveMinutes.Add(new(Today, 1000, 400, 100));
+
+        await Import().Import(conn, Today, Today, HealthData.Steps, UnitOfWork, default);
+
+        Assert.Equal((8000, null), ((await Days(user))[Today].Steps, (await Days(user))[Today].ActiveMinutes));
+    }
+
+    [Fact]
+    public async Task Days_imported_before_Bloom_read_active_minutes_get_them_once()
+    {
+        var user = await SeedUser();
+        var conn = await Connected(user);
+        _google.WithDays(100, Today);
+        await Import().Import(conn, Today.AddDays(-100), Today, HealthData.Steps, UnitOfWork, default);
+        for (var i = 0; i < 100; i++) _google.ActiveMinutes.Add(new(Today.AddDays(-i), 100, 30, 10));
+
+        // A failure is tried again at the next sync.
+        _google.ExtrasFail = true;
+        await Import().BackfillActiveMinutes(conn, UnitOfWork, default);
+        Assert.False(conn.ActiveMinutesBackfilled);
+
+        _google.ExtrasFail = false;
+        await Import().BackfillActiveMinutes(conn, UnitOfWork, default);
+        Assert.True(conn.ActiveMinutesBackfilled);
+        Assert.All((await Days(user)).Values, d => Assert.Equal((40, 10, 100), (d.ActiveMinutes, d.VigorousMinutes, d.LightMinutes)));
+        Assert.All((await Days(user)).Values, d => Assert.NotNull(d.Steps));
+
+        _google.ActiveMinuteRanges.Clear();
+        await Import().BackfillActiveMinutes(conn, UnitOfWork, default);
+        Assert.Empty(_google.ActiveMinuteRanges);
+    }
+
+    [Fact]
+    public async Task With_health_data_off_no_active_minutes_are_fetched()
+    {
+        var user = await SeedUser(healthData: false);
+        await Connected(user);
+
+        await AutoSync().SyncAll(CancellationToken.None);
+
+        Assert.Empty(_google.ActiveMinuteRanges);
+    }
+
     [Fact]
     public async Task Older_nights_without_a_stage_timeline_are_read_again_once()
     {

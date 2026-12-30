@@ -22,6 +22,7 @@ public sealed class UpdateLeaderboardVisibilityTests : ApplicationTestBase
     public async Task Execute_WithFalse_ShouldHideUser()
     {
         var user = await SeedUser();
+        user.SetLeaderboardVisibility(true);
 
         await BuildUseCase(StubCurrentUser.With(user.Id)).Execute(new UpdateLeaderboardVisibilityInput(false));
 
@@ -30,10 +31,22 @@ public sealed class UpdateLeaderboardVisibilityTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Execute_WithTrue_ShouldShowUserAgain()
+    public async Task Execute_WithTrue_WithoutUsername_SaysToPickOneFirst()
+    {
+        var user = User.Register("new@example.com", "hash");
+        await UserRepository.Save(user);
+
+        var ex = await Assert.ThrowsAsync<BloomGeneralException>(
+            () => BuildUseCase(StubCurrentUser.With(user.Id)).Execute(new UpdateLeaderboardVisibilityInput(true)));
+
+        Assert.Contains("username", ex.Message);
+        Assert.False((await UserRepository.ById(user.Id)).Value.ShowOnLeaderboard);
+    }
+
+    [Fact]
+    public async Task Execute_WithTrue_ShouldShowUser()
     {
         var user = await SeedUser();
-        user.SetLeaderboardVisibility(false);
 
         await BuildUseCase(StubCurrentUser.With(user.Id)).Execute(new UpdateLeaderboardVisibilityInput(true));
 

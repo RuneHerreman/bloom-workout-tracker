@@ -22,7 +22,9 @@ internal static class CarbLoading
         var fuel = await uow.Repo<ICardioFuelRepository>().ForUser(userId, ct);
         if (!fuel.HasValue) return (_, t) => t;
         var races = fuel.Value.Races.Where(r => r.Minutes > MinMinutes).ToList();
-        var kg = (double)user.Value.Weight;
+        // Grams per kg need a weight; without one the days keep their own targets.
+        if (user.Value.Weight is not { } weight) return (_, t) => t;
+        var kg = (double)weight;
         return (date, targets) =>
         {
             if (targets is null) return null;

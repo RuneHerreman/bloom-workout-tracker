@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Data.Filters;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace Bloom.Application.LoggedWorkouts;
 
@@ -30,7 +31,7 @@ public class GetLoggedExercisePrs(
 {
     public async Task<GetLoggedExercisePrsOutput> Execute(GetLoggedExercisePrsInput input, CancellationToken ct = default)
     {
-        var logs = await logsQuery.Fetch(LoggedWorkoutDataFilters.ByProperty(currentUser.UserId.Value), ct);
+        var logs = await logsQuery.Fetch(WorkoutKinds.Workout, LoggedWorkoutDataFilters.ByProperty(currentUser.UserId.Value), ct);
 
         var prByExercise = logs
             .SelectMany(l => l.LoggedExercises)

@@ -6,6 +6,7 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
+using Bloom.Domain.Injuries;
 using Bloom.Domain.Insights;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
@@ -13,6 +14,7 @@ using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
+using Bloom.Domain.SickDays;
 using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
@@ -41,6 +43,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<HeartRateDay> HeartRateDays { get; set; } = null!;
     public DbSet<InboxActivity> InboxActivities { get; set; } = null!;
     public DbSet<WellnessCheckIn> WellnessCheckIns { get; set; } = null!;
+    public DbSet<SickPeriod> SickPeriods { get; set; } = null!;
+    public DbSet<Injury> Injuries { get; set; } = null!;
     public DbSet<InsightFeedback> InsightFeedback { get; set; } = null!;
     public DbSet<AccessToken> AccessTokens { get; set; } = null!;
     public DbSet<PasswordReset> PasswordResets { get; set; } = null!;
@@ -93,6 +97,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new HeartRateDayConfiguration())
             .ApplyConfiguration(new InboxActivityConfiguration())
             .ApplyConfiguration(new WellnessCheckInConfiguration())
+            .ApplyConfiguration(new SickPeriodConfiguration())
+            .ApplyConfiguration(new InjuryConfiguration())
             .ApplyConfiguration(new InsightFeedbackConfiguration())
             .ApplyConfiguration(new AccessTokenConfiguration())
             .ApplyConfiguration(new PasswordResetConfiguration())

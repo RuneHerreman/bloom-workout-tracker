@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { Trophy, Flame, CalendarDays, Dumbbell, EyeOff } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
@@ -19,7 +18,9 @@ import { getLeaderboard, metricValue, METRICS, type Leaderboard, type Leaderboar
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import "./leaderboard.css";
+import JoinCard from "./JoinCard.tsx";
 import { locale } from "../../i18n/index.ts";
+import { strengthPath } from "../insights/metrics.ts";
 import {t} from "../../i18n/index.ts";
 
 interface Ranked extends LeaderboardEntry {
@@ -55,7 +56,7 @@ function PersonStats({ person, entries }: { person: LeaderboardEntry; entries: L
                 { label: t("Active days"), value: person.activeDays, note: place("days") },
                 { label: t("Workouts"), value: person.workouts },
             ]} />
-            {person.isCurrentUser && <div className="lb-person-more"><Button variant="soft" to="/insights/lifts?show=heaviest">{t("See your records")}</Button></div>}
+            {person.isCurrentUser && <div className="lb-person-more"><Button variant="soft" to={strengthPath(null, "heaviest")}>{t("See your records")}</Button></div>}
         </div>
     );
 }
@@ -106,7 +107,8 @@ function LeaderboardContent() {
         let cancelled = false;
         const key = `${period.year}-${period.month}`;
         getLeaderboard(period.year, period.month)
-            .then(d => { if (!cancelled) setResult({ key, data: d }); })
+            // Without a username yet, only you see your own place.
+            .then(d => { if (!cancelled) setResult({ key, data: { ...d, entries: d.entries.map(e => ({ ...e, username: e.username || t("You") })) } }); })
             .catch(() => { if (!cancelled) setResult({ key, error: t("Couldn't load the leaderboard.") }); });
         return () => { cancelled = true; };
     }, [period.year, period.month, attempt]);
@@ -164,15 +166,7 @@ function LeaderboardContent() {
 
                 {error && <LoadFailed onRetry={() => { setResult(null); setAttempt(a => a + 1); }}>{error}</LoadFailed>}
 
-                {hidden && (
-                    <Card className="lb-hidden-hint" role="note">
-                        <EyeOff size={16} aria-hidden />
-                        <p>
-                            <b>{t("You're hidden from the leaderboard.")}</b>{" "}{t("Other users can't see you; your standing below is only visible to you.")}{" "}
-                            <Link to="/profile/preferences#privacy">{t("Change in Profile")}</Link>
-                        </p>
-                    </Card>
-                )}
+                {hidden && <JoinCard onJoined={() => { setResult(null); setAttempt(a => a + 1); }} />}
 
                 {!data && !error ? (
                     <div className="lb-skeleton" role="status" aria-label={t("Loading leaderboard")}>
@@ -245,7 +239,7 @@ function LeaderboardContent() {
                                 >
                                     <span className="lb-row-name">
                                         {e.username}
-                                        {e.isCurrentUser && <Chip>{t("You")}</Chip>}
+                                        {e.isCurrentUser && e.username !== t("You") && <Chip>{t("You")}</Chip>}
                                         {e.isHidden && <Chip icon={<EyeOff size={10} aria-hidden />}>{t("Hidden")}</Chip>}
                                     </span>
                                     <span className="lb-bar" aria-hidden>
@@ -280,7 +274,7 @@ function LeaderboardContent() {
 
 /** The leaderboard, or a "turned off" page when the module is off. */
 function LeaderboardPage() {
-    return useFeature("leaderboard") ? <LeaderboardContent /> : <ModuleOffPage title={t("Leaderboard")} />;
+    return useFeature("leaderboard") ? <LeaderboardContent /> : <ModuleOffPage setting="leaderboard" title={t("Leaderboard")} />;
 }
 
 export default LeaderboardPage;

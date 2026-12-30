@@ -36,4 +36,7 @@ public sealed class InMemoryActivitySourceConnectionRepository : IActivitySource
 
     public Task<IReadOnlyList<ActivitySourceConnection>> All(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivitySourceConnection>>([.. _store.Values]);
+
+    public Task<IReadOnlyList<ActivitySourceConnection>> OfUser(UserId userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivitySourceConnection>>([.. _store.Values.Where(c => c.UserId == userId)]);
 }

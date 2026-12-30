@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
@@ -54,7 +55,7 @@ public class RenameUserGear(
 
         var uid = userId.Value;
         var workoutRepo = uow.Repo<ILoggedWorkoutRepository>();
-        var workoutIds = (await logsQuery.Fetch(l => l.UserId == uid, ct))
+        var workoutIds = (await logsQuery.Fetch(WorkoutKinds.All, l => l.UserId == uid, ct))
             .Where(l => l.LoggedExercises.Any(e => e.Gear.Contains(from)))
             .Select(l => EntityId.New<LoggedWorkoutId>(l.Id))
             .ToList();

@@ -8,6 +8,7 @@ import { getSessionPlan, peekSessionPlan, type GetSessionPlanOutput } from "../t
 import SessionFuelCard from "../cardio-fuel/SessionFuelCard.tsx";
 import SessionPlanList from "./SessionPlanList.tsx";
 import SheetActions from "../../components/ui/SheetActions.tsx";
+import { useInjuryFlags } from "../injuries/useInjuryFlags.ts";
 import { t } from "../../i18n/index.ts";
 
 interface DayPlanSheetProps {
@@ -39,6 +40,7 @@ function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogP
         return () => { live = false; };
     }, [templateId, date]);
 
+    const injuries = useInjuryFlags(plan?.exercises.map(e => e.exerciseId) ?? [], date);
     // Logging it as planned needs a weight for every set that takes one: else it would save 0 kg.
     const complete = !!plan?.weights && plan.exercises.every(e => e.missing == null);
 
@@ -46,7 +48,7 @@ function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogP
         <Overlay title={name} subtitle={subtitle} onClose={onClose}>
             <div className="plan-sheet">
                 <SessionFuelCard templateId={templateId} />
-                {plan ? <SessionPlanList plan={plan} />
+                {plan ? <SessionPlanList plan={plan} injuries={injuries} />
                     : failed ? <p className="program-muted">{t("Can't load the sets right now.")}</p>
                     : <div role="status" aria-label={t("Loading")}><SkeletonText lines={5} /></div>}
                 {(onStart || moves.length > 0) && (

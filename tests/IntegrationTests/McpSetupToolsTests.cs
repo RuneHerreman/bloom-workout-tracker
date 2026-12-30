@@ -227,6 +227,8 @@ public class McpSetupToolsTests(PostgresFixture db)
         Assert.False(near.GetProperty("changed").GetBoolean());
         Assert.Contains("weeklyRecapEmail", near.GetProperty("candidates").EnumerateArray().Select(c => c.GetString()));
         Assert.True(await Fails(writer, "change_setting", new { setting = "mealsPerDay", value = "many" }));
+        var countries = await Run(writer, "change_setting", new { setting = "foodCountries", value = "en:belgium, en:france" });
+        Assert.Equal("en:belgium, en:france", countries.GetProperty("new").GetString());
         var settings = (await Run(writer, "get_settings", new { })).EnumerateObject().Select(p => p.Name).ToList();
         Assert.DoesNotContain(settings, n => n.Contains("password", StringComparison.OrdinalIgnoreCase) || n.Contains("token", StringComparison.OrdinalIgnoreCase));
     }

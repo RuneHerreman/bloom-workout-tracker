@@ -42,6 +42,8 @@ public sealed class IntervalsIcuActivitySource(
     public bool PushesActivities => false;
     public bool RecordsTracks => true;
 
+    public string? CategoryOf(string exercise) => IntervalsIcuSportTypes.CategoryOfExercise(exercise);
+
     public string BuildAuthUrl(string state) =>
         "https://intervals.icu/oauth/authorize" +
         $"?client_id={Uri.EscapeDataString(options.Value.ClientId)}" +

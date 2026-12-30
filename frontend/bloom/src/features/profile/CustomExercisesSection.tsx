@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { searchExercises, peekExercises, type Exercise } from "../exercises/api.ts";
-import { getLogs, peekLogs, type LoggedWorkout } from "../logbook/api.ts";
+import { getLogsOfEveryKind, peekLogsOfEveryKind, type LoggedWorkout } from "../logbook/api.ts";
 import ExerciseForm from "../exercises/components/ExerciseForm.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import Card from "../../components/ui/Card.tsx";
@@ -19,14 +19,14 @@ const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name);
 /** The exercises you made yourself and how often each is used; a row opens the library's form to change or delete it. */
 function CustomExercisesSection() {
     const [all, setAll] = useState<Exercise[]>(() => peekExercises() ?? []);
-    const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogs() ?? null);
+    const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogsOfEveryKind() ?? null);
     const [loaded, setLoaded] = useState(() => !!peekExercises());
     const [editing, setEditing] = useState<Exercise | "new" | null>(null);
     const { showToast } = useToast();
 
     useEffect(() => {
         searchExercises().then(e => { setAll(e); setLoaded(true); }).catch(() => setLoaded(true));
-        getLogs().then(setLogs).catch(() => null);
+        getLogsOfEveryKind().then(setLogs).catch(() => null);
     }, []);
 
     const mine = useMemo(() => all.filter(e => e.isCustom).sort(byName), [all]);

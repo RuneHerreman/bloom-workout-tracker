@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { disconnectIntervalsIcu, getIntervalsIcuAuthUrl, getIntervalsIcuStatus, setIntervalsIcuInboxRules, syncIntervalsIcu, type GetIntervalsIcuStatusResponse } from "../intervals-icu/api.ts";
+import AppRow from "./AppRow.tsx";
 import IntervalsIcuLogo from "./IntervalsIcuLogo.tsx";
 import IntervalsIcuKeySheet from "./IntervalsIcuKeySheet.tsx";
 import SourceInboxRules from "./SourceInboxRules.tsx";
@@ -20,19 +20,23 @@ const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 
  * Activities from intervals.icu, where head units and watches (Magene, Coros, ...) upload to. Always shown with
  * Cardio & routes on; signing in there says so when this instance has no app at intervals.icu yet.
  */
-function IntervalsIcuCard({ onSynced }: {
+function IntervalsIcuCard({ onSynced, oneWay }: {
     /** New workouts may be waiting. */
-    onSynced: () => void;
+    onSynced?: () => void;
+    /** One Connect button: signing in, or a key where this Bloom can't sign in there. */
+    oneWay?: boolean;
 }) {
     const cardioOn = useFeature("cardio");
     const [status, setStatus] = useState<GetIntervalsIcuStatusResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     // It refused Bloom's access at the last sync: offer to connect again.
     const [refused, setRefused] = useState(false);
     const [keyOpen, setKeyOpen] = useState(false);
     const keyButton = useRef<HTMLButtonElement>(null);
+    const connectButton = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         getIntervalsIcuStatus().then(setStatus).catch(() => setStatus(null));
@@ -50,7 +54,14 @@ function IntervalsIcuCard({ onSynced }: {
     if (!cardioOn || !status) return null;
     const { signInAvailable, apiKeyAvailable } = status;
 
+    function toggleKey() {
+        setError(null);
+        setKeyOpen(o => !o);
+    }
+
     async function connect() {
+        // Connected with a key before, and there is no signing in here: a new key is the way back.
+        if ((refused || oneWay) && !signInAvailable && apiKeyAvailable) { toggleKey(); return; }
         if (!signInAvailable) {
             setError(t("Signing in at intervals.icu isn't set up on this Bloom yet."));
             return;
@@ -77,7 +88,7 @@ function IntervalsIcuCard({ onSynced }: {
         try {
             const { imported } = await syncIntervalsIcu();
             setNotice(imported === 0 ? t("Already up to date.") : tn(imported, "{count} new workout.", "{count} new workouts."));
-            onSynced();
+            onSynced?.();
         } catch (e) {
             setRefused((e as { status?: number })?.status === 409);
             setError((e as { error?: string })?.error ?? t("Sync failed. Try again, or connect intervals.icu again."));
@@ -94,6 +105,7 @@ function IntervalsIcuCard({ onSynced }: {
             await disconnectIntervalsIcu();
             setStatus({ ...status!, connected: false, athleteName: null, connectedAt: null });
             setRefused(false);
+            setOpen(false);
         } catch {
             setError(t("Couldn't disconnect intervals.icu."));
         } finally {
@@ -101,32 +113,29 @@ function IntervalsIcuCard({ onSynced }: {
         }
     }
 
-    const connectButtons = (label: string) => <>
-        {apiKeyAvailable && <Button ref={keyButton} size="sm" variant={refused && !signInAvailable ? "primary" : "ghost"}
-            aria-haspopup="dialog" aria-expanded={keyOpen} onClick={() => { setError(null); setKeyOpen(o => !o); }}>{t("Use API key")}</Button>}
-        <Button size="sm" variant={refused && signInAvailable ? "primary" : "secondary"} onClick={connect}>{label}</Button>
+    const messages = <>
+        {error && <div className="error-banner">{error}</div>}
+        {notice && <p className="profile-ok" role="status">{notice}</p>}
     </>;
-
     return (
         <>
-            <SettingRow icon={<span className="app-logo intervals-icu" aria-hidden><IntervalsIcuLogo /></span>}
-                label="intervals.icu"
-                hint={status.connected
-                    ? `${status.connectedAt ? t("Connected {date}", { date: when(status.connectedAt) }) : t("Connected")} · ${t("syncs every 15 min")}`
-                    : t("Runs, rides and routes")}
-                control={status.connected ? <>
-                    {refused
-                        ? connectButtons(t("Reconnect"))
-                        : <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy} onClick={sync}>{t("Sync now")}</Button>}
-                    <Button size="sm" variant="danger-ghost" disabled={busy} onClick={disconnect}>{t("Disconnect")}</Button>
-                </> : connectButtons(t("Connect"))} />
-            {keyOpen && <IntervalsIcuKeySheet anchor={keyButton} onConnected={connectedWithKey} onClose={() => setKeyOpen(false)} />}
-            {error && <div className="error-banner">{error}</div>}
-            {status.connected && (
-                <SourceInboxRules id="intervals-icu" mode={status.inboxMode} minMinutes={status.inboxMinMinutes}
-                    categories={status.inboxCategories} onSave={setIntervalsIcuInboxRules} />
-            )}
-            {notice && <p className="profile-ok" role="status">{notice}</p>}
+            <AppRow name="intervals.icu" logo={<span className="app-logo intervals-icu" aria-hidden><IntervalsIcuLogo /></span>} connected={status.connected}
+                brings={t("Runs, rides and routes")} mode={status.inboxMode} lost={refused} onConnect={connect} connectRef={connectButton}
+                otherWay={apiKeyAvailable && !oneWay && <Button ref={keyButton} size="sm" variant="ghost" aria-haspopup="dialog" aria-expanded={keyOpen} onClick={toggleKey}>{t("API key")}</Button>}
+                open={open} onOpen={setOpen}>
+                <SourceInboxRules id="intervals-icu" mode={status.inboxMode} minMinutes={status.inboxMinMinutes} categories={status.inboxCategories} everydayRules={status.everydayRules}
+                    onSave={async next => {
+                        await setIntervalsIcuInboxRules(next);
+                        setStatus(s => s && { ...s, inboxMode: next.mode, inboxMinMinutes: next.minMinutes, inboxCategories: next.categories, everydayRules: next.everydayRules ?? s.everydayRules });
+                    }} />
+                {!refused && <SettingRow label={t("Sync")} hint={t("Every 15 min")}
+                    control={<Button size="sm" variant="soft" busy={busy} onClick={sync}>{t("Sync now")}</Button>} />}
+                <SettingRow label={status.athleteName || t("Connected")} hint={status.connectedAt ? t("Connected {date}", { date: when(status.connectedAt) }) : undefined}
+                    control={<Button size="sm" variant="danger-ghost" disabled={busy} onClick={disconnect}>{t("Disconnect")}</Button>} />
+                {messages}
+            </AppRow>
+            {keyOpen && <IntervalsIcuKeySheet anchor={status.connected || oneWay ? connectButton : keyButton} onConnected={connectedWithKey} onClose={() => setKeyOpen(false)} />}
+            {!open && messages}
         </>
     );
 }

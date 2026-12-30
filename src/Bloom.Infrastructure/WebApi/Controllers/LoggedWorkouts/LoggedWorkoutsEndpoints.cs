@@ -16,7 +16,7 @@ public static class LoggedWorkoutsEndpoints
 
         logGroup.MapGet("", GetUserLoggedWorkoutsController.Invoke)
             .WithName(nameof(GetUserLoggedWorkoutsController))
-            .WithDescription("Get workout logs for the authenticated user. Optionally filter by name, date range (from/to), and gear used.");
+            .WithDescription("Get workout logs for the authenticated user. Optionally filter by name, date range (from/to), gear used, and kind (workouts only when left out; Everyday or All).");
 
         logGroup.MapGet("/{LoggedWorkoutId:guid}", FindLoggedWorkoutByIdController.Invoke)
             .WithName(nameof(FindLoggedWorkoutByIdController))
@@ -45,6 +45,10 @@ public static class LoggedWorkoutsEndpoints
         logGroup.MapPut("/{LoggedWorkoutId:guid}/session-rpe", RateLoggedWorkoutSessionController.Invoke)
             .WithName(nameof(RateLoggedWorkoutSessionController))
             .WithDescription("Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating.");
+
+        logGroup.MapPut("/{LoggedWorkoutId:guid}/kind", SetWorkoutKindController.Invoke)
+            .WithName(nameof(SetWorkoutKindController))
+            .WithDescription("Switch a log between a workout and everyday activity, which never counts as a workout.");
 
         logGroup.MapGet("/{LoggedWorkoutId:guid}/heart-rate", GetWorkoutHeartRateController.Invoke)
             .WithName(nameof(GetWorkoutHeartRateController))

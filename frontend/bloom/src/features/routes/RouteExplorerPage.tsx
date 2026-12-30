@@ -234,7 +234,7 @@ export default function RouteExplorerPage() {
     const cardioOn = useFeature("cardio");
     const { settled } = usePreferences();
     // Off = hidden and no fetching: the explorer component (which loads the data) never mounts.
-    if (!cardioOn) return <ModuleOffPage title={t("Route explorer")} />;
+    if (!cardioOn) return <ModuleOffPage setting="cardio" title={t("Route explorer")} />;
     return (
         <div className="route-explorer">
             <HeaderComponent

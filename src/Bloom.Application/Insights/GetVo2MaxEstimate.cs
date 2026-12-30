@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Routes;
 using Bloom.Domain.Health;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -40,7 +41,7 @@ public class GetVo2MaxEstimate(IUnitOfWork uow, ICurrentUser currentUser) : IUse
 
         // A day of slack, for a client whose clock isn't the stored time zone.
         var to = DateOnly.FromDayNumber(Math.Min(input.Today.DayNumber + 1, DateOnly.MaxValue.DayNumber));
-        var routes = await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, ct);
+        var routes = await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, WorkoutKinds.Workout, ct);
         var zone = LocalDays.ZoneOf(user.Value);
         var best = routes
             .Select(r => (Route: r, Date: LocalDays.Of(r.StartedAt, zone)))

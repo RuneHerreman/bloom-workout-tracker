@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.HealthSources;
 
-/// <param name="Steps">Days of steps created or updated.</param>
+/// <param name="Steps">Days of steps and active minutes created or updated.</param>
 /// <param name="Sleep">Sleeps created or updated.</param>
 /// <param name="Heart">Days of heart metrics created or updated.</param>
 /// <param name="Body">Days of the body log (weight, body fat) created or updated.</param>
@@ -128,6 +128,48 @@ public class HealthDataImporter(
         await uow.Do(ct);
     }
 
+    /// <summary>How far back <see cref="BackfillActiveMinutes"/> reads.</summary>
+    public const int ActiveMinutesBackfillDays = 730;
+    /// <summary>Days per save while backfilling active minutes.</summary>
+    public const int ActiveMinutesChunkDays = 56;
+
+    /// <summary>
+    /// Once per connection: the active minutes of days whose steps were imported before Bloom read them (#394). Days the
+    /// source has none for stay without; a new connection has them all already.
+    /// </summary>
+    public async Task BackfillActiveMinutes(ActivitySourceConnection conn, IUnitOfWork uow, CancellationToken ct)
+    {
+        if (conn.ActiveMinutesBackfilled) return;
+        var client = healthSources.Named(conn.Source);
+        var today = HealthAccess.Today();
+        var missing = (await uow.Repo<IDailyActivityRepository>().ForUser(conn.UserId, today.AddDays(-ActiveMinutesBackfillDays), today, ct))
+            .Where(a => a.Source == client.Origin && a.Steps is not null && a.ActiveMinutes is null).Select(a => a.Date).ToList();
+        if (missing.Count > 0)
+        {
+            using var _ = await OneAtATime(conn, ct);
+            var token = await EnsureValidToken(conn, uow, ct);
+            for (var from = missing.Min(); from <= missing.Max(); from = from.AddDays(ActiveMinutesChunkDays))
+            {
+                try
+                {
+                    var minutes = await client.GetDailyActiveMinutes(token, from, from.AddDays(ActiveMinutesChunkDays), ct);
+                    await HealthRecordStore.DailyActivity(client.Origin, conn.UserId, [], minutes, uow, ct);
+                }
+                catch (HealthSourceApiException ex)
+                {
+                    // Try again next sync rather than mark it done with days still missing.
+                    logger.LogWarning("Active minutes not backfilled | User: {UserId} - {Reason}", conn.UserId, ex.Message);
+                    return;
+                }
+                await uow.Do(ct);
+            }
+            logger.LogInformation("Active minutes backfilled | User: {UserId} - Days: {Days}", conn.UserId, missing.Count);
+        }
+        conn.MarkActiveMinutesBackfilled();
+        await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
+        await uow.Do(ct);
+    }
+
     /// <summary>One import per person and source: a second one waits, then finds what the first saved.</summary>
     private static async Task<IDisposable> OneAtATime(ActivitySourceConnection conn, CancellationToken ct)
     {
@@ -150,7 +192,7 @@ public class HealthDataImporter(
         var token = await EnsureValidToken(conn, uow, ct);
         var end = to.AddDays(1);
 
-        var steps = what.HasFlag(HealthData.Steps) ? await ImportSteps(client, conn.UserId, token, from, end, uow, ct) : 0;
+        var steps = what.HasFlag(HealthData.Steps) ? await ImportDailyActivity(client, conn.UserId, token, from, end, uow, ct) : 0;
         var sleep = what.HasFlag(HealthData.Sleep) ? await ImportSleep(client, conn.UserId, token, from, end, uow, ct) : 0;
         var heart = what.HasFlag(HealthData.Heart) ? await ImportHeart(client, conn.UserId, token, from, end, uow, ct) : 0;
         var body = what.HasFlag(HealthData.Body) ? await ImportBody(client, conn.UserId, token, from, end, uow, ct) : 0;
@@ -316,8 +358,14 @@ public class HealthDataImporter(
         return true;
     }
 
-    private static async Task<int> ImportSteps(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct) =>
-        await HealthRecordStore.Steps(client.Origin, userId, await client.GetDailySteps(token, from, end, ct), uow, ct);
+    private async Task<int> ImportDailyActivity(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
+    {
+        var steps = await client.GetDailySteps(token, from, end, ct);
+        // Active minutes come in small windows, so not for the decades before the first day anything was worn.
+        var first = steps.Where(s => s.Steps > 0).Select(s => (DateOnly?)s.Date).Min();
+        var minutes = first is { } start ? await Extra(() => client.GetDailyActiveMinutes(token, start, end, ct), "active minutes") : [];
+        return await HealthRecordStore.DailyActivity(client.Origin, userId, steps, minutes, uow, ct);
+    }
 
     private async Task<int> ImportSleep(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
     {
@@ -340,7 +388,7 @@ public class HealthDataImporter(
     }
 
     /// <summary>The optional daily types: one that fails (or that the source doesn't answer as expected) only leaves its numbers out.</summary>
-    private async Task<IReadOnlyList<DailyHealthValue>> Extra(Func<Task<IReadOnlyList<DailyHealthValue>>> fetch, string what)
+    private async Task<IReadOnlyList<T>> Extra<T>(Func<Task<IReadOnlyList<T>>> fetch, string what)
     {
         try
         {

@@ -3,6 +3,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Health;
 using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 
@@ -64,7 +65,7 @@ public class PlanWeek(
         // Days are the person's own, as everywhere else in Bloom.
         var zone = LocalDays.ZoneOf(user);
 
-        var workouts = await workoutsQuery.FetchWhen(userId, ct);
+        var workouts = await workoutsQuery.FetchWhen(userId, WorkoutKinds.Workout, ct);
         var trainedDays = workouts.Select(w => LocalDays.Of(w.LoggedAt, zone)).Where(d => d >= monday && d <= sunday).ToHashSet();
         var first = trainedDays.Contains(today) ? today.AddDays(1) : today;
         var weekDays = Days(first, sunday);
@@ -74,7 +75,7 @@ public class PlanWeek(
         var low = (await readiness.Execute(new GetSessionReadinessInput(today), ct)).Low;
 
         var templates = (await templatesQuery.Fetch(t => t.UserId == userId, ct)).Where(t => t.TemplateExercises.Count > 0).ToList();
-        var sets = await setsQuery.Fetch(userId, now - Lookback, ct);
+        var sets = await setsQuery.Fetch(userId, WorkoutKinds.Workout, now - Lookback, ct);
         var ids = templates.SelectMany(t => t.TemplateExercises.Select(e => e.ExerciseId)).Concat(sets.Select(s => s.ExerciseId)).Distinct().ToList();
         var muscles = (await exerciseQuery.Fetch(e => ids.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId), ct))
             .ToDictionary(e => e.Id, e => e.TargetMuscles);

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -34,7 +35,8 @@ public sealed record ImportWorkoutBody(
     [Required] DateTime LoggedAt,
     [Required] List<ImportExerciseBody> Exercises,
     [MaxLength(2000)] string? Note = null,
-    [MaxLength(100)] string? SourceId = null
+    [MaxLength(100)] string? SourceId = null,
+    WorkoutKind Kind = WorkoutKind.Workout
 );
 
 public sealed record ImportExerciseBody(
@@ -86,7 +88,8 @@ public static class ImportLoggedWorkoutsController
                 e.Group is { } g ? new ExerciseGroupInput(g.Letter, g.Position) : null
             )).ToList(),
             w.Note,
-            w.SourceId
+            w.SourceId,
+            w.Kind
         )).ToList(), request.Body.FileName, request.Body.CreatedExerciseIds, request.Body.CreatedTemplateIds,
             request.Body.Body?.Select(b => new ImportBodyInput(b.Date, b.WeightKg, b.BodyFatPct)).ToList());
 

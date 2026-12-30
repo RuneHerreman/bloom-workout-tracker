@@ -29,6 +29,8 @@ internal static class PreferencesJson
         ProgressPhotosModule = p.ProgressPhotosModule,
         LeaderboardModule = p.LeaderboardModule,
         ProgramsModule = p.ProgramsModule,
+        EverydayActivityModule = p.EverydayActivityModule,
+        SickDaysModule = p.SickDaysModule,
         Insights = p.Insights,
         MutedInsightTopics = p.MutedInsightTopics.OrderBy(t => t).ToList(),
         Predictions = p.Predictions,
@@ -47,16 +49,18 @@ internal static class PreferencesJson
         NutrientTargets = p.NutrientTargets,
         SessionRpePrompt = p.SessionRpePrompt,
         ReadinessCheckIn = p.ReadinessCheckIn,
+        AskAboutSickDays = p.AskAboutSickDays,
         QuickLog = p.QuickLog,
         TrackDistance = p.TrackDistance,
         VoiceInput = p.VoiceInput,
+        EverydayInLogbook = p.EverydayInLogbook,
         RecentFoodsFirst = p.RecentFoodsFirst,
         DescribeMeal = p.DescribeMeal,
         DetailedNutrients = p.DetailedNutrients,
         FoodTimelineFrom = p.FoodTimelineFrom,
         FoodTimelineTo = p.FoodTimelineTo,
         MealsPerDay = p.MealsPerDay,
-        FoodCountry = p.FoodCountry,
+        FoodCountries = p.FoodCountries,
         WaterTracking = p.WaterTracking,
         WaterGoalMl = p.WaterGoalMl,
         LoadStyle = p.LoadStyle,
@@ -71,6 +75,7 @@ internal static class PreferencesJson
         RecoverySpeed = p.RecoverySpeed,
         SleepTiming = p.SleepTiming,
         UnusualNights = p.UnusualNights,
+        LastingChanges = p.LastingChanges,
         ReadinessSwaps = p.ReadinessSwaps,
         PeerComparison = p.PeerComparison,
         WeeklyRecapEmail = p.WeeklyRecapEmail,
@@ -89,8 +94,15 @@ internal static class PreferencesJson
     public static UserPreferences Deserialize(string json)
     {
         var changes = JsonSerializer.Deserialize<PreferenceChanges>(json, Options);
-        return changes is null ? UserPreferences.Default : UserPreferences.Default.Apply(changes);
+        if (changes is null) return UserPreferences.Default;
+        // Rows from before several countries could be picked hold one, or "" for none.
+        if (changes.FoodCountries is null && json.Contains("\"FoodCountry\"", StringComparison.Ordinal)
+            && JsonSerializer.Deserialize<OneCountry>(json) is { FoodCountry: { Length: > 0 } country })
+            changes = changes with { FoodCountries = [country] };
+        return UserPreferences.Default.Apply(changes);
     }
+
+    private sealed record OneCountry(string? FoodCountry);
 
     public static readonly ValueConverter<UserPreferences, string> Converter = new(p => Serialize(p), s => Deserialize(s));
 

@@ -1,10 +1,9 @@
 import ActivityPicker from "./ActivityPicker.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import type { BodyEntry } from "../../body/api.ts";
 import type { LoggedWorkout } from "../../logbook/api.ts";
 import type { Sex, User } from "../../auth/api.ts";
-import { getMe, peekMe, updateMe, updateSex } from "../../auth/api.ts";
+import { getMe, patchMe, peekMe, updateSex } from "../../auth/api.ts";
 import { getBody, peekBody, localToday, formatEntryDate } from "../../body/api.ts";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
 import { buildSeries, dayIndex } from "../../insights/bodySeries.ts";
@@ -28,6 +27,7 @@ import Card from "../../../components/ui/Card.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import Field from "../../../components/ui/Field.tsx";
 import Input from "../../../components/ui/Input.tsx";
+import DatePicker from "../../../components/ui/DatePicker.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import UsePlanButton from "./UsePlanButton.tsx";
@@ -149,6 +149,7 @@ function MacroPage() {
     }, []);
     /** Picked here; null = what your profile says. Nothing on this page changes your profile until you save it. */
     const [pickedSex, setPickedSex] = useState<Sex | null>(null);
+    const [pickedBirth, setPickedBirth] = useState<string | null>(null);
     const [profileSaving, setProfileSaving] = useState<"busy" | "failed" | null>(null);
     const [measured, setMeasured] = useState<{ kcal: number; quality: string } | null>(null);
     const [currentKcal, setCurrentKcal] = useState<number | null>(null);
@@ -178,7 +179,7 @@ function MacroPage() {
         return weeklyRate(weightSeries.filter(p => p.day >= since).map(p => ({ day: p.day, kg: p.raw })));
     }, [weightSeries]);
     const recentWeights = useMemo(() => weightSeries.filter(p => p.day >= today - HISTORY_DAYS), [weightSeries, today]);
-    const birthDate = user?.birthDate;
+    const birthDate = pickedBirth ?? user?.birthDate;
     const age = useMemo(() => {
         if (!birthDate) return null;
         const [y, m, d] = birthDate.split("-").map(Number);
@@ -201,7 +202,7 @@ function MacroPage() {
     useEffect(() => {
         if (!nutritionOn) return;
         const day = localToday();
-        getExpenditure(day).then(e => setMeasured(e && e.quality !== "Formula" ? { kcal: e.kcal, quality: e.quality } : null)).catch(() => {});
+        getExpenditure(day).then(e => setMeasured(e?.kcal != null && e.quality !== "Formula" ? { kcal: e.kcal, quality: e.quality } : null)).catch(() => {});
         getTargets(day).then(thing => setCurrentKcal(thing.targets?.kcal ?? null)).catch(() => {});
     }, [nutritionOn]);
 
@@ -220,15 +221,11 @@ function MacroPage() {
         if (!user) return;
         setProfileSaving("busy");
         try {
-            if (heightChanged) {
-                await updateMe({
-                    email: user.email, username: user.username, firstName: user.firstName, lastName: user.lastName,
-                    weight: user.weight, height: h!, activeDays: user.activeDays, birthDate: user.birthDate,
-                });
-            }
+            if (heightChanged || birthChanged) await patchMe({ ...(heightChanged ? { height: Math.round(h!) } : {}), ...(birthChanged ? { birthDate: pickedBirth } : {}) });
             if (sexChanged) await updateSex(sex);
             setUser(await getMe());
             setPickedSex(null);
+            setPickedBirth(null);
             setProfileSaving(null);
         } catch {
             setProfileSaving("failed");
@@ -269,6 +266,7 @@ function MacroPage() {
         measuredKcal: measured?.kcal ?? null,
     });
     const sexChanged = !!user && sex !== (user.sex ?? null);
+    const birthChanged = !!user && !!pickedBirth && pickedBirth !== user.birthDate;
     const heightChanged = !!user && h !== null && h >= 50 && h <= 300 && h !== user.height;
 
     const missing = !w ? t("your weight") : !h ? t("your height") : !age ? t("your date of birth") : !plan ? t("your sex, or a body fat reading") : null;
@@ -296,7 +294,7 @@ function MacroPage() {
         : t("Optional. Bloom moves you to maintenance once you're there.");
 
     // Only open by itself when a number is missing that the target can't do without.
-    const youMissing = !!user && !plan;
+    const youMissing = !!user && (!plan || !user.birthDate);
     const showYouFields = editingYou || youMissing;
 
     return (
@@ -337,15 +335,15 @@ function MacroPage() {
                                     <Segmented label={t("Sex")} fill value={sex ?? ""} onChange={v => setPickedSex(v as Sex)}
                                         options={[{ value: "Male", label: t("Male") }, { value: "Female", label: t("Female") }]} />
                                 </Field>
+                                {!user?.birthDate && <Field label={t("Date of birth")} wide><DatePicker birth value={pickedBirth ?? ""} max={localToday()} onChange={setPickedBirth} /></Field>}
                             </div>
                         )}
-                        {(sexChanged || heightChanged) && (
+                        {(sexChanged || heightChanged || birthChanged) && (
                             <div className="tool-you-save">
                                 {profileSaving === "failed" && <span className="ui-field-hint error" role="alert">{t("Couldn't save. Try again.")}</span>}
                                 <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>{t("Save to profile")}</Button>
                             </div>
                         )}
-                        {age === null && <p className="ui-field-hint">{t("Add your date of birth in your")}{" "}<Link to="/profile/body">{t("profile")}</Link>.</p>}
                     </div>
 
                     <Field label={t("Goal")}>

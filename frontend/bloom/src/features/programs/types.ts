@@ -24,7 +24,12 @@ export interface ProgramChangeData {
     date: string;
     /** The day it moved to; null = skipped. */
     to: string | null;
+    /** Skipped for being sick. */
+    sick?: boolean;
 }
+
+/** From this Monday on, the program is that many weeks behind the calendar (after being sick). */
+export interface ProgramShiftData { from: string; weeks: number }
 
 export interface ProgramData {
     id: string;
@@ -32,6 +37,8 @@ export interface ProgramData {
     days: ProgramDayData[];
     weeks: ProgramWeekData[];
     changes: ProgramChangeData[];
+    /** Not in an answer kept offline from before #395. */
+    shifts?: ProgramShiftData[];
     startDate: string | null;
     repeats: boolean;
     /** The race (Cardio fuel) the program is aimed at. */
@@ -54,6 +61,15 @@ export interface SetProgramStartOutput {
 
 export interface MoveProgramWorkoutOutput {
     program: ProgramData;
+}
+
+export interface SkipProgramWorkoutsOutput {
+    program: ProgramData;
+}
+
+export interface SkipProgramWorkoutsBody {
+    /** The days the workouts were planned on. */
+    dates: string[];
 }
 
 export interface CreateProgramBody {

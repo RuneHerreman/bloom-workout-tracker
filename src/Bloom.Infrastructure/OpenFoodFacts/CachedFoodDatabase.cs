@@ -12,11 +12,11 @@ public sealed class CachedFoodDatabase(IFoodDatabase inner, IMemoryCache cache) 
     private static readonly TimeSpan SearchLifetime = TimeSpan.FromHours(1);
     private static readonly TimeSpan ProductLifetime = TimeSpan.FromDays(1);
 
-    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, IReadOnlyList<string>? countries = null, string? language = null, CancellationToken ct = default)
     {
-        var key = $"food-db:search:{limit}:{country}:{query.Trim().ToLowerInvariant()}";
+        var key = $"food-db:search:{limit}:{string.Join(',', (countries ?? []).Order(StringComparer.Ordinal))}:{query.Trim().ToLowerInvariant()}";
         if (cache.TryGetValue(key, out FoodSearchResult? hit) && hit is not null) return hit;
-        var found = await inner.Search(query, limit, country, language, ct);
+        var found = await inner.Search(query, limit, countries, language, ct);
         if (!found.Incomplete) cache.Set(key, found, SearchLifetime);
         return found;
     }

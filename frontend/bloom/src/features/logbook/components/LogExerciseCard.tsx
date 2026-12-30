@@ -9,14 +9,17 @@ import { bestLoggedKg, weightDoubt } from "../weightDoubt.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import Button from "../../../components/ui/Button.tsx";
 import LogSortableSetRow, { type LogRowItem } from "./LogSortableSetRow.tsx";
-import { parseGpx, formatDuration, prefillSetFromGpx, type GpxStats } from "../gpxUtils.ts";
+import { isFit, parseGpx, formatDuration, clearPrefill, prefillSetFromGpx, type GpxStats } from "../gpxUtils.ts";
+import { fitKey, fitSummary, peekFit } from "../trackFile.ts";
+import { useLoad } from "../../insights/metric/useLoad.ts";
+import AttachTrack from "./AttachTrack.tsx";
 import { workingSetNumbers, duplicateSet, defaultSet } from "../logbookUtils.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
-import { Plus as PlusIcon, GripVertical, X, MapPin, StickyNote, Link2, ArrowLeftRight } from "../../../components/icons/index.tsx";
+import { Plus as PlusIcon, Activity, GripVertical, Upload, X, MapPin, StickyNote, Link2, ArrowLeftRight } from "../../../components/icons/index.tsx";
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
@@ -25,6 +28,8 @@ import { parseDuration } from "../../templates/templateUtils.ts";
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 import RoutePreview from "./RoutePreview.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
+import InjuryFlag from "../../injuries/InjuryFlag.tsx";
+import type { InjuryFlagData } from "../../injuries/useInjuryFlags.ts";
 import {t} from "../../../i18n/index.ts";
 
 interface LogExerciseCardProps {
@@ -33,7 +38,9 @@ interface LogExerciseCardProps {
     exerciseInfo?: Exercise;
     onSetsChange: (exerciseOrder: number, sets: LoggedSet[]) => void;
     onDelete: (exerciseOrder: number) => void;
-    onGpxChange?: (exerciseOrder: number, gpxData: string | null) => void;
+    /** `startedAt`: when the file says it began, if it was read by the server. */
+    onGpxChange?: (exerciseOrder: number, gpxData: string | null, startedAt?: string) => void;
+    onOpenLog?: (id: string, changed: boolean) => void;
     onNoteChange?: (exerciseOrder: number, note: string) => void;
     onGearChange?: (exerciseOrder: number, gear: string[]) => void;
     /** The user's gear closet, offered in the gear picker. */
@@ -45,14 +52,17 @@ interface LogExerciseCardProps {
     analysisTo?: string;
     /** It has a GPS track that is still on its way: the map's place is kept. */
     trackLoading?: boolean;
-    /** Its simplified line, drawn in that place until the track is in. */
-    trackLine?: string;
+    /** Its simplified line, drawn in that place until the track is in; null when it has none (no GPS), undefined while that isn't known. */
+    trackLine?: string | null;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
     onUnlink?: (exerciseOrder: number) => void;
     /** Left out: no swapping (a saved log). */
     onSwap?: (exerciseOrder: number) => void;
+    /** An injury says to avoid it: named on the card, with a way out. */
+    injury?: InjuryFlagData;
+    onLeaveOut?: (exerciseOrder: number) => void;
 }
 
 function RirHeader() {
@@ -104,11 +114,10 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, trackLoading = false, trackLine, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onOpenLog, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, trackLoading = false, trackLine, groupFlags, onLinkNext, onUnlink, onSwap, injury, onLeaveOut }: LogExerciseCardProps) {
     const { showToast } = useToast();
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useMountEffect(() => {
         if (!autoFocus) return;
@@ -126,6 +135,11 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
         setSeenGpx(exercise.gpxData);
         setGpxStats(parseGpx(exercise.gpxData));
     }
+    // A FIT file only says what is in it through the server; a saved log has its own analysis for that.
+    const fit = isFit(exercise.gpxData) ? exercise.gpxData : null;
+    const stored = !!analysisTo;
+    const fitRead = useLoad(fit && !stored ? fitKey(fit) : null, () => fitSummary(fit!), () => (fit ? peekFit(fit) : undefined));
+    const line = stored || !fit ? trackLine : fitRead.data?.line;
     const [noteOpen, setNoteOpen] = useState(() => !!exercise.note);
     const [noteAutoFocus, setNoteAutoFocus] = useState(false);
 
@@ -180,30 +194,20 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     // Gear is a cardio thing (shoes, bikes); other exercises only show it once something is attached.
     const showGear = !!onGearChange && (isCardio || gear.length > 0);
 
-    function handleGpxFile(e: React.ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-            const xml = ev.target?.result as string;
-            const stats = parseGpx(xml);
-            setGpxStats(stats);
-            onGpxChange?.(exercise.order, xml);
-            // A track is one session: fill the first set's empty distance/duration from it. With "Distance from GPS track"
-            // its distance replaces a typed one too, for a lone set (intervals share one track, as on the server).
-            const first = items[0];
-            if (isCardio && stats && first) {
-                const filled = prefillSetFromGpx(first.set, stats, preferences.loggingAids.trackDistance && items.length === 1);
-                if (filled.distance !== first.set.distance || filled.duration !== first.set.duration) {
-                    handleSetChange(first.id, filled);
-                }
-            }
-        };
-        reader.readAsText(file);
-        e.target.value = "";
+    function handleAttach(file: string, stats: GpxStats, startedAt?: string) {
+        setGpxStats(stats);
+        onGpxChange?.(exercise.order, file, startedAt);
+        // A track is one session: fill the first set's empty distance/duration from it. With "Distance from GPS track"
+        // its distance replaces a typed one too, for a lone set (intervals share one track, as on the server).
+        const first = items[0];
+        if (!isCardio || !first) return;
+        const filled = prefillSetFromGpx(first.set, stats, preferences.loggingAids.trackDistance && items.length === 1);
+        if (filled.distance !== first.set.distance || filled.duration !== first.set.duration) handleSetChange(first.id, filled);
     }
 
     function handleRemoveGpx() {
+        const first = items[0], stats = fit ? fitRead.data ?? gpxStats : gpxStats;
+        if (first && stats) handleSetChange(first.id, clearPrefill(first.set, stats));
         setGpxStats(null);
         onGpxChange?.(exercise.order, null);
     }
@@ -250,9 +254,10 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 </div>
                 {/* The track as a map under the exercise's name: one track or three, each sits with its exercise. */}
                 {/* One map for both, so the full track takes over from the line without the map being rebuilt. */}
-                {isCardio && cardioModule && (exercise.gpxData || trackLine) && <RoutePreview gpx={exercise.gpxData} line={trackLine} analysisTo={analysisTo} />}
-                {isCardio && cardioModule && trackLoading && !trackLine && <div className="log-route-preview" aria-busy="true"><Skeleton height="100%" /></div>}
+                {isCardio && cardioModule && (fit ? line : exercise.gpxData || line) && <RoutePreview gpx={fit ? null : exercise.gpxData} line={line ?? undefined} analysisTo={analysisTo} />}
+                {isCardio && cardioModule && trackLoading && line === undefined && <div className="log-route-preview" aria-busy="true"><Skeleton height="100%" /></div>}
             </header>
+            <InjuryFlag flag={injury} name={exerciseName} onSwap={onSwap && (() => onSwap(exercise.order))} onLeaveOut={onLeaveOut && (() => onLeaveOut(exercise.order))} />
             {noteOpen && onNoteChange && (
                 <ExerciseNote
                     value={exercise.note ?? ""}
@@ -308,20 +313,16 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     />
                 )}
                 {isCardio && cardioModule && !trackLoading && (
-                    gpxStats ? (
-                        // A draft has no analysis yet: the track's numbers, and the file can still go.
-                        !activityId ? (
+                    gpxStats || fit ? (
+                        // Not saved yet, so no analysis: the track's numbers, and the file can still go.
+                        !stored ? (
                             <div className="gpx-stats">
-                                <GpxSummary stats={gpxStats} />
-                                <button className="gpx-remove" onClick={handleRemoveGpx} aria-label={t("Remove GPX")}><X size={11} /></button>
+                                <GpxSummary stats={fit ? fitRead.data ?? gpxStats : gpxStats} indoor={!!fit && !line} />
+                                <button className="gpx-remove" onClick={handleRemoveGpx} aria-label={t("Remove file")}><X size={11} /></button>
                             </div>
-                        ) : null
-                    ) : (
-                        <>
-                            <input ref={fileInputRef} type="file" accept=".gpx,.tcx" style={{ display: "none" }} onChange={handleGpxFile} />
-                            <Button variant="ghost" icon={<MapPin size={14} />} onClick={() => fileInputRef.current?.click()}>{t("Attach GPX/TCX")}</Button>
-                        </>
-                    )
+                        // Without a map there is nothing above to open it from.
+                        ) : fit && line === null ? <Button variant="ghost" icon={<Activity size={14} />} to={analysisTo}>{t("Analysis")}</Button> : null
+                    ) : <AttachTrack activityId={activityId} onAttach={handleAttach} onOpenLog={onOpenLog} />
                 )}
             </section>
             {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
@@ -336,12 +337,14 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     );
 }
 
-/** What the attached GPS track recorded, on one line. */
-function GpxSummary({ stats }: { stats: GpxStats }) {
+/** What the attached file recorded, on one line; only that there is one while that isn't known (offline). */
+function GpxSummary({ stats, indoor }: { stats: GpxStats | null; indoor: boolean }) {
+    const Icon = indoor ? Activity : MapPin;
+    if (!stats) return <span className="gpx-values"><Upload size={14} className="gpx-stats-icon" aria-hidden /><span>{t("Activity file")}</span></span>;
     return (
         <span className="gpx-values">
-            <MapPin size={14} className="gpx-stats-icon" aria-hidden />
-            <span>{stats.distanceKm.toFixed(2)} km</span>
+            <Icon size={14} className="gpx-stats-icon" aria-hidden />
+            {stats.distanceKm > 0 && <span>{stats.distanceKm.toFixed(2)} km</span>}
             {stats.durationMs > 0 && <span>{formatDuration(stats.durationMs)}</span>}
             {stats.elevationGainM > 0 && <span title={t("Climb")}>+{Math.round(stats.elevationGainM)} m</span>}
         </span>

@@ -1,5 +1,6 @@
 using Aornis;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 
 namespace UnitTests.Application.Mocks;
@@ -63,12 +64,16 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
         return Task.FromResult<IReadOnlySet<string>>(existing);
     }
 
-    public Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default)
-        => Task.FromResult(_store.Values.Count(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to));
+    public Task<int> CountBetween(UserId userId, WorkoutKinds kinds, DateTime from, DateTime to, CancellationToken ct = default)
+        => Task.FromResult(_store.Values.Count(lw => lw.UserId == userId && kinds.Include(lw.Kind) && lw.LoggedAt >= from && lw.LoggedAt < to));
 
-    public Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, WorkoutKinds kinds, DateTime from, DateTime to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<LoggedWorkoutBrief>>([.. _store.Values
-            .Where(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to)
+            .Where(lw => lw.UserId == userId && kinds.Include(lw.Kind) && lw.LoggedAt >= from && lw.LoggedAt < to)
             .OrderBy(lw => lw.LoggedAt)
             .Select(lw => new LoggedWorkoutBrief(lw.Id.Value, lw.Name, lw.LoggedAt))]);
+
+    public Task<IReadOnlyList<ExternalLogBrief>> WithExternalId(UserId userId, WorkoutKinds kinds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ExternalLogBrief>>([.. _store.Values.Where(lw => lw.UserId == userId && kinds.Include(lw.Kind) && lw.ExternalId != null)
+            .Select(lw => new ExternalLogBrief(lw.Id.Value, lw.ExternalId!, lw.LoggedAt, lw.Activity?.ElapsedSeconds))]);
 }

@@ -33,14 +33,14 @@ public sealed class QueryTests(PostgresFixture db)
 
         await using var qctx = db.NewQueryContext();
         var userId = user.Id.Value;
-        var rows = await new FindLoggedWorkoutsQuery(qctx).Fetch(w => w.UserId == userId);
+        var rows = await new FindLoggedWorkoutsQuery(qctx).Fetch(WorkoutKinds.Workout, w => w.UserId == userId);
 
-        var trained = await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1), TimeZoneInfo.Utc);
+        var trained = await new TrainingDaysQuery(qctx).Fetch(userId, WorkoutKinds.Workout, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1), TimeZoneInfo.Utc);
         Assert.Equal([new DateOnly(2026, 11, 1)], trained);
 
         // 00:00 UTC is 01:00 in Brussels: the same day; the older workout stays out of the window either way.
         var brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
-        Assert.Equal([new DateOnly(2026, 11, 1)], await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1), brussels));
+        Assert.Equal([new DateOnly(2026, 11, 1)], await new TrainingDaysQuery(qctx).Fetch(userId, WorkoutKinds.Workout, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1), brussels));
         Assert.Equal(["Newer", "Older"], rows.Select(r => r.Name));
         Assert.Equal(exercise.Id.Value, Assert.Single(rows[0].LoggedExercises).ExerciseId);
     }
@@ -61,7 +61,7 @@ public sealed class QueryTests(PostgresFixture db)
 
         await using var qctx = db.NewQueryContext();
         var userId = user.Id.Value;
-        var row = Assert.Single(await new FindLoggedWorkoutsQuery(qctx).Fetch(w => w.UserId == userId));
+        var row = Assert.Single(await new FindLoggedWorkoutsQuery(qctx).Fetch(WorkoutKinds.Workout, w => w.UserId == userId));
 
         Assert.Equal(["B1", "B2", null], row.LoggedExercises.OrderBy(e => e.Order).Select(e => e.Group is null ? null : $"{e.Group.Letter}{e.Group.Position}"));
     }
@@ -83,7 +83,7 @@ public sealed class QueryTests(PostgresFixture db)
         });
 
         await using var qctx = db.NewQueryContext();
-        var history = await new TrainingHistoryQuery(qctx).Fetch(user.Id.Value, new DateTime(2026, 3, 9, 0, 0, 0, DateTimeKind.Utc));
+        var history = await new TrainingHistoryQuery(qctx).Fetch(user.Id.Value, WorkoutKinds.Workout, new DateTime(2026, 3, 9, 0, 0, 0, DateTimeKind.Utc));
 
         Assert.Equal("Before", Assert.Single(history.Workouts).Name);
         var mapped = Assert.Single(history.Exercises);
@@ -109,7 +109,7 @@ public sealed class QueryTests(PostgresFixture db)
         await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
 
         await using var qctx = db.NewQueryContext();
-        var sets = await new TrainingSetsQuery(qctx).Fetch(user.Id.Value, null);
+        var sets = await new TrainingSetsQuery(qctx).Fetch(user.Id.Value, WorkoutKinds.Workout, null);
 
         Assert.Equal(3, sets.Count);
         Assert.All(sets, s => Assert.Equal(new DateTime(2026, 11, 3, 7, 30, 0, DateTimeKind.Utc), s.LoggedAt));

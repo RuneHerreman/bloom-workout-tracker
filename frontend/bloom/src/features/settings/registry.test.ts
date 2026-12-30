@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyPatch, withDefaults } from "./api.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
-import { FOOD_REGIONS } from "./foodRegions.ts";
-import { SETTINGS, SETTING_GROUPS, isOn, patchFor, readSetting } from "./registry.ts";
+import { FOOD_REGIONS, HOME_COUNTRY } from "./foodRegions.ts";
+import { SETTINGS, isOn, patchFor, readSetting } from "./registry.ts";
 
 const allKeys = Object.entries(DEFAULT_PREFERENCES)
     .flatMap(([group, values]) => Object.keys(values).map(key => `${group}.${key}`))
@@ -16,14 +16,9 @@ describe("settings registry", () => {
         expect([...registered].sort()).toEqual([...allKeys].sort());
     });
 
-    it("puts every setting in a known group", () => {
-        const groups = new Set(SETTING_GROUPS.map(g => g.group));
-        expect(SETTINGS.every(s => groups.has(s.group))).toBe(true);
-    });
-
-    it("defaults: everything on except recap emails, the check-in, adjusted suggestions and weights on templates", () => {
+    it("defaults: everything on except recap emails, the check-in, the leaderboard, adjusted suggestions and weights on templates", () => {
         const optIn = ["feedback.peerComparison", "notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail", "notifications.checkInEmail", "notifications.connectionProblems",
-            "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "feedback.stepAdjustedTargets", "loggingAids.describeMeal", "privacy.hideSensitiveNumbers",
+            "prompts.readinessCheckIn", "prompts.askAboutSickDays", "feedback.adjustedWeightSuggestions", "feedback.stepAdjustedTargets", "loggingAids.describeMeal", "loggingAids.everydayInLogbook", "privacy.hideSensitiveNumbers", "privacy.showOnLeaderboard",
             "feedback.fillHeartRateGaps", "feedback.setHeartRate", "feedback.templateWeightSuggestions", "feedback.unusualNights"];
         for (const def of SETTINGS) {
             const value = readSetting(DEFAULT_PREFERENCES, def);
@@ -43,11 +38,11 @@ describe("settings registry", () => {
         expect([DEFAULT_PREFERENCES.loggingAids.foodTimelineFrom, DEFAULT_PREFERENCES.loggingAids.foodTimelineTo]).toEqual([6, 23]);
     });
 
-    it("food region: Bloom default, and every pickable region is a known country", () => {
-        expect(DEFAULT_PREFERENCES.loggingAids.foodCountry).toBe("");
-        const def = SETTINGS.find(s => s.key === "foodCountry")!;
-        expect(def.options!.slice(1).map(o => o.value)).toEqual(FOOD_REGIONS.map(r => r.tag));
-        expect(patchFor(def, "en:france")).toEqual({ loggingAids: { foodCountry: "en:france" } });
+    it("food countries: none picked by default, which stands for a country that can be picked", () => {
+        expect(DEFAULT_PREFERENCES.loggingAids.foodCountries).toEqual([]);
+        expect(FOOD_REGIONS.map(r => r.tag)).toContain(HOME_COUNTRY);
+        const def = SETTINGS.find(s => s.key === "foodCountries")!;
+        expect(patchFor(def, ["en:france", "en:spain"])).toEqual({ loggingAids: { foodCountries: ["en:france", "en:spain"] } });
     });
 
     it("patches one setting without touching the others", () => {

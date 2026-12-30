@@ -14,6 +14,8 @@ import { createSwrCache } from "../../utils/swrCache.ts";
 import { useSwr } from "../../utils/useSwr.ts";
 import { activeProgram, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { ProgramData } from "./types.ts";
+import { useSickPeriods, useSickVersion } from "../sick-days/api.ts";
+import { sickBetween } from "../sick-days/sickDays.ts";
 import "./programs.css";
 import {t} from "../../i18n/index.ts";
 
@@ -38,6 +40,8 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
     const date = localToday();
     // Bumped after a move or skip, so the card asks again.
     const [version, setVersion] = useState(0);
+    const sickVersion = useSickVersion();
+    const sick = useSickPeriods();
     const { data, failed } = useSwr(programCache, on ? lastUser()?.id : undefined, async (): Promise<ProgramDay> => {
         const [programs, templates, logs] = await Promise.all([getPrograms(), getTemplates(), getLogs()]);
         const program = activeProgram(programs), week = program && weekOf(program, date);
@@ -50,7 +54,7 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
             program, week: week.number, deload: week.plan.deload, slots, missed,
             templates: templates.filter(entry => [...slots, ...missed].some(s => s.templateId === entry.id)),
         } };
-    }, [date, version]);
+    }, [date, version, sickVersion]);
     // Yesterday's answer, kept by a tab that stayed open, says nothing about today.
     const known = data?.on === date ? data : undefined;
     const ready = !!known || failed;
@@ -68,7 +72,8 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
     return (
         <section className="up-next program-today" aria-label={t("Today's program")}>
             <p className="up-next-label">{[t("Week {week}/{length}", { week: today.week, length }), today.deload ? t("Deload") : ""].filter(Boolean).join(" · ")}</p>
-            {today.missed.map(slot => (
+            {/* While sick, the sick card is where they're skipped. */}
+            {today.missed.filter(slot => !sickBetween(sick, slot.date, slot.date)).map(slot => (
                 <div key={slot.plannedOn} className="program-nudge" role="group" aria-label={t("Yesterday's session")}>
                     <p className="program-muted">{t("You didn't do “{name}” yesterday.", { name: nameOf(slot) || t("Template deleted") })}</p>
                     <div className="program-nudge-actions">

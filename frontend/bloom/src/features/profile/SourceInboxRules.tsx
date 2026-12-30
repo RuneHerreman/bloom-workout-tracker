@@ -7,10 +7,19 @@ import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
-import type { InboxMode } from "../google-health/api.ts";
+import type { EverydayRuleData, InboxMode } from "../google-health/api.ts";
+import { useFeature } from "../../context/PreferencesContext.tsx";
+import { CATEGORIES, categoryLabel } from "../activity-inbox/inboxFilters.ts";
+import EverydayRules from "./EverydayRules.tsx";
 import {t} from "../../i18n/index.ts";
 
-export interface InboxRules { mode: InboxMode; minMinutes: number; categories: string[] }
+export interface InboxRules {
+    mode: InboxMode;
+    minMinutes: number;
+    categories: string[];
+    /** Left out when saving keeps them. */
+    everydayRules?: EverydayRuleData[];
+}
 
 const MODES: { value: InboxMode; label: string }[] = [
     { value: "Inbox", label: t("Ask me") },
@@ -18,17 +27,8 @@ const MODES: { value: InboxMode; label: string }[] = [
     { value: "Off", label: t("Don't fetch") },
 ];
 
-const CATEGORIES = [
-    { value: "running", label: t("Running") },
-    { value: "cycling", label: t("Cycling") },
-    { value: "walking", label: t("Walking") },
-    { value: "swimming", label: t("Swimming") },
-    { value: "strength", label: t("Strength") },
-    { value: "other", label: t("Other") },
-];
-
 /** What happens to the workouts a connected app reports (Google Health, Strava, intervals.icu). Saved as soon as it changes. */
-function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, categories: initialCategories, onSave }: InboxRules & {
+function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, categories: initialCategories, everydayRules: initialEveryday, onSave }: InboxRules & {
     /** Tells the rows of several apps apart. */
     id: string;
     onSave: (rules: InboxRules) => Promise<void>;
@@ -36,10 +36,16 @@ function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, c
     const [mode, setMode] = useState(initialMode);
     const [minMinutes, setMinMinutes] = useState(initialMinutes);
     const [categories, setCategories] = useState(initialCategories);
+    const [everydayRules, setEverydayRules] = useState(initialEveryday ?? []);
+    const everydayOn = useFeature("everydayActivity");
     const [error, setError] = useState<string | null>(null);
 
-    async function save(next: { mode?: InboxMode; minMinutes?: number; categories?: string[] }) {
-        const rules = { mode: next.mode ?? mode, minMinutes: next.minMinutes ?? minMinutes, categories: next.categories ?? categories };
+    async function save(next: Partial<InboxRules>) {
+        const rules: InboxRules = { mode: next.mode ?? mode, minMinutes: next.minMinutes ?? minMinutes, categories: next.categories ?? categories };
+        if (next.everydayRules) {
+            rules.everydayRules = next.everydayRules;
+            setEverydayRules(next.everydayRules);
+        }
         setMode(rules.mode);
         setMinMinutes(rules.minMinutes);
         setCategories(rules.categories);
@@ -56,13 +62,13 @@ function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, c
 
     const rulesButton = useRef<HTMLButtonElement>(null);
     const [rulesOpen, setRulesOpen] = useState(false);
-    const kinds = categories.length === 0 ? t("every kind") : categories.map(c => CATEGORIES.find(x => x.value === c)?.label ?? c).join(", ").toLowerCase();
+    const kinds = categories.length === 0 ? t("every kind") : categories.map(categoryLabel).join(", ").toLowerCase();
     const hint = mode === "Auto" ? t("{value}{value2}, {minMinutes}+ min; the rest wait", { value: kinds[0].toUpperCase(), value2: kinds.slice(1), minMinutes })
         : undefined;
 
     return (
         <>
-            <SettingRow icon={<span className="app-logo-spacer" aria-hidden />} label={t("Workouts")} hint={hint}
+            <SettingRow label={t("Workouts")} hint={hint}
                 control={id => <>
                     {mode === "Auto" && (
                         <Button ref={rulesButton} size="sm" variant="ghost" iconOnly label={t("Rules")} icon={<SlidersHorizontal aria-hidden />}
@@ -87,6 +93,7 @@ function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, c
                     </div>
                 </Sheet>
             )}
+            {everydayOn && mode !== "Off" && <EverydayRules rules={everydayRules} onChange={rules => void save({ everydayRules: rules })} />}
             {error && <div className="error-banner">{error}</div>}
         </>
     );

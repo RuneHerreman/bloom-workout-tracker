@@ -111,7 +111,7 @@ public class GetPeriodSummary(
         var zone = user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc;
         // Insights off: nothing about noise is worked out.
         var noise = user.HasValue && user.Value.Preferences is { TrainingScienceModule: true, Insights: true };
-        var history = await trainingQuery.Fetch(userId.Value, ToUtc(input.To.AddDays(1), zone), ct);
+        var history = await trainingQuery.Fetch(userId.Value, WorkoutKinds.Workout, ToUtc(input.To.AddDays(1), zone), ct);
         var exercises = history.Exercises.ToDictionary(e => e.Id);
 
         var activity = HealthSourcePriority.PreferredPerDay(await uow.Repo<IDailyActivityRepository>().ForUser(userId, earliest, input.To, ct));

@@ -315,7 +315,7 @@ function RecipeEditorPage() {
     const { kind, id = "new" } = useParams();
     const on = useFeature("nutrition");
     if (kind !== "recipes" && kind !== "meals") return <Navigate to="/food" replace />;
-    if (!on) return <ModuleOffPage title={t("Food")} />;
+    if (!on) return <ModuleOffPage setting="nutrition" title={t("Food")} />;
     return <Loader key={`${kind}/${id}`} kind={kind} id={id} />;
 }
 

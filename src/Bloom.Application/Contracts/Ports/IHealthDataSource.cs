@@ -7,6 +7,7 @@ namespace Bloom.Application.Contracts.Ports;
 public enum HealthData
 {
     None = 0,
+    /// <summary>Steps and active minutes: one record per day, so always fetched together.</summary>
     Steps = 1,
     Sleep = 2,
     /// <summary>Resting heart rate and HRV: one record per day, so always fetched together.</summary>
@@ -37,6 +38,9 @@ public sealed record HealthChange(string Source, string ExternalAccountId, Healt
 /// <param name="GrantedScopes">What the person actually ticked on Google's consent screen.</param>
 /// <summary>Steps for one local calendar day.</summary>
 public sealed record StepsDay(DateOnly Date, long Steps);
+
+/// <summary>Minutes of light, moderate and vigorous movement for one local calendar day.</summary>
+public sealed record ActiveMinutesDay(DateOnly Date, int Light, int Moderate, int Vigorous);
 
 /// <param name="Type">AWAKE, LIGHT, DEEP, REM, ASLEEP, RESTLESS.</param>
 public sealed record SleepStage(string Type, DateTimeOffset Start, DateTimeOffset End);
@@ -92,6 +96,8 @@ public interface IHealthDataSource
 
     /// <summary>Daily step totals for local dates in [from, to).</summary>
     Task<IReadOnlyList<StepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+    /// <summary>Daily active minutes per intensity for local dates in [from, to); a day the source has none of is left out.</summary>
+    Task<IReadOnlyList<ActiveMinutesDay>> GetDailyActiveMinutes(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
     /// <summary>Sleeps that ended in [from, to).</summary>
     Task<IReadOnlyList<SleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
     /// <summary>Daily resting heart rate for local dates in [from, to).</summary>

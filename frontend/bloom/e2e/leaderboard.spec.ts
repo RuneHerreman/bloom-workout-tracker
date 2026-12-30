@@ -35,6 +35,23 @@ test.describe("leaderboard", () => {
         await expect(page.getByText(/^No new PRs in \w+ yet\.$/)).toBeVisible();
     });
 
+    test("someone who hasn't joined can join", async ({ page }, info) => {
+        let hidden = true;
+        await page.route(LEADERBOARD, route => route.fulfill({ json: { year: 2026, month: 12, entries: PEOPLE.map(p => ({ ...p, isHidden: hidden && p.isCurrentUser })) } }));
+        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+            if (route.request().method() !== "PATCH") return route.fallback();
+            expect(route.request().postDataJSON()).toEqual({ privacy: { showOnLeaderboard: true } });
+            hidden = false;
+            const saved = await route.fetch({ method: "GET", postData: undefined });
+            return route.fulfill({ response: saved });
+        });
+        await checkPage(page, "/leaderboard", info, async p => {
+            await expect(p.getByRole("form", { name: "Join the leaderboard" })).toBeVisible();
+        });
+        await page.getByRole("button", { name: "Join", exact: true }).click();
+        await expect(page.getByRole("form", { name: "Join the leaderboard" })).toHaveCount(0);
+    });
+
     test("a failed load can be tried again", async ({ page }) => {
         let fail = true;
         await page.route(LEADERBOARD, route => fail ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: { year: 2026, month: 12, entries: PEOPLE } }));

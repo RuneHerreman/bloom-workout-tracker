@@ -1,6 +1,8 @@
 import type { GetSessionPlanOutput, SessionPlanSetData } from "../templates/api.ts";
 import { adviceLines } from "../logbook/suggestions.ts";
 import { displayDuration } from "../../utils/workoutUtils.ts";
+import InjuryFlag from "../injuries/InjuryFlag.tsx";
+import type { InjuryFlagData } from "../injuries/useInjuryFlags.ts";
 import { t } from "../../i18n/index.ts";
 import "../logbook/log-read.css";
 
@@ -49,7 +51,7 @@ function chipText({ first, count }: SetRun, unit: string): { main: string; side:
  * exercise, its sets as chips, warm-ups marked W, identical sets folded into one ("70 kg 3 × 6"). The RIR sits beside
  * the name when every working set shares it. The numbers come from the server; this only shows them.
  */
-function SessionPlanList({ plan }: { plan: GetSessionPlanOutput }) {
+function SessionPlanList({ plan, injuries }: { plan: GetSessionPlanOutput; injuries?: ReadonlyMap<string, InjuryFlagData> }) {
     const notes = plan.advice ? adviceLines(plan.advice) : [];
     return (
         <div className="plan-list">
@@ -66,6 +68,7 @@ function SessionPlanList({ plan }: { plan: GetSessionPlanOutput }) {
                                 <span className="plan-exercise-name">{ex.name}</span>
                                 {headerRir != null && <span className="plan-rir">{t("RIR {value}", { value: headerRir })}</span>}
                             </div>
+                            <InjuryFlag flag={injuries?.get(ex.exerciseId)} name={ex.name} />
                             <ul className="plan-chips" aria-label={t("{name} sets", { name: ex.name })}>
                                 {runs(ex.sets).map(run => {
                                     const m = run.first.marker ? MARKER[run.first.marker] : undefined;

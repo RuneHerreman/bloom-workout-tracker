@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Segmented from "../../../components/general/Segmented.tsx";
 import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
 import Change from "../../../components/ui/Change.tsx";
@@ -194,14 +195,8 @@ function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, h
                 <div className={`log-summary-muscles show-${view}`}>
                     <div className="log-summary-muscles-head">
                         <p className="log-summary-label">{t("Muscles worked")}{" "}<span>{t("· working sets")}</span></p>
-                        <div className="log-summary-toggle" role="tablist" aria-label={t("Show muscles as")}>
-                            {(["body", "list"] as const).map(v => (
-                                <button key={v} type="button" role="tab" aria-selected={view === v}
-                                    className={view === v ? "active" : undefined} onClick={() => pickView(v)}>
-                                    <span className="ui-label">{v === "body" ? t("Body") : t("List")}</span>
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented label={t("Show muscles as")} tabs size="sm" className="log-summary-toggle" value={view} onChange={pickView}
+                            options={[{ value: "body", label: t("Body") }, { value: "list", label: t("List") }]} />
                     </div>
                     <div className="log-summary-muscles-body">
                         <div className="log-summary-map">

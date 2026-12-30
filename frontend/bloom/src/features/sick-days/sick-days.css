@@ -1,0 +1,5 @@
+/* Sick days (#395): the sheet, the dashboard's card and the question under unusual nights. */
+.sick-form { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; }
+.sick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.sick-question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sick-question p { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }

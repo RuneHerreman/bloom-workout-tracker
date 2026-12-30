@@ -656,7 +656,8 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
 
     /// <summary>
     /// One made-up person's year of nights: ln RMSSD that drifts and carries over from night to night, with five things from the
-    /// day before: alcohol (more at the weekend), caffeine in the afternoon, hours since the last meal, a late session and steps.
+    /// day before: alcohol (more at the weekend), caffeine in the afternoon, hours since the last meal, a late session, steps and
+    /// movement outside training, which goes up and down with the steps.
     /// </summary>
     /// <param name="AlcoholEffect">ln RMSSD per 10 g of alcohol.</param>
     /// <param name="LoadDrives">Hard weeks bring late sessions, more alcohol and a lower HRV, with no effect of those on it.</param>
@@ -674,13 +675,15 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
             var late = dates.ToDictionary(d => d, d => random.NextDouble() < 0.3 + (LoadDrives ? 0.25 * load[d] : 0) ? 1d : 0);
             var hrv = dates.ToDictionary(d => d, d =>
                 4.1 + 0.1 * Math.Sin(d.DayNumber / 40.0) + AlcoholEffect * alcohol[d] / 10 - (LoadDrives ? 0.05 * load[d] : 0) + (noise = 0.5 * noise + Normal() * 0.07));
+            var walked = dates.ToDictionary(d => d, _ => Normal());
             List<Predictor> predictors =
             [
                 new(NightInsights_Alcohol, PredictorKind.Slope, alcohol, 10),
                 new("CaffeineAfternoon", PredictorKind.Slope, dates.ToDictionary(d => d, _ => Math.Max(0, 60 + Normal() * 60)), 100),
                 new("HoursSinceLastMeal", PredictorKind.Slope, dates.ToDictionary(d => d, _ => Math.Clamp(3 + Normal(), 0.5, 8)), 1),
                 new("SessionBeforeBed", PredictorKind.Grouped, late),
-                new("StepsDayBefore", PredictorKind.Slope, dates.ToDictionary(d => d, _ => 8000 + Normal() * 2500), 2000),
+                new("StepsDayBefore", PredictorKind.Slope, dates.ToDictionary(d => d, d => 8000 + walked[d] * 2500), 2000),
+                new("MovementDayBefore", PredictorKind.Slope, dates.ToDictionary(d => d, d => Math.Max(0, 40 + (0.7 * walked[d] + 0.7 * Normal()) * 20)), 30),
             ];
             return (new Outcome("NightHrv", [new PerformanceSeries(hrv)], false), predictors, new Predictor("TrainingFatigue", PredictorKind.Slope, load));
         }

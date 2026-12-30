@@ -4,6 +4,7 @@ using Bloom.Domain.Body;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
 using Microsoft.Extensions.Logging;
+using Activity = Bloom.Domain.Health.DailyActivity;
 
 namespace Bloom.Application.HealthSources;
 
@@ -13,27 +14,39 @@ namespace Bloom.Application.HealthSources;
 /// </summary>
 internal static class HealthRecordStore
 {
-    public static async Task<int> Steps(HealthDataSource origin, UserId userId, IReadOnlyList<StepsDay> days, IUnitOfWork uow, CancellationToken ct)
+    /// <summary>
+    /// Steps and active minutes share the day's record; a day only one of them has leaves what is stored of the other.
+    /// Returns the days created or changed.
+    /// </summary>
+    public static async Task<int> DailyActivity(
+        HealthDataSource origin, UserId userId, IReadOnlyList<StepsDay> steps, IReadOnlyList<ActiveMinutesDay> minutes, IUnitOfWork uow, CancellationToken ct)
     {
+        var stepsByDay = steps.Where(d => d.Steps is > 0 and <= int.MaxValue).GroupBy(d => d.Date).ToDictionary(g => g.Key, g => (int)g.Last().Steps);
+        // More minutes than a day has is a source gone wrong; the steps are still worth keeping.
+        var minutesByDay = minutes.Where(m => m is { Light: >= 0, Moderate: >= 0, Vigorous: >= 0 } && m.Light + m.Moderate + m.Vigorous <= Activity.MinutesPerDay)
+            .GroupBy(m => m.Date).ToDictionary(g => g.Key, g => g.Last());
+        var dates = stepsByDay.Keys.Union(minutesByDay.Keys).Order().ToList();
+
         var repo = uow.Repo<IDailyActivityRepository>();
-        var known = (await repo.BySourceAndExternalIds(userId, origin, [.. days.Select(d => HealthMapping.StepsId(d.Date))], ct))
-            .ToDictionary(a => a.ExternalId);
+        var known = (await repo.BySourceAndExternalIds(userId, origin, [.. dates.Select(HealthMapping.StepsId)], ct)).ToDictionary(a => a.ExternalId);
         var count = 0;
-        foreach (var day in days.Where(d => d.Steps > 0 && d.Steps <= int.MaxValue))
+        foreach (var date in dates)
         {
-            var id = HealthMapping.StepsId(day.Date);
+            var id = HealthMapping.StepsId(date);
+            int? walked = stepsByDay.TryGetValue(date, out var s) ? s : null;
+            var moved = minutesByDay.GetValueOrDefault(date);
+            var active = moved?.Moderate + moved?.Vigorous;
             if (known.TryGetValue(id, out var existing))
             {
-                if (existing.Steps == day.Steps) continue;
-                existing.Update((int)day.Steps, null, null, null, null);
+                var newSteps = walked is not null && existing.Steps != walked;
+                var newMinutes = moved is not null && (existing.ActiveMinutes, existing.VigorousMinutes, existing.LightMinutes) != (active, moved.Vigorous, moved.Light);
+                if (!newSteps && !newMinutes) continue;
+                if (newSteps) existing.UpdateSteps(walked!.Value);
+                if (newMinutes) existing.UpdateActiveMinutes(active!.Value, moved!.Vigorous, moved.Light);
                 await repo.Save(existing);
             }
             else
-            {
-                var created = DailyActivity.Create(userId, day.Date, origin, id, steps: (int)day.Steps);
-                known[id] = created;
-                await repo.Save(created);
-            }
+                await repo.Save(Activity.Create(userId, date, origin, id, steps: walked, activeMinutes: active, vigorousMinutes: moved?.Vigorous, lightMinutes: moved?.Light));
             count++;
         }
         return count;

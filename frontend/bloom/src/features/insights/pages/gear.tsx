@@ -69,7 +69,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
                 { label: t("Used for"), value: item.usedFor[0]?.name ?? "–" },
             ],
             rows: [...sessions].reverse().map(s => ({
-                key: `${s.logId}-${s.exerciseId}`, label: dayLabel(s.date.slice(0, 10)),
+                key: `${s.logId}-${s.exerciseId}`, date: s.date.slice(0, 10), label: dayLabel(s.date.slice(0, 10)),
                 value: s.km ? `${fmt(s.km, 1)} km` : t("{sets} sets", { sets: s.sets }), sub: s.minutes ? duration(s.minutes) : undefined,
             })),
         };

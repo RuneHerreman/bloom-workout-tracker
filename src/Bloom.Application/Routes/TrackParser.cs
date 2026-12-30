@@ -4,10 +4,11 @@ using System.Xml.Linq;
 
 namespace Bloom.Application.Routes;
 
-/// <summary>One sample of a recorded track. Everything but the position is optional.</summary>
+/// <summary>One sample of a recorded track. A track has a position at every point or, without GPS, at none.</summary>
+/// <param name="DistanceM">How far the device says it was by then, at every point or at none; without it the positions are measured.</param>
 public sealed record TrackPoint(
-    double Lat, double Lon, double? EleM, DateTime? Time,
-    double? Hr, double? Cadence, double? PowerW, double? SpeedMps);
+    double? Lat, double? Lon, double? EleM, DateTime? Time,
+    double? Hr, double? Cadence, double? PowerW, double? SpeedMps, double? DistanceM = null);
 
 /// <summary>
 /// Reads a GPX or TCX file into points, in file order. Pure and defensive: DTDs are refused, points without a valid
@@ -36,7 +37,7 @@ public static class TrackParser
         {
             "gpx" => ParseGpx(doc),
             "TrainingCenterDatabase" => ParseTcx(doc),
-            _ => throw new InvalidTrackException("The file isn't GPX or TCX."),
+            _ => throw new InvalidTrackException("The file isn't GPX, TCX or FIT."),
         };
 
         if (points.Count < 2) throw new InvalidTrackException("The file has fewer than two track points.");

@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 
 namespace Bloom.Application.Routes;
@@ -27,7 +28,7 @@ public class GetBestEfforts(IUnitOfWork uow, ICurrentUser currentUser) : IUseCas
 {
     public async Task<GetBestEffortsOutput> Execute(GetBestEffortsInput input, CancellationToken ct = default)
     {
-        var flagged = BestEffortRecords.Flag(await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, ct));
+        var flagged = BestEffortRecords.Flag(await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, WorkoutKinds.Workout, ct));
 
         var records = new List<BestEffortRecordData>();
         foreach (var def in BestEffortCatalogue.All)

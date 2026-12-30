@@ -19,6 +19,7 @@ public sealed class FakeGoogleHealth : IHealthDataSource, IGoogleExerciseReader
     public const string SourceKey = GoogleHealthApiClient.SourceName;
 
     public List<StepsDay> Steps { get; } = [];
+    public List<ActiveMinutesDay> ActiveMinutes { get; } = [];
     public List<SleepRecord> Sleep { get; } = [];
     public List<DailyHealthValue> RestingHr { get; } = [];
     public List<DailyHealthValue> Hrv { get; } = [];
@@ -46,6 +47,7 @@ public sealed class FakeGoogleHealth : IHealthDataSource, IGoogleExerciseReader
     public List<(string HealthUserId, string SubscriptionId)> Subscribed { get; } = [];
     public List<string> Unsubscribed { get; } = [];
     public List<(DateOnly From, DateOnly To)> StepRanges { get; } = [];
+    public List<(DateOnly From, DateOnly To)> ActiveMinuteRanges { get; } = [];
 
     public FakeGoogleHealth() => GrantedScopes = RequiredScopes;
 
@@ -68,6 +70,13 @@ public sealed class FakeGoogleHealth : IHealthDataSource, IGoogleExerciseReader
         AccessTokensUsed.Add(accessToken);
         StepRanges.Add((from, to));
         return Task.FromResult<IReadOnlyList<StepsDay>>([.. Steps.Where(s => s.Date >= from && s.Date < to)]);
+    }
+
+    public Task<IReadOnlyList<ActiveMinutesDay>> GetDailyActiveMinutes(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        ActiveMinuteRanges.Add((from, to));
+        if (ExtrasFail) throw new HealthSourceApiException("Google Health active-minutes roll-up request failed with 400.");
+        return Task.FromResult<IReadOnlyList<ActiveMinutesDay>>([.. ActiveMinutes.Where(m => m.Date >= from && m.Date < to)]);
     }
 
     public Task<IReadOnlyList<SleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>

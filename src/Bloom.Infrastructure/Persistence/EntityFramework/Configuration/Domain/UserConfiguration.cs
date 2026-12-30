@@ -14,18 +14,18 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(u => u.Id);
         builder.Property(u => u.Id).ValueGeneratedNever();
 
-        builder.Property(u => u.Username).IsRequired();
+        builder.Property(u => u.Username).IsRequired(false);
         builder.Property(u => u.Email).IsRequired();
         builder.HasIndex(u => u.Email).IsUnique();
         builder.Property(u => u.HashedPassword).IsRequired();
         builder.Property(u => u.FirstName).IsRequired();
         builder.Property(u => u.LastName).IsRequired();
-        builder.Property(u => u.Weight).HasColumnType("numeric(5,2)").IsRequired();
-        builder.Property(u => u.Height).IsRequired();
+        builder.Property(u => u.Weight).HasColumnType("numeric(5,2)").IsRequired(false);
+        builder.Property(u => u.Height).IsRequired(false);
         builder.Property(u => u.TimeZone).HasMaxLength(User.MaxTimeZoneLength);
         builder.Property(u => u.Language).HasMaxLength(User.MaxLanguageLength);
         builder.Property(u => u.ActiveDays).IsRequired();
-        builder.Property(u => u.BirthDate).IsRequired();
+        builder.Property(u => u.BirthDate).IsRequired(false);
         builder.Property(u => u.TechnicalPoints);
         builder.Property(u => u.Gear).HasColumnType("jsonb");
         builder.Property(u => u.GearIcons).IsJsonObject();

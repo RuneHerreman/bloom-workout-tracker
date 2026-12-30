@@ -37,7 +37,7 @@ public class ImportHealthArchive(
 
             bool Possible(DateOnly d) => d >= HealthIngest.EarliestAllowedDate && d <= HealthIngest.LatestAllowedDate();
             var origin = reader.Origin;
-            var steps = await HealthRecordStore.Steps(origin, userId, [.. data.Steps.Where(s => Possible(s.Date))], uow, ct);
+            var steps = await HealthRecordStore.DailyActivity(origin, userId, [.. data.Steps.Where(s => Possible(s.Date))], [], uow, ct);
             var sleep = await HealthRecordStore.Sleep(origin, userId,
                 [.. data.Sleep.Where(s => Possible(DateOnly.FromDateTime(s.End.DateTime)))], uow, logger, ct);
             var heart = await HealthRecordStore.Heart(origin, userId,

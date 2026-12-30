@@ -1,5 +1,7 @@
 using Bloom.Application.Body;
+using Bloom.Application.Injuries;
 using Bloom.Application.Predictions;
+using Bloom.Application.SickDays;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Goals.ValueObjects;
 
@@ -47,11 +49,15 @@ public static class GoalMath
         _ => new(120, 4, 21, WeightTrend.Alpha),
     };
 
-    public static GoalProgressData Of(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today, bool predictions = true)
+    /// <param name="sick">A week or month with a sick day that misses its target neither breaks the streak nor adds to it (#395).</param>
+    /// <param name="injured">A lift on a day it was to be avoided is left out of where it's heading, not of what was reached (#396).</param>
+    public static GoalProgressData Of(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today, bool predictions = true, SickDaySet? sick = null, InjurySet? injured = null)
     {
-        var progress = goal.Target.IsPeriodic ? Periodic(goal, points, today) : Measured(goal, points, today);
+        var progress = goal.Target.IsPeriodic ? Periodic(goal, points, today, sick ?? SickDaySet.None) : Measured(goal, points, today);
         if (!predictions) return progress with { ProjectedOn = null };
-        return goal.Target.Kind == GoalKind.Lift ? WithEta(progress, (double)goal.Target.Value, points, today) : progress;
+        if (goal.Target.Kind != GoalKind.Lift) return progress;
+        var trained = injured is null || goal.Target.ExerciseId is not { } lift ? points : [.. points.Where(p => !injured.Affects(lift.Value, p.Date))];
+        return WithEta(progress, (double)goal.Target.Value, trained, today);
     }
 
     /// <summary>A lift's date comes from the same projection as its chart in Insights, so never more than 12 weeks ahead.</summary>
@@ -115,7 +121,7 @@ public static class GoalMath
         return on < today ? today : on;
     }
 
-    private static GoalProgressData Periodic(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today)
+    private static GoalProgressData Periodic(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today, SickDaySet sick)
     {
         var kind = goal.Target.Kind;
         var target = (double)goal.Target.Value;
@@ -137,7 +143,7 @@ public static class GoalMath
                 nowMet = period == current;
                 if (streak == needed) reachedOn = on < goal.StartDate ? goal.StartDate : on;
             }
-            else if (next <= today) streak = 0;
+            else if (next <= today && !sick.Touches(period, next.AddDays(-1))) streak = 0;
         }
 
         var totals = new List<GoalPointData>();
@@ -149,7 +155,9 @@ public static class GoalMath
         var done = reachedOn is not null ? 1 : (streak + (nowMet ? 0 : Math.Min(1, total / target))) / needed;
 
         DateOnly? projected = null;
-        if (reachedOn is null && totals.SkipLast(1).TakeLast(TypicalPeriods).Average(t => t.Value) >= target)
+        // A period cut short by being sick says nothing about a typical one.
+        var typical = totals.SkipLast(1).Where(t => t.Value >= target || !sick.Touches(t.Date, After(kind, t.Date).AddDays(-1))).TakeLast(TypicalPeriods).ToList();
+        if (reachedOn is null && typical.Count > 0 && typical.Average(t => t.Value) >= target)
         {
             var end = nowMet ? After(kind, current) : current;
             for (var i = streak; i < needed; i++) end = After(kind, end);

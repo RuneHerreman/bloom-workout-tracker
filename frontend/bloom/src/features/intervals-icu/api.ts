@@ -1,5 +1,5 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { InboxMode } from "../google-health/api.ts";
+import type { EverydayRuleData, InboxMode } from "../google-health/api.ts";
 import { forgetLogs } from "../logbook/api.ts";
 import type { InboxRules } from "../profile/SourceInboxRules.tsx";
 
@@ -15,6 +15,7 @@ export interface GetIntervalsIcuStatusResponse {
     inboxMode: InboxMode;
     inboxMinMinutes: number;
     inboxCategories: string[];
+    everydayRules?: EverydayRuleData[];
 }
 
 export interface SyncIntervalsIcuResponse {

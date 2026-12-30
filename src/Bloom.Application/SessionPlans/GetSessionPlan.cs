@@ -105,7 +105,7 @@ public class GetSessionPlan(
         var p = user.Value.Preferences;
         var settings = new PlanSettings(p.TrainingScienceModule && p.AdjustedWeightSuggestions, p.LoadStyle, p.BackOffPercent, p.WarmUpSets, p.ExerciseWeightSteps);
         var cutoff = date.AddDays(1);
-        var sets = (await setsQuery.Fetch(userId.Value, null, ct)).Where(s => s.Day < cutoff).ToList();
+        var sets = (await setsQuery.Fetch(userId.Value, WorkoutKinds.Workout, null, ct)).Where(s => s.Day < cutoff).ToList();
         var easing = SessionEasing.None;
         if (settings.Weights)
         {

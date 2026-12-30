@@ -64,7 +64,7 @@ public sealed class RunWeeklyCheckIns(
             var user = users[goal.UserId];
             var (checkIn, isNew) = await CheckIns.Prepare(uow, user, goal, today, now, refresh: false, ct);
             await uow.Do(ct);
-            if (!isNew) continue;
+            if (!isNew || checkIn is null) continue;
             count++;
             if (user.Preferences.CheckInEmail) await Mail(user, checkIn, ct);
         }
@@ -85,7 +85,7 @@ public sealed class RunWeeklyCheckIns(
             return;
         }
 
-        var name = string.IsNullOrWhiteSpace(user.FirstName) ? user.Username.Value : user.FirstName;
+        var name = user.CallName;
         var message = Template.Render(user.Email.Value, new Dictionary<string, string>
         {
             ["name"] = name,

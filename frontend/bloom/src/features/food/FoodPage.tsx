@@ -501,7 +501,7 @@ function FoodContent() {
 /** The food log (#107): a day's food against your targets. */
 function FoodPage() {
     const on = useFeature("nutrition");
-    return on ? <FoodContent /> : <ModuleOffPage title={t("Food")} />;
+    return on ? <FoodContent /> : <ModuleOffPage setting="nutrition" title={t("Food")} />;
 }
 
 export default FoodPage;

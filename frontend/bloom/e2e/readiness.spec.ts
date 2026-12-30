@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkPage } from "./helpers.ts";
+import { checkPage, isWorkoutList } from "./helpers.ts";
 import { findLayoutIssues, formatIssues, settle } from "./layout.ts";
 import { API_URL } from "../playwright.config.ts";
 
@@ -24,7 +24,7 @@ test.describe("readiness", () => {
             prefs.prompts.readinessCheckIn = "Always";
             return route.fulfill({ json: prefs });
         });
-        await page.route(url => url.pathname.endsWith("/api/logs"), route =>
+        await page.route(isWorkoutList, route =>
             route.request().method() === "GET" ? route.fulfill({ json: [log(lastSession, 95), log(lastSession + 5, 100)] }) : route.continue());
         await page.route(url => url.pathname.endsWith("/api/templates"), route => route.fulfill({ json: [{
             id: "00000000-0000-0000-0000-0000000000a1", userId: "u", name: TEMPLATE,

@@ -44,5 +44,11 @@ export function estimateNote(c: LoadCoverage, minutesPerSet: number): string | n
     return tn(c.estimatedLength, "{count} strength session without a recorded length: estimated at {minutes} minutes a set.", "{count} strength sessions without a recorded length: estimated at {minutes} minutes a set.").replace("{minutes}", String(minutesPerSet));
 }
 
+/** Everyday activity nobody rated: how hard it was comes from its heart rate. */
+export function everydayNote(c: LoadCoverage): string | null {
+    if (c.estimatedEffort === 0) return null;
+    return tn(c.estimatedEffort, "{count} everyday activity without a rating: effort estimated from its heart rate.", "{count} everyday activities without a rating: effort estimated from their heart rate.");
+}
+
 export const buildingNote = (dataDays: number) =>
     t("Fitness is still building: {dataDays} of {BUILDING_DAYS} days of data. Form shows after four weeks.", { dataDays, BUILDING_DAYS });

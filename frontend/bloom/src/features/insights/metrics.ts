@@ -3,10 +3,10 @@ import type { Bucket, RangeKey } from "./range.ts";
 import {t} from "../../i18n/index.ts";
 
 export type MetricKey =
-    | "workouts" | "volume" | "effort" | "lifts" | "muscles" | "load"
+    | "exercises" | "workouts" | "volume" | "effort" | "muscles" | "load"
     | "weight" | "body-fat"
     | "calories" | "macros" | "protein" | "protein-per-kg" | "expenditure" | "energy-balance"
-    | "sleep" | "hrv" | "resting-hr" | "heart-rate" | "vo2-max" | "spo2" | "respiratory-rate" | "steps"
+    | "sleep" | "hrv" | "resting-hr" | "heart-rate" | "vo2-max" | "spo2" | "respiratory-rate" | "steps" | "active-minutes"
     | "cardio" | "best-efforts" | "routes" | "gear";
 
 export type SectionKey = "training" | "body" | "nutrition" | "recovery" | "cardio";
@@ -35,12 +35,12 @@ export const SECTIONS: { key: SectionKey; title: string; module?: Module }[] = [
     { key: "cardio", title: t("Cardio"), module: "cardio" },
 ];
 
-/** Every metric, in the order the index shows them. One page each; lifts, muscles and cardio pick an item on theirs. */
+/** Every metric, in the order the index shows them. One page each; exercises and muscles pick an item on theirs. */
 export const METRICS: MetricDef[] = [
-    // PRs: per lift, your heaviest set (the PR) or the estimated 1RM. "Records per month" is gone: a count says little.
-    { key: "lifts", title: "PRs", hint: t("Heaviest set and estimated 1RM per lift"), section: "training", defaultRange: "1Y", daily: false },
+    // One page for how much, how strong and how fast (#393). Volume and Cardio are its two totals, with a tile of their own.
+    { key: "exercises", title: t("Exercises"), hint: t("Volume, PRs, distance and pace per exercise"), section: "training", defaultRange: "3M", daily: false },
     { key: "workouts", title: t("Workouts"), hint: t("Sessions against your weekly goal"), section: "training", defaultRange: "3M", daily: false },
-    { key: "volume", title: t("Volume"), hint: t("Weight lifted: reps × kg"), section: "training", defaultRange: "3M", daily: false },
+    { key: "volume", title: t("Volume"), hint: t("Weight lifted: reps × kg"), section: "training", defaultRange: "3M", daily: false, path: "/insights/exercises/strength?show=volume" },
     { key: "muscles", title: t("Muscle volume"), hint: t("Working sets per body area"), section: "training", defaultRange: "3M", daily: false },
     { key: "effort", title: t("Effort"), hint: t("Average reps in reserve: lower is harder"), section: "training", defaultRange: "3M", daily: false },
     { key: "load", title: t("Training load"), hint: t("Fitness, fatigue and form"), section: "training", module: "trainingScience", defaultRange: "3M", daily: true },
@@ -61,7 +61,8 @@ export const METRICS: MetricDef[] = [
     { key: "spo2", title: t("Blood oxygen"), hint: t("Average SpO2 per day"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "respiratory-rate", title: t("Respiratory rate"), hint: t("Breaths per minute"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "steps", title: t("Steps"), hint: t("Steps per day"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "cardio", title: t("Cardio"), hint: t("Distance, time and pace per activity"), section: "cardio", module: "cardio", defaultRange: "3M", daily: false },
+    { key: "active-minutes", title: t("Active minutes"), hint: t("Moderate and vigorous movement per week"), section: "recovery", module: "healthData", defaultRange: "3M", daily: false },
+    { key: "cardio", title: t("Cardio"), hint: t("Distance, time and pace per activity"), section: "cardio", module: "cardio", defaultRange: "3M", daily: false, path: "/insights/exercises/cardio" },
     { key: "routes", title: t("Routes"), hint: t("Every GPS track on one map"), section: "cardio", module: "cardio", defaultRange: "All", daily: false, path: "/insights/routes" },
     { key: "best-efforts", title: t("Best efforts"), hint: t("Your fastest times over set distances"), section: "cardio", module: "cardio", defaultRange: "All", daily: false },
 ];
@@ -70,3 +71,6 @@ export const METRIC_BY_KEY = Object.fromEntries(METRICS.map(m => [m.key, m])) as
 
 export const metricPath = (key: MetricKey, item?: string | null) =>
     METRIC_BY_KEY[key]?.path ?? `/insights/${key}${item ? `/${encodeURIComponent(item)}` : ""}`;
+
+/** A lift's strength over the last year, or that of the lift done most. */
+export const strengthPath = (exerciseId: string | null | undefined, show: "heaviest" | "e1rm") => `${metricPath("exercises", exerciseId)}?show=${show}&range=1Y`;

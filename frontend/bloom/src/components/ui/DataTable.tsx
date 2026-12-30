@@ -1,18 +1,19 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
     flexRender, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel,
     getSortedRowModel, useReactTable,
     type ColumnDef, type ColumnFiltersState, type FilterFn, type Row, type RowData, type RowSelectionState, type SortingState,
     type Table, type VisibilityState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListChecks, ListFilter, X } from "../icons/index.tsx";
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListChecks, X } from "../icons/index.tsx";
 import Chip from "./Chip.tsx";
-import Sheet from "./Sheet.tsx";
 import Button from "./Button.tsx";
 import Checkbox from "./Checkbox.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FilterMenu from "./FilterMenu.tsx";
+import FiltersMenu from "./FiltersMenu.tsx";
 import { SearchField } from "./Toolbar.tsx";
+import { useBelow } from "../../hooks/useBelow.ts";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";
 
@@ -175,7 +176,7 @@ function DataTable<T>({ columns, data, getRowId, label, noun = t("rows"), search
                     <Button variant="ghost" size="sm" iconOnly label={t("Clear selection")} icon={<X aria-hidden />} onClick={clearSelection} />
                 </div>
             ) : hasToolbar && (
-                <div className="ui-table-bar">
+                <div className={`ui-table-bar${list ? " list" : ""}`}>
                     {search && <SearchField value={globalFilter} onChange={setGlobalFilter} placeholder={search} />}
                     {/* On phones the chips sit in one row that scrolls sideways instead of wrapping onto several lines. */}
                     <span className="ui-table-chips">
@@ -185,9 +186,9 @@ function DataTable<T>({ columns, data, getRowId, label, noun = t("rows"), search
                         <span className="ui-table-bar-end">
                             {toolbarEnd}
                             {list && bulkActions && matching > 1 && (
-                                <Button variant="ghost" icon={<ListChecks aria-hidden />} onClick={() => table.toggleAllRowsSelected(true)}>{t("Select all")}</Button>
+                                <Button iconOnly className="ui-filter" label={t("Select all")} icon={<ListChecks aria-hidden />} onClick={() => table.toggleAllRowsSelected(true)} />
                             )}
-                            {list && <SortMenu table={table} />}
+                            {list && <SortMenu table={table} first={initialSort[0]?.id} />}
                             {columnPicker && <ColumnsMenu table={table} />}
                         </span>
                     </span>
@@ -318,52 +319,21 @@ function Pager<T>({ table, options }: { table: Table<T>; options: number[] }) {
     );
 }
 
-/** The list layout's one Filter button: every facet in one sheet, a section each, values with counts. */
+/** The list layout's one Filter button: every facet in one popup, values with counts. Only its icon on a phone. */
 function FacetsMenu<T>({ table, facets }: { table: Table<T>; facets: { column: string; label: string }[] }) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLButtonElement>(null);
-    const active = facets.reduce((n, f) => n + (((table.getColumn(f.column)?.getFilterValue() as string[] | undefined)?.length) ?? 0), 0);
-    return (
-        <>
-            <button ref={ref} type="button" className={`ui-btn secondary ui-filter${active ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-                <ListFilter aria-hidden />
-                <span className="ui-btn-label">{t("Filter")}{active > 0 && <span className="ui-filter-value"> · {active}</span>}</span>
-                <ChevronDown aria-hidden />
-            </button>
-            {open && (
-                <Sheet title={t("Filter")} anchor={ref} onClose={() => setOpen(false)} width={17} menu>
-                    {facets.map(f => {
-                        const col = table.getColumn(f.column);
-                        if (!col) return null;
-                        const counts = col.getFacetedUniqueValues();
-                        const picked = (col.getFilterValue() as string[] | undefined) ?? [];
-                        const values = [...counts.keys()].filter(v => v != null && v !== "").map(String).sort();
-                        return (
-                            <div key={f.column} className="ui-facets-group" role="group" aria-label={f.label}>
-                                <span className="ui-facets-title">{f.label}</span>
-                                <ul className="ui-menu-list">
-                                    {values.map(v => {
-                                        const on = picked.includes(v);
-                                        return (
-                                            <li key={v}>
-                                                <button type="button" className="ui-menu-item" role="checkbox" aria-checked={on}
-                                                    onClick={() => { const next = on ? picked.filter(p => p !== v) : [...picked, v]; col.setFilterValue(next.length ? next : undefined); }}>
-                                                    <span className={`ui-menu-check${on ? " on" : ""}`} aria-hidden>{on && <Check size={12} />}</span>
-                                                    <span className="ui-menu-label">{v}</span>
-                                                    <span className="ui-menu-count">{counts.get(v)}</span>
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </div>
-                        );
-                    })}
-                    {active > 0 && <button type="button" className="ui-menu-clear" onClick={() => table.resetColumnFilters()}><span className="ui-label">{t("Clear all")}</span></button>}
-                </Sheet>
-            )}
-        </>
-    );
+    const phone = useBelow("sm");
+    const groups = facets.flatMap(f => {
+        const col = table.getColumn(f.column);
+        if (!col) return [];
+        const counts = col.getFacetedUniqueValues();
+        return [{
+            label: f.label,
+            options: [...counts.keys()].filter(v => v != null && v !== "").map(String).sort().map(v => ({ value: v, label: v, count: counts.get(v) })),
+            selected: (col.getFilterValue() as string[] | undefined) ?? [],
+            onChange: (v: string[]) => col.setFilterValue(v.length ? v : undefined),
+        }];
+    });
+    return <FiltersMenu groups={groups} iconOnly={phone} />;
 }
 
 /** The filters that are on, as chips that take themselves off. */
@@ -381,18 +351,19 @@ function ActiveFilters<T>({ table, facets, onReset }: { table: Table<T>; facets:
     );
 }
 
-/** Sorting for the list layout: every sortable column, both ways, as one choice. */
-function SortMenu<T>({ table }: { table: Table<T> }) {
-    const cols = table.getAllLeafColumns().filter(c => c.getCanSort() && !c.id.startsWith("_"));
+/** Sorting for the list layout: every sortable column, both ways, as one choice. The list's own order first; names from A. */
+function SortMenu<T>({ table, first }: { table: Table<T>; first?: string }) {
+    const cols = table.getAllLeafColumns().filter(c => c.getCanSort() && !c.id.startsWith("_")).sort((a, b) => Number(b.id === first) - Number(a.id === first));
     if (!cols.length) return null;
     const name = (c: (typeof cols)[number]) => c.columnDef.meta?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id);
     const options = cols.flatMap(c => {
         const [asc, desc] = c.columnDef.meta?.sortLabels ?? [t("{value}, low to high", { value: name(c) }), t("{value}, high to low", { value: name(c) })];
-        return [{ value: `${c.id}:desc`, label: desc }, { value: `${c.id}:asc`, label: asc }];
+        const both = [{ value: `${c.id}:desc`, label: desc }, { value: `${c.id}:asc`, label: asc }];
+        return c.id !== first && c.getAutoSortDir() === "asc" ? both.reverse() : both;
     });
     const s = table.getState().sorting[0];
     return (
-        <FilterMenu single setting label={t("Sort")} icon={<ArrowDownUp aria-hidden />} options={options} selected={s ? [`${s.id}:${s.desc ? "desc" : "asc"}`] : []}
+        <FilterMenu single setting iconOnly label={t("Sort")} icon={<ArrowDownUp aria-hidden />} options={options} selected={s ? [`${s.id}:${s.desc ? "desc" : "asc"}`] : []}
             onChange={v => { if (!v[0]) return; const [id, dir] = v[0].split(":"); table.setSorting([{ id, desc: dir === "desc" }]); }} />
     );
 }

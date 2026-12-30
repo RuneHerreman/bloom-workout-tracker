@@ -67,6 +67,10 @@ public interface IActivitySource
     /// <summary>Its activities come with a recorded track (GPS, heart rate), so a missing one is worth asking for again.</summary>
     bool RecordsTracks => false;
 
+    /// <summary>The category (<see cref="SourceActivity.Category"/>) of the activities this source brings in as this exercise; null when it brings none
+    /// in as it, or of more than one category.</summary>
+    string? CategoryOf(string exercise);
+
     string BuildAuthUrl(string state);
     Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default);
     /// <summary>The account a person's own API key belongs to, for a source that has those; null when it refused the key.</summary>

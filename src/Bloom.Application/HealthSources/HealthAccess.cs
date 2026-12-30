@@ -55,6 +55,7 @@ public static class HealthSync
         await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
         await uow.Do(ct);
         await importService.BackfillSleepStages(conn, uow, ct);
+        await importService.BackfillActiveMinutes(conn, uow, ct);
         return imported;
     }
 }

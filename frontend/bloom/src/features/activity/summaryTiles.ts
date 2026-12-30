@@ -1,5 +1,5 @@
 import {
-    averageSpeedMps, formatClock, formatKm, formatPaceMinKm, isSpeedSport, maxSpeedMps, MAX_SPEED_WINDOW_S, paceMinKm, speedKmh, type Streams,
+    averageSpeedMps, formatClock, formatKm, formatPaceMinKm, hasDistance, isSpeedSport, maxSpeedMps, MAX_SPEED_WINDOW_S, paceMinKm, speedKmh, type Streams,
 } from "./activityData.ts";
 import {t} from "../../i18n/index.ts";
 
@@ -8,7 +8,7 @@ export interface Tile { label: string; value: string; unit?: string }
 /** The headline numbers of a route; a tile without data is left out. Also the cardio tiles of a log with a route. */
 export function summaryTiles(streams: Streams): Tile[] {
     const s = streams.stats;
-    const tiles: Tile[] = [{ label: t("Distance"), value: formatKm(s.distanceM), unit: "km" }];
+    const tiles: Tile[] = hasDistance(streams) ? [{ label: t("Distance"), value: formatKm(s.distanceM), unit: "km" }] : [];
     if (s.elapsedSeconds != null) tiles.push({ label: t("Time"), value: formatClock(s.movingSeconds ?? s.elapsedSeconds) });
     const mps = averageSpeedMps(streams);
     if (mps != null) {

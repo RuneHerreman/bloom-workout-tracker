@@ -15,16 +15,25 @@ export interface GoogleHealthStatusResponse {
     exerciseMinMinutes?: number;
     /** With `Auto`: the kinds logged at once; empty means all. */
     exerciseCategories?: string[] | null;
+    everydayRules?: EverydayRuleData[];
     /** Workouts waiting in the activity inbox. */
     pendingActivities?: number;
 }
 
 export type InboxMode = "Inbox" | "Auto" | "Off";
 
+/** Activities of this kind up to this long become everyday activity by themselves. At most one per kind. */
+export interface EverydayRuleData {
+    category: string;
+    maxMinutes: number;
+}
+
 export interface SetGoogleExerciseRulesBody {
     mode: InboxMode;
     minMinutes: number;
     categories: string[];
+    /** Left out keeps them; empty clears them. */
+    everydayRules?: EverydayRuleData[];
 }
 
 export type GoogleHealthStatus = GoogleHealthStatusResponse;

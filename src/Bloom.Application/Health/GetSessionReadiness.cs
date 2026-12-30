@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.SickDays;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
@@ -38,8 +39,9 @@ public class GetSessionReadiness(IUnitOfWork uow, ICurrentUser currentUser, Read
         var today = checkIns.SingleOrDefault(c => c.Date == input.Date);
         if (!p.AdjustedWeightSuggestions) return new GetSessionReadinessOutput(false, [], today is not null);
 
-        var felt = today is null ? null : WellnessNorm.BelowNormal(today, [.. checkIns.Where(c => c.Date < input.Date)]);
-        var measured = p.HealthDataModule ? await GetReadiness.For(uow, userId, input.Date, options, ct) : null;
+        var sick = await SickDaySet.Of(uow, found.Value, ct);
+        var felt = today is null ? null : WellnessNorm.BelowNormal(today, [.. checkIns.Where(c => c.Date < input.Date && !sick.Contains(c.Date))]);
+        var measured = p.HealthDataModule ? await GetReadiness.For(uow, userId, input.Date, options, sick, ct) : null;
         if (felt is null && measured?.State != "Low") return new GetSessionReadinessOutput(false, [], today is not null);
 
         // One measurement off isn't enough to hold back on its own, but it does explain a bad check-in.

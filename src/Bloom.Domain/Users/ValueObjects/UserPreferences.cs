@@ -21,6 +21,8 @@ public enum InsightTopic
     Load,
     Nutrition,
     Readiness,
+    /// <summary>Steps and movement outside training.</summary>
+    Movement,
 }
 
 /// <summary>A card the dashboard can show. Its section (training, nutrition, body and recovery) follows from it.</summary>
@@ -110,6 +112,10 @@ public record UserPreferences : ValueObject
     public bool LeaderboardModule { get; init; } = true;
     /// <summary>Templates planned over the week, with progression and deloads (#156).</summary>
     public bool ProgramsModule { get; init; } = true;
+    /// <summary>Logs can be everyday activity instead of a workout, by hand or by a rule per connected app (#392). Off: no rule runs; tags stay.</summary>
+    public bool EverydayActivityModule { get; init; } = true;
+    /// <summary>Sick days can be marked, and change what counts (#395). Off: they are hidden and every number is as if there were none.</summary>
+    public bool SickDaysModule { get; init; } = true;
 
     // ── Feedback ──
     public bool Insights { get; init; } = true;
@@ -151,6 +157,8 @@ public record UserPreferences : ValueObject
     public bool SleepTiming { get; init; } = true;
     /// <summary>Says when overnight signals are unusual two nights in a row (#324). Opt-in, needs the health data module.</summary>
     public bool UnusualNights { get; init; }
+    /// <summary>Marks on a graph where a health number moved and stayed there (#397). Needs the health data module.</summary>
+    public bool LastingChanges { get; init; } = true;
     /// <summary>On a low-readiness day with a hard cardio session planned, suggests an easy swap; you decide (#352).</summary>
     public bool ReadinessSwaps { get; init; } = true;
     /// <summary>Where your numbers sit against people of your age and sex, from published reference tables. Opt-in: not everyone wants to compare.</summary>
@@ -162,6 +170,8 @@ public record UserPreferences : ValueObject
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
     public PromptFrequency ReadinessCheckIn { get; init; } = PromptFrequency.Never;
+    /// <summary>After unusual nights, asks whether to mark sick days (#395). Opt-in, needs <see cref="UnusualNights"/>.</summary>
+    public bool AskAboutSickDays { get; init; }
 
     // ── Logging aids ──
     /// <summary>"Describe what you ate" on Add food fills the plate from a typed line (#135).</summary>
@@ -170,6 +180,8 @@ public record UserPreferences : ValueObject
     /// <summary>A cardio exercise with a GPS track takes the track's distance instead of the typed one (its one cardio set).</summary>
     public bool TrackDistance { get; init; } = true;
     public bool VoiceInput { get; init; } = true;
+    /// <summary>The logbook opens with everyday activity shown between the workouts (#392). Opt-in; its filter still switches it per visit.</summary>
+    public bool EverydayInLogbook { get; init; }
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
     public bool RecentFoodsFirst { get; init; } = true;
     /// <summary>Food forms offer every nutrient (vitamins, minerals, the breakdowns), not only energy and macros.</summary>
@@ -180,8 +192,8 @@ public record UserPreferences : ValueObject
     public int FoodTimelineTo { get; init; } = 23;
     /// <summary>Meals a day for "meals left": 0 learns it from your log, 2-6 fixes it.</summary>
     public int MealsPerDay { get; init; }
-    /// <summary>The country whose products come first in food search, as an Open Food Facts tag ("en:france"); empty = the server's default.</summary>
-    public string FoodCountry { get; init; } = "";
+    /// <summary>The countries whose products come first in food search, as Open Food Facts tags ("en:france"); empty = the server's default.</summary>
+    public IReadOnlyList<string> FoodCountries { get; init; } = [];
 
     /// <summary>Water on the food page: what you drank today against your goal.</summary>
     public bool WaterTracking { get; init; } = true;
@@ -232,7 +244,8 @@ public record UserPreferences : ValueObject
         var from = changes.FoodTimelineFrom ?? FoodTimelineFrom;
         var to = changes.FoodTimelineTo ?? FoodTimelineTo;
         Asserts.EnsureTrue(from is >= 0 and <= 23 && to is >= 0 and <= 23 && from < to);
-        if (changes.FoodCountry is { } country) Asserts.EnsureTrue(country.Length == 0 || Bloom.Domain.Nutrition.FoodRegions.IsKnown(country));
+        if (changes.FoodCountries is { } countries)
+            Asserts.EnsureTrue(countries.Count <= Bloom.Domain.Nutrition.FoodRegions.MaxPicked && countries.All(Bloom.Domain.Nutrition.FoodRegions.IsKnown));
         if (changes.MealsPerDay is { } meals) Asserts.EnsureTrue(meals == 0 || meals is >= 2 and <= 6);
         if (changes.WaterGoalMl is { } water) Asserts.EnsureTrue(water is >= 500 and <= 6000);
         foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
@@ -256,6 +269,8 @@ public record UserPreferences : ValueObject
             ProgressPhotosModule = changes.ProgressPhotosModule ?? ProgressPhotosModule,
             LeaderboardModule = changes.LeaderboardModule ?? LeaderboardModule,
             ProgramsModule = changes.ProgramsModule ?? ProgramsModule,
+            EverydayActivityModule = changes.EverydayActivityModule ?? EverydayActivityModule,
+            SickDaysModule = changes.SickDaysModule ?? SickDaysModule,
             Insights = changes.Insights ?? Insights,
             MutedInsightTopics = changes.MutedInsightTopics is { } muted ? muted.ToHashSet() : MutedInsightTopics,
             Predictions = changes.Predictions ?? Predictions,
@@ -279,21 +294,24 @@ public record UserPreferences : ValueObject
             RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
             SleepTiming = changes.SleepTiming ?? SleepTiming,
             UnusualNights = changes.UnusualNights ?? UnusualNights,
+            LastingChanges = changes.LastingChanges ?? LastingChanges,
             ReadinessSwaps = changes.ReadinessSwaps ?? ReadinessSwaps,
             PeerComparison = changes.PeerComparison ?? PeerComparison,
             CardioFuel = changes.CardioFuel ?? CardioFuel,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
+            AskAboutSickDays = changes.AskAboutSickDays ?? AskAboutSickDays,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,
             QuickLog = changes.QuickLog ?? QuickLog,
             TrackDistance = changes.TrackDistance ?? TrackDistance,
             VoiceInput = changes.VoiceInput ?? VoiceInput,
+            EverydayInLogbook = changes.EverydayInLogbook ?? EverydayInLogbook,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
             DetailedNutrients = changes.DetailedNutrients ?? DetailedNutrients,
             FoodTimelineFrom = from,
             FoodTimelineTo = to,
             MealsPerDay = changes.MealsPerDay ?? MealsPerDay,
-            FoodCountry = changes.FoodCountry ?? FoodCountry,
+            FoodCountries = changes.FoodCountries is { } picked ? picked.Distinct().ToList() : FoodCountries,
             WaterTracking = changes.WaterTracking ?? WaterTracking,
             WaterGoalMl = changes.WaterGoalMl ?? WaterGoalMl,
             LoadStyle = changes.LoadStyle ?? LoadStyle,

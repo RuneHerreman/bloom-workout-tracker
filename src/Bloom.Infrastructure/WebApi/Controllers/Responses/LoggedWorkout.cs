@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.Responses;
 
@@ -16,7 +17,9 @@ public record LoggedWorkout(
     WorkoutRecording? Recording = null,
     /// <summary>When the session started and finished; both null when its length wasn't recorded.</summary>
     DateTime? StartedAt = null,
-    DateTime? EndedAt = null
+    DateTime? EndedAt = null,
+    /// <summary>A workout, or everyday activity that never counts as one.</summary>
+    WorkoutKind Kind = WorkoutKind.Workout
 );
 
 /// <summary>When a device recorded the workout and what it measured; the trace comes from <c>/logs/{id}/heart-rate</c>.</summary>
@@ -67,7 +70,8 @@ public static class LoggedWorkoutExtensions
                 // A recording saved before peaks existed reads its lists back as null.
                 (a.PeakSeconds ?? []).Select((s, i) => new SetPeak(a.PeakExerciseOrders[i], a.PeakSetOrders[i], s)).ToList()) : null,
             data.StartedAt,
-            data.EndedAt
+            data.EndedAt,
+            data.Kind
         );
 
     public static LoggedExercise ToResponse(this LoggedExerciseData data, bool tracks = true) =>

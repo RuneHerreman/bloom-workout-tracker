@@ -5,8 +5,8 @@ import { normalizeZones, type HeartRateZones, type ZoneMethod } from "./zones.ts
 /** The zones Bloom works out by itself, and where the figures came from. */
 export interface AutomaticZones {
     maxHr: number;
-    /** "Activities": a peak two activities reached, on `maxHrOn`; "Age": estimated from age. */
-    maxHrSource: "Activities" | "Age";
+    /** "Activities": a peak two activities reached, on `maxHrOn`; "Age": estimated from age; "Unknown": no date of birth either, so a typical one. */
+    maxHrSource: "Activities" | "Age" | "Unknown";
     maxHrOn: string | null;
     /** Typical resting heart rate of the last 60 days; null when unknown (zones then use % of max). */
     restingHr: number | null;

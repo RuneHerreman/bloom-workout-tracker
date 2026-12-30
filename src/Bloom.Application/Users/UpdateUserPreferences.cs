@@ -32,7 +32,10 @@ public class UpdateUserPreferences(
         user.Value.SetTimeZone(input.TimeZone);
         user.Value.SetLanguage(input.Language);
         if (input.ShowOnLeaderboard is { } show)
+        {
+            LeaderboardName.Ensure(show, user.Value.Username?.Value);
             user.Value.SetLeaderboardVisibility(show);
+        }
 
         await repo.Save(user.Value);
         await uow.Do(ct);

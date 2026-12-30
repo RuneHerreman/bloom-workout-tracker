@@ -14,6 +14,13 @@ export interface GpxTrackPoint {
     grade?: number;
 }
 
+/**
+ * A FIT file as the browser keeps it. It is binary, so unlike GPX and TCX (their text) it stays packed, the way the server stores it;
+ * the server reads it, and says what is in it (`trackFile.ts`).
+ */
+export const FIT_PREFIX = "FIT:";
+export const isFit = (file: string | null | undefined): file is string => !!file?.startsWith(FIT_PREFIX);
+
 export interface GpxStats {
     distanceKm: number;
     elevationGainM: number;
@@ -264,4 +271,14 @@ export function prefillSetFromGpx<T extends { distance: number | null; distanceU
         next.duration = `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
     }
     return next;
+}
+
+/** The reverse, when the file is taken off again: what it filled goes with it, what was typed over it stays. */
+export function clearPrefill<T extends { distance: number | null; distanceUnit: string | null; duration: string | null }>(set: T, stats: GpxStats): T {
+    const filled = prefillSetFromGpx({ distance: null, distanceUnit: null, duration: null }, stats);
+    return {
+        ...set,
+        distance: set.distance === filled.distance ? null : set.distance,
+        duration: set.duration === filled.duration ? null : set.duration,
+    };
 }

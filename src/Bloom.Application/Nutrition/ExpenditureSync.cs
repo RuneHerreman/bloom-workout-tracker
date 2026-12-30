@@ -2,6 +2,7 @@ using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Body;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
@@ -28,18 +29,23 @@ public static class ExpenditureSync
     }
 
     /// <summary>Everything the estimate is worked out from, up to <paramref name="through"/>.</summary>
+    /// <param name="Missing">What the formula can't do without and isn't known: "weight", "height", "birthDate".</param>
+    /// <param name="Person">Null while something is missing, and so is <paramref name="FormulaKcal"/>.</param>
     internal sealed record Inputs(
         IReadOnlyList<IntakeDay> Intake,
         IReadOnlyList<BodyMeasurement> Weighins,
-        FormulaInputs Person,
-        double FormulaKcal,
+        IReadOnlyList<string> Missing,
+        FormulaInputs? Person,
+        double? FormulaKcal,
         IReadOnlyList<DailyExpenditure> Daily,
         IReadOnlyList<ImportedExpenditure> Imported)
     {
-        /// <summary>The latest estimate, or the formula before there is one.</summary>
-        public double LatestKcal => Daily.Count > 0
-            ? Daily[^1].Kcal
-            : Math.Clamp(FormulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
+        /// <summary>The latest estimate, or the formula before there is one; null when neither can be worked out.</summary>
+        public double? LatestKcal => Daily.Count > 0 ? Daily[^1].Kcal : ClampedFormulaKcal;
+
+        public double? ClampedFormulaKcal => FormulaKcal is { } kcal
+            ? Math.Clamp(kcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal)
+            : null;
     }
 
     internal static async Task<Inputs> Load(IUnitOfWork uow, User user, DateOnly through, CancellationToken ct)
@@ -52,25 +58,33 @@ public static class ExpenditureSync
             .ToList();
         var weighIns = await uow.Repo<IBodyMeasurementRepository>().ForUser(user.Id, from, through, ct);
 
-        var person = await FormulaInputs(uow, user, weighIns, through, ct);
-        var formula = Expenditure.Formula(person);
+        var (missing, person) = await FormulaInputs(uow, user, weighIns, through, ct);
+        double? formula = person is null ? null : Expenditure.Formula(person);
         var imported = (await uow.Repo<IExpenditureHistoryRepository>().ForUser(user.Id, ct))?.Imported ?? [];
         var daily = Expenditure.Calculate(intake, weighIns.Select(w => (w.Date, (double)w.WeightKg)), formula, through, imported);
-        return new Inputs(intake, weighIns, person, formula, daily, imported);
+        return new Inputs(intake, weighIns, missing, person, formula, daily, imported);
     }
 
-    private static async Task<FormulaInputs> FormulaInputs(
+    private static async Task<(IReadOnlyList<string> Missing, FormulaInputs? Person)> FormulaInputs(
         IUnitOfWork uow, User user, IReadOnlyList<BodyMeasurement> weighIns, DateOnly through, CancellationToken ct)
     {
         var trend = WeightTrend.Trend(weighIns.Select(w => new WeighIn(WeighIn.DayIndex(w.Date), (double)w.WeightKg)));
-        var weight = trend.Count > 0 ? trend[^1] : (double)user.Weight;
+        var weight = trend.Count > 0 ? trend[^1] : (double?)user.Weight;
+        var age = user.AgeOn(through);
+        if (weight is not { } kg || user.Height is not { } height || age is not { } years)
+        {
+            List<string> missing = [];
+            if (weight is null) missing.Add("weight");
+            if (user.Height is null) missing.Add("height");
+            if (age is null) missing.Add("birthDate");
+            return (missing, null);
+        }
         var bodyFat = weighIns.LastOrDefault(w => w.BodyFatPct is not null && w.Date > through.AddDays(-BodyFatMaxAgeDays))?.BodyFatPct;
 
         var end = through.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var sessions = await uow.Repo<ILoggedWorkoutRepository>().CountBetween(user.Id, end.AddDays(-ActivityDays), end, ct);
+        var sessions = await uow.Repo<ILoggedWorkoutRepository>().CountBetween(user.Id, WorkoutKinds.Workout, end.AddDays(-ActivityDays), end, ct);
         var perWeek = sessions > 0 ? sessions / (ActivityDays / 7.0) : user.ActiveDays;
 
-        var age = through.Year - user.BirthDate.Year - (through < user.BirthDate.AddYears(through.Year - user.BirthDate.Year) ? 1 : 0);
-        return new FormulaInputs(weight, user.Height, age, user.Sex, (double?)bodyFat, perWeek);
+        return ([], new FormulaInputs(kg, height, years, user.Sex, (double?)bodyFat, perWeek));
     }
 }

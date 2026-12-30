@@ -1,5 +1,6 @@
 using Aornis;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
@@ -21,10 +22,10 @@ public class ActivityRouteRepository(DomainDbContext context)
     public async Task<IReadOnlyList<ActivityRoute>> AllOfWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default) =>
         await Context.ActivityRoutes.Where(r => r.LoggedWorkoutId == workoutId).OrderBy(r => r.ExerciseOrder).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, WorkoutKinds kinds, DateTime from, DateTime to, string? sport, CancellationToken ct = default)
     {
-        var query = Context.ActivityRoutes.AsNoTracking()
-            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.StartedAt >= from && r.StartedAt < to);
+        var query = Of(kinds).AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Polyline != null && r.StartedAt >= from && r.StartedAt < to);
         if (sport is not null)
         {
             // ILIKE with the wildcards escaped = case-insensitive equality.
@@ -38,6 +39,13 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<RecordedRoute>> RecordedFrom(UserId userId, WorkoutKinds kinds, string sourceHash, DateTime from, DateTime to, CancellationToken ct = default) =>
+        await Of(kinds).AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed
+                        && (r.SourceHash == sourceHash || (r.Stats!.StartedAtUtc >= from && r.Stats.StartedAtUtc < to)))
+            .Select(r => new RecordedRoute(r.LoggedWorkoutId.Value, r.Stats!.StartedAtUtc, r.Stats.ElapsedSeconds, r.SourceHash))
+            .ToListAsync(ct);
 
     public async Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default)
     {
@@ -63,7 +71,7 @@ public class ActivityRouteRepository(DomainDbContext context)
         UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default)
     {
         var query = Context.ActivityRoutes
-            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather == null
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather == null && r.Polyline != null
                         && r.Stats!.StartedAtUtc != null && r.Stats.StartedAtUtc < startedBefore
                         && (r.WeatherLookedUpAt == null || r.WeatherLookedUpAt < retryBefore));
         foreach (var word in ActivityRoute.IndoorSportWords)
@@ -85,10 +93,10 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Take(take)
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, WorkoutKinds kinds, CancellationToken ct = default)
     {
         // Only the small best-efforts document and a few columns: the streams document is never read.
-        var rows = await Context.ActivityRoutes.AsNoTracking()
+        var rows = await Of(kinds).AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.BestEfforts != null)
             .OrderBy(r => r.StartedAt)
             .Select(r => new { r.LoggedWorkoutId, r.ExerciseOrder, r.StartedAt, r.Sport, r.BestEfforts })
@@ -97,9 +105,9 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))];
     }
 
-    public async Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, WorkoutKinds kinds, CancellationToken ct = default)
     {
-        var rows = await Context.ActivityRoutes.AsNoTracking()
+        var rows = await Of(kinds).AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Stats!.MaxHr != null)
             .Select(r => new { r.Stats!.MaxHr, r.StartedAt, Rpe = Context.LoggedWorkouts.Where(w => w.Id == r.LoggedWorkoutId).Select(w => w.SessionRpe).FirstOrDefault() })
             .ToListAsync(ct);
@@ -109,8 +117,8 @@ public class ActivityRouteRepository(DomainDbContext context)
     public async Task<IReadOnlyList<ActivityRoute>> OfSport(UserId userId, string sport, CancellationToken ct = default) =>
         await Context.ActivityRoutes.Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Sport == sport).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
-        await Context.ActivityRoutes.AsNoTracking()
+    public async Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, WorkoutKinds kinds, CancellationToken ct = default) =>
+        await Of(kinds).AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
             .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather, r.Stats.ElevationGainM, r.BestEfforts!.Basis))
             .ToListAsync(ct);
@@ -128,4 +136,9 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Take(take)
             .ToListAsync(ct);
     }
+
+    /// <summary>The routes of the logs of these kinds.</summary>
+    private IQueryable<ActivityRoute> Of(WorkoutKinds kinds) => kinds.Only() is { } kind
+        ? Context.ActivityRoutes.Where(r => Context.LoggedWorkouts.Any(w => w.Id == r.LoggedWorkoutId && w.Kind == kind))
+        : Context.ActivityRoutes;
 }

@@ -15,6 +15,8 @@ public sealed record PreferenceChanges
     public bool? ProgressPhotosModule { get; init; }
     public bool? LeaderboardModule { get; init; }
     public bool? ProgramsModule { get; init; }
+    public bool? EverydayActivityModule { get; init; }
+    public bool? SickDaysModule { get; init; }
     public bool? Insights { get; init; }
     public IReadOnlyList<InsightTopic>? MutedInsightTopics { get; init; }
     public bool? Predictions { get; init; }
@@ -33,16 +35,18 @@ public sealed record PreferenceChanges
     public bool? StepAdjustedTargets { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
+    public bool? AskAboutSickDays { get; init; }
     public bool? QuickLog { get; init; }
     public bool? TrackDistance { get; init; }
     public bool? VoiceInput { get; init; }
+    public bool? EverydayInLogbook { get; init; }
     public bool? RecentFoodsFirst { get; init; }
     public bool? DescribeMeal { get; init; }
     public bool? DetailedNutrients { get; init; }
     public int? FoodTimelineFrom { get; init; }
     public int? FoodTimelineTo { get; init; }
     public int? MealsPerDay { get; init; }
-    public string? FoodCountry { get; init; }
+    public IReadOnlyList<string>? FoodCountries { get; init; }
     public bool? WaterTracking { get; init; }
     public int? WaterGoalMl { get; init; }
     public Bloom.Domain.WorkoutTemplates.LoadStyle? LoadStyle { get; init; }
@@ -57,6 +61,7 @@ public sealed record PreferenceChanges
     public RecoverySpeed? RecoverySpeed { get; init; }
     public bool? SleepTiming { get; init; }
     public bool? UnusualNights { get; init; }
+    public bool? LastingChanges { get; init; }
     public bool? ReadinessSwaps { get; init; }
     public bool? PeerComparison { get; init; }
     public bool? MealIdeas { get; init; }

@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.ActivitySources;
@@ -83,18 +84,20 @@ public class HandleActivityEvent(
         // A new activity goes through the same inbox rules as a sync. One the inbox already has stays as it is there:
         // waiting, or dismissed for good.
         var logged = await uow.Repo<ILoggedWorkoutRepository>().ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, activity.Id), ct);
+        var kind = WorkoutKind.Workout;
         if (!logged.HasValue)
         {
             if ((await uow.Repo<IInboxActivityRepository>().KnownIds(conn.UserId, input.Source, [activity.Id], ct)).Count > 0)
                 return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
-            if (await ActivityImporter.WaitsInInbox(source, activity, conn, uow, ct))
+            if (await ActivityImporter.LogsAs(source, activity, conn, uow, ct) is not { } allowed)
             {
                 await uow.Do(ct);
                 return new HandleActivityEventOutput(ActivityEventOutcome.Queued);
             }
+            kind = allowed;
         }
 
-        var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct);
+        var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct, kind);
         return new HandleActivityEventOutput(result switch
         {
             UpsertResult.Created => ActivityEventOutcome.Imported,

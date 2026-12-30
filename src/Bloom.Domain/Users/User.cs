@@ -9,14 +9,19 @@ public readonly record struct UserId(Guid Value) : IEntityId;
 public class User : AggregateRoot<UserId>
 {
     public Email Email { get; private set; } = null!; // set by EF or the factory
-    public Username Username { get; private set; } = null!; // set by EF or the factory
+    /// <summary>What others see on the leaderboard; null until one is picked.</summary>
+    public Username? Username { get; private set; }
     public HashedPassword HashedPassword { get; private set; } = null!; // set by EF or the factory
+    /// <summary>Empty until filled in.</summary>
     public string FirstName { get; private set; } = string.Empty;
+    /// <summary>Empty until filled in.</summary>
     public string LastName { get; private set; } = string.Empty;
-    public decimal Weight { get; private set; }
-    public int Height { get; private set; }
+    /// <summary>Kg; null until something needs it and the user gives it. The same goes for height (cm) and birth date.</summary>
+    public decimal? Weight { get; private set; }
+    public int? Height { get; private set; }
+    /// <summary>The weekly training goal in days; 0 until one is picked.</summary>
     public int ActiveDays { get; private set; }
-    public DateOnly BirthDate { get; private set; }
+    public DateOnly? BirthDate { get; private set; }
     public string? TechnicalPoints { get; private set; }
     public List<string> Gear { get; private set; } = [];
     /// <summary>
@@ -30,8 +35,8 @@ public class User : AggregateRoot<UserId>
     /// </summary>
     public Dictionary<string, int> GearLimits { get; private set; } = [];
     public const int MaxGearLimitKm = 100_000;
-    /// <summary>Whether other users can see this user on the monthly leaderboard. Opt-out: visible by default.</summary>
-    public bool ShowOnLeaderboard { get; private set; } = true;
+    /// <summary>Whether other users can see this user on the monthly leaderboard. Opt-in, and only with a username.</summary>
+    public bool ShowOnLeaderboard { get; private set; }
     /// <summary>Optional; only asked for by the macro calculator.</summary>
     public Sex? Sex { get; private set; }
     /// <summary>Which modules, feedback and notifications this user has turned on.</summary>
@@ -42,20 +47,25 @@ public class User : AggregateRoot<UserId>
     /// <summary>The IANA time zone ("Europe/Brussels") of the device that last changed the settings; null means UTC.</summary>
     public string? TimeZone { get; private set; }
     public string? Language { get; private set; }
+    /// <summary>The day the question about sick days was last answered (#395), so the same unusual nights don't ask again.</summary>
+    public DateOnly? SickQuestionAnsweredOn { get; private set; }
+
+    /// <summary>What to call this user, e.g. in an email; empty when they gave neither a name nor a username.</summary>
+    public string CallName => string.IsNullOrWhiteSpace(FirstName) ? Username?.Value ?? string.Empty : FirstName;
 
     private User() { }
 
     private User(
         UserId id,
         Email email,
-        Username username,
+        Username? username,
         HashedPassword hashedPassword,
         string firstName,
         string lastName,
-        decimal weight,
-        int height,
+        decimal? weight,
+        int? height,
         int activeDays,
-        DateOnly birthDate) : base(id)
+        DateOnly? birthDate) : base(id)
     {
         Email = email;
         Username = username;
@@ -68,22 +78,26 @@ public class User : AggregateRoot<UserId>
         BirthDate = birthDate;
     }
 
+    /// <summary>A new account: an email address and a password are all it takes.</summary>
+    public static User Register(string email, string hashedPassword) =>
+        Create(email, null, hashedPassword, string.Empty, string.Empty, null, null, 0, null);
+
     public static User Create(
         string email,
-        string username,
+        string? username,
         string hashedPassword,
         string firstName,
         string lastName,
-        decimal weight,
-        int height,
+        decimal? weight,
+        int? height,
         int activeDays,
-        DateOnly birthDate,
+        DateOnly? birthDate,
         UserId? id = null)
     {
         var user = new User(
             id ?? EntityId.New<UserId>(),
             Email.Create(email),
-            Username.Create(username),
+            UsernameOrNone(username),
             HashedPassword.Create(hashedPassword),
             firstName,
             lastName,
@@ -97,6 +111,19 @@ public class User : AggregateRoot<UserId>
 
         return user;
     }
+
+    private static Username? UsernameOrNone(string? username) =>
+        string.IsNullOrWhiteSpace(username) ? null : Username.Create(username);
+
+    /// <summary>Full years on that day; null without a birth date.</summary>
+    public int? AgeOn(DateOnly day)
+    {
+        if (BirthDate is not { } born) return null;
+        var years = day.Year - born.Year;
+        return day < born.AddYears(years) ? years - 1 : years;
+    }
+
+    public void AnswerSickQuestion(DateOnly on) => SickQuestionAnsweredOn = on;
 
     public void UpdateTechnicalPoints(string? technicalPoints)
     {
@@ -175,6 +202,7 @@ public class User : AggregateRoot<UserId>
             return;
 
         ShowOnLeaderboard = showOnLeaderboard;
+        EnsureNamedOnLeaderboard();
         RaiseDomainEvent(new UserUpdated(Id));
     }
 
@@ -235,16 +263,16 @@ public class User : AggregateRoot<UserId>
 
     public void UpdateInfo(
         string email,
-        string username,
+        string? username,
         string firstName,
         string lastName,
-        decimal weight,
-        int height,
+        decimal? weight,
+        int? height,
         int activeDays,
-        DateOnly birthDate)
+        DateOnly? birthDate)
     {
         Email = Email.Create(email);
-        Username = Username.Create(username);
+        Username = UsernameOrNone(username);
         FirstName = firstName;
         LastName = lastName;
         Weight = weight;
@@ -259,14 +287,15 @@ public class User : AggregateRoot<UserId>
     public override void ValidateState()
     {
         Asserts.EnsureNotEmpty(Email);
-        Asserts.EnsureNotEmpty(Username);
         Asserts.EnsureNotEmpty(HashedPassword);
-        Asserts.EnsureNotEmpty(FirstName);
-        Asserts.EnsureNotEmpty(LastName);
-        Asserts.EnsureGreaterThan(Weight, 0m);
-        Asserts.EnsureGreaterThan(Height, 0);
+        if (Weight is { } weight) Asserts.EnsureGreaterThan(weight, 0m);
+        if (Height is { } height) Asserts.EnsureGreaterThan(height, 0);
         Asserts.EnsureNotNegative(ActiveDays);
         Asserts.EnsureLessThan(ActiveDays, 8);
-        Asserts.EnsureTrue(BirthDate < DateOnly.FromDateTime(DateTime.UtcNow));
+        if (BirthDate is { } born) Asserts.EnsureTrue(born < DateOnly.FromDateTime(DateTime.UtcNow));
+        EnsureNamedOnLeaderboard();
     }
+
+    /// <summary>Others see a username there, so there has to be one.</summary>
+    private void EnsureNamedOnLeaderboard() => Asserts.EnsureTrue(!ShowOnLeaderboard || Username is not null);
 }

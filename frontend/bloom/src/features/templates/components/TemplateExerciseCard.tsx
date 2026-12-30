@@ -18,6 +18,8 @@ import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exercise
 import { Plus as PlusIcon, GripVertical, X, StickyNote, Link2, ArrowLeftRight } from "../../../components/icons/index.tsx";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import CardioSessionFuel from "../../cardio-fuel/CardioSessionFuel.tsx";
+import InjuryFlag from "../../injuries/InjuryFlag.tsx";
+import type { InjuryFlagData } from "../../injuries/useInjuryFlags.ts";
 import {t} from "../../../i18n/index.ts";
 
 interface TemplateExerciseCardProps {
@@ -37,9 +39,11 @@ interface TemplateExerciseCardProps {
     onLinkNext?: (exerciseId: string) => void;
     onUnlink?: (exerciseId: string) => void;
     onSwap?: (exerciseId: string) => void;
+    /** An injury says to avoid it. Leaving it out is up to each workout, not the template. */
+    injury?: InjuryFlagData;
 }
 
-function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, onLoadChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink, onSwap }: TemplateExerciseCardProps) {
+function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, onLoadChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink, onSwap, injury }: TemplateExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
 
@@ -136,6 +140,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                     <Button variant="ghost" size="sm" iconOnly icon={<X size={14} />} className="exercise-delete-btn" tabIndex={-1} label={t("Remove {name}", { name: exerciseInfo?.name ?? t("exercise") })} onClick={() => onDelete?.(exercise.exerciseId)} />
                 </div>
             </header>
+            {exerciseInfo && <InjuryFlag flag={injury} name={exerciseInfo.name} onSwap={onSwap && (() => onSwap(exercise.exerciseId))} />}
             {noteOpen && onNoteChange && (
                 <ExerciseNote
                     value={exercise.note ?? ""}

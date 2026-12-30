@@ -1,6 +1,7 @@
 using Bloom.Application;
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Microsoft.EntityFrameworkCore;
@@ -14,20 +15,20 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 /// </remarks>
 public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
 {
-    private readonly Dictionary<(Guid UserId, DateTime? From), Task<IReadOnlyList<TrainingSetData>>> _read = [];
+    private readonly Dictionary<(Guid UserId, WorkoutKinds Kinds, DateTime? From), Task<IReadOnlyList<TrainingSetData>>> _read = [];
 
-    public Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime? from, CancellationToken ct = default)
+    public Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, WorkoutKinds kinds, DateTime? from, CancellationToken ct = default)
     {
-        if (_read.TryGetValue((userId, from), out var read) && !read.IsFaulted && !read.IsCanceled)
+        if (_read.TryGetValue((userId, kinds, from), out var read) && !read.IsFaulted && !read.IsCanceled)
             return read;
-        return _read[(userId, from)] = Read(userId, from, ct);
+        return _read[(userId, kinds, from)] = Read(userId, kinds, from, ct);
     }
 
-    private async Task<IReadOnlyList<TrainingSetData>> Read(Guid userId, DateTime? from, CancellationToken ct)
+    private async Task<IReadOnlyList<TrainingSetData>> Read(Guid userId, WorkoutKinds kinds, DateTime? from, CancellationToken ct)
     {
         // Picked out by the database, so the GPX files inside the exercises are never read.
         var sets = await (
-            from l in context.LoggedWorkouts
+            from l in context.LoggedWorkouts(kinds)
             where l.UserId == userId && (@from == null || l.LoggedAt >= @from)
             from e in l.LoggedExercises
             from s in e.Sets

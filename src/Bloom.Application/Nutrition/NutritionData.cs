@@ -346,5 +346,8 @@ public sealed record ExpenditureWeekData(
 /// <summary>What Bloom thinks you burn a day (#110).</summary>
 /// <param name="Quality">How sure: Formula or Imported (not enough data yet: the formula, or where MacroFactor left off), Low, Medium or High.</param>
 /// <param name="Reason">Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is.</param>
-/// <param name="FormulaKcal">Resting energy × activity, what it starts from without an imported estimate.</param>
-public sealed record ExpenditureData(int Kcal, string Quality, string? Reason, int FormulaKcal, IReadOnlyList<ExpenditureWeekData> Weeks);
+/// <param name="Kcal">Null while something is missing and no imported estimate stands in.</param>
+/// <param name="FormulaKcal">Resting energy × activity, what it starts from without an imported estimate; null while something is missing.</param>
+/// <param name="Missing">What the profile lacks for the formula: "weight", "height", "birthDate".</param>
+public sealed record ExpenditureData(
+    int? Kcal, string Quality, string? Reason, int? FormulaKcal, IReadOnlyList<ExpenditureWeekData> Weeks, IReadOnlyList<string> Missing);

@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace Bloom.Application.Insights;
 
@@ -26,7 +27,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
     public async Task<GetTrainingSeriesOutput> Execute(GetTrainingSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, null, ct);
+        var sets = await setsQuery.Fetch(userId, WorkoutKinds.Workout, null, ct);
         var goal = (await usersQuery.Fetch(u => u.Id == userId, ct)).FirstOrDefault()?.ActiveDays ?? 0;
         var (from, to) = InsightSeries.Period(input.From, input.To, input.Bucket, sets);
 

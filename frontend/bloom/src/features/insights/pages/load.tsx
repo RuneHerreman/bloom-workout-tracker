@@ -9,12 +9,14 @@ import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { isSessionRpeEnabled } from "../../logbook/sessionRpe.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import { getTrainingLoad, type TrainingLoadData } from "../api.ts";
-import { buildingNote, BUILDING_DAYS, coverageNote, estimateNote, explain, rampNote, signed } from "../loadText.ts";
+import { buildingNote, BUILDING_DAYS, coverageNote, estimateNote, everydayNote, explain, rampNote, signed } from "../loadText.ts";
+import { useSickSpans } from "../../sick-days/sickSpans.ts";
 import MetricPage from "../metric/MetricPage.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import { loadingModel, type MetricModel } from "../metric/model.ts";
 import type { MetricDef } from "../metrics.ts";
 import { dayLabel, rangeProps, toPoints, usePeriod } from "./shared.ts";
+import { settingPath } from "../../settings/subjects.ts";
 import {t, tn} from "../../../i18n/index.ts";
 
 /** The API's limit on one request. */
@@ -103,6 +105,7 @@ export function LoadMetric({ def }: { def: MetricDef }) {
         load.building ? buildingNote(load.dataDays) : null,
         coverageNote(load.coverage),
         estimateNote(load.coverage, load.minutesPerSet),
+        everydayNote(load.coverage),
     ].filter((n): n is string => !!n) : [];
     const about = load && load.dataDays > 0
         ? <MethodHint to="load" title={t("Training load")} label={t("About these numbers")}>{notes.map(n => <p key={n}>{n}</p>)}</MethodHint> : undefined;
@@ -113,7 +116,7 @@ export function LoadMetric({ def }: { def: MetricDef }) {
             insights={<InsightNotes page="load" topic={["Load", "CheckIn"]} max={2} reach />}>
             {ratingOff && load && load.dataDays > 0 && (
                 <Card as="section" className="metric-panel" aria-label={t("Session effort (RPE)")}>
-                    <p className="metric-note">{t("Session effort is turned off, so new sessions get no load.")}{" "}<Link to="/profile/preferences#feedback">{t("Turn it on")}</Link></p>
+                    <p className="metric-note">{t("Session effort is turned off, so new sessions get no load.")}{" "}<Link to={settingPath("sessionRpe")}>{t("Turn it on")}</Link></p>
                 </Card>
             )}
             {load && load.heartRateSessions > 0 && <CardioLoad load={load} />}
@@ -125,6 +128,7 @@ export function LoadMetric({ def }: { def: MetricDef }) {
 function CardioLoad({ load }: { load: TrainingLoadData }) {
     const [selected, setSelected] = useState<number | null>(null);
     const days = load.days;
+    const sick = useSickSpans(days[0]?.date, days.at(-1)?.date);
     const measured = days.filter(d => d.trimp != null);
     const total = measured.reduce((n, d) => n + d.trimp!, 0);
     const picked = selected != null ? days[selected] : null;
@@ -147,7 +151,8 @@ function CardioLoad({ load }: { load: TrainingLoadData }) {
                 <>
                     <TimeChart points={toPoints(days.map(d => d.date), { trimp: days.map(d => d.trimp) })} span={DAY_MS} fromZero height={160}
                         series={[{ key: "trimp", label: "TRIMP", kind: "bars", color: "var(--chart-1)" }]}
-                        selected={selected} onSelect={setSelected} label={t("Cardio load (TRIMP) per day. Use the arrow keys to read each day.")} />
+                        selected={selected} onSelect={setSelected} activities={sick.spans}
+                        label={[t("Cardio load (TRIMP) per day. Use the arrow keys to read each day."), sick.label].filter(Boolean).join(" ")} />
                 </>
             )}
         </Card>

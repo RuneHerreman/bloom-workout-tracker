@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Microsoft.EntityFrameworkCore;
@@ -9,9 +10,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 
 public class EnergyWorkoutsQuery(QueryDbContext context) : IEnergyWorkoutsQuery
 {
-    public async Task<IReadOnlyList<EnergyWorkoutData>> Fetch(Guid userId, DateTime from, DateTime to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<EnergyWorkoutData>> Fetch(Guid userId, WorkoutKinds kinds, DateTime from, DateTime to, CancellationToken ct = default)
     {
-        var mine = context.LoggedWorkouts.Where(l => l.UserId == userId && l.LoggedAt >= from && l.LoggedAt < to);
+        var mine = context.LoggedWorkouts(kinds).Where(l => l.UserId == userId && l.LoggedAt >= from && l.LoggedAt < to);
         var workouts = await mine
             .Select(l => new
             {

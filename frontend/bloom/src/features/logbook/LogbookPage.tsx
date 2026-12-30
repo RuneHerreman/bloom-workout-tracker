@@ -2,8 +2,8 @@ import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate, useParams } from "react-router-dom";
-import { getLogs, createLog, deleteLog, deleteLogs, peekLogs, logHasRoute } from "./api.ts";
-import type { LoggedWorkout, SessionAdvice } from "./api.ts";
+import { getEverydayLogs, getLogs, createLog, deleteLog, deleteLogs, isWorkout, peekEverydayLogs, peekLogs, logHasRoute, setLogKind } from "./api.ts";
+import type { LoggedWorkout, SessionAdvice, WorkoutKind } from "./api.ts";
 import type { LoggedExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
@@ -18,6 +18,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Menu from "../../components/ui/Menu.tsx";
 import InboxLink from "../activity-inbox/InboxLink.tsx";
+import { useAskEveryday } from "../activity-inbox/useAskEveryday.ts";
 import LogSideBar from "./components/LogSideBar.tsx";
 import LogDetail from "./components/LogDetail.tsx";
 import ReadinessCheckInOverlay from "./components/ReadinessCheckInOverlay.tsx";
@@ -64,8 +65,12 @@ const LogbookPage = () => {
     const navigate = useNavigate();
     const { showToast } = useToast();
     const [selecting, setSelecting] = useState(false);
+    const everydayOn = useFeature("everydayActivity");
+    const askEveryday = useAskEveryday();
+    // Workouts and everyday activity together, also with that module off: a link to one still opens it. What counts or compares
+    // takes `workouts`.
     // Render straight from the in-memory cache when it's warm (prefetched or visited before).
-    const [logs, setLogs] = useState<LoggedWorkout[]>(() => [...(peekLogs() ?? [])].sort(newestFirst));
+    const [logs, setLogs] = useState<LoggedWorkout[]>(() => [...(peekLogs() ?? []), ...(peekEverydayLogs() ?? [])].sort(newestFirst));
     const [draft, setDraftState] = useState<LoggedWorkout | null>(loadDraft);
     const [draftFromTemplate, setDraftFromTemplateState] = useState(loadDraftFromTemplate);
     // The session that was just saved and should be asked how hard it was (until answered or skipped).
@@ -96,6 +101,8 @@ const LogbookPage = () => {
     }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const [loading, setLoading] = useState(() => peekLogs() === undefined);
+    // The server answered: a log that isn't in the list now really isn't there.
+    const [settled, setSettled] = useState(false);
     // A log opens once its exercises have their names and muscles too, not as "Unknown exercise" first.
     const [exercisesReady, setExercisesReady] = useState(() => peekExercises() !== undefined);
     // Counts the times the open log turned out newer on the server than the copy it opened with.
@@ -106,17 +113,21 @@ const LogbookPage = () => {
     const [exportOpen, setExportOpen] = useState(false);
 
     const [failed, setFailed] = useState(false);
+    const fetchLogs = useCallback(async () =>
+        // Everyday activity that doesn't load (offline, never fetched before) doesn't take the workouts with it.
+        (await Promise.all([getLogs(), getEverydayLogs().catch(() => [])])).flat(), []);
     const loadLogs = useCallback(() => {
         setFailed(false);
-        getLogs().then(fetchedLogs => {
+        fetchLogs().then(fetchedLogs => {
             const id = selectedIdRef.current;
             const shown = selectedLogRef.current, fresh = fetchedLogs.find(l => l.id === id);
             // It opened from the last visit's copy and was changed elsewhere since: show (and edit) the new one.
             if (shown?.id === id && fresh && !dirtyRef.current && JSON.stringify(shown) !== JSON.stringify(fresh)) setRefreshed(n => n + 1);
             setLogs([...fetchedLogs].sort(newestFirst));
             setLoading(false);
-        }).catch(() => { setLoading(false); setFailed(true); });
-    }, []);
+            setSettled(true);
+        }).catch(() => { setLoading(false); setSettled(true); setFailed(true); });
+    }, [fetchLogs]);
     const retryLogs = () => { setLoading(true); loadLogs(); };
 
     useEffect(() => {
@@ -139,7 +150,7 @@ const LogbookPage = () => {
         if (loading || savesData()) return;
         let live = true;
         const timer = setTimeout(async () => {
-            for (const log of logs.slice(0, PRELOADED)) if (live) await preloadLog(log, insightsOn);
+            for (const log of logs.filter(isWorkout).slice(0, PRELOADED)) if (live) await preloadLog(log, insightsOn);
         }, 400);
         return () => { live = false; clearTimeout(timer); };
     }, [loading, logs, insightsOn]);
@@ -162,6 +173,7 @@ const LogbookPage = () => {
         () => [...outboxEntries.map(entryLog), ...logs].sort(newestFirst),
         [outboxEntries, logs, entryLog]
     );
+    const workouts = useMemo(() => allLogs.filter(isWorkout), [allLogs]);
     const syncStates = useMemo(() => {
         const states = new Map<string, SyncState>();
         syncedIds.forEach(id => states.set(id, "synced"));
@@ -200,6 +212,11 @@ const LogbookPage = () => {
         if (id === selectedIdRef.current) return;
         navigate(`/logbook/${id}`, { replace: selectedIdRef.current !== null });
     }, [navigate]);
+
+    const handleOpenLog = useCallback((id: string, changed: boolean) => {
+        showLog(id);
+        if (changed) loadLogs();
+    }, [showLog, loadLogs]);
 
     /** Back to a fresh list, replacing the open log's entry. */
     const leaveLog = useCallback(() => navigate("/logbook", { replace: true }), [navigate]);
@@ -319,7 +336,8 @@ const LogbookPage = () => {
     const rpeFrequency = preferences.prompts.sessionRpe;
 
     function handleDraftSaved(saved: LoggedWorkout, outcome: "synced" | "queued") {
-        const ask = shouldPrompt(rpeFrequency, draftFromTemplate);
+        // Everyday activity gets its effort from the heart rate; it can still be rated in the log.
+        const ask = isWorkout(saved) && shouldPrompt(rpeFrequency, draftFromTemplate);
         dirtyRef.current = false;
         setDraft(null);
         if (outcome === "queued") {
@@ -390,7 +408,7 @@ const LogbookPage = () => {
             actionLabel: t("Undo"),
             onAction: async () => {
                 // The server copy is gone, so undo re-creates it with the same content.
-                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe, removed.templateId, removed);
+                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe, removed.templateId, removed, removed.kind);
                 const restored = { ...removed, id: newId };
                 setLogs(prev => [restored, ...prev].sort(newestFirst));
                 showLog(newId);
@@ -411,9 +429,44 @@ const LogbookPage = () => {
             showToast({ message: (deleted === 1 ? t("{count} log deleted", { count: deleted }) : t("{count} logs deleted", { count: deleted })) });
         } catch {
             // Some batches may have gone through: reload to show what is really left.
-            setLogs([...(await getLogs())].sort(newestFirst));
+            setLogs((await fetchLogs()).sort(newestFirst));
             showToast({ message: t("Couldn't delete every log; your list shows what's left.") });
         }
+    }
+
+    // ── Workout or everyday ───────────────────────────────────────────────────
+
+    /** Changes what saved logs are, a few at a time; returns the ones that changed. */
+    async function changeKind(ids: string[], kind: WorkoutKind): Promise<Set<string>> {
+        const done = new Set<string>();
+        for (let i = 0; i < ids.length; i += 6) {
+            const batch = ids.slice(i, i + 6);
+            const results = await Promise.allSettled(batch.map(id => setLogKind(id, kind)));
+            results.forEach((r, j) => { if (r.status === "fulfilled") done.add(batch[j]); });
+        }
+        setLogs(prev => prev.map(l => (done.has(l.id) ? { ...l, kind } : l)));
+        return done;
+    }
+
+    /** One log from its menu, or the ones selected. Logs that only exist on this device yet are left out. */
+    async function handleKind(ids: string[], kind: WorkoutKind) {
+        if (draft && ids.some(isDraftId)) { setDraft({ ...draft, kind }); return; }
+        const changing = logs.filter(l => ids.includes(l.id) && isWorkout(l) !== (kind === "Workout"));
+        if (!changing.length) return;
+        const done = await changeKind(changing.map(l => l.id), kind);
+        if (done.size < changing.length) {
+            showToast({ message: changing.length === 1 ? t("Couldn't change that log. Try again.") : t("Couldn't change every log. Try again.") });
+            return;
+        }
+        if (kind === "Everyday" && await askEveryday()) return;
+        const name = changing[0].name, count = changing.length;
+        showToast({
+            message: kind === "Everyday"
+                ? count === 1 ? t("“{name}” is everyday now", { name }) : t("{count} logs are everyday now", { count })
+                : count === 1 ? t("“{name}” is a workout now", { name }) : t("{count} logs are workouts now", { count }),
+            actionLabel: t("Undo"),
+            onAction: async () => { await changeKind([...done], kind === "Everyday" ? "Workout" : "Everyday"); },
+        });
     }
 
     async function handleCreateTemplate(name: string, logExercises: LoggedExercise[]) {
@@ -530,7 +583,7 @@ const LogbookPage = () => {
             />
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <LogSideBar
-                    logs={allLogs}
+                    logs={everydayOn ? allLogs : workouts}
                     exercises={exercises}
                     draft={draft}
                     selectedId={selectedId}
@@ -544,6 +597,7 @@ const LogbookPage = () => {
                     selecting={selecting}
                     onStopSelecting={() => setSelecting(false)}
                     onDeleteMany={handleDeleteMany}
+                    onKindMany={everydayOn ? handleKind : undefined}
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={leaveLog}>
@@ -554,6 +608,7 @@ const LogbookPage = () => {
                             key={isDraftId(selectedLog.id) ? newlyCreatedId ?? DRAFT_ID : `${selectedLog.id}-${refreshed}`}
                             log={selectedLog}
                             exercises={exercises}
+                            onOpenLog={handleOpenLog}
                             onSave={handleSave}
                             onDelete={handleDelete}
                             onCreateTemplate={handleCreateTemplate}
@@ -566,12 +621,13 @@ const LogbookPage = () => {
                             onDraftSaved={handleDraftSaved}
                             syncState={syncStates.get(selectedLog.id)}
                             previousSets={previousSets}
-                            history={allLogs}
+                            history={workouts}
                             promptSessionRpe={selectedLog.id === rpePromptId}
                             onSessionRpePromptDone={() => setRpePromptId(null)}
                             onSessionRpeChange={handleSessionRpeChange}
+                            onKindChange={everydayOn ? (id, kind) => void handleKind([id], kind) : undefined}
                         />
-                    ) : selectedId && (loading || !exercisesReady) ? (
+                    ) : selectedId && (loading || !settled || !exercisesReady) ? (
                         <DetailSkeleton />
                     ) : failed && logs.length === 0 ? (
                         <LoadFailed onRetry={retryLogs}>{t("Couldn't load your workouts.")}</LoadFailed>

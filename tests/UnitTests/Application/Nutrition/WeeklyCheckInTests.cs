@@ -63,6 +63,21 @@ public sealed class WeeklyCheckInTests : ApplicationTestBase
     private GetWeeklyCheckIn Get(User user) => new(UnitOfWork, StubCurrentUser.With(user.Id));
 
     [Fact]
+    public async Task Without_height_and_birth_date_there_is_no_check_in_and_asking_for_one_says_why()
+    {
+        var user = User.Register("new@example.com", "hash");
+        await UserRepository.Save(user);
+        await SetGoal(user);
+
+        Assert.Equal(0, await Job().Process(Now, CancellationToken.None));
+        Assert.Empty(CheckInRepository.All);
+
+        var ex = await Assert.ThrowsAsync<CheckInConflictException>(
+            () => new RunCheckIn(UnitOfWork, StubCurrentUser.With(user.Id), new FixedTime(Now)).Execute(new RunCheckInInput(Monday)));
+        Assert.Contains("height", ex.Message);
+    }
+
+    [Fact]
     public async Task On_the_check_in_day_it_suggests_targets_from_the_expenditure_and_goal()
     {
         var user = await SeedUser();

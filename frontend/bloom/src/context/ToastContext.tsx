@@ -8,6 +8,8 @@ export interface ToastOptions {
     /** Label of the inline action, e.g. "Undo". */
     actionLabel?: string;
     onAction?: () => void | Promise<void>;
+    /** The × was pressed: a no to what the toast asks. Not called when it closes on its own. */
+    onDismiss?: () => void;
     /** Milliseconds before the toast closes on its own. */
     duration?: number;
 }
@@ -54,11 +56,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
     async function runAction() {
         if (!toast?.onAction || busy) return;
+        const { id } = toast;
         setBusy(true);
         try {
             await toast.onAction();
         } finally {
-            dismiss();
+            // One the action itself showed (it failed, say) stays.
+            setToast(entry => (entry?.id === id ? null : entry));
             setBusy(false);
         }
     }
@@ -74,7 +78,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                             {busy ? "…" : toast.actionLabel}
                         </button>
                     )}
-                    <button type="button" className="toast-close" aria-label={t("Dismiss")} onClick={dismiss}>
+                    <button type="button" className="toast-close" aria-label={t("Dismiss")} onClick={() => { toast.onDismiss?.(); dismiss(); }}>
                         <X size={14} />
                     </button>
                     <span

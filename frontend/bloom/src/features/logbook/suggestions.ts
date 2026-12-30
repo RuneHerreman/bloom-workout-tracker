@@ -1,4 +1,4 @@
-import type { LoggedWorkout, SessionAdvice } from "./api.ts";
+import { isWorkout, type LoggedWorkout, type SessionAdvice } from "./api.ts";
 import {t} from "../../i18n/index.ts";
 
 // The note above a session (#89): readiness and easing back in after a break. The suggested weights themselves are
@@ -21,7 +21,7 @@ const dayOf = (iso: string | Date) => {
 export function easeBackIn(logs: LoggedWorkout[], now = new Date()): Pick<SessionAdvice, "extraRir" | "breakDays"> {
     const today = dayOf(now);
     const days = [...new Set(logs
-        .filter(l => l.exercises.some(e => e.sets.some(s => s.type !== "Cardio")))
+        .filter(l => isWorkout(l) && l.exercises.some(e => e.sets.some(s => s.type !== "Cardio")))
         .map(l => dayOf(l.loggedAt))
         .filter(d => d < today))].sort((a, b) => b - a);
     if (days.length === 0) return { extraRir: 0, breakDays: 0 };

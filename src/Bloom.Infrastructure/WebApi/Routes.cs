@@ -9,6 +9,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Goals;
 using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
+using Bloom.Infrastructure.WebApi.Controllers.Injuries;
 using Bloom.Infrastructure.WebApi.Controllers.Insights;
 using Bloom.Infrastructure.WebApi.Controllers.IntervalsIcu;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
@@ -18,6 +19,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Predictions;
 using Bloom.Infrastructure.WebApi.Controllers.Programs;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Routes;
+using Bloom.Infrastructure.WebApi.Controllers.SickDays;
 using Bloom.Infrastructure.WebApi.Controllers.Sources;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.TrainingLoad;
@@ -59,6 +61,8 @@ public static class Routes
         webApi.MapTrainingLoadEndpoints();
         webApi.MapGoalsEndpoints();
         webApi.MapProgramsEndpoints();
+        webApi.MapSickDaysEndpoints();
+        webApi.MapInjuriesEndpoints();
         webApi.MapCardioFuelEndpoints();
         webApi.MapBloomMcp();
 

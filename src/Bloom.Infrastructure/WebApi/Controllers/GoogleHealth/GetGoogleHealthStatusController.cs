@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
@@ -23,7 +24,11 @@ public sealed record GetGoogleHealthStatusRequest(
 public sealed record GoogleHealthStatusResponse(
     bool Available, bool Connected, DateTime? ConnectedAt, DateTime? LastSyncedAt, bool Webhooks,
     InboxMode ExerciseMode = InboxMode.Inbox, int ExerciseMinMinutes = 20,
-    IReadOnlyList<string>? ExerciseCategories = null, int PendingActivities = 0);
+    IReadOnlyList<string>? ExerciseCategories = null, int PendingActivities = 0)
+{
+    /// <summary>What becomes everyday activity by itself.</summary>
+    public IReadOnlyList<EverydayRuleData> EverydayRules { get; init; } = [];
+}
 
 public static class GetGoogleHealthStatusController
 {
@@ -31,6 +36,7 @@ public static class GetGoogleHealthStatusController
     {
         var s = await request.UseCase.Execute(new GetHealthSourceStatusInput(GoogleHealthApiClient.SourceName), ct);
         return TypedResults.Ok(new GoogleHealthStatusResponse(request.Options.Value.IsConfigured, s.Connected, s.ConnectedAt, s.LastSyncedAt, s.Webhooks,
-            s.InboxMode, s.InboxMinMinutes, s.InboxCategories ?? [], s.PendingActivities));
+            s.InboxMode, s.InboxMinMinutes, s.InboxCategories ?? [], s.PendingActivities)
+        { EverydayRules = s.EverydayRules ?? [] });
     }
 }

@@ -295,7 +295,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
                             <g key={entry}>
                                 <line className="activity-grid activity-grid-x" x1={geometry.px(entry)} x2={geometry.px(entry)} y1={M.top} y2={M.top + PLOT_H} />
                                 {showXAxis && (
-                                    <text className="activity-tick" x={geometry.px(entry)} y={M.top + PLOT_H + 14} textAnchor="middle">{formatX(entry)}</text>
+                                    <text className="activity-tick" x={geometry.px(entry)} y={M.top + PLOT_H + 14} textAnchor={geometry.px(entry) > M.left + plotW - 12 ? "end" : "middle"}>{formatX(entry)}</text>
                                 )}
                             </g>
                         ))}

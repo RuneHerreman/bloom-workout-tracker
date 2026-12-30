@@ -11,5 +11,11 @@ export const FOOD_REGIONS = [
     { tag: "en:switzerland", code: "CH" }, { tag: "en:united-kingdom", code: "GB" }, { tag: "en:united-states", code: "US" },
 ] as const;
 
+/** As many as can come first at once (`FoodRegions.MaxPicked`). */
+export const MAX_FOOD_COUNTRIES = 5;
+
+/** What none picked means: the server's default. */
+export const HOME_COUNTRY = "en:belgium";
+
 /** The country's name in the app's language. */
 export const regionName = (code: string): string => new Intl.DisplayNames([locale()], { type: "region" }).of(code) ?? code;

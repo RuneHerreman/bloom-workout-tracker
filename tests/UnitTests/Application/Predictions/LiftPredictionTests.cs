@@ -1,6 +1,9 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Predictions;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.Injuries;
+using Bloom.Domain.Injuries.Enums;
+using Bloom.Domain.Injuries.ValueObjects;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Users;
 using UnitTests.Application.Mocks;
@@ -72,6 +75,20 @@ public sealed class LiftPredictionTests : ApplicationTestBase
         var before = (await Get())!.Days[^1].Kg;
         _query.Sets[^2] = _query.Sets[^2] with { Weight = new WeightData { Value = 40 } };
         Assert.Equal(before, (await Get())!.Days[^1].Kg, 2.0);
+    }
+
+    [Fact]
+    public async Task Light_weeks_with_an_injury_say_nothing_about_where_the_lift_is_heading()
+    {
+        Train(20, i => i >= 34 ? 60 : 100 + i * 0.5 + Wobble(i));
+        var light = _query.Sets[34].Day;
+        var pulled = (await Get())!.Days[0].Kg;
+
+        await InjuryRepository.Save(Injury.Create(_user.Id, InjuryArea.Knee, null, light, null, [InjuryExercise.Create(Guid.NewGuid(), avoid: true)]));
+        Assert.Equal(pulled, (await Get())!.Days[0].Kg);
+
+        await InjuryRepository.Save(Injury.Create(_user.Id, InjuryArea.Knee, null, light, null, [InjuryExercise.Create(Squat, avoid: true)]));
+        Assert.True((await Get())!.Days[0].Kg > pulled + 5);
     }
 
     [Fact]

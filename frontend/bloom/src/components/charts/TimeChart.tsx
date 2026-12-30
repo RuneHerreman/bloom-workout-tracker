@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { clockLabel, clockScale, compactNumber, dateTickLabel, dateTicks, niceScale, tickStep, weightLabel } from "./axis.ts";
+import { clockLabel, clockScale, compactNumber, dateTickLabel, dateTicks, niceScale, placeLabels, tickStep, weightLabel } from "./axis.ts";
 import { straightPath } from "./straightPath.ts";
 import { useEasedRange } from "./motion.ts";
+import { overlayScale } from "./overlayScale.ts";
 import { chartFrame, rem, useChartBox } from "./chartBox.ts";
 import { nearestWithData, stepWithData } from "./nearest.ts";
 import { RotateCcw } from "../icons/index.tsx";
 import Button from "../ui/Button.tsx";
 import { locale, t as tr } from "../../i18n/index.ts";
 import ActivityRow, { type ActivitySpan } from "./ActivityRow.tsx";
+import { placeIcons } from "./activityIcons.ts";
 import "./charts.css";
 
 export interface ChartSeries {
@@ -44,6 +46,16 @@ export interface ChartPoint {
     values: Record<string, number | null>;
 }
 
+/** A second metric behind the chart: a grey line on a scale of its own, without numbers (the page's readout has them). */
+export interface ChartOverlay {
+    label: string;
+    /** In the chart's own `t`; a null breaks the line. */
+    points: { t: number; value: number | null }[];
+}
+
+/** Where the level changed: the average before and after as one stepped line. Moments in the chart's own `t`. */
+export interface ChartStep { at: number; from: number; to: number; before: number; after: number }
+
 interface TimeChartProps {
     points: ChartPoint[];
     /** Length of one bucket (ms): a day, a week, a month. */
@@ -53,6 +65,8 @@ interface TimeChartProps {
     target?: number | null;
     /** A shaded range behind the data (what is typical for people like you). */
     refBand?: { from: number; to: number; label: string } | null;
+    overlay?: ChartOverlay;
+    step?: ChartStep;
     selected: number | null;
     onSelect: (index: number | null) => void;
     /** What the chart shows, for screen readers; the data list below carries the numbers. */
@@ -74,7 +88,7 @@ interface TimeChartProps {
     onOpen?: (index: number) => void;
     /** Numbered pins on points of the first series (the sets on a heart-rate trace); `active` is the one being placed. */
     markers?: { index: number; label: string; active?: boolean }[];
-    /** The day's sleep and sessions as a row of lines and icons above the plot, in the points' `t` units. */
+    /** The day's sleep and sessions, or a longer range's sick days, as a row of lines and icons above the plot, in the points' `t` units. */
     activities?: ActivitySpan[];
     /** A point's own label ("06:35"): new axis labels when zoomed into a chart with its own `ticks`. */
     pointLabel?: (index: number) => string;
@@ -109,7 +123,7 @@ interface Drag { anchor: number; x: number; active: boolean }
  * Dragging across with a mouse zooms into that stretch (touch zooms with the page's zoom strip); double-click, Escape
  * or "Reset zoom" zooms out.
  */
-function TimeChart({ points: allPoints, span, series, target, refBand, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, axis, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, moment, tickSteps, dataKey, zoom, onZoom }: TimeChartProps) {
+function TimeChart({ points: allPoints, span, series, target, refBand, overlay, step, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, axis, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, moment, tickSteps, dataKey, zoom, onZoom }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const { width, scale: rootScale } = useChartBox(boxRef);
     const pressed = useRef(false);
@@ -163,7 +177,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const padTop = activities?.length ? PAD.top + ACTIVITY_ROOM : PAD.top;
     const plotH = height - padTop - PAD.bottom;
     const xOf = (t: number) => PAD.left + ((t + span / 2 - t0) / (t1 - t0)) * plotW;
-    /** The left edge of a moment, not the middle of its slot: where a shaded stretch starts or ends. */
+    /** The left edge of a moment, not the middle of its slot: where a stretch starts or ends. */
     const edgeOf = (t: number) => PAD.left + ((Math.min(t1, Math.max(t0, t)) - t0) / (t1 - t0)) * plotW;
 
     // Values per stack (bars on top of each other) and loose values, for the scale.
@@ -177,6 +191,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     series.forEach(s => s.band?.forEach(k => points.forEach(p => { if (p.values[k] != null) all.push(p.values[k]!); })));
     if (target != null) all.push(target);
     if (refBand) all.push(refBand.from, refBand.to);
+    if (step && !view) all.push(step.before, step.after);
     const hasBars = series.some(s => s.kind === "bars" && !s.behind);
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
     if (hasBars || fromZero) { lo = Math.min(0, lo) * 1.05; hi = Math.max(0, hi) * 1.05; }
@@ -191,6 +206,20 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
         return padTop + (invert ? f : 1 - f) * plotH;
     };
     const base = yOf(Math.max(scale.lo, Math.min(0, scale.hi)));
+
+    // The overlay's scale is its own: what is shown of it, over the plot's height with a little air.
+    const behindPoints = overlay?.points.filter(p => p.t > t0 - 2 * span && p.t < t1 + span) ?? [];
+    const [overLo, overHi] = useEasedRange(...overlayScale(behindPoints.flatMap(p => p.value ?? [])), view != null);
+    const overY = (v: number) => padTop + plotH * (0.92 - 0.84 * ((v - overLo) / (overHi - overLo)));
+    const overRuns: [number, number][][] = [[]];
+    behindPoints.forEach(p => { if (p.value == null) overRuns.push([]); else overRuns[overRuns.length - 1].push([xOf(p.t), overY(p.value)]); });
+    const overMark = selected ?? focus;
+    const overAt = overMark == null || !points[overMark] ? undefined : behindPoints.find(p => p.t <= points[overMark].t && points[overMark].t < p.t + span && p.value != null);
+
+    const placed = (activities ?? []).map(a => ({ ...a, left: edgeOf(a.start), width: edgeOf(a.end) - edgeOf(a.start) })).filter(a => a.width > 0.5);
+    // A day's icons all stay, they open something of that day; weeks and months pack sick days closer than their icons are wide.
+    const days = placed.filter(a => a.kind === "sick" || a.kind === "injured");
+    const iconAt = new Map(placeIcons(days).map((x, i) => [days[i].key, x]));
 
     const slot = plotW / Math.max(1, (t1 - t0) / span);
     const barSeries = series.filter(s => s.kind === "bars" && !s.behind);
@@ -217,11 +246,15 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
     const mark = selected ?? focus;
 
     // Hover and arrow keys only ever land on a point that has a value for a shown series.
-    const keys = series.map(s => s.key);
+    // A day only the overlay knows counts too.
+    const OVER = "\0over";
+    const keys = [...series.map(s => s.key), OVER];
+    const overOn = new Map(behindPoints.map(p => [p.t, p.value]));
+    const pickable = points.slice(first, last + 1).map(p => (overlay ? { values: { ...p.values, [OVER]: overOn.get(p.t) ?? null } } : p));
     const nearest = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
         if (!box || !n) return null;
-        const i = nearestWithData(points.slice(first, last + 1), k => xOf(points[k + first].t), (clientX - box.left) / rootScale, keys);
+        const i = nearestWithData(pickable, k => xOf(points[k + first].t), (clientX - box.left) / rootScale, keys);
         return i == null ? null : i + first;
     };
     const pick = (clientX: number) => onSelect(nearest(clientX));
@@ -273,7 +306,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
         if (!n) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
-            const next = stepWithData(points.slice(first, last + 1), selected == null ? null : selected - first, e.key === "ArrowLeft" ? -1 : 1, keys);
+            const next = stepWithData(pickable, selected == null ? null : selected - first, e.key === "ArrowLeft" ? -1 : 1, keys);
             onSelect(next == null ? null : next + first);
         } else if (e.key === "Enter" && selected != null) onOpen?.(selected);
         else if (e.key === "Escape") { if (selected == null && view) setView(null); else onSelect(null); }
@@ -310,6 +343,10 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
         const pts = points.filter(p => p.values[s.key] != null);
         if (pts.length < 2) return "";
         return `${linePath(s)}L${xOf(pts[pts.length - 1].t).toFixed(1)},${base.toFixed(1)}L${xOf(pts[0].t).toFixed(1)},${base.toFixed(1)}Z`;
+    };
+    const stepPath = ({ at, from, to, before, after }: ChartStep) => {
+        const x = edgeOf(at).toFixed(1), low = yOf(before).toFixed(1), high = yOf(after).toFixed(1);
+        return (at > t0 ? `M${edgeOf(from).toFixed(1)},${low}H${x}${at < t1 ? `V${high}` : ""}` : `M${x},${high}`) + (at < t1 ? `H${edgeOf(to).toFixed(1)}` : "");
     };
     const bandPath = ([low, high]: [string, string]) => {
         const pts = points.filter(p => p.values[low] != null && p.values[high] != null);
@@ -351,12 +388,9 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                                 {!hideValues && <text x={width - 2} y={yOf(v)} dy="0.32em" textAnchor="end" className="tchart-axis">{axis === "clock" ? clockLabel(v) : axis === "weight" && hi >= 10_000 ? weightLabel(v) : compactNumber(v, tickGap)}</text>}
                             </g>
                         ))}
-                        {/* Centred under their moment; near an edge they line up with it, so nothing sticks out of the card's text. */}
-                        {xTicks.map((k, i) => {
-                            const half = k.label.length * 3.1;
-                            const start = k.x - half < 0, end = !start && k.x + half > PAD.left + plotW + 4;
-                            return <text key={i} x={start ? 0 : end ? PAD.left + plotW : k.x} y={height - 6} textAnchor={start ? "start" : end ? "end" : "middle"} className="tchart-axis">{k.label}</text>;
-                        })}
+                        {placeLabels(xTicks, PAD.left + plotW).map(k => (
+                            <text key={`${k.x}-${k.label}`} x={k.x} y={height - 6} textAnchor={k.anchor} className="tchart-axis">{k.label}</text>
+                        ))}
                         {mark != null && points[mark] && (
                             <line x1={xOf(points[mark].t)} x2={xOf(points[mark].t)} y1={padTop} y2={padTop + plotH} className="tchart-cursor" />
                         )}
@@ -414,6 +448,19 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
 
                             {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
                             {series.filter(s => s.kind === "line" && s.area).map(s => <path key={`a-${s.key}`} d={areaPath(s)} fill="var(--chart-1-wash)" />)}
+                            {overlay && (
+                                <g className="tchart-over" aria-hidden>
+                                    {["tchart-over-edge", "tchart-over-line"].map(c => <path key={c} className={c} d={overRuns.map(r => (r.length > 1 ? straightPath(r) : "")).join("")} />)}
+                                    {/* A day on its own between two without data. */}
+                                    {overRuns.filter(r => r.length === 1).map(([[x, y]]) => <circle key={x} cx={x} cy={y} r={2} className="tchart-over-dot" />)}
+                                    {overAt && <circle cx={xOf(overAt.t)} cy={overY(overAt.value!)} r={3.5} className="tchart-over-dot" />}
+                                </g>
+                            )}
+                            {step && step.from < t1 && step.to > t0 && (
+                                <g aria-hidden>
+                                    {["tchart-step-edge", "tchart-step"].map(c => <path key={c} className={c} d={stepPath(step)} />)}
+                                </g>
+                            )}
                             {series.filter(s => s.kind === "dots" && s.quiet).map(s => points.map((p, i) => p.values[s.key] == null ? null : (
                                 <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={2.25}
                                     stroke={s.color} className="tchart-quiet" />
@@ -474,9 +521,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, selected:
                 )}
             </div>
             {width > 0 && activities && activities.length > 0 && (
-                <ActivityRow style={{ left: 0, right: 0, top: rem(PAD.top - 6), height: rem(ACTIVITY_ROOM) }} items={activities
-                    .map(a => ({ ...a, left: edgeOf(a.start), width: edgeOf(a.end) - edgeOf(a.start) }))
-                    .filter(a => a.width > 0.5)} />
+                <ActivityRow style={{ left: 0, right: 0, top: rem(PAD.top - 6), height: rem(ACTIVITY_ROOM) }} items={placed.map(a => ({ ...a, icon: iconAt.get(a.key) }))} />
             )}
         </div>
     );

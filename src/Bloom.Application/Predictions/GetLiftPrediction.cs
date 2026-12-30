@@ -1,6 +1,8 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Injuries;
 using Bloom.Application.Insights;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 
@@ -36,8 +38,10 @@ public class GetLiftPrediction(IUnitOfWork uow, ICurrentUser currentUser, ITrain
         if (!user.Value.Preferences.Predictions) return new GetLiftPredictionOutput(null);
 
         var from = input.Today.AddDays(-LookBackDays).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        List<TrendPoint> points = [.. (await setsQuery.Fetch(currentUser.UserId.Value, from, ct))
-            .Where(s => s.ExerciseId == input.ExerciseId && InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0)
+        // A lift held back by an injury says nothing about where it's heading (#396).
+        var injured = await InjurySet.Of(uow, user.Value, ct);
+        List<TrendPoint> points = [.. (await setsQuery.Fetch(currentUser.UserId.Value, WorkoutKinds.Workout, from, ct))
+            .Where(s => s.ExerciseId == input.ExerciseId && InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0 && !injured.Affects(s.ExerciseId, s.Day))
             .GroupBy(s => s.Day)
             .OrderBy(g => g.Key)
             .Select(g => new TrendPoint(g.Key, (double)g.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))];

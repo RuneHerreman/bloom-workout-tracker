@@ -15,6 +15,9 @@ public class ActivitySourceConnectionRepository(DomainDbContext context)
     public async Task<Optional<ActivitySourceConnection>> ByExternalAccount(string source, string externalAccountId, CancellationToken ct = default) =>
         Optional.Of(await Context.ActivitySourceConnections.FirstOrDefaultAsync(c => c.Source == source && c.ExternalAccountId == externalAccountId, ct));
 
+    public async Task<IReadOnlyList<ActivitySourceConnection>> OfUser(UserId userId, CancellationToken ct = default) =>
+        await Context.ActivitySourceConnections.Where(c => c.UserId == userId).ToListAsync(ct);
+
     public async Task<IReadOnlyList<ActivitySourceConnection>> All(CancellationToken ct = default) =>
         await Context.ActivitySourceConnections.ToListAsync(ct);
 

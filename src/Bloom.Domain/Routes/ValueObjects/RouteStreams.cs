@@ -3,7 +3,7 @@ using Bloom.Domain.Shared;
 namespace Bloom.Domain.Routes.ValueObjects;
 
 /// <summary>
-/// The track resampled at even distance steps, one array per channel, all <see cref="Count"/> long, so charts, the
+/// The track resampled at even distance steps (even time steps when it has no distance), one array per channel, all <see cref="Count"/> long, so charts, the
 /// map cursor and range selections line up by index. A channel the file doesn't have is null; a gap inside a
 /// channel (a sensor dropout) is a null element. Units: metres, seconds since the start, degrees, metres/second.
 /// </summary>
@@ -12,6 +12,7 @@ public record RouteStreams : ValueObject
     public int Count { get; init; }
     public double[] DistanceM { get; init; } = [];
     public double?[]? TimeS { get; init; }
+    /// <summary>With <see cref="Lon"/>: empty for an activity without GPS.</summary>
     public double[] Lat { get; init; } = [];
     public double[] Lon { get; init; } = [];
     public double?[]? EleM { get; init; }
@@ -38,7 +39,7 @@ public record RouteStreams : ValueObject
         var count = distanceM.Length;
         if (count < 2)
             throw new ArgumentException("Streams need at least two samples.", nameof(distanceM));
-        if (lat.Length != count || lon.Length != count
+        if ((lat.Length != count && lat.Length != 0) || lon.Length != lat.Length
             || (timeS is not null && timeS.Length != count)
             || (eleM is not null && eleM.Length != count)
             || (hr is not null && hr.Length != count)

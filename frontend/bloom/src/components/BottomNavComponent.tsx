@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Utensils, Dumbbell, ScanBarcode, Scale, type Icon as IconComponent } from "./icons/index.tsx";
+import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Utensils, Dumbbell, ScanBarcode, Scale, Sick, Bandage, type Icon as IconComponent } from "./icons/index.tsx";
 import "../assets/css/sidebar.css";
 import "../assets/css/bottom-nav.css";
 import { getMe } from "../features/auth/api.ts";
@@ -10,6 +10,8 @@ import { useAuth } from "../context/AuthContext.tsx";
 import { usePreferences } from "../context/PreferencesContext.tsx";
 import { prefetchRoute } from "../routePrefetch.ts";
 import { visibleGroups } from "./navigation.ts";
+import { useSickPeriods } from "../features/sick-days/api.ts";
+import { sickNow } from "../features/sick-days/sickDays.ts";
 import { t } from "../i18n/index.ts";
 
 function tabClass({ isActive }: { isActive: boolean }) {
@@ -34,6 +36,7 @@ export default function MobileNavComponent() {
     const { logout } = useAuth();
     const { preferences } = usePreferences();
     const nutritionOn = preferences.modules.nutrition;
+    const sick = sickNow(useSickPeriods());
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
@@ -67,6 +70,8 @@ export default function MobileNavComponent() {
             { label: t("Scan"), hint: t("A barcode"), icon: ScanBarcode, go: go("/food", { addFood: true, scan: true }) },
         ] : []),
         { label: t("Weight"), hint: t("Today's weigh-in"), icon: Scale, go: go("/dashboard", { logWeight: true }) },
+        ...(preferences.modules.sickDays ? [{ label: sick ? t("I'm better") : t("I'm sick"), hint: t("Sick days"), icon: Sick, go: go("/dashboard", { sick: true }) },
+            { label: t("Injury"), hint: t("Train around it"), icon: Bandage, go: go("/profile/body", { injury: true }) }] : []),
     ];
 
     return (

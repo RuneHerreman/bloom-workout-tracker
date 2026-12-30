@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustTemplate, cardioGrowthIssue, countdown, maxNextKm, weekOf, weekSlots } from "./programMath.ts";
+import { adjustTemplate, blockMondays, cardioGrowthIssue, countdown, maxNextKm, weekOf, weekSlots } from "./programMath.ts";
 import { RACE_PRESETS } from "./presets.ts";
 import { raceGoal, runningExercise } from "./raceGoal.ts";
 import type { Race } from "../cardio-fuel/api.ts";
@@ -26,10 +26,32 @@ describe("program weeks", () => {
         expect(weekOf(program, "2026-11-29")).toBeNull();
     });
 
+    it("falls behind the calendar from the week it was picked up in after being sick", () => {
+        const back = { ...program, shifts: [{ from: "2026-12-14", weeks: 1 }] };
+        expect(["2026-12-07", "2026-12-14", "2026-12-20", "2026-12-21"].map(d => weekOf(back, d)?.number)).toEqual([2, 2, 2, 3]);
+        expect(weekOf(back, "2026-12-28")).toBeNull();
+    });
+
+    it("finds the Monday of every week of the block", () => {
+        expect(blockMondays(program, "2026-12-07")).toEqual(["2026-11-30", "2026-12-07", "2026-12-14"]);
+        expect(blockMondays({ ...program, repeats: true }, "2026-12-28")).toEqual(["2026-12-21", "2026-12-28", "2027-01-04"]);
+        // Better this week, picked up again from the next: week 2 is still to come.
+        const back = { ...program, shifts: [{ from: "2026-12-21", weeks: 2 }] };
+        expect(blockMondays(back, "2026-12-14")).toEqual(["2026-11-30", "2026-12-21", "2026-12-14"]);
+        expect(blockMondays(back, "2026-12-21")).toEqual(["2026-11-30", "2026-12-21", "2026-12-28"]);
+    });
+
     it("counts a logged workout once, on whatever day of the week", () => {
         const slots = weekSlots(program, "2026-12-07", [log("push", "2026-12-08"), log("push", "2026-12-09")], "2026-12-11");
 
         expect(statuses(slots)).toEqual(["2026-12-07 done", "2026-12-10 missed"]);
+    });
+
+    it("doesn't tick a workout off for everyday activity, even without a template on its day", () => {
+        const ride = { templateId: null, loggedAt: "2026-12-07T08:00:00", kind: "Everyday" as const };
+
+        expect(statuses(weekSlots(program, "2026-12-07", [ride], "2026-12-07"))).toEqual(["2026-12-07 planned", "2026-12-10 planned"]);
+        expect(statuses(weekSlots(program, "2026-12-07", [{ ...ride, kind: "Workout" as const }], "2026-12-07"))[0]).toBe("2026-12-07 done");
     });
 
     it("moves or skips only the week it was changed in", () => {

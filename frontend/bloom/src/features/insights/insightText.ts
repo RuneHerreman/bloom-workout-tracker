@@ -40,6 +40,7 @@ const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     HoursSinceLastMeal: () => ({ when: t("With each extra hour between your last food entry and falling asleep"), more: t("Longer since your last meal than usual"), less: t("Shorter"), axis: t("Hours from your last food entry to sleep, compared with your usual") }),
     SessionBeforeBed: () => ({ when: t("On days a session ended within 3 hours of falling asleep"), more: t("Session within 3 hours of bed"), less: t("Other days"), axis: null }),
     StepsDayBefore: step => ({ when: t("With {value} more steps the day before", { value: num(step ?? 2000) }), more: t("More steps than usual"), less: t("Fewer steps"), axis: t("Steps the day before compared with your usual") }),
+    MovementDayBefore: step => ({ when: t("With {value} more active minutes outside training the day before", { value: num(step ?? 30) }), more: t("More movement than usual"), less: t("Less movement"), axis: t("Active minutes outside training the day before, compared with your usual") }),
     TrainingFatigue: step => ({ when: t("With training fatigue {value} points higher", { value: num(step ?? 1) }), more: t("More fatigue than usual"), less: t("Less fatigue"), axis: t("Training fatigue compared with your usual") }),
 };
 

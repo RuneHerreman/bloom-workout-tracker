@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -56,7 +57,7 @@ public class AddSetsToWorkout(
             throw new LoggedWorkoutAccessDeniedException($"User {userId} does not own LoggedWorkout {workoutId}");
 
         var catalog = await exerciseQuery.Fetch(e => e.OwnerUserId == null || e.OwnerUserId == userId.Value, ct);
-        var logged = (await setsQuery.Fetch(userId.Value, null, ct)).Select(s => s.ExerciseId).ToHashSet();
+        var logged = (await setsQuery.Fetch(userId.Value, WorkoutKinds.Workout, null, ct)).Select(s => s.ExerciseId).ToHashSet();
 
         var found = new List<(NamedExerciseRequest Asked, ExerciseData Exercise)>();
         var unclear = new List<UnclearExerciseData>();

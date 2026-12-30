@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Data.Filters;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace Bloom.Application.LoggedWorkouts;
 
@@ -35,7 +36,7 @@ public class GetLoggedExerciseVolume(
 {
     public async Task<GetLoggedExerciseVolumeOutput> Execute(GetLoggedExerciseVolumeInput input, CancellationToken ct = default)
     {
-        var logs = await logsQuery.Fetch(LoggedWorkoutDataFilters.ByProperty(currentUser.UserId.Value), ct);
+        var logs = await logsQuery.Fetch(WorkoutKinds.Workout, LoggedWorkoutDataFilters.ByProperty(currentUser.UserId.Value), ct);
 
         int fromOrdinal = input is { FromYear: not null, FromMonth: not null }
             ? input.FromYear.Value * 12 + input.FromMonth.Value

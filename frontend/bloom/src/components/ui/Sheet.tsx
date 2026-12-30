@@ -4,6 +4,7 @@ import { focusables, useFocusTrap } from "../../hooks/useFocusTrap.ts";
 import { useBelow } from "../../hooks/useBelow.ts";
 import Overlay from "../general/OverlayComponent.tsx";
 import { X } from "../icons/index.tsx";
+import { popoverLeft } from "./popover.ts";
 import { t } from "../../i18n/index.ts";
 import "./ui.css";
 
@@ -27,8 +28,8 @@ interface SheetProps {
 
 /**
  * The one popup: a bottom sheet at ≤768 (built on `Overlay`) and an anchored popover above that: `--shadow-pop`, a 1px border
- * and no caret, a focus trap, Escape and an outside click close it, it flips above when there is no room and follows
- * scroll and resize. Render it only while it is open.
+ * and no caret, a focus trap, Escape and an outside click close it, it lines up with its anchor's left edge, or the right one
+ * when it doesn't fit there or would leave its card, flips above when there is no room and follows scroll and resize. Render it only while it is open.
  */
 function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelClassName, phoneChildren, menu }: SheetProps) {
     const phone = useBelow("md");
@@ -42,7 +43,7 @@ function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelCl
 function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetProps, "title" | "onClose" | "children" | "anchor" | "menu"> & { width: number }) {
     const ref = useRef<HTMLDivElement>(null);
     const titleId = useId();
-    const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean; max?: number } | null>(null);
+    const [pos, setPos] = useState<{ top: number; left: number; end: boolean; above: boolean; max?: number } | null>(null);
     // Start on the first control in the body, not the close button.
     useFocusTrap(ref, onClose, root => {
         const body = root.querySelector<HTMLElement>(".ui-sheet-body");
@@ -56,9 +57,7 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
             if (!a || !el) return;
             const margin = 8;
             const gap = 6;
-            const w = el.offsetWidth;
-            // From the anchor's left edge; when that pokes out of the screen, slid back in (the caret keeps pointing at the anchor).
-            const left = Math.min(Math.max(margin, a.left), window.innerWidth - w - margin);
+            const { left, end } = popoverLeft(a, el.offsetWidth, window.innerWidth, anchor.current?.closest(".ui-card")?.getBoundingClientRect(), margin);
             // Its own height, not what an earlier placement capped it to; the stylesheet's cap still holds.
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
             const height = Math.min(el.scrollHeight, 32 * rem, window.innerHeight - 2 * margin);
@@ -69,9 +68,8 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
             const max = height <= (onBelow ? below : above) ? undefined : Math.floor(onBelow ? below : above);
             const shown = Math.min(height, max ?? height);
             const top = onBelow ? a.bottom + gap : Math.max(margin, a.top - shown - gap);
-            const caret = Math.min(Math.max(16, a.left + Math.min(a.width, 40) / 2 - left), w - 16);
-            setPos(prev => prev && prev.top === top && prev.left === left && prev.caret === caret && prev.above === !onBelow && prev.max === max
-                ? prev : { top, left, caret, above: !onBelow, max });
+            setPos(prev => prev && prev.top === top && prev.left === left && prev.end === end && prev.above === !onBelow && prev.max === max
+                ? prev : { top, left, end, above: !onBelow, max });
         }
         place();
         // Content that arrives later (a list loading) changes its height: placed again.
@@ -99,11 +97,11 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
     }, [onClose, anchor]);
 
     const style = pos
-        ? { top: pos.top, left: pos.left, "--caret-x": `${pos.caret}px`, "--sheet-width": `${width}rem`, ...(pos.max ? { maxHeight: pos.max } : {}) }
+        ? { top: pos.top, left: pos.left, "--sheet-width": `${width}rem`, ...(pos.max ? { maxHeight: pos.max } : {}) }
         : { visibility: "hidden", "--sheet-width": `${width}rem` };
     return createPortal(
         <div ref={ref} className={`ui-sheet-pop${menu ? " menu" : ""}`} role="dialog" aria-labelledby={menu ? undefined : titleId} aria-label={menu ? title : undefined} tabIndex={-1}
-            data-side={pos?.above ? "above" : "below"} style={style as CSSProperties}>
+            data-side={pos?.above ? "above" : "below"} data-align={pos?.end ? "end" : "start"} style={style as CSSProperties}>
             {!menu && (
                 <header className="ui-sheet-head">
                     <h2 id={titleId} className="ui-sheet-title">{title}</h2>

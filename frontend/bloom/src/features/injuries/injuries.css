@@ -1,0 +1,17 @@
+/* Injuries (#396): the form and the line on an exercise to avoid. */
+.injury-form { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; }
+.injury-exercises { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.injury-exercises-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.injury-exercises-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.75rem; row-gap: 0.625rem; padding-bottom: 0.5rem; }
+.injury-exercises-list .ui-check-label { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .injury-exercises-list { row-gap: 0; } }
+@media (max-width: 48rem) {
+    .panel-page .injury-flag.acts { padding-inline: 0.875rem; }
+}
+.injury-flag { display: flex; align-items: center; gap: 0.375rem; min-width: 0; color: var(--ink-muted); font-size: var(--text-xs); line-height: 1.3; }
+.injury-flag svg { flex-shrink: 0; color: var(--marker-warmup); }
+.injury-flag-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* No room beside the text: the buttons take a line of their own. */
+.injury-flag.acts .injury-flag-text { flex-basis: 7.5rem; }
+.injury-flag-actions { display: flex; gap: 0.25rem; margin-left: auto; }
+.injury-flag.acts { flex-wrap: wrap; padding: 0.5rem 1.25rem; background: color-mix(in srgb, var(--marker-warmup) 10%, transparent); color: var(--ink); font-size: var(--text-sm); }

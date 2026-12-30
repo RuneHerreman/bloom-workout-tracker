@@ -3,6 +3,7 @@ using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Routes;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
@@ -32,16 +33,22 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
     public static async Task<IReadOnlyList<LoggedWorkoutBrief>> Overlapping(IUnitOfWork uow, InboxActivity activity, CancellationToken ct)
     {
         var repo = uow.Repo<ILoggedWorkoutRepository>();
-        var around = await repo.LoggedBetween(activity.UserId, activity.StartedAt - BeforeStart, activity.EndedAt + AfterEnd, ct);
+        var around = await repo.LoggedBetween(activity.UserId, WorkoutKinds.All, activity.StartedAt - BeforeStart, activity.EndedAt + AfterEnd, ct);
         if (around.Count == 0) return around;
         var workouts = await repo.ByIds(activity.UserId, [.. around.Select(b => EntityId.New<LoggedWorkoutId>(b.Id))], ct);
         var spans = workouts.ToDictionary(w => w.Id.Value, w => w.KnownTimeSpan());
-        return [.. around.Where(b => spans.GetValueOrDefault(b.Id) is not { } span
-            || (span.Start < activity.EndedAt + ClockSlack && activity.StartedAt < span.End + ClockSlack))];
+        return [.. around.Where(b => Overlaps(activity, spans.GetValueOrDefault(b.Id)))];
     }
 
-    /// <summary>Logs the activity as a workout, with its route, and marks it accepted. Callers save with <c>IUnitOfWork.Do</c>.</summary>
-    public async Task<Guid> Accept(IUnitOfWork uow, InboxActivity item, CancellationToken ct)
+    /// <summary>Whether it ran during this time, give or take <see cref="ClockSlack"/>. Unknown times could be anything around it.</summary>
+    public static bool Overlaps(InboxActivity activity, (DateTime Start, DateTime End)? span) =>
+        Overlaps(activity.StartedAt, activity.EndedAt, span);
+
+    public static bool Overlaps(DateTime start, DateTime end, (DateTime Start, DateTime End)? span) =>
+        span is not { } s || (s.Start < end + ClockSlack && start < s.End + ClockSlack);
+
+    /// <summary>Logs the activity as this kind of log, with its route, and marks it accepted. Callers save with <c>IUnitOfWork.Do</c>.</summary>
+    public async Task<Guid> Accept(IUnitOfWork uow, InboxActivity item, WorkoutKind kind, CancellationToken ct)
     {
         if (item.Status != InboxStatus.Pending) throw new InboxActivityConflictException("This activity was already decided.");
 
@@ -54,7 +61,7 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
         try { exercises = [.. input.Exercises.Select(e => e.ToLoggedExercise())]; }
         catch (ArgumentException ex) { throw new InboxActivityConflictException(ex.Message); }
 
-        var log = LoggedWorkout.Create(item.UserId, input.Name, exercises, input.Note, input.LoggedAt, input.ExternalId, null);
+        var log = LoggedWorkout.Create(item.UserId, input.Name, exercises, input.Note, input.LoggedAt, input.ExternalId, kind: kind);
         log.AttachActivity(Recording(item, track));
         await uow.Repo<ILoggedWorkoutRepository>().Save(log);
         await routes.Sync(uow, log, ct);
@@ -63,15 +70,6 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
         if (track is not null) item.SettleTrack();
         await uow.Repo<IInboxActivityRepository>().Save(item);
         return log.Id.Value;
-    }
-
-    /// <summary>What the device measured goes in the workout's note, since a workout has no heart-rate field of its own.</summary>
-    public static string? Measured(int? avgHeartRate, int? kcal)
-    {
-        var measured = new List<string>();
-        if (avgHeartRate is { } hr) measured.Add($"avg {hr} bpm");
-        if (kcal is { } k) measured.Add($"{k} kcal");
-        return measured.Count == 0 ? null : $"Measured: {string.Join(", ", measured)}";
     }
 
     /// <summary>What the device recorded, to keep on the workout it becomes or is merged into.</summary>

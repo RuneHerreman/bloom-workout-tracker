@@ -13,7 +13,9 @@ public sealed record DailyActivityRecordInput(
     decimal? ActiveKcal = null,
     decimal? DistanceM = null,
     int? Floors = null,
-    int? ActiveMinutes = null
+    int? ActiveMinutes = null,
+    int? VigorousMinutes = null,
+    int? LightMinutes = null
 );
 
 public sealed record IngestDailyActivityInput(IReadOnlyList<DailyActivityRecordInput> Records);
@@ -44,9 +46,9 @@ public class IngestDailyActivity(
                 (r, source, externalId) =>
                 {
                     HealthIngest.ValidateDate(r.Date);
-                    return DailyActivity.Create(userId, r.Date, source, externalId, r.Steps, r.ActiveKcal, r.DistanceM, r.Floors, r.ActiveMinutes);
+                    return DailyActivity.Create(userId, r.Date, source, externalId, r.Steps, r.ActiveKcal, r.DistanceM, r.Floors, r.ActiveMinutes, r.VigorousMinutes, r.LightMinutes);
                 },
-                (a, r) => a.Update(r.Steps, r.ActiveKcal, r.DistanceM, r.Floors, r.ActiveMinutes),
+                (a, r) => a.Update(r.Steps, r.ActiveKcal, r.DistanceM, r.Floors, r.ActiveMinutes, r.VigorousMinutes, r.LightMinutes),
                 repo.Save));
 
         await uow.Do(ct);
