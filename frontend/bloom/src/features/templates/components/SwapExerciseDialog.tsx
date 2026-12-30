@@ -6,6 +6,9 @@ import { similarExercises } from "../../exercises/similar.ts";
 import { useLoggedExerciseUsage } from "../hooks/useLoggedExerciseUsage.ts";
 import { useOnlineStatus } from "../../../hooks/useOnlineStatus.ts";
 import ExerciseLibrary from "./ExerciseLibrary.tsx";
+import { localToday } from "../../body/api.ts";
+import { useInjuries } from "../../injuries/api.ts";
+import { notAsSwap } from "../../injuries/injuries.ts";
 import {t} from "../../../i18n/index.ts";
 
 interface SwapExerciseDialogProps {
@@ -29,7 +32,9 @@ function SwapExerciseDialog({ current, exercises, present, canKeep, onSelect, on
         const taken = new Set(present);
         return exercises.filter(e => e.id !== current.id && !taken.has(e.id));
     }, [exercises, present, current.id]);
-    const similar = useMemo(() => similarExercises(current, others, new Set(), usage.counts), [current, others, usage]);
+    // Not one an injury rules out too; searching still finds every exercise.
+    const injuries = useInjuries();
+    const similar = useMemo(() => similarExercises(current, others, notAsSwap(injuries, localToday()), usage.counts), [current, others, usage, injuries]);
 
     return (
         <Overlay title={t("Swap {name}", { name: current.name })} panelClassName="overlay-panel-fixed exercise-sheet" onClose={onClose}>

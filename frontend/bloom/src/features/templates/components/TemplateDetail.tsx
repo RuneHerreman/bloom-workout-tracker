@@ -14,6 +14,7 @@ import { useShortcut } from "../../../hooks/useShortcut.ts";
 import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import SwapExerciseDialog from "./SwapExerciseDialog.tsx";
+import { useInjuryFlags } from "../../injuries/useInjuryFlags.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { Save, Trash2, Play, Upload, Rows3, Pencil, Share2 } from "../../../components/icons/index.tsx";
@@ -233,6 +234,8 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         }
     }
 
+    const injuryFlags = useInjuryFlags(templateExercises.map(ex => ex.exerciseId));
+
     // Today's weights per set, for those who want them on the template itself (off by default).
     const weightsOn = preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions && preferences.feedback.templateWeightSuggestions;
     const draftBadge = isDraft && <span className="draft-badge" title={t("Kept on this device until you save")}><Pencil size={16} aria-hidden />{t("Draft")}</span>;
@@ -283,7 +286,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
 
 
             {compact ? (
-                <LogReadView exercises={templateExercises.map(asRead)} exerciseInfo={exercises} onEditExercise={() => showCompact(false)} />
+                <LogReadView exercises={templateExercises.map(asRead)} exerciseInfo={exercises} onEditExercise={() => showCompact(false)} injuries={injuryFlags} />
             ) : (
             <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
                 <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
@@ -305,6 +308,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                             onLinkNext={handleLinkNext}
                             onUnlink={handleUnlink}
                             onSwap={setSwapId}
+                            injury={injuryFlags.get(exercise.exerciseId)}
                         />
                     ))}
                 </SortableContext>

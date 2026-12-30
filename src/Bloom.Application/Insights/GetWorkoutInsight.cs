@@ -1,5 +1,8 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Health;
+using Bloom.Application.Injuries;
+using Bloom.Application.SickDays;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Shared.Exceptions;
@@ -35,17 +38,18 @@ public class GetWorkoutInsight(IUnitOfWork uow, ICurrentUser currentUser, ITrain
         var p = found.Value.Preferences;
         if (!p.TrainingScienceModule || !p.Insights) return new GetWorkoutInsightOutput(null);
 
-        var sets = await setsQuery.Fetch(currentUser.UserId.Value, null, ct);
+        var sets = await setsQuery.Fetch(currentUser.UserId.Value, WorkoutKinds.Workout, null, ct);
         var session = sets.Where(s => s.WorkoutId == input.WorkoutId).ToList();
         if (session.Count == 0) return new GetWorkoutInsightOutput(null);
         var day = session[0].Day;
         var lifts = session.Select(s => s.ExerciseId).ToHashSet();
         var from = day.AddDays(-GetAssociations.WindowDays);
+        var injured = await InjurySet.Of(uow, found.Value, ct);
 
         // Up to this session: what came after it isn't part of the trend going in.
         // Per rep band where the lift splits, as the insights do: a light day against the heavy days' trend reads as weaker.
         var history = GetAssociations.StrengthByBand(sets.Where(s =>
-                lifts.Contains(s.ExerciseId) && s.Day >= from && s.Day <= day))
+                lifts.Contains(s.ExerciseId) && s.Day >= from && s.Day <= day && !injured.Affects(s.ExerciseId, s.Day)))
             .Select(l => (Lift: l.Key, Days: l.Value.SelectMany(b => b.Keys).Distinct().Count(),
                 ByDay: l.Value.Where(b => b.ContainsKey(day)).MaxBy(b => b.Count)))
             .Where(l => l.ByDay is not null)
@@ -57,15 +61,15 @@ public class GetWorkoutInsight(IUnitOfWork uow, ICurrentUser currentUser, ITrain
             var errors = byDay.Keys.Where(d => d < day).Select(d => OffTrend(byDay, d)?.Ln).OfType<double>().ToList();
             if (errors.Count < MinDays) continue;
             var spread = Math.Sqrt(errors.Average(e => e * e));
-            return new GetWorkoutInsightOutput(new WorkoutInsightData(lift, Percent(off.Ln), Percent(spread), off.Days, await Hrv(p, day, ct)));
+            return new GetWorkoutInsightOutput(new WorkoutInsightData(lift, Percent(off.Ln), Percent(spread), off.Days, await Hrv(found.Value, day, ct)));
         }
         return new GetWorkoutInsightOutput(null);
     }
 
-    private async Task<string?> Hrv(UserPreferences p, DateOnly day, CancellationToken ct)
+    private async Task<string?> Hrv(User user, DateOnly day, CancellationToken ct)
     {
-        if (!p.HealthDataModule || p.MutedInsightTopics.Contains(InsightTopic.Hrv)) return null;
-        var signals = (await GetReadiness.For(uow, currentUser.UserId, day, readiness, ct)).Signals;
+        if (!user.Preferences.HealthDataModule || user.Preferences.MutedInsightTopics.Contains(InsightTopic.Hrv)) return null;
+        var signals = (await GetReadiness.For(uow, currentUser.UserId, day, readiness, await SickDaySet.Of(uow, user, ct), ct)).Signals;
         return signals.Single(s => s.Signal == "Hrv").State;
     }
 
