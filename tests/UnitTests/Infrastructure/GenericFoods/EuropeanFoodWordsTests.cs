@@ -61,7 +61,14 @@ public sealed class EuropeanFoodWordsTests
     [InlineData("snoeptomaten", "tomato grape")]
     [InlineData("kalkoenfilet", "turkey breast")]
     [InlineData("light witte kaas", "cheese cottage lowfat")]
-    [InlineData("plattekaas", "cheese cottage lowfat")]
+    [InlineData("plattekaas", "quark plain")]
+    [InlineData("kwark", "quark plain")]
+    [InlineData("magere melk", "milk skim")]
+    [InlineData("bier", "beer")]
+    [InlineData("rode wijn", "wine red")]
+    [InlineData("eiwitpoeder", "protein powder")]
+    [InlineData("hagelslag", "chocolate sprinkles")]
+    [InlineData("gekookt ei", "egg boiled")]
     [InlineData("koffie met melk", "coffee latte")]
     [InlineData("koffie verkeerd", "coffee latte")]
     [InlineData("boterham met kaas", "cheese sandwich")]
@@ -74,7 +81,7 @@ public sealed class EuropeanFoodWordsTests
     [InlineData("dindefilet", "turkey breast")]          // turkey + fillet
     [InlineData("aardbeiyoghurt", "yogurt strawberries")] // strawberry + yoghurt
     [InlineData("rundfilet", "rundfilet")]               // beef fillet isn't a breast
-    [InlineData("geitenkaas", "geitenkaas")]             // goat isn't known: stays as typed
+    [InlineData("buffelkaas", "buffelkaas")]             // buffalo isn't known: stays as typed
     public void A_compound_is_split_in_the_food_and_what_it_is_made_of(string query, string usda)
     {
         Assert.Equal(usda, EuropeanFoodWords.ToUsda(query));

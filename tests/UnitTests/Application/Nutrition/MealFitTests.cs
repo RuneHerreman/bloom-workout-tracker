@@ -43,9 +43,22 @@ public sealed class MealFitTests
     public void AFoodWithSlices_ComesInWholeSlices() =>
         Assert.Equal(105, MealFit.Fit([Item(250, 10, 70, 35)], new Macros(260, 10, 0, 0), Day).Grams[0]);
 
+    [Fact]
+    public void LotsOfRoomLeft_GivesAQuarterMoreAtMost_AndNoExtraSauce()
+    {
+        var eggs = new FitItem(new NutrientsData(143, 12.6m, 0.7m, 9.5m), 165, 55);
+        var bread = new FitItem(new NutrientsData(235, 10, 40, 2.5m), 100, null);
+        var mayonnaise = new FitItem(new NutrientsData(700, 1, 2, 77), 40, null);
+        var jam = new FitItem(new NutrientsData(250, 0, 60, 0), 25, null);
+
+        var fitted = MealFit.Fit([eggs, bread, mayonnaise, jam], new Macros(3000, 200, 300, 100), Day);
+
+        Assert.Equal((1.25, "220;125;40;25"), (fitted.Factor, string.Join(';', fitted.Grams)));
+    }
+
     [Theory]
-    [InlineData(100, 200)]  // capped at twice the usual amount
-    [InlineData(150, 255)]
+    [InlineData(100, 150)]  // capped at one and a half times the usual amount
+    [InlineData(200, 255)]
     public void SkyrClosesTheProteinGap(double usual, double expected)
     {
         var scale = MealFit.Scale(new Macros(800, 50, 80, 20), Day);

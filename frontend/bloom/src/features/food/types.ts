@@ -21,7 +21,8 @@ export interface FoodData {
     brand: string | null;
     per100G: NutrientsData;
     servings: ServingSizeData[];
-    source: "Manual" | "OpenFoodFacts" | "Import" | "Recipe" | "Generic";
+    /** "QuickAdd": a quick add you repeat, offered like a food; it has no id on the server and is logged as a quick add again. */
+    source: "Manual" | "OpenFoodFacts" | "Import" | "Recipe" | "Generic" | "QuickAdd";
     externalId: string | null;
     /** Set when the food is a recipe; its per100G is worked out from these. */
     recipe?: RecipeData | null;
@@ -685,13 +686,15 @@ export interface SuggestionItemData {
 }
 
 export interface MealSuggestionData {
-    /** "usual", "saved", "recipe" or "idea". */
+    /** "usual", "saved", "recipe", "again" (had lately, not a habit yet) or "idea". */
     kind: string;
     title: string;
     reason: string;
     factor: number;
     totals: NutrientsData;
     items: SuggestionItemData[];
+    /** The last day you had it (yyyy-MM-dd); null when you never did. */
+    last?: string | null;
 }
 
 export interface SuggestNextMealOutput {

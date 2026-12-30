@@ -181,8 +181,8 @@ goes out once you fix the configuration (as long as it is still January).
 ### Generic foods
 
 Food search lists plain foods ("Bananas, raw") before Open Food Facts products, with their common portions as
-servings. They come from USDA FoodData Central (public domain), the German BLS (CC BY 4.0, Max Rubner-Institut) and
-the French Ciqual table (Open Licence, Anses). After startup Bloom downloads and imports any of them it doesn't have
+servings. They come from USDA FoodData Central (public domain), the German BLS (CC BY 4.0, Max Rubner-Institut),
+the French Ciqual table (Open Licence, Anses) and the Dutch NEVO-online 2025/9.0 (CC BY 4.0, RIVM). After startup Bloom downloads and imports any of them it doesn't have
 yet, in the background; a failure is retried on the next start, and search works meanwhile. Set
 `GenericFoods__Seed=false` to never download them.
 

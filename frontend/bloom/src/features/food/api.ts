@@ -77,8 +77,8 @@ export async function createFood(body: FoodBody): Promise<FoodData> {
 const languageHeader = (): Record<string, string> => ({ "Accept-Language": currentLanguage() });
 
 /** Your foods, generic foods (USDA) and Open Food Facts products for a name, brand or barcode. Needs the server (and Open Food Facts the internet). */
-export function searchFoods(query: string): Promise<SearchFoodsOutput> {
-    return fetchFromServer<SearchFoodsOutput>(`food/search?q=${encodeURIComponent(query)}`, "GET", undefined, { headers: languageHeader() });
+export function searchFoods(query: string, { local = false } = {}): Promise<SearchFoodsOutput> {
+    return fetchFromServer<SearchFoodsOutput>(`food/search?q=${encodeURIComponent(query)}${local ? "&local=true" : ""}`, "GET", undefined, { headers: languageHeader() });
 }
 
 /** Saves a product or generic food to your foods; one saved before returns that copy. */
@@ -214,6 +214,39 @@ export async function getGoesWith(foodIds: string[], today: string): Promise<Goe
 /** Meals scaled to what the next meal can hold (#181, #183). */
 export function getSuggestions(date: string, at: Date): Promise<SuggestNextMealOutput> {
     return fetchFromServer<SuggestNextMealOutput>(`food/next-meal/suggestions?date=${date}&at=${encodeURIComponent(localIso(at))}`, "GET");
+}
+
+/** What the add-food sheet offers before you type: the foods and meals you usually have around this hour. */
+export interface Picks {
+    date: string;
+    hour: number;
+    recent: RecentFoodData[];
+    usual: GetUsualMealsOutput | null;
+    suggestions: SuggestNextMealOutput | null;
+}
+const picksStore = persistedPeek<Picks>("food-picks");
+
+/**
+ * Everything the sheet opens with, in one go so it appears at once. The food page asks for it ahead of time. Each part is
+ * an extra: offline or failing it's just empty. `meals` off (Food suggestions) asks for the foods only.
+ */
+export function getPicks(date: string, at: Date, today: string, meals: boolean): Promise<Picks> {
+    const load = async (): Promise<Picks> => {
+        const [recent, usual, suggestions] = await Promise.all([
+            getRecentFoods(today, at).catch(() => []),
+            meals ? getUsualMeals(at).catch(() => null) : null,
+            // What's left only means something today; a past day just gets its usual meal.
+            meals && date === today ? getSuggestions(date, at).catch(() => null) : null,
+        ]);
+        return { date, hour: at.getHours(), recent, usual, suggestions };
+    };
+    return picksStore.track(load());
+}
+
+/** The picks already loaded for this day and hour. */
+export function peekPicks(date: string, at: Date): Picks | undefined {
+    const picks = picksStore.read();
+    return picks?.date === date && picks.hour === at.getHours() ? picks : undefined;
 }
 
 /** One food at the right amount to round off the plate (#182). */

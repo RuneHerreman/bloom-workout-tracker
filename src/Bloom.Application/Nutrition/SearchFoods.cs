@@ -8,7 +8,8 @@ namespace Bloom.Application.Nutrition;
 
 /// <param name="Query">A name or brand, or a barcode (6 to 14 digits).</param>
 /// <param name="Language">The language the app is in ("nl", "fr", "de", "en"); null when unknown.</param>
-public sealed record SearchFoodsInput(string Query, string? Language = null);
+/// <param name="LocalOnly">Only your own foods and the generic ones, so there's an answer at once while the products load.</param>
+public sealed record SearchFoodsInput(string Query, string? Language = null, bool LocalOnly = false);
 
 /// <param name="Foods">The user's own foods first: those matching the text, and their copies of products found online.</param>
 /// <param name="Products">Generic foods and products from the food databases the user hasn't saved yet, best first.</param>
@@ -19,7 +20,8 @@ public sealed record SearchFoodsOutput(IReadOnlyList<FoodData> Foods, IReadOnlyL
 /// Searches the user's foods and the public food databases (generic foods, Open Food Facts) together. A barcode finds
 /// the user's food with it, else looks the product up directly. A food the user already saved comes back as their food, so picking it again reuses that copy.
 /// </summary>
-public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabase database, ILogger<SearchFoods> logger, IFoodWords? words = null)
+public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabase database, ILogger<SearchFoods> logger, IFoodWords? words = null,
+    IGenericFoods? generic = null)
     : IUseCase<SearchFoodsInput, SearchFoodsOutput>
 {
     public const int MinQueryLength = 2;
@@ -42,7 +44,7 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         if (!isBarcode && words is not null)
             foreach (var variant in words.Variants(query, input.Language))
                 foreach (var food in await repo.ForUser(currentUser.UserId, variant, MaxOwnResults, ct))
-                    if (own.Count < MaxOwnResults && own.All(o => o.Id != food.Id)) own.Add(food);
+                    if (own.Count < MaxOwnResults && own.All(o => o.Id != food.Id) && StartsAWord(food.Name, variant)) own.Add(food);
 
         IReadOnlyList<FoodCandidate> found;
         var unavailable = false;
@@ -55,6 +57,9 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         {
             if (isBarcode)
                 found = await database.ByBarcode(query, ct) is { } product ? [product] : [];
+            else if (input.LocalOnly)
+                // A guess at a typo waits for the products: they may well have what was typed.
+                found = generic is not null && await generic.Search(query, MaxProducts / 2, language: input.Language, ct: ct) is { Guessed: false } local ? local.Found : [];
             else
                 (found, unavailable, _) = await database.Search(query, MaxProducts, country.Length > 0 ? country : null, input.Language, ct);
         }
@@ -84,6 +89,8 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         var saved = own.Where(f => f.ExternalId is not null).Select(f => (f.Source, Identity: FoodIdentity.Of(f.Name, f.Brand))).ToList();
         var products = found
             .Where(p => !copied.Contains((p.Source, p.ExternalId)))
+            // A scan may be of a product nobody finished: the form then asks for the rest. A list has no room for those.
+            .Where(p => isBarcode || LabelCheck.Usable(p))
             .Where(p => isBarcode || !saved.Any(s => s.Source == p.Source && s.Identity.Covers(FoodIdentity.Of(p.Name, p.Brand))))
             .DistinctBy(p => (p.Source, p.ExternalId))
             .Select(p => p.ToData())
@@ -99,5 +106,15 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         }
 
         return new SearchFoodsOutput(own.Select(f => f.ToData()).ToList(), products, unavailable);
+    }
+
+    /// <summary>
+    /// Whether each word of the translation starts a word of the food's own name. Its brand and the middle of a word don't
+    /// count: "melk" is milk, not Milka's cookies.
+    /// </summary>
+    private static bool StartsAWord(string name, string variant)
+    {
+        var words = FoodIdentity.Words(name);
+        return FoodIdentity.Words(variant).All(v => words.Any(w => w.StartsWith(v, StringComparison.Ordinal)));
     }
 }

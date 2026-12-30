@@ -38,6 +38,7 @@
         <Content Include="..\Fixtures\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <!-- Trimmed BLS and Ciqual downloads (#275, #276). -->
         <Content Include="..\Fixtures\*.xlsx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\Fixtures\nevo-sample.csv" Link="Fixtures\nevo-sample.csv" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\Fixtures\ciqual-sample\*.xml" Link="Fixtures\ciqual-sample\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

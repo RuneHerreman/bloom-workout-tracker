@@ -17,11 +17,11 @@ public sealed record OffHit(
 /// </summary>
 public static class OffResults
 {
-    /// <summary>The best record of every product, best first, without those whose values contradict each other.</summary>
+    /// <summary>The best record of every product, best first, without those that miss their values or can't be right (<see cref="LabelCheck.Usable"/>).</summary>
     public static List<FoodCandidate> Best(string query, IReadOnlyList<OffHit> hits, string homeCountry)
     {
         var words = FoodIdentity.Words(query);
-        return Distinct(hits.Where(h => !LabelCheck.Contradicts(h.Food.Per100G)).ToList(), homeCountry)
+        return Distinct(hits.Where(h => LabelCheck.Usable(h.Food)).ToList(), homeCountry)
             .OrderBy(h => Fits(h, words) ? 0 : 1)       // a typo-tolerant match never comes before a real one
             .ThenBy(h => OutsideEurope(h) ? 1 : 0)
             .ThenBy(h => Complete(h) ? 0 : 1)

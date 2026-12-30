@@ -103,6 +103,31 @@ public sealed class FoodPairsTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task ABreakfastAlreadyEatenToday_IsNotOfferedAgain()
+    {
+        var (oats, skyr) = (await Food("Oats"), await Food("Skyr"));
+        for (var day = 0; day <= 5; day++) await Eat(day, 8, (oats, 60), (skyr, 150));
+
+        Assert.Empty((await UsualAt(At8)).Meals);
+    }
+
+    [Fact]
+    public async Task QuickAddsYouRepeat_AreAUsualMealWhenAskedFor()
+    {
+        var rice = await Food("Rice");
+        for (var day = 1; day <= 4; day++)
+        {
+            await Eat(day, 8, (rice, 200));
+            await Log.Execute(new LogFoodEntryInput(Today.AddDays(-day), Name: "Curry", Nutrients: new(300, 20, 5, 7),
+                LoggedAt: Today.AddDays(-day).ToDateTime(new TimeOnly(7, 5), DateTimeKind.Utc)));
+        }
+        await SeedUser();
+
+        Assert.Empty((await Usual.Execute(new GetUsualMealsInput(At8))).Meals);
+        Assert.Equal("Curry+Rice", Names(Assert.Single((await Usual.Execute(new GetUsualMealsInput(At8, QuickAdds: true))).Meals)));
+    }
+
+    [Fact]
     public async Task ADeletedFoodAndQuickAdds_TakeNoPart()
     {
         var (oats, skyr) = (await Food("Oats"), await Food("Skyr"));

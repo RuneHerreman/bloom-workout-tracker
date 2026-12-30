@@ -3620,5 +3620,11 @@
   "Replace after": "Vervangen na",
   "Tap the body or a name. The first name in each row is the whole area.": "Tik op het lichaam of op een naam. De eerste naam in elke rij is het hele gebied.",
   "e.g. Neck": "bv. Nek",
-  "{km} km so far": "{km} km tot nu toe"
+  "{km} km so far": "{km} km tot nu toe",
+  "Also in your foods": "Ook in jouw voedingsmiddelen",
+  "Last on {day}": "Laatst op {day}",
+  "Saved meal": "Bewaarde maaltijd",
+  "Recipe": "Recept",
+  "Idea": "Idee",
+  "Meals for {value}": "Maaltijden voor {value}"
 }

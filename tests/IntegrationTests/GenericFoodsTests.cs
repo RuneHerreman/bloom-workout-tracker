@@ -87,8 +87,96 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         await using var ctx = db.NewDomainContext();
 
         var sql = new GenericFoodDatabase(ctx).MealMatches(["chicken"]).ToQueryString();
+        var read = sql[..sql.IndexOf("FROM", StringComparison.Ordinal)];   // the filter may look at the calories, it doesn't load them
 
-        Assert.All(["\"Other\"", "\"Portions\"", "\"Kcal\""], column => Assert.DoesNotContain(column, sql, StringComparison.Ordinal));
+        Assert.All(["\"Other\"", "\"Portions\"", "\"Kcal\""], column => Assert.DoesNotContain(column, read, StringComparison.Ordinal));
+    }
+
+    [SkippableFact]
+    public async Task A_food_without_calories_or_a_macro_is_never_listed()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = db.NewDomainContext();
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
+        [
+            new GenericFood { Id = "usda:9200001", Dataset = "USDA", Name = "Zorbel, raw", Kcal = 34, ProteinG = 3, CarbsG = 5, FatG = 1 },
+            new GenericFood { Id = "usda:9200002", Dataset = "USDA", Name = "Zorbel", ProteinG = 3, CarbsG = 5, FatG = 1 },
+            new GenericFood { Id = "usda:9200003", Dataset = "USDA", Name = "Zorbel, cooked", Kcal = 34, ProteinG = 3 },
+        ]);
+        var database = new GenericFoodDatabase(ctx);
+
+        var typed = (await database.Search("zorbel", 10)).Found;
+        var typo = (await database.Search("zorbell", 10)).Found;
+        var meal = await database.ForMeal("zorbel", 10);
+        await ctx.GenericFoods.Where(f => f.Id.StartsWith("usda:92000")).ExecuteDeleteAsync();
+
+        Assert.All(new[] { typed, typo, meal }, found => Assert.Equal(["Zorbel, raw"], found.Select(f => f.Name)));
+    }
+
+    [SkippableFact]
+    public async Task A_dutch_word_finds_the_nevo_food_first_with_another_tables_portions_and_no_translation()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = db.NewDomainContext();
+        GenericFood Food(string id, string dataset, string name, decimal kcal, string? local = null, string? synonyms = null, params GenericFoodPortion[] portions) =>
+            new() { Id = id, Dataset = dataset, Name = name, LocalName = local, Synonyms = synonyms, Kcal = kcal, ProteinG = 1, CarbsG = 20, FatG = 0, Portions = [.. portions] };
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
+        [
+            Food("nevo:9400001", "NEVO", "Parsnip raw", 71, "Pastinaak rauw", "Pastinaak rauw|Pastinaken"),
+            Food("nevo:9400002", "NEVO", "Parsnip boiled", 65, "Pastinaak gekookt", "Pastinaak gekookt"),
+            Food("nevo:9400003", "NEVO", "Snack zwiebelkroon", 250, "Zwiebelkroon speciaal", "Zwiebelkroon speciaal"),
+            Food("usda:9400004", "USDA", "Parsnips, raw", 75, portions: new GenericFoodPortion("1 medium", 119)),
+        ]);
+        var database = new GenericFoodDatabase(ctx);
+
+        var typed = (await database.Search("pastinaken", 10, language: "nl")).Found;
+        var meal = await database.ForMeal("pastinaken", 10, "nl");
+        var english = (await database.Search("zwiebelkroon", 10, language: "en")).Found;
+        await ctx.GenericFoods.Where(f => f.Id.Contains(":94000")).ExecuteDeleteAsync();
+
+        Assert.Equal(("nevo:9400001", "Pastinaak rauw"), (typed[0].ExternalId, typed[0].Name));
+        Assert.Contains(typed[0].Portions!, p => p is { Name: "≈ 1 medium", Grams: 119 });
+        Assert.Contains(typed, f => f.ExternalId == "usda:9400004");
+        Assert.StartsWith("nevo:940000", meal[0].ExternalId);
+        Assert.Equal("nevo:9400003", Assert.Single(english).ExternalId);   // a Dutch word in an app in English
+    }
+
+    [SkippableFact]
+    public async Task Everyday_words_list_what_people_mean_by_them_first()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = db.NewDomainContext();
+        string[] names = ["Coffee, ground", "Coffee, brewed", "Beer", "Beer with sparkling wine", "Wine, red", "Wine jelly", "Spaghetti, spinach, dry",
+            "Pasta, dry, enriched, spaghetti", "Egg white, cooked", "Duck egg boiled", "Eggs boiled", "Milk, dry, reconstituted, nonfat",
+            "Milk, fat free (skim)", "Quark, plain, 0% fat", "Fruit quark", "Pasta, cooked", "Spaghetti squash, cooked", "Cookie", "Beef, ground, cooked",
+            "Rice, white, raw", "Rice, cooked", "Toast gluten-free", "Bread, white, toasted", "Polenta or maize/corn semolina, pre-cooked, raw",
+            "Polenta or maize/corn semolina, cooked, no added salt", "Lamb breast, boiled", "Lamb, meat, cooked (average)"];
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert([.. names.Select((name, i) =>
+            new GenericFood { Id = $"usda:930000{i:00}", Dataset = "USDA", Name = name, Kcal = 50, ProteinG = 3, CarbsG = 5, FatG = 1 })]);
+        var database = new GenericFoodDatabase(ctx);
+
+        var first = new List<string>();
+        foreach (var query in new[] { "koffie", "bier", "wijn", "spaghetti", "gekookt ei", "magere melk", "kwark" })
+            first.Add((await database.Search(query, 5, language: "nl")).Found[0].ExternalId);
+        var described = (await database.ForMeal("koffie", 1, "nl"))[0].ExternalId;
+        var plate = await database.ForMeal("spaghetti", 5, "nl");
+        var meals = new List<string>();
+        foreach (var (meal, language) in new[] { ("riz", "fr"), ("toast", "en"), ("polenta", "nl"), ("lamsvlees", "nl") })
+            meals.Add((await database.ForMeal(meal, 1, language))[0].ExternalId);
+        var rice = (await database.Search("reis", 5, language: "de")).Found[0].ExternalId;
+        var cookies = (await database.Search("cookies", 5)).Found;
+        var minced = await database.ForMeal("ground beef", 5);
+        await ctx.GenericFoods.Where(f => f.Id.StartsWith("usda:930000")).ExecuteDeleteAsync();
+
+        Assert.Equal(["Coffee, brewed", "Beer", "Wine, red", "Pasta, dry, enriched, spaghetti", "Eggs boiled", "Milk, fat free (skim)", "Quark, plain, 0% fat"],
+            first.Select(id => names[int.Parse(id[^2..], System.Globalization.CultureInfo.InvariantCulture)]));
+        Assert.Equal("usda:93000001", described);
+        Assert.Equal(["usda:93000020", "usda:93000022", "usda:93000024", "usda:93000026"], meals);   // cooked, and plain toast
+        Assert.Equal("usda:93000020", rice);
+        Assert.Contains(cookies, f => f.ExternalId == "usda:93000017");   // the plural finds the singular
+        Assert.Contains(minced, f => f.ExternalId == "usda:93000018");    // "ground beef" is "Beef, ground"
+        Assert.Equal("usda:93000015", plate[0].ExternalId);
+        Assert.DoesNotContain(plate, f => f.ExternalId == "usda:93000016");
     }
 
     [SkippableFact]
@@ -216,9 +304,9 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         await using var ctx = db.NewDomainContext();
         await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
         [
-            new GenericFood { Id = "usda:9100001", Dataset = "USDA", Name = "Broccoli, raw", Kcal = 34 },
-            new GenericFood { Id = "usda:9100002", Dataset = "USDA", Name = "Soup, broccoli", Kcal = 40 },
-            new GenericFood { Id = "usda:9100003", Dataset = "USDA", Name = "Chicken, ground, raw", Kcal = 143 },
+            new GenericFood { Id = "usda:9100001", Dataset = "USDA", Name = "Broccoli, raw", Kcal = 34, ProteinG = 3, CarbsG = 5, FatG = 1 },
+            new GenericFood { Id = "usda:9100002", Dataset = "USDA", Name = "Soup, broccoli", Kcal = 40, ProteinG = 3, CarbsG = 5, FatG = 1 },
+            new GenericFood { Id = "usda:9100003", Dataset = "USDA", Name = "Chicken, ground, raw", Kcal = 143, ProteinG = 3, CarbsG = 5, FatG = 1 },
         ]);
         var database = new GenericFoodDatabase(ctx);
 

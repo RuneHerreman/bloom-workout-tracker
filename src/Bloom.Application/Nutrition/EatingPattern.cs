@@ -109,6 +109,9 @@ public static class EatingPattern
         }).ToList();
     }
 
+    /// <summary>Whether two times of day are within <see cref="WindowMinutes"/> of each other, across midnight too.</summary>
+    public static bool Around(int a, int b) => Distance(a, b) <= WindowMinutes;
+
     private static double Median(IReadOnlyList<double> sorted) =>
         sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
 

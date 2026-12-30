@@ -8,7 +8,7 @@ public sealed class GenericFoodSeedOptions
     public bool Seed { get; set; } = true;
 
     /// <summary>
-    /// The downloads that make up the generic foods: USDA FoodData Central JSON (public domain), BLS and Ciqual. A file not yet imported is
+    /// The downloads that make up the generic foods: USDA FoodData Central JSON (public domain), BLS, Ciqual and NEVO. A file not yet imported is
     /// downloaded and imported in the background after startup; a newer release under a new file name is picked up the same way.
     /// </summary>
     public List<string> Sources { get; set; } =
@@ -21,5 +21,7 @@ public sealed class GenericFoodSeedOptions
         "https://blsdb.de/assets/uploads/BLS_4_0_2025_DE.zip",
         // The French national table Ciqual 2025 (Open Licence, Anses): 3,484 foods with French and English names, 1.7 MB (#276).
         "https://ciqual.anses.fr/assets/cms-files/a1abf062ce2214a6/2025_11_03.7z",
+        // The Dutch national table NEVO-online 2025/9.0 (CC BY 4.0, RIVM): 2,275 foods with Dutch and English names, 28 MB.
+        "https://www.rivm.nl/sites/default/files/2026-12/NEVO2025_v9.0.zip",
     ];
 }

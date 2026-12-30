@@ -49,11 +49,13 @@ public sealed class GenericFoodImporter(DomainDbContext context, ILogger<Generic
         return count;
     }
 
-    /// <summary>The foods of a download, whichever dataset it is: a Ciqual .7z, a BLS zip of Excel, else USDA's JSON.</summary>
+    /// <summary>The foods of a download, whichever dataset it is: a Ciqual .7z, a NEVO zip of CSV, a BLS zip of Excel, else USDA's JSON.</summary>
     private static async IAsyncEnumerable<GenericFood> Foods(string path, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         if (CiqualDataset.IsCiqual(path) || Directory.Exists(path))
             foreach (var food in CiqualDataset.Stream(path)) yield return food;
+        else if (NevoDataset.IsNevo(path))
+            foreach (var food in NevoDataset.Stream(path)) yield return food;
         else if (BlsDataset.IsBls(path) || path.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             foreach (var food in BlsDataset.Stream(path)) yield return food;
         else

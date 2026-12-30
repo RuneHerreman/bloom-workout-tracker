@@ -1574,6 +1574,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
 
+                    b.Property<string>("Synonyms")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Portions", "Bloom.Infrastructure.GenericFoods.GenericFood.Portions#GenericFoodPortion", b1 =>
                         {
                             b1.IsRequired();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
@@ -6,16 +6,13 @@ import { KcalMark } from "./Macro.tsx";
 import AddChip from "../../../components/ui/AddChip.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
-import { getCompletePlate, getGoesWith, getSuggestions, getUsualMeals } from "../api.ts";
+import { getCompletePlate, getGoesWith, type Picks } from "../api.ts";
+import { hourLabel } from "../timeline.ts";
 import { formatGrams, formatKcal, nutrientsFor, sumNutrients } from "../foodMath.ts";
 import type {
-    FoodData, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput, UsualMealData,
+    FoodData, GoesWithData, MealIdeaFood, MealSuggestionData, PlateOfferData, SuggestionItemData, UsualMealData,
 } from "../types.ts";
-import {t} from "../../../i18n/index.ts";
-
-type Picked = { food: FoodData; grams: number }[];
-
-const names = (items: Picked) => items.map(i => i.food.name).join(", ");
+import { locale, t } from "../../../i18n/index.ts";
 
 /** "most mornings" when it's at least every other logged day, else how often. */
 function howOften(meal: UsualMealData, loggedDays: number): string {
@@ -24,72 +21,92 @@ function howOften(meal: UsualMealData, loggedDays: number): string {
     return meal.days * 2 >= loggedDays ? usual : t("{days} times", { days: meal.days });
 }
 
-const sameFoods = (a: string[], b: string[]) => a.length === b.length && a.every(id => b.includes(id));
 const factorLabel = (f: number) => `${f.toLocaleString("en-GB", { maximumFractionDigits: 1 })}×`;
+/** How many meals the sheet offers at most. */
+const MEALS_SHOWN = 3;
+
+/** One food of an offered meal: yours, or one from the common food data that isn't in your foods yet. */
+export type OfferedFood = { food: FoodData; idea: null; grams: number } | { food: null; idea: MealIdeaFood; grams: number };
+interface Offer { key: string; name: string; icon: string | null; iconName: string; note: string; items: OfferedFood[]; kcal: number; fit?: MealSuggestionData }
+
+const offered = (items: SuggestionItemData[]) => items.filter(i => i.food || i.idea) as OfferedFood[];
+const idOf = (i: OfferedFood) => i.food?.id ?? i.idea!.externalId;
+/** One meal is the other with a food more or less: no use offering both. */
+const alike = (a: OfferedFood[], b: OfferedFood[]) => {
+    const [few, many] = a.length < b.length ? [a, b] : [b, a];
+    return few.every(i => many.some(m => idOf(m) === idOf(i)));
+};
+const mealName = (items: OfferedFood[]) => items.map(i => i.food?.name ?? i.idea!.name).join(", ");
+const kcalOf = (items: OfferedFood[]) => sumNutrients(items.map(i => nutrientsFor((i.food ?? i.idea!).per100G, i.grams))).kcal;
+
+/** Why a suggestion is there: "Saved meal", "Recipe", "Last on 12 Dec", … */
+function suggestionNote(s: MealSuggestionData): string {
+    const last = s.last ? t("Last on {day}", { day: new Date(`${s.last}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }) }) : null;
+    const kind = s.kind === "saved" ? t("Saved meal") : s.kind === "recipe" ? t("Recipe") : s.kind === "idea" ? t("Idea") : null;
+    return [kind, last].filter(Boolean).join(" · ") || t("Your usual");
+}
+
+/** The meals to offer: what you usually have around now, then the ones that fit what's left of today. */
+function offers(picks: Picks): Offer[] {
+    const usual = (picks.usual?.meals ?? []).filter(m => m.aroundNow)
+        .map(m => ({ meal: m, items: m.items.map(i => ({ food: i.food, idea: null, grams: i.grams })) as OfferedFood[] }));
+    const suggestions = picks.suggestions?.budget ? picks.suggestions.suggestions.map(s => ({ s, items: offered(s.items) })) : [];
+    const list: Offer[] = [];
+    const add = (o: Omit<Offer, "key" | "kcal" | "iconName">) => {
+        if (list.length < MEALS_SHOWN && o.items.length > 0 && !list.some(l => alike(l.items, o.items)))
+            list.push({ ...o, key: o.items.map(idOf).join(), kcal: kcalOf(o.items), iconName: o.items[0].food?.name ?? o.items[0].idea!.name });
+    };
+    const usualOffer = ({ meal, items }: (typeof usual)[number]) => add({
+        name: mealName(items), icon: items[0].food?.icon ?? null, note: howOften(meal, picks.usual!.loggedDays), items,
+        // The same meal at the size that fits what's left, when that's another size.
+        fit: suggestions.find(({ s, items: other }) => Math.abs(s.factor - 1) >= 0.1 && other.length === items.length && alike(other, items))?.s,
+    });
+    usual.slice(0, 1).forEach(usualOffer);
+    for (const { s, items } of suggestions) {
+        const named = s.kind === "saved" || s.kind === "recipe";
+        add({ name: named ? s.title : mealName(items), icon: items[0].food?.icon ?? null, note: suggestionNote(s), items });
+    }
+    // Without targets nothing is left to fit: your other habits around this hour.
+    usual.slice(1).forEach(usualOffer);
+    return list;
+}
 
 /**
- * Add food's one suggestion before you type: the meal you usually eat around this hour (#180), as one card. On today,
- * when that meal scaled up or down fits what's left (#181), size chips in the row pick that size. (Save a meal from the log:
- * Select, then Copy or save.)
- * The picks under it list the foods one by one, so nothing else repeats them.
+ * The meals add food offers before you type, one row each: your usual one around this hour (#180), then saved meals,
+ * recipes and meals you had lately at the size that fits what's left today (#181, #183). A usual meal that would fit
+ * better at another size has two size chips. The picks under it list single foods.
  */
-export function MealOffers({ date, at, onPick }: {
-    date: string;
-    at: Date;
-    onPick: (items: Picked) => void;
-}) {
-    const on = usePreferences().preferences.feedback.foodSuggestions;
-    const [fits, setFits] = useState<SuggestNextMealOutput | null>(null);
-    const [usual, setUsual] = useState<GetUsualMealsOutput | null>(null);
-    /** The size picked in the row: the usual one, or the one that fits what's left. */
-    const [fitting, setFitting] = useState(false);
-    const time = at.getTime();
-    // What's left only means something today; a past day just gets its usual meal.
-    const today = date === localToday();
-
-    useEffect(() => {
-        if (!on) return;
-        let live = true;
-        const when = new Date(time);
-        // Both are extras: offline or failing, the card just isn't there.
-        if (today) getSuggestions(date, when).then(r => { if (live) setFits(r); }).catch(() => { if (live) setFits(null); });
-        getUsualMeals(when).then(r => { if (live) setUsual(r); }).catch(() => { if (live) setUsual(null); });
-        return () => { live = false; };
-    }, [on, date, time, today]);
-
-    const meal = usual?.meals.find(m => m.aroundNow) ?? null;
-    if (!on || !meal) return null;
-
-    const ids = meal.items.map(i => i.food.id);
-    const kcal = sumNutrients(meal.items.map(i => nutrientsFor(i.food.per100G, i.grams))).kcal;
-    const scaled = today && fits?.budget ? fits.suggestions.find(s => s.kind === "usual" && Math.abs(s.factor - 1) >= 0.1
-        && sameFoods(ids, s.items.map(i => i.food?.id ?? ""))) ?? null : null;
-
-    const icon = <span className="food-pick-icon"><FoodIcon name={meal.items[0].food.name} icon={meal.items[0].food.icon} /></span>;
-    const kcalCell = (value: number) => <span className="food-pick-kcal"><b className="ui-label">{formatKcal(value)}</b><KcalMark /></span>;
-    const fit = scaled && fitting;
-    const pick = () => onPick(fit ? scaled.items.filter(i => i.food).map(i => ({ food: i.food!, grams: i.grams })) : meal.items);
+export function MealOffers({ picks, onPick }: { picks: Picks; onPick: (items: OfferedFood[]) => void }) {
+    const list = useMemo(() => offers(picks), [picks]);
+    /** The rows set to the size that fits what's left. */
+    const [fitting, setFitting] = useState<ReadonlySet<string>>(new Set());
+    if (list.length === 0) return null;
     return (
         <section aria-labelledby="food-usual-heading">
-            <h3 id="food-usual-heading" className="ui-stat-group-label food-pick-heading">{t("Your usual")}</h3>
-            {/* One row like the picks under it. Today, when the meal at another size fits what's left, two size chips
-                (Carbon's one-tap amounts) pick the size; the kcal follows, and tapping the row adds it at that size. */}
+            <h3 id="food-usual-heading" className="ui-stat-group-label food-pick-heading">{t("Meals for {value}", { value: hourLabel(picks.hour) })}</h3>
             <ListCard flat>
-                <ListCardItem leading={icon} trailing={kcalCell(fit ? scaled.totals.kcal : kcal)} className="food-usual">
-                    <span className="food-pick-text">
-                        <button type="button" className="food-usual-add" onClick={pick}>
-                            <span className="food-pick-name">{names(meal.items)}</span>
-                        </button>
-                        <span className="food-usual-meta">
-                            <span className="food-muted food-pick-amount">{howOften(meal, usual!.loggedDays)}</span>
-                            {scaled && (
-                                <Segmented label={t("Size")} size="sm" className="food-usual-sizes" value={fitting ? "fit" : "usual"}
-                                    onChange={v => setFitting(v === "fit")}
-                                    options={[{ value: "usual", label: "1×" }, { value: "fit", label: t("{value} fits", { value: factorLabel(scaled.factor) }) }]} />
-                            )}
-                        </span>
-                    </span>
-                </ListCardItem>
+                {list.map(o => {
+                    const fit = o.fit && fitting.has(o.key) ? o.fit : null;
+                    return (
+                        <ListCardItem key={o.key} className="food-usual"
+                            leading={<span className="food-pick-icon"><FoodIcon name={o.iconName} icon={o.icon} /></span>}
+                            trailing={<span className="food-pick-kcal"><b className="ui-label">{formatKcal(fit ? fit.totals.kcal : o.kcal)}</b><KcalMark /></span>}>
+                            <span className="food-pick-text">
+                                <button type="button" className="food-usual-add" onClick={() => onPick(fit ? offered(fit.items) : o.items)}>
+                                    <span className="food-pick-name">{o.name}</span>
+                                </button>
+                                <span className="food-usual-meta">
+                                    <span className="food-muted food-pick-amount">{o.note}</span>
+                                    {o.fit && (
+                                        <Segmented label={t("Size")} size="sm" className="food-usual-sizes" value={fit ? "fit" : "usual"}
+                                            onChange={v => setFitting(set => { const next = new Set(set); if (v === "fit") next.add(o.key); else next.delete(o.key); return next; })}
+                                            options={[{ value: "usual", label: "1×" }, { value: "fit", label: t("{value} fits", { value: factorLabel(o.fit.factor) }) }]} />
+                                    )}
+                                </span>
+                            </span>
+                        </ListCardItem>
+                    );
+                })}
             </ListCard>
         </section>
     );

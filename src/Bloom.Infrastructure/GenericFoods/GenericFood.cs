@@ -13,17 +13,21 @@ public sealed class GenericFood
     public const int MaxIdLength = 32;
     public const int MaxNameLength = 200;
     public const int MaxDatasetLength = 16;
+    public const int MaxSynonymsLength = 500;
 
     /// <summary>The dataset's code with a prefix, e.g. "usda:173944". Users' copies keep it as their ExternalId.</summary>
     public required string Id { get; init; }
 
-    /// <summary>"USDA", "BLS" (German) or "Ciqual" (French).</summary>
+    /// <summary>"USDA", "FNDDS", "BLS" (German), "Ciqual" (French) or "NEVO" (Dutch).</summary>
     public required string Dataset { get; init; }
 
     public required string Name { get; init; }
 
-    /// <summary>The name in the dataset's own language when it isn't English (BLS: German, Ciqual: French), so a search in that language finds the food.</summary>
+    /// <summary>The name in the dataset's own language when it isn't English (BLS: German, Ciqual: French, NEVO: Dutch), so a search in that language finds the food.</summary>
     public string? LocalName { get; init; }
+
+    /// <summary>What else it's called in that language, with "|" between them (NEVO): the name as the dataset writes it and its synonyms.</summary>
+    public string? Synonyms { get; init; }
     public decimal? Kcal { get; init; }
     public decimal? ProteinG { get; init; }
     public decimal? CarbsG { get; init; }

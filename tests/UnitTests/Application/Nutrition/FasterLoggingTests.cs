@@ -88,6 +88,33 @@ public sealed class FasterLoggingTests : ApplicationTestBase
         Assert.Empty((await Recent(_bob).Execute(new GetRecentFoodsInput(Today))).Foods);
     }
 
+    [Fact]
+    public async Task RecentFoods_ThisWeeksHabitComesBeforeLastMonths()
+    {
+        var old = await Food(_alice, "Old habit", new(100, 1, 1, 1));
+        var now = await Food(_alice, "New habit", new(100, 1, 1, 1));
+        for (var day = 22; day <= 27; day++) await Eat(_alice, Today.AddDays(-day), old, 100);
+        for (var day = 0; day <= 3; day++) await Eat(_alice, Today.AddDays(-day), now, 100);
+
+        Assert.Equal(["New habit", "Old habit"], (await Recent(_alice).Execute(new GetRecentFoodsInput(Today))).Foods.Select(r => r.Food.Name));
+    }
+
+    [Fact]
+    public async Task RecentFoods_ARepeatedQuickAddIsAPick_WithItsLastValues()
+    {
+        Task Quick(int daysAgo, string name, int kcal) =>
+            Log(_alice).Execute(new LogFoodEntryInput(Today.AddDays(-daysAgo), Name: name, Nutrients: new(kcal, 1, 2, 3)));
+        await Quick(2, "Mayonnaise (estimate, 20 g)", 140);
+        await Quick(1, "mayonnaise (estimate, 25 g)", 175);
+        await Quick(1, "Birthday cake", 400);   // once is no habit
+
+        var pick = Assert.Single((await Recent(_alice).Execute(new GetRecentFoodsInput(Today, QuickAdds: true))).Foods);
+
+        Assert.Equal(("mayonnaise (estimate, 25 g)", 175m, 100m, "QuickAdd", 2),
+            (pick.Food.Name, pick.Food.Per100G.Kcal, pick.Grams, pick.Food.Source, pick.TimesLogged));
+        Assert.Empty((await Recent(_alice).Execute(new GetRecentFoodsInput(Today))).Foods);
+    }
+
     // ── Copy ─────────────────────────────────────────────────────────────────
 
     [Fact]

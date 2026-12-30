@@ -6,7 +6,8 @@ public sealed record Basket(DateOnly Day, int Minute, IReadOnlyDictionary<Guid, 
 /// <summary>Foods you keep eating together, each with its usual (median) grams.</summary>
 /// <param name="Days">On how many different days.</param>
 /// <param name="Minute">The usual time of day.</param>
-public sealed record FoodSet(IReadOnlyList<(Guid Food, decimal Grams)> Foods, int Days, int Minute);
+/// <param name="Times">Every time you had it.</param>
+public sealed record FoodSet(IReadOnlyList<(Guid Food, decimal Grams)> Foods, int Days, int Minute, IReadOnlyList<(DateOnly Day, int Minute)> Times);
 
 /// <summary><paramref name="Food"/> was there <paramref name="Times"/> of the <paramref name="Of"/> occasions with <paramref name="With"/>.</summary>
 public sealed record FoodPair(Guid Food, Guid With, decimal Grams, int Times, int Of, double Score);
@@ -55,7 +56,7 @@ public static class FoodPairs
                 ids => ids.Select(i => baskets[i].Day).Distinct().Count(), MinSupport, MaxSetSize)
             .Select(s => new FoodSet(
                 s.Items.Select(f => (f, Median(s.Baskets.Select(i => baskets[i].Foods[f])))).ToList(),
-                s.Support, TimeOfDay(s.Baskets.Select(i => baskets[i].Minute))))
+                s.Support, TimeOfDay(s.Baskets.Select(i => baskets[i].Minute)), s.Baskets.Select(i => (baskets[i].Day, baskets[i].Minute)).ToList()))
             .ToList();
 
     /// <summary>
@@ -109,7 +110,7 @@ public static class FoodPairs
     }
 
     /// <summary>The circular mean, so 23:30 and 00:30 average to midnight.</summary>
-    private static int TimeOfDay(IEnumerable<int> minutes)
+    public static int TimeOfDay(IEnumerable<int> minutes)
     {
         var angles = minutes.Select(m => m * 2 * Math.PI / 1440).ToList();
         var mean = Math.Atan2(angles.Sum(Math.Sin), angles.Sum(Math.Cos)) * 1440 / (2 * Math.PI);

@@ -18,5 +18,5 @@ public sealed record GetRecentFoodsRequest(
 public static class GetRecentFoodsController
 {
     public static async Task<Ok<GetRecentFoodsOutput>> Invoke([AsParameters] GetRecentFoodsRequest request, CancellationToken ct) =>
-        TypedResults.Ok(await request.UseCase.Execute(new GetRecentFoodsInput(request.Today, request.At), ct));
+        TypedResults.Ok(await request.UseCase.Execute(new GetRecentFoodsInput(request.Today, request.At, QuickAdds: true), ct));
 }

@@ -17,6 +17,8 @@ const QUICK_EXTRAS = [
 interface QuickAddFormProps {
     /** A quick add on the plate to change: its values to start from, and the bar has only Update (through `onAdd`). */
     initial?: PlateItem;
+    /** `initial` is one you had before, to log again: the usual two buttons instead of Update. */
+    again?: boolean;
     busy: boolean;
     plate: PlateSum;
     error: string | null;
@@ -29,7 +31,7 @@ interface QuickAddFormProps {
  * Calories and macros without a food, MacroFactor's quick add: calories first and big, what the macros add up to right
  * under it, the macros in three columns, a name; "Add to plate" and "Log" at the bottom. Errors sit on their field.
  */
-function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }: QuickAddFormProps) {
+function QuickAddForm({ initial, again = false, busy, plate, error: plateError, onAdd, onLog }: QuickAddFormProps) {
     const start = initial?.preview.nutrients;
     const [name, setName] = useState(initial?.body.name ?? "");
     const [kcal, setKcal] = useState(start ? String(start.kcal) : "");
@@ -68,7 +70,7 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        if (initial) { if (valid) onAdd(build()); else setTried(true); return; }
+        if (initial && !again) { if (valid) onAdd(build()); else setTried(true); return; }
         if (valid) onLog(build());
         else if (empty && plate.count > 0) onLog(null);
         else setTried(true);
@@ -109,7 +111,7 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
             <div className="food-sheet-foot">
                 {plateError && <p className="ui-field-hint error" role="alert">{plateError}</p>}
                 <div className="food-foot-buttons">
-                    {initial ? (
+                    {initial && !again ? (
                         <Button variant="primary" type="submit">{t("Update")}</Button>
                     ) : (
                         <>

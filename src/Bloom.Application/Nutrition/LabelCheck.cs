@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Nutrition;
 
 namespace Bloom.Application.Nutrition;
 
@@ -42,6 +43,34 @@ public static class LabelCheck
         var estimate = Estimate(n, protein, carbs, fat);
         return Math.Abs(converted - estimate) <= estimate * 0.1m ? n with { Kcal = Math.Round(converted, 1) } : n;
     }
+
+    /// <summary>
+    /// Whether a food is worth listing in a search: it has a name, calories and all three macros, and they can be true.
+    /// Crowdsourced products are judged on their label too; the curated datasets only on being complete.
+    /// </summary>
+    public static bool Usable(FoodCandidate food) =>
+        food.Name.Count(char.IsLetter) >= 2
+        && food.Per100G is { Kcal: { } kcal, ProteinG: { } protein, CarbsG: { } carbs, FatG: { } fat }
+        && kcal <= MaxKcal && protein + carbs + fat <= MaxMacros
+        && (food.Source != FoodSource.OpenFoodFacts || (!Contradicts(food.Per100G) && !LooksEmpty(food)));
+
+    /// <summary>
+    /// Zeros typed because a field had to be filled in. Only drinks, sweeteners and seasoning really have no macros
+    /// (alcohol and plain water too), so another product without any is one nobody entered the values of.
+    /// </summary>
+    private static bool LooksEmpty(FoodCandidate food) =>
+        food.Per100G is { ProteinG: 0, CarbsG: 0, FatG: 0 } n && (n.FibreG ?? 0) == 0 && (Other(n, "alcohol") ?? 0) == 0
+        && !FoodIdentity.Words($"{food.Name} {food.Brand}").Any(w => WithoutMacros.Any(m => m.Length < 5 ? w == m : w.Contains(m, StringComparison.Ordinal)));
+
+    /// <summary>Words (accents off) of products that can really have no protein, carbs or fat; short ones only as a whole word.</summary>
+    private static readonly string[] WithoutMacros =
+    [
+        "water", "wasser", "eau", "eaux", "aqua", "spa", "evian", "zero", "light", "diet", "sans", "suikervrij", "sugarfree", "cola", "coke", "soda",
+        "limonade", "lemonade", "drink", "boisson", "getrank", "tea", "thee", "the", "tee", "infusion", "coffee", "koffie", "cafe", "kaffee",
+        "espresso", "salt", "zout", "sel", "salz", "vinegar", "azijn", "vinaigre", "essig", "stevia", "sweetener", "zoetstof", "zoetjes",
+        "edulcorant", "sussstoff", "erythritol", "sucralose", "gin", "rum", "wine", "wijn", "vin", "wein", "beer", "bier", "biere", "vodka",
+        "wodka", "whisky", "whiskey", "jenever", "cognac", "tequila", "bouillon", "gum", "creatine", "electrolyte",
+    ];
 
     private static decimal Estimate(FoodCandidateNutrients n, decimal protein, decimal carbs, decimal fat) =>
         4 * protein + 4 * carbs + 9 * fat + 2 * (n.FibreG ?? 0) + 7 * (Other(n, "alcohol") ?? 0);

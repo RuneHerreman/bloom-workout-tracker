@@ -7,6 +7,7 @@ public static class GenericFoodLanguages
     {
         BlsDataset.Dataset => "de",
         CiqualDataset.Dataset => "fr",
+        NevoDataset.Dataset => "nl",
         _ => null,
     };
 }
