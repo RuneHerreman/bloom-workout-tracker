@@ -14,12 +14,14 @@ interface ChartReadoutProps {
     hovered?: Reading | null;
     /** A smaller stat on the right ("Change", "+0.4 kg"); it stays while hovering. */
     side?: Reading & { tone?: "good" | "bad"; /** A small "?" behind the label. */ hint?: ReactNode };
+    /** A second metric behind the chart: its own quiet line under the headline, for the same point. */
+    behind?: Reading;
     /** One line for a small chart in a stack (GPX analysis): the title on the left, the value on the right. */
     compact?: boolean;
 }
 
 /** The headline above a chart, like the metric pages: a small label over a big number at the top left. It never changes height: hovering swaps the text, not the layout. */
-function ChartReadout({ rest, hovered, side, compact }: ChartReadoutProps) {
+function ChartReadout({ rest, hovered, side, behind, compact }: ChartReadoutProps) {
     const shown = hovered ?? rest;
     return (
         <div className={`ui-readout${compact ? " compact" : ""}`}>
@@ -31,6 +33,13 @@ function ChartReadout({ rest, hovered, side, compact }: ChartReadoutProps) {
                 <div className="ui-readout-side">
                     <span className="ui-readout-label">{side.label}{side.hint}</span>
                     <span className={`ui-readout-diff${side.tone ? ` tone-${side.tone}` : ""}`}>{side.value}{side.unit && <span className="ui-readout-unit"> {side.unit}</span>}</span>
+                </div>
+            )}
+            {behind && (
+                <div className="ui-readout-behind">
+                    <span aria-hidden className="ui-readout-behind-line" />
+                    <span className="ui-readout-behind-label">{behind.label}</span>
+                    <span className="ui-readout-behind-value">{behind.value}{behind.unit && ` ${behind.unit}`}</span>
                 </div>
             )}
         </div>

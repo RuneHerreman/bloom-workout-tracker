@@ -77,3 +77,24 @@ export function compactNumber(v: number, step?: number): string {
     const decimals = step == null ? (a < 10 ? 1 : 0) : Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
     return v.toLocaleString("en-US", { maximumFractionDigits: decimals });
 }
+
+/** Half a character of an axis label, in the chart's own units. */
+const HALF_CHAR = 3.1;
+
+/**
+ * Date labels centred under their moment; near an edge they line up with it, so nothing sticks out of the card's text.
+ * One that would run into the label before it is left out (a narrow phone).
+ */
+export function placeLabels(ticks: { x: number; label: string }[], right: number): { x: number; label: string; anchor: "start" | "middle" | "end" }[] {
+    const placed: { x: number; label: string; anchor: "start" | "middle" | "end"; to: number }[] = [];
+    for (const { x, label } of ticks) {
+        const half = label.length * HALF_CHAR;
+        const spot = x - half < 0 ? { x: 0, anchor: "start" as const, from: 0 }
+            : x + half > right + 4 ? { x: right, anchor: "end" as const, from: right - 2 * half }
+            : { x, anchor: "middle" as const, from: x - half };
+        const before = placed.at(-1);
+        if (before && spot.from < before.to) continue;
+        placed.push({ x: spot.x, anchor: spot.anchor, label, to: spot.from + 2 * half });
+    }
+    return placed.map(({ x, label, anchor }) => ({ x, label, anchor }));
+}

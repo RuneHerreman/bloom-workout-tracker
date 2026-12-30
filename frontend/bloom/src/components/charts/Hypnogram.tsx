@@ -1,5 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { chartFrame, rem, useChartBox } from "./chartBox.ts";
+import { overlayScale } from "./overlayScale.ts";
+import { straightPath } from "./straightPath.ts";
 import "./charts.css";
 import { locale } from "../../i18n/index.ts";
 
@@ -25,6 +27,8 @@ interface HypnogramProps {
     start: number;
     /** How long the night was, in minutes. */
     totalMin: number;
+    /** A second measurement over the stages (heart rate), in minutes after the start: a line on its own scale; the stages step back for it. */
+    over?: { min: number; value: number | null }[];
     selected: number | null;
     onSelect: (index: number | null) => void;
     label: string;
@@ -39,7 +43,7 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: 
  * A night over time: one row per sleep stage, each stretch a block in its row, thin steps between them. Hover, drag
  * or the arrow keys pick a stretch; the page's header shows it.
  */
-function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, height = 208 }: HypnogramProps) {
+function Hypnogram({ rows, spans, start, totalMin, over = [], selected, onSelect, label, height = 208 }: HypnogramProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const { width, scale } = useChartBox(boxRef);
     const pressed = useRef(false);
@@ -62,6 +66,16 @@ function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, he
     for (let t = firstHour; t <= start + totalMin * 60_000; t += 3_600_000) {
         if (new Date(t).getHours() % every === 0) ticks.push({ x: xOf((t - start) / 60_000), label: clock(t) });
     }
+
+    const overValues = over.flatMap(p => p.value ?? []);
+    const [overLo, overHi] = overlayScale(overValues);
+    const overY = (v: number) => PAD.top + plotH * (0.96 - 0.92 * ((v - overLo) / (overHi - overLo)));
+    const runs: [number, number][][] = [[]];
+    over.forEach(p => { if (p.value == null) runs.push([]); else runs[runs.length - 1].push([xOf(p.min), overY(p.value)]); });
+    const line = runs.map(r => (r.length > 1 ? straightPath(r) : "")).join("");
+    const picked = selected == null ? null : spans[selected];
+    const middle = picked && (picked.startMin + picked.endMin) / 2;
+    const overAt = middle == null ? undefined : over.filter(p => p.value != null && Math.abs(p.min - middle) <= 5).sort((a, b) => Math.abs(a.min - middle) - Math.abs(b.min - middle))[0];
 
     const at = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
@@ -104,16 +118,23 @@ function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, he
                     {spans.slice(1).map((s, i) => (
                         <line key={`s${i}`} x1={xOf(s.startMin)} x2={xOf(s.startMin)} y1={yMid(spans[i].row)} y2={yMid(s.row)} className="hypno-step" />
                     ))}
-                    {spans.map((s, i) => {
+                    <g className={overValues.length ? "hypno-back" : undefined}>{spans.map((s, i) => {
                         const x = xOf(s.startMin), w = Math.max(1, xOf(s.endMin) - x);
                         return (
                             <rect key={i} x={x} y={yMid(s.row) - blockH / 2} width={w} height={blockH} rx={Math.min(3, w / 2)}
                                 fill={colorOf.get(s.row)} className={selected != null && selected !== i ? "tchart-dim" : undefined} />
                         );
-                    })}
+                    })}</g>
                     {selected != null && spans[selected] && (
                         <line x1={xOf((spans[selected].startMin + spans[selected].endMin) / 2)} x2={xOf((spans[selected].startMin + spans[selected].endMin) / 2)}
                             y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
+                    )}
+                    {overValues.length > 0 && (
+                        <g aria-hidden>
+                            <path className="tchart-over-edge" d={line} />
+                            <path className="tchart-over-line" d={line} />
+                            {overAt && <circle cx={xOf(overAt.min)} cy={overY(overAt.value!)} r={3.5} className="tchart-over-dot" />}
+                        </g>
                     )}
                 </svg>
             )}

@@ -13,8 +13,8 @@ export interface LegendItem {
     hint?: ReactNode;
 }
 
-/** Swatches in one row, wrapping on narrow widths. Descriptions live in an `InfoHint`, not in a stacked list. */
-function Legend({ items }: { items: LegendItem[] }) {
+/** Swatches in one row, wrapping on narrow widths. Descriptions live in an `InfoHint`, not in a stacked list. `end`: a control after the last one. */
+function Legend({ items, end }: { items: LegendItem[]; end?: ReactNode }) {
     return (
         <ul className="ui-legend">
             {items.map(i => (
@@ -24,6 +24,7 @@ function Legend({ items }: { items: LegendItem[] }) {
                     {i.hint && <InfoHint title={i.label} label={t("About {label}", { label: i.label })}>{i.hint}</InfoHint>}
                 </li>
             ))}
+            {end && <li className="ui-legend-item">{end}</li>}
         </ul>
     );
 }
