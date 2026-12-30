@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -18,7 +19,8 @@ public sealed record CreateLoggedWorkoutInput(
     Guid? ClientId = null,
     Guid? TemplateId = null,
     DateTime? StartedAt = null,
-    DateTime? EndedAt = null
+    DateTime? EndedAt = null,
+    WorkoutKind Kind = WorkoutKind.Workout
 );
 
 public sealed record CreateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -67,7 +69,8 @@ public class CreateLoggedWorkout(
             input.ClientId,
             input.TemplateId,
             input.StartedAt,
-            input.EndedAt
+            input.EndedAt,
+            input.Kind
         );
 
         await logRepo.Save(log);

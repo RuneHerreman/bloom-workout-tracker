@@ -56,7 +56,7 @@ public class GetMonthlyLeaderboard(
 
         var users = await usersQuery.Fetch(UserDataFilters.OnLeaderboardFor(currentUser.UserId), ct);
         // Everything up to the end of the month: earlier history is needed to detect PRs.
-        var logs = await logsQuery.Fetch(LoggedWorkoutDataFilters.LoggedBefore(monthEnd), ct);
+        var logs = await logsQuery.Fetch(WorkoutKinds.Workout, LoggedWorkoutDataFilters.LoggedBefore(monthEnd), ct);
         var logsByUser = logs.ToLookup(l => l.UserId);
 
         var entries = users
@@ -89,7 +89,8 @@ public class GetMonthlyLeaderboard(
 
         return new LeaderboardEntryData(
             user.Id,
-            user.Username,
+            // Only the current user can be without one: nobody else is listed before picking a username.
+            user.Username ?? string.Empty,
             user.Id == currentUser.UserId.Value,
             decimal.Round(volume, 1),
             newPrs,

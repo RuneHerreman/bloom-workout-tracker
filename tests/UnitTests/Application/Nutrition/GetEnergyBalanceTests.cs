@@ -131,4 +131,29 @@ public sealed class GetEnergyBalanceTests : ApplicationTestBase
         user.UpdatePreferences(new PreferenceChanges { EnergyBalance = true, NutritionModule = false });
         Assert.Null(await Get(user));
     }
+
+    [Fact]
+    public async Task Everyday_activity_is_burned_too()
+    {
+        var user = await SeedUser();
+        await Eat(user, 7);
+        var day = Today.AddDays(-2);
+        var training = new EnergyWorkoutData(Guid.NewGuid(), At(8), 0, [new EnergyCardioData("Outdoor Run", 1800, 5000)], 1800, 150, 400);
+        var ride = new EnergyWorkoutData(Guid.NewGuid(), At(17), 0, [new EnergyCardioData("Road Cycling", 900, 4000)], 900, 118, 90);
+
+        var before = await Burn([training], []);
+        var both = await Burn([training], [ride]);
+
+        Assert.True(both > before, $"{before} → {both}");
+        Assert.Equal(await Burn([training, ride], []), both); // as much as the same ride as a workout
+
+        DateTime At(int hour) => day.ToDateTime(new TimeOnly(hour, 0), DateTimeKind.Utc);
+        async Task<int> Burn(EnergyWorkoutData[] workouts, EnergyWorkoutData[] everyday)
+        {
+            var query = new FakeEnergyWorkoutsQuery(workouts);
+            query.Everyday.AddRange(everyday);
+            var output = await new GetEnergyBalance(UnitOfWork, StubCurrentUser.With(user.Id), query, new TrainingLoadOptions()).Execute(new GetEnergyBalanceInput(Today, Today, 1));
+            return output.Balance!.Weeks.Single().Days.Single(d => d.Date == day).BurnKcal!.Value;
+        }
+    }
 }

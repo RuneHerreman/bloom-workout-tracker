@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace UnitTests.Application.Mocks;
 
@@ -9,9 +10,9 @@ public sealed class FakeTrainingHistoryQuery(
     IEnumerable<ExerciseData> exercises,
     int weeklyActiveDaysGoal = 0) : ITrainingHistoryQuery
 {
-    public Task<TrainingHistoryData> Fetch(Guid userId, DateTime before, CancellationToken ct = default) =>
+    public Task<TrainingHistoryData> Fetch(Guid userId, WorkoutKinds kinds, DateTime before, CancellationToken ct = default) =>
         Task.FromResult(new TrainingHistoryData(
-            workouts.Where(w => w.UserId == userId && w.LoggedAt < before).OrderByDescending(w => w.LoggedAt).ToList(),
+            workouts.Where(w => w.UserId == userId && kinds.Include(w.Kind) && w.LoggedAt < before).OrderByDescending(w => w.LoggedAt).ToList(),
             exercises.ToList(),
             weeklyActiveDaysGoal));
 }

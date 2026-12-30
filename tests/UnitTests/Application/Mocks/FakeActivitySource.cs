@@ -54,6 +54,8 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
         yield return [.. _activities.Values.Where(a => since is null || a.StartedAt > since)];
     }
 
+    public string? CategoryOf(string exercise) => exercise switch { "Road Cycling" => "cycling", "Outdoor Run" => "running", _ => null };
+
     public string BuildAuthUrl(string state) => "https://source.test/authorize";
     public Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default) =>
         Task.FromResult(new SourceAccount("42", "Athlete", new SourceTokens("access", RefreshToken, DateTime.UtcNow.AddHours(6)), MissingPermissions));

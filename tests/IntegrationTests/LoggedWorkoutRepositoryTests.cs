@@ -1,7 +1,9 @@
+using Bloom.Application.Contracts;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
@@ -177,7 +179,7 @@ public sealed class LoggedWorkoutRepositoryTests(PostgresFixture db)
 
         await using (var ctx = db.NewQueryContext())
         {
-            var rows = await ctx.LoggedWorkouts.Where(l => l.UserId == user.Id.Value).ToListAsync();
+            var rows = await ctx.Set<LoggedWorkoutData>().Where(l => l.UserId == user.Id.Value).ToListAsync();
             Assert.Equal(10, rows.Single(r => r.Id == rated.Id.Value).SessionRpe);
             Assert.Null(rows.Single(r => r.Id == unrated.Id.Value).SessionRpe);
         }

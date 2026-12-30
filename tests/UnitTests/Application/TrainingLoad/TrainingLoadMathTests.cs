@@ -69,4 +69,18 @@ public sealed class TrainingLoadMathTests
         Assert.Equal(Average(143, 45), Zones(143, 0, 0, 45, 0, 0), 6);
         Assert.Equal(Average(143, 45), TrainingLoadMath.BanisterTrimp(45, 143, null, bounds, 50, 190, Sex.Male), 6);
     }
+
+    [Theory]
+    [InlineData(50, 1)]
+    [InlineData(91, 1)]
+    [InlineData(92, 2)]   // 30%
+    [InlineData(105, 2)]
+    [InlineData(106, 3)]  // 40%
+    [InlineData(133, 3)]
+    [InlineData(134, 5)]  // 60%
+    [InlineData(175, 5)]
+    [InlineData(176, 8)]  // 90%
+    [InlineData(195, 8)]
+    public void Effort_follows_the_acsm_classes_of_heart_rate_reserve(double avgHr, int effort) =>
+        Assert.Equal(effort, TrainingLoadMath.EstimatedEffort(avgHr, 50, 190));
 }

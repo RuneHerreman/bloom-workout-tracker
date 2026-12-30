@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 
 namespace Bloom.Application.Insights;
 
@@ -29,7 +30,7 @@ public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
     public async Task<GetCardioSeriesOutput> Execute(GetCardioSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, null, ct);
+        var sets = await setsQuery.Fetch(userId, WorkoutKinds.Workout, null, ct);
         var (from, to) = InsightSeries.Period(input.From, input.To, input.Bucket, sets);
 
         var all = sets
@@ -40,7 +41,7 @@ public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
                 var km = g.Sum(InsightSeries.Km);
                 var minutes = (decimal)g.Where(s => s.Duration is not null).Sum(s => s.Duration!.Value.TotalMinutes);
                 return new CardioWorkout(g.Key.WorkoutId, g.Key.ExerciseId, g.First().Day,
-                    decimal.Round(km, 2), decimal.Round(minutes, 1), Pace(km, minutes));
+                    decimal.Round(km, 2), decimal.Round(minutes, 1), InsightSeries.Pace(km, minutes));
             })
             .ToList();
 
@@ -63,12 +64,10 @@ public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
             var km = b.Sum(s => s.DistanceKm);
             var paced = b.Where(s => s.PaceSecPerKm is not null).ToList();
             return new CardioPoint(start, b.Count, decimal.Round(km, 1), decimal.Round(b.Sum(s => s.Minutes), 0),
-                Pace(paced.Sum(s => s.DistanceKm), paced.Sum(s => s.Minutes)));
+                InsightSeries.Pace(paced.Sum(s => s.DistanceKm), paced.Sum(s => s.Minutes)));
         }).ToList();
 
         return new GetCardioSeriesOutput(from, to, input.Bucket, activities, selected, points,
             sessions.OrderByDescending(s => s.Date).ToList());
     }
-
-    private static decimal? Pace(decimal km, decimal minutes) => km > 0 && minutes > 0 ? decimal.Round(minutes * 60 / km, 0) : null;
 }

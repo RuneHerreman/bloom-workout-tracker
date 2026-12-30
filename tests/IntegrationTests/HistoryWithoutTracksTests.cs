@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
@@ -74,8 +75,8 @@ public sealed class HistoryWithoutTracksTests(PostgresFixture db)
             var userId = (await client.GetFromJsonAsync<JsonElement>("/api/users/me")).GetProperty("id").GetGuid();
             using var scope = factory.Services.CreateScope();
             var history = scope.ServiceProvider.GetRequiredService<ITrainingHistoryQuery>();
-            var all = await history.Fetch(userId, new DateTime(2025, 4, 1, 0, 0, 0, DateTimeKind.Utc));
-            var earlier = await history.Fetch(userId, new DateTime(2025, 3, 4, 0, 0, 0, DateTimeKind.Utc));
+            var all = await history.Fetch(userId, WorkoutKinds.Workout, new DateTime(2025, 4, 1, 0, 0, 0, DateTimeKind.Utc));
+            var earlier = await history.Fetch(userId, WorkoutKinds.Workout, new DateTime(2025, 3, 4, 0, 0, 0, DateTimeKind.Utc));
             var read = all.Workouts.Single(w => w.Id == id);
             Assert.True(read.LoggedExercises[0].HasTrack);
             Assert.Null(read.LoggedExercises[0].GpxData);

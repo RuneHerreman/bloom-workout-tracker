@@ -10,6 +10,7 @@ import type { DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 import { forgetSeries } from "../insights/api.ts";
 import { forgetRoutePolylines } from "../routes/api.ts";
+import { FIT_PREFIX, isFit } from "./gpxUtils.ts";
 
 export interface MonthlyVolumeResponse {
     year: number;
@@ -84,6 +85,9 @@ export interface LoggedExercise {
     hasRoute?: boolean;
 }
 
+/** Counts as a workout: everyday activity (a ride to school) doesn't. */
+export const isWorkout = (l: { kind?: WorkoutKind | null }) => l.kind !== "Everyday";
+
 /** The log has a GPS route on one of its exercises (also for a cached log whose GPX was left out). */
 export const logHasRoute = (l: LoggedWorkout) => l.exercises.some(e => !!e.gpxData || !!e.hasRoute);
 
@@ -96,6 +100,9 @@ export interface LoggedExerciseBody {
     gear?: string[];
     group?: ExerciseGroup | null;
 }
+
+/** Everyday: a ride to school or a walk. It counts for calories, load and distance goals, never as a workout. */
+export type WorkoutKind = "Workout" | "Everyday";
 
 export interface LoggedWorkout {
     id: string;
@@ -114,6 +121,8 @@ export interface LoggedWorkout {
     advice?: SessionAdvice | null;
     /** The template the session started from: a swap can change it too, and a program counts it as done. */
     templateId?: string;
+    /** Absent on drafts and copies from before the tag existed: a workout. */
+    kind?: WorkoutKind;
     /** When it started and finished; null or absent when its length wasn't recorded. A draft has its start only. */
     startedAt?: string | null;
     endedAt?: string | null;
@@ -141,6 +150,8 @@ export interface CreateLoggedWorkoutBody {
     /** A session logged live; the server ignores a length under 5 minutes or over 4 hours. */
     startedAt?: string | null;
     endedAt?: string | null;
+    /** Left out: a workout. */
+    kind?: WorkoutKind;
 }
 
 export interface CreateLoggedWorkoutResponse {
@@ -155,6 +166,12 @@ export interface UpdateLoggedWorkoutBody {
     sessionRpe?: number | null;
     /** Left out keeps the recorded length. */
     sessionMinutes?: number | null;
+    /** Left out keeps what it was. */
+    kind?: WorkoutKind;
+}
+
+export interface SetWorkoutKindBody {
+    kind: WorkoutKind;
 }
 
 export interface UpdateLoggedWorkoutResponse {
@@ -175,7 +192,7 @@ export interface UpdateLoggedWorkoutResponse {
 async function gzipToBase64(data: Uint8Array): Promise<string> {
     const cs = new CompressionStream("gzip");
     const writer = cs.writable.getWriter();
-    writer.write(data.buffer as ArrayBuffer);
+    writer.write(data as Uint8Array<ArrayBuffer>);
     writer.close();
     const chunks: Uint8Array[] = [];
     const reader = cs.readable.getReader();
@@ -212,17 +229,20 @@ async function gunzipFromBase64(b64: string): Promise<Uint8Array> {
     return out;
 }
 
-async function encodeGpx(xml: string): Promise<string> {
+/** A track file as the server stores it: base64 of gzip. */
+export async function encodeGpx(xml: string): Promise<string> {
+    if (isFit(xml)) return xml.slice(FIT_PREFIX.length);
     return gzipToBase64(new TextEncoder().encode(xml));
 }
 
-async function decodeGpx(stored: string): Promise<string> {
+export async function decodeGpx(stored: string): Promise<string> {
     if (!stored || stored.trimStart().startsWith("<")) return stored; // legacy raw XML
     const binary = atob(stored);
     const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
     if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
         // gzip-compressed
-        return new TextDecoder().decode(await gunzipFromBase64(stored));
+        const file = await gunzipFromBase64(stored);
+        return new TextDecoder("latin1").decode(file.subarray(8, 12)) === ".FIT" ? FIT_PREFIX + stored : new TextDecoder().decode(file);
     }
     // legacy plain base64
     return new TextDecoder().decode(bytes);
@@ -255,41 +275,64 @@ async function decodeWorkout(log: LoggedWorkout): Promise<LoggedWorkout> {
 
 // ── API functions ─────────────────────────────────────────────────────────────
 
-// Stored without the GPX tracks (megabytes each); a page that needs one waits for the fresh answer.
-const logStore = persistedPeek<LoggedWorkout[]>("logs", logs => logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null, hasRoute: true } : e)) })));
-let _logsCache: Promise<LoggedWorkout[]> | null = null;
+const withoutTracks = (logs: LoggedWorkout[]) =>
+    logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null, hasRoute: true } : e)) }));
 
-export function getLogs(): Promise<LoggedWorkout[]> {
-    if (!_logsCache) {
-        // Kept on the device for offline use without the GPX tracks (megabytes each): last session's sets are what's needed.
-        const withoutTracks = (logs: LoggedWorkout[]) =>
-            logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null, hasRoute: true } : e)) }));
-        // Without the tracks from the server too (?tracks=false): a year of rides is megabytes the list never draws. An open
-        // log fetches its own (getLog), export asks for them (getLogsWithTracks).
-        _logsCache = remember(offlineCache.withFallback("logs", () => fetchFromServer<LoggedWorkout[]>("logs?tracks=false", "GET"), withoutTracks)
-            .then(logs => Promise.all(logs.map(decodeWorkout)))
-            .then(logs => logStore.track(Promise.resolve(logs)))
-            .catch(e => { _logsCache = null; throw e; }));
-    }
-    return _logsCache;
+/** One kind of log, shared between pages and kept on the device for offline use. */
+function logList(key: string, path: string) {
+    // Stored without the GPX tracks (megabytes each); a page that needs one waits for the fresh answer.
+    const store = persistedPeek<LoggedWorkout[]>(key, withoutTracks);
+    let cache: Promise<LoggedWorkout[]> | null = null;
+    return {
+        get(): Promise<LoggedWorkout[]> {
+            // Without the tracks from the server too (?tracks=false): a year of rides is megabytes the list never draws. An open
+            // log fetches its own (getLog), export asks for them (getLogsWithTracks).
+            cache ??= remember(offlineCache.withFallback(key, () => fetchFromServer<LoggedWorkout[]>(path, "GET"), withoutTracks)
+                .then(logs => Promise.all(logs.map(decodeWorkout)))
+                .then(logs => store.track(Promise.resolve(logs)))
+                .catch(e => { cache = null; throw e; }));
+            return cache;
+        },
+        peek: (): LoggedWorkout[] | undefined => peek(cache) ?? store.read(),
+        forget: () => { cache = null; },
+    };
+}
+
+const workouts = logList("logs", "logs?tracks=false");
+const everyday = logList("everyday-logs", "logs?tracks=false&kind=Everyday");
+
+/** Your workouts. Everyday activity is a list of its own (getEverydayLogs), so nothing counts it by accident. */
+export const getLogs = workouts.get;
+
+/** Rides to school, walks: logged like workouts, never counted as one. */
+export const getEverydayLogs = everyday.get;
+
+/** Both kinds, for what is about the log itself: is it there already, what is it called, which exercises are in use. */
+export async function getLogsOfEveryKind(): Promise<LoggedWorkout[]> {
+    return (await Promise.all([getLogs(), getEverydayLogs()])).flat();
 }
 
 /** Drops the cached logs, e.g. after gear was renamed across them on the server. */
 export function forgetLogs(): void {
-    _logsCache = null;
+    workouts.forget();
+    everyday.forget();
     forgetUpNext();
     forgetRoutePolylines();
     forgetSeries();
 }
 
 /** Logs already in memory, if any — lets a page skip its loading state. */
-export function peekLogs(): LoggedWorkout[] | undefined {
-    return peek(_logsCache) ?? logStore.read();
+export const peekLogs = workouts.peek;
+export const peekEverydayLogs = everyday.peek;
+
+export function peekLogsOfEveryKind(): LoggedWorkout[] | undefined {
+    const [w, e] = [peekLogs(), peekEverydayLogs()];
+    return w && e ? [...w, ...e] : undefined;
 }
 
-/** Every log with its GPS tracks, for a backup that includes them. Not cached: it can be large. */
+/** Every log of both kinds with its GPS tracks, for a backup that includes them. Not cached: it can be large. */
 export async function getLogsWithTracks(): Promise<LoggedWorkout[]> {
-    const logs = await fetchFromServer<LoggedWorkout[]>("logs", "GET");
+    const logs = await fetchFromServer<LoggedWorkout[]>("logs?kind=All", "GET");
     return Promise.all(logs.map(decodeWorkout));
 }
 
@@ -317,7 +360,8 @@ export async function buildCreateLogRequest(
     loggedAt?: string,
     sessionRpe?: number | null,
     templateId?: string | null,
-    times?: SessionTimes
+    times?: SessionTimes,
+    kind?: WorkoutKind
 ): Promise<CreateLogRequest> {
     return {
         path: "logs",
@@ -330,6 +374,7 @@ export async function buildCreateLogRequest(
             ...(sessionRpe != null ? { sessionRpe } : {}),
             ...(templateId ? { templateId } : {}),
             ...(times?.startedAt && times.endedAt ? { startedAt: times.startedAt, endedAt: times.endedAt } : {}),
+            ...(kind ? { kind } : {}),
             clientId,
         },
     };
@@ -349,9 +394,10 @@ export async function createLog(
     loggedAt?: string,
     sessionRpe?: number | null,
     templateId?: string | null,
-    times?: SessionTimes
+    times?: SessionTimes,
+    kind?: WorkoutKind
 ): Promise<string> {
-    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe, templateId, times));
+    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe, templateId, times, kind));
 }
 
 export interface ImportWorkoutBody {
@@ -360,6 +406,8 @@ export interface ImportWorkoutBody {
     note: string | null;
     sourceId: string | null;
     exercises: LoggedExercise[];
+    /** Left out: a workout. */
+    kind?: WorkoutKind;
 }
 
 export interface ImportResult {
@@ -433,7 +481,9 @@ export async function updateLog(
     /** The PUT is a full overwrite: leaving this out clears the rating, so always pass the current one. */
     sessionRpe?: number | null,
     /** Only when the length was changed: left out, the recorded one stays. */
-    sessionMinutes?: number
+    sessionMinutes?: number,
+    /** Only when it was changed: left out, it stays what it was. */
+    kind?: WorkoutKind
 ): Promise<string> {
     const response = await fetchFromServer<{ loggedWorkoutId: string }>(`logs/${logId}`, "PUT", {
         name, loggedAt,
@@ -441,6 +491,7 @@ export async function updateLog(
         ...(note != null ? { note } : {}),
         ...(sessionRpe != null ? { sessionRpe } : {}),
         ...(sessionMinutes != null ? { sessionMinutes } : {}),
+        ...(kind ? { kind } : {}),
     });
     forgetLogs();
     return response.loggedWorkoutId;
@@ -449,6 +500,13 @@ export async function updateLog(
 /** Rates (or, with null, clears the rating of) a saved workout without resending the whole log. */
 export async function rateLogSession(logId: string, sessionRpe: number | null): Promise<void> {
     await fetchFromServer<unknown>(`logs/${logId}/session-rpe`, "PUT", { sessionRpe });
+    forgetLogs();
+}
+
+/** Makes a log everyday activity, or a workout again. */
+export async function setLogKind(logId: string, kind: WorkoutKind): Promise<void> {
+    const body: SetWorkoutKindBody = { kind };
+    await fetchFromServer<unknown>(`logs/${logId}/kind`, "PUT", body);
     forgetLogs();
 }
 

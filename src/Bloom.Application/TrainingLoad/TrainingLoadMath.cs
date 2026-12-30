@@ -16,6 +16,22 @@ public static class TrainingLoadMath
     /// <summary>Foster's session-RPE: CR-10 rating × minutes (Foster et al. 2001, J Strength Cond Res 15:109).</summary>
     public static double SessionRpeLoad(int rpe, double minutes) => rpe * minutes;
 
+    /// <summary>
+    /// How hard a session was on the CR-10 scale, estimated from its average heart rate as a share of the heart-rate reserve, for
+    /// everyday activity nobody rates (#392). The classes are the ACSM's: very light under 30%, light 30-39%, moderate 40-59%, vigorous
+    /// 60-89%, near maximal from 90% (ACSM's Guidelines for Exercise Testing and Prescription, 11th ed. 2021; Garber et al. 2011,
+    /// Med Sci Sports Exerc 43:1334). Neither gives a CR-10 number: each class gets the rating whose words fit in Foster's scale
+    /// (1 very easy, 2 easy, 3 moderate, 5 hard, 8 between very hard and maximal), which is our own reading.
+    /// </summary>
+    public static int EstimatedEffort(double avgHr, double restingHr, double maxHr) => ((avgHr - restingHr) / (maxHr - restingHr)) switch
+    {
+        < 0.3 => 1,
+        < 0.4 => 2,
+        < 0.6 => 3,
+        < 0.9 => 5,
+        _ => 8,
+    };
+
     /// <summary>One day of an exponentially weighted average: it moves 1/<paramref name="days"/> of the way to today's load.</summary>
     public static double Ewma(double yesterday, double load, int days) => yesterday + (load - yesterday) / days;
 

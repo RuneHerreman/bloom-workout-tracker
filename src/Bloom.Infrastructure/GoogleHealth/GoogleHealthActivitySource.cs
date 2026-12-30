@@ -24,6 +24,8 @@ public sealed class GoogleHealthActivitySource(IHealthDataSource client, IGoogle
     /// <summary>Workouts are health data here: the Health data module gates them (cardio kinds also need the Cardio module).</summary>
     public bool IsEnabledFor(UserPreferences preferences) => preferences.HealthDataModule;
 
+    public string? CategoryOf(string exercise) => GoogleExerciseTypes.CategoryOfExercise(exercise);
+
     public string BuildAuthUrl(string state) => client.BuildAuthUrl(state);
 
     public Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default) => client.ExchangeCode(code, ct);

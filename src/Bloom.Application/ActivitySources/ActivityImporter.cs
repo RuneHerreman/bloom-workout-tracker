@@ -4,6 +4,7 @@ using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Routes;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -93,7 +94,8 @@ public class ActivityImporter(
                 // Cardio kinds belong to the Cardio module, whichever source they come from.
                 if (!cardioOn && CardioCategories.Contains(listed.Category ?? string.Empty)) continue;
 
-                if (rules is not null && await WaitsInInbox(source, listed, rules, uow, ct))
+                var kind = rules is null ? WorkoutKind.Workout : await LogsAs(source, listed, rules, uow, ct, logs);
+                if (kind is null)
                 {
                     queued++;
                     continue;
@@ -114,8 +116,9 @@ public class ActivityImporter(
                 var mapped = await Map(source, token, activity, ct);
                 if (mapped is null) continue;
                 var (input, exercises, track) = mapped.Value;
-                var log = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, input.ExternalId, ToSessionRpe(input));
-                if (activity.HasTrack) log.AttachActivity(Recording(source, activity, track));
+                var log = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, input.ExternalId, ToSessionRpe(input), kind: kind.Value);
+                // Always, as when it is accepted from the inbox: what it burned and its load come from what was recorded.
+                log.AttachActivity(Recording(source, activity, track));
                 logs.Add(log);
             }
 
@@ -133,23 +136,33 @@ public class ActivityImporter(
     }
 
     /// <summary>
-    /// Puts a new activity in the inbox when the person's rules want to see it first (not one of the kinds or long enough
-    /// to log at once, or it overlaps a workout of theirs). False: the rules take it, log it. Saved, not yet committed.
+    /// What a new activity is logged as by the person's rules (<see cref="ActivitySourceConnection.LogsAs"/>). Null: it was put in the
+    /// inbox for them to decide. Saved, not yet committed.
     /// </summary>
-    public static async Task<bool> WaitsInInbox(IActivitySource source, SourceActivity activity, ActivitySourceConnection rules, IUnitOfWork uow, CancellationToken ct)
+    /// <param name="unsaved">Logs of the same import that aren't in the database yet: they can be overlapped too.</param>
+    public static async Task<WorkoutKind?> LogsAs(IActivitySource source, SourceActivity activity, ActivitySourceConnection rules, IUnitOfWork uow, CancellationToken ct,
+        IReadOnlyCollection<LoggedWorkout>? unsaved = null)
     {
         var item = InboxActivity.Create(rules.UserId, source.Name, activity.Id, activity.Name, activity.Exercise, activity.Category ?? "other", activity.StartedAt,
             activity.ElapsedSeconds, activity.MovingSeconds, activity.DistanceMeters, activity.AvgHeartRate, activity.Kcal, activity.HasTrack);
-        if (rules.AutoAccepts(item) && !(rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0)) return false;
-        await uow.Repo<IInboxActivityRepository>().Save(item);
-        return true;
+        var everydayOn = rules.EverydayRules.Count > 0 && await EverydayOn(uow, rules.UserId);
+        var overlaps = rules.OverlapMatters(item, everydayOn)
+            && ((unsaved?.Any(log => ActivityInbox.Overlaps(item, log.KnownTimeSpan())) ?? false) || (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0);
+        var kind = rules.LogsAs(item, everydayOn, overlaps);
+        if (kind is null) await uow.Repo<IInboxActivityRepository>().Save(item);
+        return kind;
     }
+
+    private static async Task<bool> EverydayOn(IUnitOfWork uow, UserId userId) =>
+        await uow.Repo<IUserRepository>().ById(userId) is { HasValue: true } user && user.Value.Preferences.EverydayActivityModule;
 
     /// <summary>
     /// Imports one activity, or refreshes the workout already imported for it (matched by external id),
     /// so repeated or out-of-order events never create duplicates.
     /// </summary>
-    public async Task<UpsertResult> Upsert(IActivitySource source, string token, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct)
+    /// <param name="kind">What a new log becomes; one that is there keeps its kind.</param>
+    public async Task<UpsertResult> Upsert(IActivitySource source, string token, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct,
+        WorkoutKind kind = WorkoutKind.Workout)
     {
         using var _ = await OneAtATime(source, userId, ct);
         var mapped = await Map(source, token, activity, ct);
@@ -178,11 +191,12 @@ public class ActivityImporter(
         }
         else
         {
-            workout = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, externalId, ToSessionRpe(input));
+            workout = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, externalId, ToSessionRpe(input), kind: kind);
             result = UpsertResult.Created;
         }
 
-        if (activity.HasTrack && (track is not null || workout.Activity is null))
+        // A failed track request changes nothing, and what another device recorded only makes way for a track.
+        if (workout.Activity is not { } recorded || (track is not null && (activity.HasTrack || (recorded.Source == source.Name && recorded.ActivityId == activity.Id))))
             RecordedTrack.Attach(workout, null, Recording(source, activity, track));
         await logRepo.Save(workout);
         await routes.Sync(uow, workout, ct);
@@ -238,8 +252,6 @@ public class ActivityImporter(
 
         var input = await mapper.Map(source.Name, activity, track ?? [], ct);
         if (input is null) return null;
-        if (ActivityInbox.Measured(activity.AvgHeartRate, activity.Kcal) is { } measured)
-            input = input with { Note = string.Join("\n", new[] { input.Note, measured }.Where(n => !string.IsNullOrWhiteSpace(n))) };
 
         try
         {

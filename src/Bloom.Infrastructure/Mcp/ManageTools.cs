@@ -36,7 +36,7 @@ public sealed class ManageTools
     // ---- workouts
 
     [McpServerTool(Name = "edit_workout", Destructive = true, Idempotent = true), Description(
-        "Fix a logged workout: its name, note (replaces the old one; empty clears it), when it was done or how hard it felt. What is left out stays. Sets are not touched: use log_sets and undo_last_set.")]
+        "Fix a logged workout: its name, note (replaces the old one; empty clears it), when it was done, how hard it felt, or whether it is a workout or everyday activity. What is left out stays. Sets are not touched: use log_sets and undo_last_set.")]
     public static Task<EditLoggedWorkoutOutput> EditWorkout(
         IUseCase<EditLoggedWorkoutInput, EditLoggedWorkoutOutput> edit,
         [Description("The workout's id, from list_workouts.")] Guid workoutId,
@@ -44,8 +44,9 @@ public sealed class ManageTools
         string? note = null,
         [Description("ISO 8601 date and time it was done.")] string? at = null,
         [Description("Session RPE, 0 to 10.")] int? sessionRpe = null,
+        [Description(McpArguments.KindHelp)] string? kind = null,
         CancellationToken ct = default) =>
-        edit.Execute(new EditLoggedWorkoutInput(workoutId, name, note, McpArguments.Moment(at)?.UtcDateTime, sessionRpe), ct);
+        edit.Execute(new EditLoggedWorkoutInput(workoutId, name, note, McpArguments.Moment(at)?.UtcDateTime, sessionRpe, McpArguments.Kind(kind)), ct);
 
     [McpServerTool(Name = "finish_workout", Destructive = true, Idempotent = true), Description(
         "Close a workout off: how hard the session felt (RPE 0 to 10) and, if wanted, a closing note that replaces the old one.")]

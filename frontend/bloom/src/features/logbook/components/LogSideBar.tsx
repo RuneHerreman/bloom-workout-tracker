@@ -2,11 +2,11 @@ import EmptyState from "../../../components/ui/EmptyState.tsx";
 import LoadFailed from "../../../components/ui/LoadFailed.tsx";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo, type PointerEvent as ReactPointerEvent } from "react";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
-import FilterMenu from "../../../components/ui/FilterMenu.tsx";
+import FiltersMenu, { type FilterGroup } from "../../../components/ui/FiltersMenu.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Checkbox from "../../../components/ui/Checkbox.tsx";
-import { Check, Link2, MapPin, Plus, Trash2 } from "../../../components/icons/index.tsx";
-import { logHasRoute, type LoggedWorkout } from "../api.ts";
+import { Check, Dumbbell, Plus, Trash2, Walk } from "../../../components/icons/index.tsx";
+import { isWorkout, logHasRoute, type LoggedWorkout, type WorkoutKind } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
 import { mainCardio } from "../../../utils/workoutUtils.ts";
 import type { Exercise } from "../../exercises/api.ts";
@@ -14,6 +14,7 @@ import LogSidebarCard from "./LogSidebarCard.tsx";
 import type { SyncState } from "./SyncBadge.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
 import { useBelow } from "../../../hooks/useBelow.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import {t} from "../../../i18n/index.ts";
 
 const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
@@ -24,10 +25,13 @@ const SOURCE_NAMES: Record<string, string> = { "google-health": "Google Health",
 const sourceOf = (l: LoggedWorkout) => l.source ?? BLOOM;
 const sourceName = (s: string) => (s === BLOOM ? t("Logged in Bloom") : SOURCE_NAMES[s] ?? s);
 
+const EVERYDAY = "everyday";
+
 /** Cards rendered per page; the next page is added when the end of the list comes into view. */
 const PAGE = 60;
 
 interface LogSideBarProps {
+    /** Everyday activity too: hidden until its filter is on. */
     logs: LoggedWorkout[];
     /** By id: tells a run from a ride for the icons. */
     exercises: Record<string, Exercise>;
@@ -48,19 +52,28 @@ interface LogSideBarProps {
     selecting?: boolean;
     onStopSelecting?: () => void;
     onDeleteMany?: (ids: string[]) => Promise<void>;
+    /** Makes the selected logs everyday activity, or workouts again. Absent when that module is off. */
+    onKindMany?: (ids: string[], kind: WorkoutKind) => Promise<void>;
 }
 
 /**
  * Memoised, with pages of cards: with a few hundred logs, rendering every card
  * on each keystroke, filter click or logbook update made the page stutter.
  */
-function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, failed, onRetry, onSelect, onStart, onPreload, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
+function LogSideBar({ logs: everyLog, exercises, draft, selectedId, syncStates, loading, failed, onRetry, onSelect, onStart, onPreload, selecting = false, onStopSelecting, onDeleteMany, onKindMany }: LogSideBarProps) {
+    // The filter as you left it on this visit, else how the logbook opens (a setting).
+    const { preferences } = usePreferences();
+    const [everydayFilter, setEverydayFilter] = useState<boolean | null>(null);
+    const showEveryday = everydayFilter ?? preferences.loggingAids.everydayInLogbook;
+    const everydayCount = useMemo(() => everyLog.filter(l => !isWorkout(l)).length, [everyLog]);
+    const logs = useMemo(() => (showEveryday ? everyLog : everyLog.filter(isWorkout)), [everyLog, showEveryday]);
     const [activeFilters, setActiveFilters] = useState<Set<LogFilterType>>(new Set());
     const [sources, setSources] = useState<string[]>([]);
     const [routes, setRoutes] = useState<("with" | "without")[]>([]);
     const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
     const [confirming, setConfirming] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [changing, setChanging] = useState(false);
     // Leaving selection mode forgets what was ticked.
     useEffect(() => { if (!selecting) { setChecked(new Set()); setConfirming(false); } }, [selecting]);
     const phone = useBelow("md");
@@ -93,7 +106,17 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
     }, [logs]);
     // A source whose last log was deleted drops out of the filter, so the list never stays empty behind a hidden filter.
     const activeSources = useMemo(() => (sourceOptions.length > 1 ? sources.filter(s => sourceOptions.some(o => o.value === s)) : []), [sources, sourceOptions]);
+    const counts = useMemo(() => ({ type: FILTERS.map(f => logs.filter(l => matchesLogFilter(l, f)).length), route: logs.filter(logHasRoute).length }), [logs]);
 
+    const filters: FilterGroup[] = [
+        { label: t("Type"), options: FILTERS.map((f, i) => ({ value: f, label: t(f), count: counts.type[i] })), selected: [...activeFilters], onChange: v => setActiveFilters(new Set(v as LogFilterType[])) },
+        { label: t("Route"), options: [{ value: "with", label: t("With a route"), count: counts.route }, { value: "without", label: t("Without a route"), count: logs.length - counts.route }], selected: routes, onChange: v => setRoutes(v as typeof routes) },
+    ];
+    if (sourceOptions.length > 1) filters.push({ label: t("Source"), options: sourceOptions, selected: activeSources, onChange: setSources });
+    if (everydayCount > 0) filters.push({
+        label: t("Show"), options: [{ value: EVERYDAY, label: t("Everyday activity"), count: everydayCount }], selected: showEveryday ? [EVERYDAY] : [],
+        base: preferences.loggingAids.everydayInLogbook ? [EVERYDAY] : [], onChange: v => setEverydayFilter(v.length > 0),
+    });
 
     // The input updates straight away; the list follows when the browser has time.
     const deferredQuery = useDeferredValue(query);
@@ -118,6 +141,14 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
         try { await onDeleteMany(picked.map(l => l.id)); setChecked(new Set()); setConfirming(false); }
         finally { setDeleting(false); }
     }
+    // Everyday, unless that is what all of them are already.
+    const kindForPicked: WorkoutKind = picked.length > 0 && !picked.some(isWorkout) ? "Workout" : "Everyday";
+    async function changePicked() {
+        if (!onKindMany || !picked.length) return;
+        setChanging(true);
+        try { await onKindMany(picked.map(l => l.id), kindForPicked); setChecked(new Set()); }
+        finally { setChanging(false); }
+    }
     const stale = deferredQuery !== query || deferredFilters !== activeFilters;
 
     // Paging, reset whenever the result list changes. The selected log is always within the page.
@@ -126,14 +157,14 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
     const count = Math.max(shown.list === visible ? shown.count : PAGE, selectedIndex + 10);
     const hasMore = count < visible.length;
 
-    // Month headers count every match, not just the rendered page.
+    // Month headers count every workout that matches, not just the rendered page.
     const groups = useMemo(() => groupByMonth(visible, l => l.loggedAt), [visible]);
     const pagedGroups = useMemo(() => {
         let left = count;
         const out: { key: string; label: string; total: number; items: LoggedWorkout[] }[] = [];
         for (const g of groups) {
             if (left <= 0) break;
-            out.push({ key: g.key, label: g.label, total: g.items.length, items: g.items.slice(0, left) });
+            out.push({ key: g.key, label: g.label, total: g.items.filter(isWorkout).length, items: g.items.slice(0, left) });
             left -= g.items.length;
         }
         return out;
@@ -173,6 +204,10 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
                                 <Checkbox label={picked.length ? t("{count} selected", { count: picked.length }) : t("Select all")} checked={allPicked}
                                     ref={el => { if (el) el.indeterminate = picked.length > 0 && !allPicked; }} onChange={toggleAll} />
                                 <span className="log-select-actions">
+                                    {onKindMany && (
+                                        <Button size="sm" variant="ghost" iconOnly label={kindForPicked === "Everyday" ? t("Make everyday") : t("Make workouts")}
+                                            icon={kindForPicked === "Everyday" ? <Walk aria-hidden /> : <Dumbbell aria-hidden />} disabled={!picked.length} busy={changing} onClick={changePicked} />
+                                    )}
                                     <Button size="sm" variant="danger-ghost" iconOnly label={picked.length ? t("Delete {count} selected", { count: picked.length }) : t("Delete selected")} icon={<Trash2 aria-hidden />}
                                         disabled={!picked.length} onClick={() => setConfirming(true)} />
                                     <Button size="sm" variant="ghost" iconOnly label={t("Done selecting")} icon={<Check aria-hidden />} onClick={onStopSelecting} />
@@ -183,13 +218,7 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
                 ) : null}
                 <div className="feature-sidebar-tools">
                     <SearchField value={query} onChange={setQuery} placeholder={t("Search")} />
-                    <FilterMenu iconOnly label={t("Type")} options={FILTERS.map(f => ({ value: f, label: f }))}
-                        selected={[...activeFilters]} onChange={v => setActiveFilters(new Set(v))} />
-                    <FilterMenu iconOnly label={t("Route")} icon={<MapPin aria-hidden />} selected={routes} onChange={setRoutes}
-                        options={[{ value: "with", label: t("With a route") }, { value: "without", label: t("Without a route") }]} />
-                    {sourceOptions.length > 1 && (
-                        <FilterMenu iconOnly label={t("Source")} icon={<Link2 aria-hidden />} options={sourceOptions} selected={activeSources} onChange={setSources} />
-                    )}
+                    <FiltersMenu iconOnly groups={filters} />
                 </div>
             </div>
             <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label={t("Workouts")}
@@ -218,7 +247,7 @@ function LogSideBar({ logs, exercises, draft, selectedId, syncStates, loading, f
                             <h3 className="sidebar-month-header">
                                 <span className="sidebar-month-label">{g.label}</span>
                                 <span className="sidebar-month-count">
-                                    {(g.total === 1 ? t("{total} workout", { total: g.total }) : t("{total} workouts", { total: g.total }))}
+                                    {g.total > 0 && (g.total === 1 ? t("{total} workout", { total: g.total }) : t("{total} workouts", { total: g.total }))}
                                 </span>
                             </h3>
                             {g.items.map(l => (

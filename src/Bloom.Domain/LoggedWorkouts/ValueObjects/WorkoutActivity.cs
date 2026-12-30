@@ -57,11 +57,11 @@ public record WorkoutActivity : ValueObject
     public WorkoutActivity WithTrackChecked() => this with { TrackChecked = true };
 
     /// <summary>This recording taking over from <paramref name="previous"/>: confirmed set peaks move to the same moment
-    /// in this one; those outside it are dropped.</summary>
+    /// in this one; those outside it are dropped. A heart rate or energy this one lacks is kept, it was measured after all.</summary>
     public WorkoutActivity TakingOver(WorkoutActivity previous)
     {
         var shift = (int)(previous.StartedAtUtc - StartedAtUtc).TotalSeconds;
-        return WithPeaks(previous.Peaks.Select(p => p with { Second = p.Second + shift }).Where(p => p.Second >= 0 && p.Second <= ElapsedSeconds));
+        return (this with { AvgHeartRate = AvgHeartRate ?? previous.AvgHeartRate, Kcal = Kcal ?? previous.Kcal }).WithPeaks(previous.Peaks.Select(p => p with { Second = p.Second + shift }).Where(p => p.Second >= 0 && p.Second <= ElapsedSeconds));
     }
 
     /// <summary>The same recording with these set peaks (one per set at most, inside the recording).</summary>

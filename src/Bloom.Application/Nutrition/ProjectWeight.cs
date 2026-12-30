@@ -1,6 +1,7 @@
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.TrainingLoad;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -62,16 +63,18 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
         if (!user.Preferences.NutritionModule) return new ProjectWeightOutput(null);
 
         var inputs = await ExpenditureSync.Load(uow, user, input.Today, ct);
+        if (inputs.Missing.Contains("weight")) throw new InvalidNutritionException("Log your weight first: a projection needs somewhere to start.");
+        if (inputs.Person is not { } person || inputs.ClampedFormulaKcal is not { } formula)
+            throw new InvalidNutritionException("Add your height and date of birth to your profile first: a projection starts from what you burn.");
         var useEstimate = user.Preferences.ExpenditureEstimate && inputs.Daily.Count > 0;
-        var expenditure = useEstimate ? inputs.Daily[^1].Kcal : Math.Clamp(inputs.FormulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
+        var expenditure = useEstimate ? inputs.Daily[^1].Kcal : formula;
 
         var weighIns = inputs.Weighins.Select(w => new WeighIn(WeighIn.DayIndex(w.Date), (double)w.WeightKg)).ToList();
         var trend = WeightTrend.Trend(weighIns);
         var rate = WeightTrend.WeeklyRate([.. weighIns.Where(w => w.Day > input.Today.DayNumber - RateDays)])?.KgPerWeek;
-        var startWeight = WeightTrend.Current(weighIns, rate) ?? inputs.Person.WeightKg;
-        if (startWeight <= 0) throw new InvalidNutritionException("Log your weight first: a projection needs somewhere to start.");
+        var startWeight = WeightTrend.Current(weighIns, rate) ?? person.WeightKg;
 
-        var training = await Training(user, inputs, startWeight, expenditure, changes, input.Today, ct);
+        var training = await Training(user, person, startWeight, expenditure, changes, input.Today, ct);
         var perDay = training.Sum(t => t.SessionsPerWeek * (double)t.KcalPerSession) / 7;
 
         var (sdE, sdW, basis, rangeSource) = Scatter(inputs, weighIns, trend, useEstimate, input.Today);
@@ -108,7 +111,7 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
     }
 
     private async Task<List<TrainingEffectData>> Training(
-        User user, ExpenditureSync.Inputs inputs, double weightKg, double expenditure, IReadOnlyList<TrainingChange> changes, DateOnly today, CancellationToken ct)
+        User user, FormulaInputs profile, double weightKg, double expenditure, IReadOnlyList<TrainingChange> changes, DateOnly today, CancellationToken ct)
     {
         if (changes.Count == 0) return [];
 
@@ -116,11 +119,10 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
             ? kind
             : throw new InvalidNutritionException($"Kind of training is one of {string.Join(", ", Enum.GetNames<ActivityKind>())}.")).ToList();
 
-        var age = today.Year - user.BirthDate.Year - (today < user.BirthDate.AddYears(today.Year - user.BirthDate.Year) ? 1 : 0);
-        var person = new BurnPerson(weightKg, age, user.Sex);
-        var resting = Expenditure.Bmr(inputs.Person with { WeightKg = weightKg, Age = age });
+        var person = new BurnPerson(weightKg, profile.Age, user.Sex);
+        var resting = Expenditure.Bmr(profile with { WeightKg = weightKg });
         var zone = LocalDays.ZoneOf(user);
-        var past = await workoutsQuery.Fetch(user.Id.Value, LocalDays.StartUtc(today.AddDays(-SessionHistoryDays), zone), LocalDays.StartUtc(today.AddDays(1), zone), ct);
+        var past = await workoutsQuery.Fetch(user.Id.Value, WorkoutKinds.Workout, LocalDays.StartUtc(today.AddDays(-SessionHistoryDays), zone), LocalDays.StartUtc(today.AddDays(1), zone), ct);
         var burns = past
             .Select(w => (Kind: w.Cardio.MaxBy(c => c.Seconds ?? c.DistanceM ?? 0) is { } main ? EnergyBurn.KindOf(main.Exercise, main.Discipline) : ActivityKind.Strength,
                 Kcal: EnergyBurn.Workout(w, person, resting, options.MinutesPerSet).Kcal))

@@ -4,7 +4,7 @@
 import type { ExerciseType } from "../../types.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
-import type { LoggedExercise, LoggedSet, LoggedWorkout, SetMarker } from "../logbook/api.ts";
+import type { LoggedExercise, LoggedSet, LoggedWorkout, SetMarker, WorkoutKind } from "../logbook/api.ts";
 import type { PlannedSet, TemplateExercise, WorkoutTemplate } from "../templates/api.ts";
 import { MARKERS } from "../logbook/logbookUtils.ts";
 import { normalizeGroups, parseGroup } from "../../utils/exerciseGroups.ts";
@@ -18,10 +18,10 @@ import {t} from "../../i18n/index.ts";
 
 /** Example rows in the CSV layout. Exercise names should match ones in your account (or they're created as custom exercises). */
 const EXAMPLE_ROWS: string[][] = [
-    ["2026-11-02", "18:30", "Push", "Bench Press", "Strength", "Chest, Triceps", "1", "Warm-up", "10", "40", "Kg", "", "", "", "", "", "", "", "", "", ""],
-    ["2026-11-02", "18:30", "Push", "Bench Press", "Strength", "Chest, Triceps", "1", "Working set", "6", "80", "Kg", "2", "", "", "", "", "", "", "Pause on the chest", "Felt strong", ""],
-    ["2026-11-02", "18:30", "Push", "Bench Press", "Strength", "Chest, Triceps", "2", "Working set", "6", "80", "Kg", "1", "", "", "", "", "", "", "", "", ""],
-    ["2026-11-04", "07:15", "Run", "Treadmill Run", "Cardio", "Quadriceps", "1", "Working set", "", "", "", "", "", "5", "Km", "00:27:30", "1650", "", "", "", ""],
+    ["2026-11-02", "18:30", "Push", "Bench Press", "Strength", "Chest, Triceps", "1", "Warm-up", "10", "40", "Kg", "", "", "", "", "", "", "", "", "", "", ""],
+    ["2026-11-02", "18:30", "Push", "Bench Press", "Strength", "Chest, Triceps", "1", "Working set", "6", "80", "Kg", "2", "", "", "", "", "", "", "Pause on the chest", "Felt strong", "", ""],
+    ["2026-11-02", "18:30", "Push", "Bench Press", "Strength", "Chest, Triceps", "2", "Working set", "6", "80", "Kg", "1", "", "", "", "", "", "", "", "", "", ""],
+    ["2026-11-04", "07:15", "Run", "Treadmill Run", "Cardio", "Quadriceps", "1", "Working set", "", "", "", "", "", "5", "Km", "00:27:30", "1650", "", "", "", "", ""],
 ];
 
 /** Header plus example rows, for showing the CSV as a grid. */
@@ -88,6 +88,8 @@ export interface ParsedWorkout {
     name: string;
     loggedAt: Date;
     note: string | null;
+    /** Absent in a file that doesn't say: a workout. */
+    kind?: WorkoutKind;
     exercises: { ref: ParsedExerciseRef; note: string | null; gear: string[]; group: ExerciseGroup | null; gpx: string | null; sets: LoggedSet[] }[];
 }
 
@@ -254,11 +256,14 @@ interface JsonSet {
     weightUnit?: string | null; rir?: number | null; distance?: number | null; distanceUnit?: string | null; duration?: string | null;
 }
 
+/** Only the everyday tag is worth keeping: anything else is a workout, as it is without one. */
+const asKind = (raw: string | undefined): { kind?: WorkoutKind } => (raw?.trim().toLowerCase() === "everyday" ? { kind: "Everyday" } : {});
+
 function parseJson(text: string, fileName: string): ParsedFile {
     let data: {
         app?: string;
         workouts?: {
-            id?: string; loggedAt?: string; name?: string; note?: string | null;
+            id?: string; loggedAt?: string; name?: string; note?: string | null; kind?: string;
             exercises?: { exerciseId?: string; exerciseName?: string | null; exerciseType?: string | null; note?: string | null; gear?: string[]; group?: unknown; gpx?: string; sets?: JsonSet[] }[];
         }[];
         templates?: { name?: string; exercises?: { exerciseId?: string; exerciseName?: string | null; note?: string | null; gear?: string[]; group?: unknown; sets?: JsonSet[] }[] }[];
@@ -316,6 +321,7 @@ function parseJson(text: string, fileName: string): ParsedFile {
             name: w.name,
             loggedAt: at,
             note: w.note ?? null,
+            ...asKind(w.kind),
             exercises: normalizeGroups((w.exercises ?? []).map(e => {
                 const named = splitTimeFromName(e.exerciseName ?? "");
                 const r = ref(e.exerciseId, named.name || e.exerciseName, e.exerciseType);
@@ -430,7 +436,7 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
         type: col("Exercise type"), muscles: col("Target muscles"), set: col("Set"), setType: col("Set type"),
         reps: col("Reps"), weight: weightCol.index, weightUnit: col("Weight unit"), rir: col("RIR"),
         distance: distanceCol.index, distanceUnit: col("Distance unit"), duration: col("Duration"), durationS: col("Duration (s)"),
-        gear: col("Gear"), exNote: col("Exercise note"), workoutNote: col("Workout note"), group: col("Superset"),
+        gear: col("Gear"), exNote: col("Exercise note"), workoutNote: col("Workout note"), kind: col("Kind"), group: col("Superset"),
     };
     if (idx.date < 0 || idx.workout < 0 || idx.exercise < 0) {
         const found = rows[0].map(h => String(h).trim()).filter(Boolean).slice(0, 6).join(", ");
@@ -468,7 +474,7 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
         const key = `${loggedAt.getTime()}|${workoutName}`;
         let workout = byKey.get(key);
         if (!workout) {
-            workout = { sourceId: null, name: workoutName, loggedAt, note: text(r, idx.workoutNote) || null, exercises: [] };
+            workout = { sourceId: null, name: workoutName, loggedAt, note: text(r, idx.workoutNote) || null, ...asKind(text(r, idx.kind)), exercises: [] };
             byKey.set(key, workout);
             workouts.push(workout);
         }
@@ -599,6 +605,7 @@ export function toImportBodies(workouts: ParsedWorkout[], idFor: (ref: ParsedExe
         loggedAt: w.loggedAt.toISOString(),
         note: w.note,
         sourceId: w.sourceId,
+        ...(w.kind ? { kind: w.kind } : {}),
         exercises: w.exercises.map((e, i): LoggedExercise => ({
             exerciseId: idFor(e.ref),
             order: i,

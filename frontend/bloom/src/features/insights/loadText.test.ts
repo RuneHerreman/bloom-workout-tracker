@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildingNote, coverageNote, estimateNote, explain, rampNote, signed } from "./loadText.ts";
+import { buildingNote, coverageNote, estimateNote, everydayNote, explain, rampNote, signed } from "./loadText.ts";
 import loadText from "./loadText.ts?raw";
 import loadPage from "./pages/load.tsx?raw";
 import methodsPage from "../methods/MethodsPage.tsx?raw";
 
-const coverage = { sessions: 20, notRated: 3, noLength: 1, estimatedLength: 8 };
+const coverage = { sessions: 20, notRated: 3, noLength: 1, estimatedLength: 8, estimatedEffort: 0 };
 
 describe("coverageNote", () => {
     it("says how many sessions are missing, and why", () => {
@@ -20,6 +20,11 @@ describe("coverageNote", () => {
 it("names the estimated lengths", () => {
     expect(estimateNote(coverage, 3)).toContain("8 strength sessions without a recorded length: estimated at 3 minutes a set");
     expect(estimateNote({ ...coverage, estimatedLength: 0 }, 3)).toBeNull();
+});
+
+it("names the everyday activity whose effort is estimated", () => {
+    expect(everydayNote({ ...coverage, estimatedEffort: 3 })).toContain("3 everyday activities without a rating");
+    expect(everydayNote(coverage)).toBeNull();
 });
 
 it("describes the ramp as a direction", () => {

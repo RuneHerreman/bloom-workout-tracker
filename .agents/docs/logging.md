@@ -48,3 +48,29 @@ Read this when you touch the logbook, drafts, sync, templates or exercise groups
   the draft's date or time means it is back-dated, and no times are sent. Under 5 minutes or over 4 hours is ignored.
 - Training load, energy burn and the year's training time use the recorded length for a session with strength sets, else
   `MinutesPerSet` per set. Editing it: `sessionMinutes` on the update (left out keeps it).
+
+## Everyday activity (#392) **(tested: `EverydayActivityTests`, `EverydayActivityApiTests`, `LoggedWorkoutReadTests`)**
+- `LoggedWorkout.Kind`: `Workout` or `Everyday` (a ride to school, a walk). Every read names the `WorkoutKinds` it wants; on the
+  query side `LoggedWorkoutReads` is the only way in. `EverydayActivityApiTests` compares every page's figures with and without one.
+- Everyday **counts for** energy burned, training load (`training-load.md`) and distance goals. For nothing else: no counts, streaks,
+  PRs, best efforts, predictions, recaps, leaderboard, recovery, heatmap, placeholders or suggested weights.
+- Inbox overlaps, import duplicates, external and client ids, get by id, compare and delete look at every kind.
+- **Rules** per connection (`EverydayRule`: category + max whole minutes, one per category) are decided by
+  `ActivitySourceConnection.LogsAs`, before the Auto rules, in Inbox and Auto; the importer only looks up the overlap. Over something
+  already logged (or logged by the same import) the activity waits in the inbox. No rules by default; under a minute no rule applies.
+- An imported log always keeps the device's recording (heart rate, kcal), whatever its kind, so load and calories are right after a
+  switch. An edit at the source that lacks them doesn't erase them.
+- **Suggested rule** (`GetEverydaySuggestion`, `ActivitySourceConnection.SuggestEveryday`): three activities of one source and category
+  made everyday by hand, in the inbox or later on the log, and nothing decided about that pair (`EverydayAnswered`: a yes, a no, or a
+  rule it ever had; that's why every other everyday log is one tagged by hand). The category comes from the inbox row, else from the
+  exercise (`IActivitySource.CategoryOf`; null = not counted). A sport the source doesn't know is imported as its fallback exercise and
+  so counts as that one. Disconnecting forgets the answers, so after reconnecting what an old rule logged counts too.
+- The logbook hides everyday activity behind its filter; `loggingAids.everydayInLogbook` (default off) opens it shown.
+- Module off (`modules.everydayActivity`): no rule runs and nothing is suggested; existing tags keep their meaning.
+
+## The exercise page (`/insights/exercises`, #393)
+- One page for how much (volume, sets, distance, time, count), how strong (PR, est. 1RM) and how fast (pace). It took the place of PRs,
+  Volume and Cardio; `insights/oldLinks.ts` sends their addresses on.
+- The bar holds five exercises: the ones looked up last on this device, then the ones done most in the last 90 days. Tapping one never
+  reorders it. All strength and All cardio are on top of the search list, never between the exercises.
+- How much counts training and everyday activity (`GetExerciseSeries`, apart and together); PR and est. 1RM only ever count training (`GetLiftSeries`).

@@ -1,4 +1,5 @@
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -33,6 +34,7 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
         builder.Property(lw => lw.TemplateId).IsRequired(false);
         builder.Property(lw => lw.StartedAt).IsRequired(false);
         builder.Property(lw => lw.EndedAt).IsRequired(false);
+        builder.Property(lw => lw.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(WorkoutKind.Workout);
         builder.HasIndex(lw => lw.UserId);
         // One workout per client-made id and user: the guarantee behind retried offline syncs. Rows without one are free.
         builder.HasIndex(lw => new { lw.UserId, lw.ClientId })

@@ -2,19 +2,39 @@ import { atTime, isoDate, mondayOf, shiftDate } from "../food/timeline.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import type { ProgramData, ProgramWeekData } from "./types.ts";
 import type { Race } from "../cardio-fuel/api.ts";
+import { isWorkout, type WorkoutKind } from "../logbook/api.ts";
 import { t } from "../../i18n/index.ts";
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 export const activeProgram = (programs: ProgramData[]) => programs.find(p => p.startDate) ?? null;
 
+/** How many of its weeks the program has done by `date`: the calendar's, less those it fell behind after being sick (mirrors the server). */
+const weeksPassed = (program: ProgramData, date: string) =>
+    Math.round((atTime(mondayOf(date), 12).getTime() - atTime(mondayOf(program.startDate!), 12).getTime()) / (7 * 864e5))
+        - (program.shifts ?? []).filter(s => s.from <= date).reduce((n, s) => n + s.weeks, 0);
+
 /** Which week of the program `date` falls in; week 1 is the calendar week it starts in. Null before or after it. */
 export function weekOf(program: ProgramData, date: string): { number: number; plan: ProgramWeekData } | null {
     if (!program.startDate) return null;
-    const passed = Math.round((atTime(mondayOf(date), 12).getTime() - atTime(mondayOf(program.startDate), 12).getTime()) / (7 * 864e5));
+    const passed = weeksPassed(program, date);
     if (passed < 0 || (!program.repeats && passed >= program.weeks.length) || (program.endDate && mondayOf(date) > program.endDate)) return null;
     const index = passed % program.weeks.length;
     return { number: index + 1, plan: program.weeks[index]! };
+}
+
+/**
+ * The Monday each week of the block falls on, in the run of it that `monday` is in. After being sick a week can come twice:
+ * then the one still to come, or else the last one.
+ */
+export function blockMondays(program: ProgramData, monday: string): string[] {
+    const { length } = program.weeks;
+    const at = weeksPassed(program, monday);
+    const first = Math.floor(at / length) * length;
+    const behind = (program.shifts ?? []).reduce((n, s) => n + s.weeks, 0);
+    // This week, then those after it, then those before it.
+    const around = [...Array.from({ length: length + behind + 1 }, (_, i) => i), ...Array.from({ length: length + behind }, (_, i) => -1 - i)].map(i => shiftDate(monday, 7 * i));
+    return program.weeks.map((_, i) => around.find(m => weeksPassed(program, m) === first + i) ?? shiftDate(monday, 7 * (first + i - at)));
 }
 
 export type SlotStatus = "planned" | "done" | "missed" | "skipped";
@@ -30,9 +50,12 @@ export interface Slot {
     status: SlotStatus;
 }
 
-interface Done { templateId?: string | null; loggedAt: string }
+interface Done { templateId?: string | null; loggedAt: string; kind?: WorkoutKind }
 
-/** The workouts of the week `date` is in. A logged workout counts for one of them, the one on its own day first. */
+/**
+ * The workouts of the week `date` is in. A logged workout counts for one of them, the one on its own day first; everyday
+ * activity never does (a ride to school isn't that day's run).
+ */
 export function weekSlots(program: ProgramData, date: string, logs: Done[], today: string): Slot[] {
     if (!weekOf(program, date)) return [];
     const monday = mondayOf(date);
@@ -47,7 +70,7 @@ export function weekSlots(program: ProgramData, date: string, logs: Done[], toda
         }];
     }).sort((a, b) => a.date.localeCompare(b.date));
 
-    const open = logs.map(l => ({ templateId: l.templateId, date: isoDate(new Date(l.loggedAt)) })).filter(l => mondayOf(l.date) === monday);
+    const open = logs.filter(isWorkout).map(l => ({ templateId: l.templateId, date: isoDate(new Date(l.loggedAt)) })).filter(l => mondayOf(l.date) === monday);
     const done = new Set<string>();
     for (const sameDay of [true, false])
         for (const slot of slots) {

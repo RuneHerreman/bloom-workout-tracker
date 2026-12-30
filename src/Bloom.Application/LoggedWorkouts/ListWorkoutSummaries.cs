@@ -10,13 +10,14 @@ namespace Bloom.Application.LoggedWorkouts;
 
 /// <param name="Type">Only workouts with a set of this exercise type (Strength, Cardio or Plyometric).</param>
 /// <param name="Limit">How many to return, newest first.</param>
-public sealed record ListWorkoutSummariesInput(DateOnly? From, DateOnly? To, string? Type, int Limit = 20);
+/// <param name="Kinds">Everyday logs are left out unless asked for.</param>
+public sealed record ListWorkoutSummariesInput(DateOnly? From, DateOnly? To, string? Type, int Limit = 20, WorkoutKinds Kinds = WorkoutKinds.Workout);
 
 /// <param name="Sets">Working sets; warm-ups are left out.</param>
 /// <param name="VolumeKg">Reps x weight over the working sets.</param>
 public sealed record WorkoutSummaryData(
     Guid Id, DateTime LoggedAt, string Name, IReadOnlyList<string> Exercises, int Sets, decimal VolumeKg,
-    decimal? DistanceKm, decimal? DurationMinutes, int? SessionRpe);
+    decimal? DistanceKm, decimal? DurationMinutes, int? SessionRpe, WorkoutKind Kind = WorkoutKind.Workout);
 
 /// <param name="Total">How many workouts matched, also those past the limit.</param>
 public sealed record ListWorkoutSummariesOutput(IReadOnlyList<WorkoutSummaryData> Workouts, int Total);
@@ -38,7 +39,7 @@ public class ListWorkoutSummaries(ICurrentUser currentUser, IFindLoggedWorkoutsQ
                 : throw new BloomGeneralException($"'type' must be one of: {string.Join(", ", Enum.GetNames<ExerciseType>())}.");
 
         var userId = currentUser.UserId.Value;
-        var logs = await logsQuery.Fetch(LoggedWorkoutDataFilters.ByProperty(
+        var logs = await logsQuery.Fetch(input.Kinds, LoggedWorkoutDataFilters.ByProperty(
             userId,
             from: input.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
             to: input.To?.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc)), ct);
@@ -68,6 +69,7 @@ public class ListWorkoutSummaries(ICurrentUser currentUser, IFindLoggedWorkoutsQ
             decimal.Round(sets.Where(s => s.Type != ExerciseType.Cardio).Sum(s => (s.Reps ?? 0) * (s.TotalKg ?? 0)), 1),
             distance > 0 ? decimal.Round(distance, 2) : null,
             minutes > 0 ? decimal.Round(minutes, 1) : null,
-            log.SessionRpe);
+            log.SessionRpe,
+            log.Kind);
     }
 }

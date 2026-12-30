@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Shared.Exceptions;
 using ExerciseType = Bloom.Domain.Exercises.Enums.ExerciseType;
 
@@ -18,7 +19,7 @@ public sealed record NamedExerciseRequest(string Exercise, IReadOnlyList<NamedSe
 
 public sealed record LogWorkoutByNameInput(
     IReadOnlyList<NamedExerciseRequest> Exercises, string? Name = null, string? Note = null,
-    DateTime? LoggedAt = null, int? SessionRpe = null);
+    DateTime? LoggedAt = null, int? SessionRpe = null, WorkoutKind Kind = WorkoutKind.Workout);
 
 /// <param name="Candidates">What it could be, to ask again with the full name; empty when nothing is close.</param>
 public sealed record UnclearExerciseData(string Exercise, IReadOnlyList<string> Candidates);
@@ -47,7 +48,7 @@ public class LogWorkoutByName(
 
         var userId = currentUser.UserId.Value;
         var catalog = await exerciseQuery.Fetch(e => e.OwnerUserId == null || e.OwnerUserId == userId, ct);
-        var logged = (await setsQuery.Fetch(userId, null, ct)).Select(s => s.ExerciseId).ToHashSet();
+        var logged = (await setsQuery.Fetch(userId, WorkoutKinds.Workout, null, ct)).Select(s => s.ExerciseId).ToHashSet();
 
         var found = new List<(NamedExerciseRequest Asked, ExerciseData Exercise)>();
         var unclear = new List<UnclearExerciseData>();
@@ -70,7 +71,8 @@ public class LogWorkoutByName(
             exercises,
             input.Note,
             input.LoggedAt,
-            SessionRpe: input.SessionRpe), ct);
+            SessionRpe: input.SessionRpe,
+            Kind: input.Kind), ct);
 
         return new LogWorkoutByNameOutput(created.LoggedWorkoutId, found.Select(f => f.Exercise.Name).ToList(), []);
     }

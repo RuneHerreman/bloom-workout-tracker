@@ -83,7 +83,7 @@ public class GetYearInReview(
         var until = input.Year == today.Year ? today : last;
         var before = await periodSummary.Execute(new GetPeriodSummaryInput(first.AddYears(-1), until.AddYears(-1)), ct);
 
-        var history = await trainingQuery.Fetch(currentUser.UserId.Value, LocalDays.StartUtc(last.AddDays(1), zone), ct);
+        var history = await trainingQuery.Fetch(currentUser.UserId.Value, WorkoutKinds.Workout, LocalDays.StartUtc(last.AddDays(1), zone), ct);
         var exercises = history.Exercises.ToDictionary(e => e.Id);
         var workouts = history.Workouts
             .Where(w => w.LoggedAt >= LocalDays.StartUtc(first, zone) && w.LoggedAt < LocalDays.StartUtc(last.AddDays(1), zone))

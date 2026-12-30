@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +29,10 @@ public sealed record UpdateLoggedWorkoutBody(
     int? SessionRpe = null,
 
     // The session's length. Left out keeps it; under 5 minutes or over 4 hours clears it.
-    int? SessionMinutes = null
+    int? SessionMinutes = null,
+
+    // Workout or everyday activity. Left out keeps it.
+    WorkoutKind? Kind = null
 );
 
 public sealed record UpdateLoggedWorkoutResponse(Guid LoggedWorkoutId);
@@ -47,7 +51,8 @@ public static class UpdateLoggedWorkoutController
             request.Body.Exercises.Select(e => e.ToInput()).ToList(),
             request.Body.Note,
             request.Body.SessionRpe,
-            request.Body.SessionMinutes
+            request.Body.SessionMinutes,
+            request.Body.Kind
         ), ct);
 
         return TypedResults.Ok(new UpdateLoggedWorkoutResponse(output.LoggedWorkoutId));

@@ -4,7 +4,7 @@ import { isUnreachable, type ApiError } from "../../assets/js/data/apiClient.ts"
 import { offlineStore } from "../../offline/offlineStore.ts";
 import { newId } from "../../utils/id.ts";
 import { buildCreateLogRequest, sendCreateLog } from "./api.ts";
-import type { LoggedExercise, LoggedWorkout } from "./api.ts";
+import type { LoggedExercise, LoggedWorkout, WorkoutKind } from "./api.ts";
 import { createOutbox, type OutboxEntry, type SubmitResult } from "./outboxCore.ts";
 
 export type { OutboxEntry, SubmitResult };
@@ -42,8 +42,9 @@ export async function saveNewLog(
     loggedAt: string,
     templateId?: string,
     times?: SessionTimes,
+    kind?: WorkoutKind,
 ): Promise<SubmitResult> {
-    const request = await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, undefined, templateId, times);
+    const request = await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, undefined, templateId, times, kind);
     const result = await logOutbox.submit({ ...request, clientId: request.body.clientId });
     if (result.status === "queued") requestBackgroundSync();
     return result;
@@ -60,6 +61,7 @@ export function entryToLog(entry: OutboxEntry): LoggedWorkout {
         note: body.note ?? null,
         sessionRpe: body.sessionRpe ?? null,
         templateId: body.templateId ?? undefined,
+        kind: body.kind,
         startedAt: body.startedAt,
         endedAt: body.endedAt,
         exercises: (body.exercises as LoggedExercise[]).map(e => ({ ...e, gpxData: null })),

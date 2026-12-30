@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Shared;
@@ -248,5 +249,79 @@ public sealed class GetTrainingLoadTests : ApplicationTestBase
 
         Assert.All(load.Days.TakeLast(35), d => Assert.Equal((200.0, 200.0), (d.Fitness!.Value, d.Fatigue!.Value)));
         Assert.Equal((0.0, 0.0), (load.Days[^1].Form!.Value, load.Ramp!.Value));
+    }
+
+    // ── Everyday activity (#392) ──
+
+    private static TrainingSessionData Everyday(int ago, int? hr, double cardio = 15, int? rpe = null, Guid? id = null) =>
+        Session(ago, rpe, cardio: cardio, id: id) with { Kind = WorkoutKind.Everyday, AvgHeartRate = hr };
+
+    private void KnownHeart() => _user.SetHeartRateZones(HeartRateZones.Create(HeartRateZoneMethod.HeartRateReserve, 190, 50, null, null));
+
+    [Fact]
+    public async Task An_everyday_ride_adds_a_load_estimated_from_its_heart_rate()
+    {
+        KnownHeart();
+        // 120 bpm is half of the reserve between 50 and 190: moderate, a 3.
+        var load = (await Get(Session(0, 6, cardio: 50), Everyday(0, 120), Everyday(1, 120)))!;
+
+        Assert.Equal((300 + 45, 45), (load.Days[^1].Load, load.Days[^1].EstimatedLoad));
+        Assert.Equal((45, 45), (load.Days[^2].Load, load.Days[^2].EstimatedLoad));
+        Assert.Equal(0, load.Days[^3].EstimatedLoad);
+        Assert.Equal(new LoadCoverage(1, 0, 0, 0, 2), load.Coverage);
+    }
+
+    [Fact]
+    public async Task An_own_rating_wins_over_the_estimate()
+    {
+        KnownHeart();
+        var load = (await Get(Everyday(0, 120, rpe: 7)))!;
+
+        Assert.Equal((105, 0), (load.Days[^1].Load, load.Days[^1].EstimatedLoad));
+        Assert.Equal(new LoadCoverage(0, 0, 0, 0), load.Coverage);
+    }
+
+    [Fact]
+    public async Task The_routes_heart_rate_goes_before_the_recordings()
+    {
+        KnownHeart();
+        var id = Guid.NewGuid();
+        await Route(id, 20, 162); // 80% of the reserve: vigorous, a 5
+        var load = (await Get(Everyday(0, 90, id: id)))!;
+
+        Assert.Equal(15 * 5, load.Days[^1].Load);
+    }
+
+    [Fact]
+    public async Task Without_a_length_the_recordings_own_is_used()
+    {
+        KnownHeart();
+        var load = (await Get(Everyday(0, 120, cardio: 0) with { UntimedCardioSets = 1, RecordedSeconds = 600 }))!;
+
+        Assert.Equal(30, load.Days[^1].Load);
+    }
+
+    [Theory]
+    [InlineData(false, 120)] // no max or resting heart rate
+    [InlineData(true, null)] // no recording
+    public async Task Everyday_activity_without_a_load_leaves_the_day_as_if_it_were_not_there(bool heart, int? hr)
+    {
+        if (heart) KnownHeart();
+        TrainingSessionData[] training = [Session(5, 6, cardio: 50), Session(2, null, cardio: 50)];
+        var without = (await Get(training))!;
+        var with = (await Get([.. training, Everyday(40, hr), Everyday(2, hr), Everyday(1, hr)]))!;
+
+        Assert.Equal(without.Days, with.Days);
+        Assert.Equal((without.Coverage, without.DataDays, without.Building), (with.Coverage, with.DataDays, with.Building));
+    }
+
+    [Fact]
+    public async Task A_day_whose_workout_has_no_load_stays_missing()
+    {
+        KnownHeart();
+        var load = (await Get(Session(0, null, cardio: 50), Everyday(0, 120)))!;
+
+        Assert.Equal((null, 1, 0), (load.Days[^1].Load, load.Days[^1].Missing, load.Days[^1].EstimatedLoad));
+        Assert.Equal(new LoadCoverage(1, 1, 0, 0), load.Coverage);
     }
 }

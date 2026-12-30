@@ -50,6 +50,10 @@ public sealed class InMemoryInboxActivityRepository : IInboxActivityRepository
         Task.FromResult<IReadOnlyList<InboxActivity>>([.. _store.Values.Where(a => a.UserId == userId && a.Source == source && a.TrackPending && a.LoggedWorkoutId != null)
             .OrderByDescending(a => a.StartedAt).Take(limit)]);
 
+    public Task<IReadOnlyList<InboxActivity>> Accepted(UserId userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<InboxActivity>>([.. _store.Values.Where(a => a.UserId == userId && a.Status == InboxStatus.Accepted && a.LoggedWorkoutId != null)
+            .OrderByDescending(a => a.StartedAt)]);
+
     public Task<IReadOnlyList<InboxActivity>> BySource(UserId userId, string source, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<InboxActivity>>([.. _store.Values.Where(a => a.UserId == userId && a.Source == source)]);
 }

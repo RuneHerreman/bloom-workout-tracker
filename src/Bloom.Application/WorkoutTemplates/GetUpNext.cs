@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 
@@ -56,13 +57,13 @@ public class GetUpNext(
         if (templates.Count == 0) return new GetUpNextOutput(null);
 
         var now = time.GetUtcNow().UtcDateTime;
-        var sets = await setsQuery.Fetch(userId, now - Lookback, ct);
+        var sets = await setsQuery.Fetch(userId, WorkoutKinds.Workout, now - Lookback, ct);
         var ids = templates.SelectMany(t => t.TemplateExercises.Select(e => e.ExerciseId)).Concat(sets.Select(s => s.ExerciseId)).Distinct().ToList();
         var muscles = (await exerciseQuery.Fetch(e => ids.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId), ct))
             .ToDictionary(e => e.Id, e => e.TargetMuscles);
         var restedAt = MuscleRecovery.RestedAt(sets, muscles, preferences.RecoverySpeed);
 
-        var lastDone = (await workoutsQuery.FetchWhen(userId, ct))
+        var lastDone = (await workoutsQuery.FetchWhen(userId, WorkoutKinds.Workout, ct))
             .GroupBy(w => Key(w.Name))
             .ToDictionary(g => g.Key, g => g.Max(w => w.LoggedAt));
 

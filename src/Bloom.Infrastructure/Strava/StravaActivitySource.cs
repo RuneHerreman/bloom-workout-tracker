@@ -29,6 +29,8 @@ public class StravaActivitySource(
     public bool RecordsTracks => true;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
+    public string? CategoryOf(string exercise) => StravaSportTypes.CategoryOfExercise(exercise);
+
     public string BuildAuthUrl(string state)
     {
         var opts = options.Value;

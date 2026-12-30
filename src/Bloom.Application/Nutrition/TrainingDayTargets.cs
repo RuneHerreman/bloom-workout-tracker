@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
@@ -17,7 +18,7 @@ internal static class TrainingDayTargets
     {
         if (goal is not { TrainingShiftPct: > 0 }) return null;
         var user = await uow.Repo<IUserRepository>().ById(userId);
-        var days = await trainingDays.Fetch(userId.Value, from.AddDays(-7 * Weeks), from.AddDays(-1), user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc, ct);
+        var days = await trainingDays.Fetch(userId.Value, WorkoutKinds.Workout, from.AddDays(-7 * Weeks), from.AddDays(-1), user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc, ct);
         decimal perWeek = days.Count / (decimal)Weeks;
         if (perWeek == 0)
         {
@@ -49,7 +50,7 @@ internal static class TrainingDayTargets
         var user = await uow.Repo<IUserRepository>().ById(userId);
         if (user.HasValue && !user.Value.Preferences.TrainingDayTargets) return d => targets.On(d)?.ToData();
 
-        var trained = await trainingDays.Fetch(userId.Value, from, to, user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc, ct);
+        var trained = await trainingDays.Fetch(userId.Value, WorkoutKinds.Workout, from, to, user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc, ct);
         return d => targets.On(d) is not { IsSplit: true } average ? targets.On(d)?.ToData()
             : average.ForDay(trained.Contains(d)).ToData() with
             {

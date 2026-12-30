@@ -64,6 +64,13 @@ internal static class IntervalsIcuSportTypes
         ["Wheelchair"] = new("Wheelchair Racing", "other"),
     };
 
+    /// <summary>The kind behind an imported exercise: the one category all its types share, else null.</summary>
+    internal static string? CategoryOfExercise(string exercise)
+    {
+        var categories = Known.Values.Where(k => k.Exercise == exercise).Select(k => k.Category).Distinct().ToList();
+        return categories.Count == 1 ? categories[0] : null;
+    }
+
     /// <summary>What a type becomes; null for a triathlon's change of clothes. A type Bloom doesn't know is a generic workout.</summary>
     internal static Kind? Of(string type) =>
         string.Equals(type, "Transition", StringComparison.OrdinalIgnoreCase) ? null

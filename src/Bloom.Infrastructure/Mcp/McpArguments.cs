@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using ModelContextProtocol;
 
 namespace Bloom.Infrastructure.Mcp;
@@ -28,6 +29,21 @@ internal static class McpArguments
         if (end.DayNumber - start.DayNumber >= maxDays) throw new McpException($"Ask for at most {maxDays} days at a time.");
         return (start, end);
     }
+
+    public const string KindHelp = "Workout, or Everyday for activity that shouldn't count as a workout (a ride to work, a walk).";
+    public const string KindsHelp = "Workout (when left out), Everyday or All.";
+
+    /// <summary>What a log is; null when left out.</summary>
+    public static WorkoutKind? Kind(string? value) => value is null ? null : Named<WorkoutKind>(value, "Workout or Everyday");
+
+    /// <summary>Which logs to read; workouts when left out.</summary>
+    public static WorkoutKinds Kinds(string? value) => value is null ? WorkoutKinds.Workout : Named<WorkoutKinds>(value, "Workout, Everyday or All");
+
+    // By name only: Enum.TryParse would take numbers too.
+    private static T Named<T>(string value, string options) where T : struct, Enum =>
+        Enum.GetNames<T>().FirstOrDefault(n => n.Equals(value.Trim(), StringComparison.OrdinalIgnoreCase)) is { } name
+            ? Enum.Parse<T>(name)
+            : throw new McpException($"'kind' is {options}.");
 
     public static int Limit(int value, int max) => Math.Clamp(value, 1, max);
 }

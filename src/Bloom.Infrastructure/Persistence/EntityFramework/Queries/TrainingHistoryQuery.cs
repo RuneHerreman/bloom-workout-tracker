@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,12 +13,12 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 /// </remarks>
 public class TrainingHistoryQuery(QueryDbContext context) : ITrainingHistoryQuery
 {
-    private (Guid UserId, DateTime Before, Task<TrainingHistoryData> Read)? _last;
+    private (Guid UserId, WorkoutKinds Kinds, DateTime Before, Task<TrainingHistoryData> Read)? _last;
 
-    public async Task<TrainingHistoryData> Fetch(Guid userId, DateTime before, CancellationToken ct = default)
+    public async Task<TrainingHistoryData> Fetch(Guid userId, WorkoutKinds kinds, DateTime before, CancellationToken ct = default)
     {
-        if (_last is not { } last || last.UserId != userId || last.Before < before || last.Read.IsFaulted || last.Read.IsCanceled)
-            _last = last = (userId, before, Read(userId, before, ct));
+        if (_last is not { } last || last.UserId != userId || last.Kinds != kinds || last.Before < before || last.Read.IsFaulted || last.Read.IsCanceled)
+            _last = last = (userId, kinds, before, Read(userId, kinds, before, ct));
 
         var history = await last.Read;
         return last.Before == before
@@ -25,9 +26,9 @@ public class TrainingHistoryQuery(QueryDbContext context) : ITrainingHistoryQuer
             : history with { Workouts = [.. history.Workouts.Where(w => w.LoggedAt < before)] };
     }
 
-    private async Task<TrainingHistoryData> Read(Guid userId, DateTime before, CancellationToken ct)
+    private async Task<TrainingHistoryData> Read(Guid userId, WorkoutKinds kinds, DateTime before, CancellationToken ct)
     {
-        var workouts = await context.LoggedWorkoutsWithoutTracks()
+        var workouts = await context.LoggedWorkoutsWithoutTracks(kinds)
             .Where(l => l.UserId == userId && l.LoggedAt < before)
             .OrderByDescending(l => l.LoggedAt)
             .ToListAsync(ct);

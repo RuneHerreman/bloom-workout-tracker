@@ -2,9 +2,10 @@ import FuelCheckIn from "../../cardio-fuel/FuelCheckIn.tsx";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { LoggedWorkout, LoggedExercise, LoggedSet } from "../api.ts";
-import { updateLog, rateLogSession } from "../api.ts";
+import type { LoggedWorkout, LoggedExercise, LoggedSet, WorkoutKind } from "../api.ts";
+import { isWorkout, updateLog, rateLogSession } from "../api.ts";
 import { saveNewLog } from "../outbox.ts";
+import { isFit } from "../gpxUtils.ts";
 import { sessionMinutes, sessionTimes, withLength, type SessionTimes } from "../sessionLength.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 import type { Exercise } from "../../exercises/api.ts";
@@ -38,7 +39,8 @@ import { getExercisePlan, getTemplate, updateTemplate } from "../../templates/ap
 import { localToday } from "../../body/api.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { swapLogged } from "../swapExercise.ts";
-import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock, Calendar } from "../../../components/icons/index.tsx";
+import { useInjuryFlags } from "../../injuries/useInjuryFlags.ts";
+import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock, Calendar, Dumbbell, Walk } from "../../../components/icons/index.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
@@ -51,6 +53,7 @@ import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
 
 const NO_LOGS: LoggedWorkout[] = [];
+const NO_IDS: string[] = [];
 
 /** "Thu 24 Dec", with the year only when it isn't this one. */
 const shortDate = (iso: string) => {
@@ -61,6 +64,8 @@ const shortDate = (iso: string) => {
 interface LogDetailProps {
     log: LoggedWorkout;
     exercises: Record<string, Exercise>;
+    /** Shows another log; `changed` when it was just given a file. */
+    onOpenLog?: (id: string, changed: boolean) => void;
     onSave: (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[], times: SessionTimes) => void;
     onDelete: (id: string) => void;
     onCreateTemplate: (name: string, exercises: LoggedExercise[]) => void;
@@ -89,7 +94,13 @@ interface LogDetailProps {
     onSessionRpePromptDone?: () => void;
     /** A saved log was rated (or its rating cleared), so the list can follow. */
     onSessionRpeChange?: (id: string, sessionRpe: number | null) => void;
+    /** Makes it everyday activity, or a workout again. Absent: that choice isn't there (the module is off). */
+    onKindChange?: (id: string, kind: WorkoutKind) => void;
 }
+
+/** An exercise's file is on the server, so it has an analysis; one that was only just attached hasn't. */
+const hasAnalysis = (log: LoggedWorkout, ex: LoggedExercise) =>
+    log.exercises.some(e => e.order === ex.order && e.exerciseId === ex.exerciseId && (e.gpxData || e.hasRoute));
 
 /** `exercises` with the GPS tracks they miss taken from `source`; the same array when there is nothing to take. */
 function fillTracks(exercises: LoggedExercise[], source: LoggedExercise[] = []): LoggedExercise[] {
@@ -105,10 +116,11 @@ function fillTracks(exercises: LoggedExercise[], source: LoggedExercise[] = []):
 }
 
 function LogDetail({
-    log, exercises, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
+    log, exercises, onOpenLog, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
     userGear, autoFocusTitle, isDraft = false, onDraftChange, onDraftSaved, syncState, previousSets, history = NO_LOGS,
-    promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange,
+    promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange, onKindChange,
 }: LogDetailProps) {
+    const everyday = !isWorkout(log);
     const initialDate = toDateInputValue(log.loggedAt);
     const initialTime = new Date(log.loggedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
     // Not on the server yet: shown read-only, as the server has nothing to edit. Discard it, or wait for it to sync.
@@ -124,7 +136,7 @@ function LogDetail({
     const withTracks = useLoad(tracksFrom?.key ?? null, () => tracksFrom!.load());
     // Until they are in, each map draws its route's simplified line.
     const cardioOn = useFeature("cardio");
-    const lines = useLoad(cardioOn && tracksFrom ? routeLinesLoad.key : null, routeLinesLoad.load);
+    const lines = useLoad(cardioOn && (tracksFrom || (saved && log.exercises.some(e => isFit(e.gpxData)))) ? routeLinesLoad.key : null, routeLinesLoad.load);
     const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() => fillTracks([...log.exercises].sort((a, b) => a.order - b.order), withTracks.data?.exercises));
     const [name, setName] = useState(log.name);
     const [date, setDate] = useState(initialDate);
@@ -168,6 +180,9 @@ function LogDetail({
     // also lead the summary, like a Strava activity.
     const routeFrom = saved ? routeLoad(log) : null;
     const route = useLoad(routeFrom?.key ?? null, () => routeFrom!.load());
+    /** An exercise's line; null once it is clear that it has none. */
+    const lineOf = (order: number) => lines.data?.find(r => r.workoutId === log.id && r.exerciseOrder === order)?.polyline
+        ?? route.data?.polyline ?? (lines.loading || route.loading ? undefined : null);
     const routeTiles = useMemo(() => (route.data ? summaryTiles(route.data) : undefined), [route.data]);
     const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
@@ -209,6 +224,8 @@ function LogDetail({
     const [addExerciseOpen, setAddExerciseOpen] = useState(false);
     const [lastAddedOrder, setLastAddedOrder] = useState<number | null>(null);
     const [swapOrder, setSwapOrder] = useState<number | null>(null);
+    // A workout still being filled in; what was done with an injury is done.
+    const injuryFlags = useInjuryFlags(isDraft ? logExercises.map(ex => ex.exerciseId) : NO_IDS, date || undefined);
     // Cards keep their sets in local state: a swap or its undo remounts them.
     const [swapped, setSwapped] = useState(0);
     const { showToast } = useToast();
@@ -307,7 +324,12 @@ function LogDetail({
         );
     }
 
-    function handleGpxChange(exerciseOrder: number, gpxData: string | null) {
+    function handleGpxChange(exerciseOrder: number, gpxData: string | null, startedAt?: string) {
+        // A new log that is only this activity happened when the file says, not when it is typed in.
+        if (isDraft && startedAt && logExercises.length === 1) {
+            setDate(toDateInputValue(startedAt));
+            setTime(new Date(startedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }));
+        }
         setLogExercises(prev =>
             prev.map(ex => ex.order === exerciseOrder ? { ...ex, gpxData } : ex)
         );
@@ -329,6 +351,17 @@ function LogDetail({
         setLogExercises(prev =>
             normalizeGroups(prev.filter(ex => ex.order !== exerciseOrder).map((ex, i) => ({ ...ex, order: i + 1 })))
         );
+    }
+
+    /** Only out of this workout; the template and program keep it. */
+    function handleLeaveOut(exerciseOrder: number) {
+        const before = logExercises;
+        const gone = before.find(ex => ex.order === exerciseOrder);
+        handleDeleteExercise(exerciseOrder);
+        showToast({
+            message: t("Left out {name}", { name: exercises[gone?.exerciseId ?? ""]?.name ?? t("exercise") }), actionLabel: t("Undo"),
+            onAction: () => { setLogExercises(before); setSwapped(n => n + 1); },
+        });
     }
 
     function handleLinkNext(exerciseOrder: number) {
@@ -456,7 +489,7 @@ function LogDetail({
             if (isDraft) {
                 // Live only while it keeps the date and time it was started at: a back-dated session has no length to record.
                 const times = log.startedAt === loggedAt ? sessionTimes(loggedAt, new Date().toISOString()) : {};
-                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId, times);
+                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId, times, log.kind);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
                 onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null, startedAt: null, endedAt: null, ...times }, result.status);
                 return;
@@ -530,6 +563,10 @@ function LogDetail({
                         </>
                     )}
                     <Menu actions={[
+                        ...(onKindChange && !unsynced ? [{
+                            label: everyday ? t("Make it a workout") : t("Make it everyday"), icon: everyday ? <Dumbbell size={16} /> : <Walk size={16} />,
+                            onSelect: () => onKindChange(log.id, everyday ? "Workout" : "Everyday"),
+                        }] : []),
                         { label: t("Create template from log"), icon: <BookmarkPlus size={16} />, onSelect: () => onCreateTemplate(name, resolveHints(logExercises)) },
                         { label: isDraft ? t("Discard draft") : unsynced ? t("Discard unsynced log") : t("Delete log"), icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(log.id) },
                     ]} />
@@ -559,6 +596,7 @@ function LogDetail({
                         )}
                     </>
                 )}
+                {everyday && <span className="draft-badge"><Walk size={16} aria-hidden />{t("Everyday")}</span>}
                 {isDraft && (
                     <span className="draft-badge" title={t("Kept on this device until you save")}>
                         <Pencil size={16} aria-hidden />{t("Draft")}
@@ -576,7 +614,7 @@ function LogDetail({
                         </div>
                     )}
 
-                    <LogSummary name={name} minutes={isDraft ? null : length} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
+                    <LogSummary name={name} minutes={isDraft ? null : length} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={everyday ? NO_LOGS : history} draft={isDraft}
                         routeTiles={routeTiles}
                         routeLoading={route.loading}
                         extraStat={rpeEnabled ? (
@@ -625,20 +663,21 @@ function LogDetail({
                                     onSetsChange={handleSetsChange}
                                     onDelete={handleDeleteExercise}
                                     onGpxChange={handleGpxChange}
+                                    onOpenLog={onOpenLog}
                                     onNoteChange={handleNoteChange}
                                     onGearChange={handleGearChange}
                                     userGear={userGear}
                                     autoFocus={ex.order === lastAddedOrder}
                                     activityId={saved ? log.id : undefined}
                                     trackLoading={!!ex.hasRoute && !ex.gpxData && withTracks.loading}
-                                    trackLine={saved && ex.hasRoute && !ex.gpxData
-                                        ? lines.data?.find(r => r.workoutId === log.id && r.exerciseOrder === ex.order)?.polyline
-                                        : undefined}
-                                    analysisTo={saved && (ex.gpxData || ex.hasRoute) ? `/activities/${log.id}?exercise=${ex.order}` : undefined}
+                                    trackLine={saved && (isFit(ex.gpxData) || (ex.hasRoute && !ex.gpxData)) ? lineOf(ex.order) : undefined}
+                                    analysisTo={saved && hasAnalysis(log, ex) ? `/activities/${log.id}?exercise=${ex.order}` : undefined}
                                     groupFlags={groupFlags(logExercises, i)}
                                     onLinkNext={handleLinkNext}
                                     onUnlink={handleUnlink}
                                     onSwap={isDraft ? setSwapOrder : undefined}
+                                    injury={injuryFlags.get(ex.exerciseId)}
+                                    onLeaveOut={handleLeaveOut}
                                 />
                             ))}
                         </SortableContext>

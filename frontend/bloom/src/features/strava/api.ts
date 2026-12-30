@@ -1,5 +1,5 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { InboxMode } from "../google-health/api.ts";
+import type { EverydayRuleData, InboxMode } from "../google-health/api.ts";
 import type { InboxRules } from "../profile/SourceInboxRules.tsx";
 
 export interface StravaStatus {
@@ -10,6 +10,7 @@ export interface StravaStatus {
     inboxMode: InboxMode;
     inboxMinMinutes: number;
     inboxCategories: string[];
+    everydayRules?: EverydayRuleData[];
 }
 
 export async function getStravaStatus(): Promise<StravaStatus> {

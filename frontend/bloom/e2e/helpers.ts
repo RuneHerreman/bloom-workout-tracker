@@ -84,3 +84,6 @@ export async function pickDate(page: Page, field: Locator, date: string) {
     await page.locator(".ui-cal-cell").nth(month - 1).click();
     await page.locator(`.ui-cal-day[data-date="${date}"]`).click();
 }
+
+/** The list of workouts, for a faked answer. Everyday activity comes from the same address with `?kind=Everyday`. */
+export const isWorkoutList = (url: URL) => url.pathname.endsWith("/api/logs") && url.searchParams.get("kind") !== "Everyday";

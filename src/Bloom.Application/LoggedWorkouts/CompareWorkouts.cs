@@ -27,7 +27,7 @@ public class CompareWorkouts(ICurrentUser currentUser, IFindLoggedWorkoutsQuery 
     public async Task<CompareWorkoutsOutput> Execute(CompareWorkoutsInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var logs = await logsQuery.Fetch(l => l.UserId == userId && (l.Id == input.First || l.Id == input.Second), ct);
+        var logs = await logsQuery.Fetch(WorkoutKinds.All, l => l.UserId == userId && (l.Id == input.First || l.Id == input.Second), ct);
         var first = logs.FirstOrDefault(l => l.Id == input.First) ?? throw new LoggedWorkoutNotFoundException($"Workout not found | Id: {input.First}");
         var second = logs.FirstOrDefault(l => l.Id == input.Second) ?? throw new LoggedWorkoutNotFoundException($"Workout not found | Id: {input.Second}");
         var names = (await exerciseQuery.Fetch(e => e.OwnerUserId == null || e.OwnerUserId == userId, ct)).ToDictionary(e => e.Id, e => e.Name);

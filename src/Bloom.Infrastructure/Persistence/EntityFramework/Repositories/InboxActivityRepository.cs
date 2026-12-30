@@ -28,6 +28,10 @@ public class InboxActivityRepository(DomainDbContext context)
         await Context.InboxActivities.Where(a => a.UserId == userId && a.Source == source && a.TrackPending && a.LoggedWorkoutId != null)
             .OrderByDescending(a => a.StartedAt).Take(limit).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<InboxActivity>> Accepted(UserId userId, CancellationToken ct = default) =>
+        await Context.InboxActivities.AsNoTracking().Where(a => a.UserId == userId && a.Status == InboxStatus.Accepted && a.LoggedWorkoutId != null)
+            .OrderByDescending(a => a.StartedAt).ToListAsync(ct);
+
     public async Task<IReadOnlyList<InboxActivity>> BySource(UserId userId, string source, CancellationToken ct = default) =>
         await Context.InboxActivities.Where(a => a.UserId == userId && a.Source == source).ToListAsync(ct);
 }

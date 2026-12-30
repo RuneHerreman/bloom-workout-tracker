@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,10 @@ public sealed record CreateLoggedWorkoutBody(
 
     // When a session logged live started and was saved; a length under 5 minutes or over 4 hours is ignored.
     DateTime? StartedAt = null,
-    DateTime? EndedAt = null
+    DateTime? EndedAt = null,
+
+    // Everyday: a ride to school, a walk; never counted as a workout.
+    WorkoutKind Kind = WorkoutKind.Workout
 );
 
 public sealed record CreateLoggedWorkoutResponse(Guid LoggedWorkoutId);
@@ -53,7 +57,8 @@ public static class CreateLoggedWorkoutController
             ClientId: request.Body.ClientId,
             TemplateId: request.Body.TemplateId,
             StartedAt: request.Body.StartedAt,
-            EndedAt: request.Body.EndedAt
+            EndedAt: request.Body.EndedAt,
+            Kind: request.Body.Kind
         ), ct);
 
         return TypedResults.Ok(new CreateLoggedWorkoutResponse(output.LoggedWorkoutId));

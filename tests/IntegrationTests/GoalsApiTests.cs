@@ -107,7 +107,7 @@ public class GoalsApiTests(PostgresFixture db)
         await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
 
         await using var ctx = db.NewQueryContext();
-        var sets = await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, at);
+        var sets = await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, WorkoutKinds.Workout, at);
         Assert.Equal(3, sets.Count);
         Assert.All(sets, s => Assert.Equal((workout.Id.Value, at, exercise.Id.Value), (s.WorkoutId, s.LoggedAt, s.ExerciseId)));
         var lift = Assert.Single(sets, s => s.Type == ExerciseType.Strength);
@@ -115,7 +115,7 @@ public class GoalsApiTests(PostgresFixture db)
         var run = Assert.Single(sets, s => s.Distance is not null);
         Assert.Equal((10.2m, DistanceUnit.Km, new TimeSpan(0, 50, 30)), (run.Distance!.Value, run.Distance.Unit, run.Duration!.Value));
         Assert.Single(sets, s => s is { Weight: null, Distance: null, Duration: null });
-        Assert.Empty(await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, at.AddSeconds(1)));
+        Assert.Empty(await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, WorkoutKinds.Workout, at.AddSeconds(1)));
     }
 
     [SkippableFact]
@@ -130,12 +130,12 @@ public class GoalsApiTests(PostgresFixture db)
 
         await using var ctx = db.NewQueryContext();
         var query = new TrainingSetsQuery(ctx);
-        var first = await query.Fetch(user.Id.Value, null);
+        var first = await query.Fetch(user.Id.Value, WorkoutKinds.Workout, null);
         await TestData.Save(db, c => new LoggedWorkoutRepository(c).Save(Session(at.AddDays(1))));
 
         // The Insights overview asks five times in one request: the same answer, without going back to the database.
-        Assert.Same(first, await query.Fetch(user.Id.Value, null));
+        Assert.Same(first, await query.Fetch(user.Id.Value, WorkoutKinds.Workout, null));
         // The next request (a new scope) sees what was logged since.
-        Assert.Equal(2, (await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, null)).Count);
+        Assert.Equal(2, (await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, WorkoutKinds.Workout, null)).Count);
     }
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2 } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary } from "../logbook/api.ts";
+import { getImportHistory, getLogsOfEveryKind, importLogs, undoImportBatch, type ImportBatchSummary } from "../logbook/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";
 import { createCustomExercise, searchExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
@@ -59,7 +59,7 @@ function ImportPage() {
     const loadBody = () => getBody().then(b => setBodyDates(new Set(b.map(e => e.date)))).catch(() => setBodyDates(new Set()));
     useEffect(() => {
         loadBody();
-        Promise.all([searchExercises(), getLogs(), getTemplates()])
+        Promise.all([searchExercises(), getLogsOfEveryKind(), getTemplates()])
             .then(([c, l, one]) => { setCatalog(c); setLogs(l); setTemplates(one); })
             .catch(() => setError(t("Couldn't load your account. Check your connection and reload the page.")));
     }, []);
@@ -84,7 +84,7 @@ function ImportPage() {
         try {
             await undoImportBatch(id);
             // Reload what the page matches against, since workouts and exercises were removed.
-            const [c, l, one] = await Promise.all([searchExercises(), getLogs(), getTemplates()]);
+            const [c, l, one] = await Promise.all([searchExercises(), getLogsOfEveryKind(), getTemplates()]);
             setCatalog(c); setLogs(l); setTemplates(one);
             await loadBody();
         } catch {

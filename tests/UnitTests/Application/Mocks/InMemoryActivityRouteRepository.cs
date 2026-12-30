@@ -1,5 +1,6 @@
 using Aornis;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 
@@ -39,12 +40,17 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
     public Task<IReadOnlyList<ActivityRoute>> AllOfWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values.Where(r => r.LoggedWorkoutId == workoutId).OrderBy(r => r.ExerciseOrder)]);
 
-    public Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<RoutePolyline>>([.. _store.Values
-            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.StartedAt >= from && r.StartedAt < to)
+    public Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, WorkoutKinds kinds, DateTime from, DateTime to, string? sport, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RoutePolyline>>([.. Of(kinds)
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Polyline is not null && r.StartedAt >= from && r.StartedAt < to)
             .Where(r => sport is null || string.Equals(r.Sport, sport, StringComparison.OrdinalIgnoreCase))
             .OrderBy(r => r.StartedAt)
             .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))]);
+
+    public Task<IReadOnlyList<RecordedRoute>> RecordedFrom(UserId userId, WorkoutKinds kinds, string sourceHash, DateTime from, DateTime to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RecordedRoute>>([.. Of(kinds)
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.SourceHash == sourceHash || (r.Stats!.StartedAtUtc >= from && r.Stats.StartedAtUtc < to)))
+            .Select(r => new RecordedRoute(r.LoggedWorkoutId.Value, r.Stats!.StartedAtUtc, r.Stats.ElapsedSeconds, r.SourceHash))]);
 
     public Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
@@ -63,7 +69,7 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
 
     public Task<IReadOnlyList<ActivityRoute>> NeedingWeather(UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
-            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather is null
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather is null && r.Polyline is not null
                         && r.Stats!.StartedAtUtc is { } at && at < startedBefore
                         && (r.WeatherLookedUpAt is null || r.WeatherLookedUpAt < retryBefore)
                         && !ActivityRoute.IsIndoorSport(r.Sport))
@@ -76,14 +82,14 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .OrderBy(r => r.StartedAt)
             .Take(take)]);
 
-    public Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<RouteBestEfforts>>([.. _store.Values
+    public Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, WorkoutKinds kinds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RouteBestEfforts>>([.. Of(kinds)
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.BestEfforts is { Efforts.Count: > 0 })
             .OrderBy(r => r.StartedAt)
             .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))]);
 
-    public Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<HeartRatePeak>>([.. _store.Values
+    public Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, WorkoutKinds kinds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<HeartRatePeak>>([.. Of(kinds)
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Stats?.MaxHr != null)
             .Select(r => new HeartRatePeak(r.Stats!.MaxHr!.Value, DateOnly.FromDateTime(r.StartedAt),
                 workouts.All.FirstOrDefault(w => w.Id == r.LoggedWorkoutId)?.SessionRpe?.Value))]);
@@ -91,8 +97,8 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
     public Task<IReadOnlyList<ActivityRoute>> OfSport(UserId userId, string sport, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values.Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Sport == sport)]);
 
-    public Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<RouteEffort>>([.. _store.Values
+    public Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, WorkoutKinds kinds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RouteEffort>>([.. Of(kinds)
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
             .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather, r.Stats.ElevationGainM, r.BestEfforts?.Basis))]);
 
@@ -105,4 +111,7 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .Select(w => w.Id)
             .Take(take)];
     }
+
+    private IEnumerable<ActivityRoute> Of(WorkoutKinds kinds) =>
+        _store.Values.Where(r => kinds.Include(workouts.All.FirstOrDefault(w => w.Id == r.LoggedWorkoutId)?.Kind ?? WorkoutKind.Workout));
 }

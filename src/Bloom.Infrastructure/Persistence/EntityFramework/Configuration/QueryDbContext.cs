@@ -9,7 +9,7 @@ public class QueryDbContext : DbContext
 {
     public DbSet<ExerciseData> Exercises { get; set; } = null!;
     public DbSet<WorkoutTemplateData> WorkoutTemplates { get; set; } = null!;
-    public DbSet<LoggedWorkoutData> LoggedWorkouts { get; set; } = null!;
+    // No DbSet for logged workouts: LoggedWorkoutReads asks which kinds a read wants.
     public DbSet<UserData> Users { get; set; } = null!;
     public DbSet<WeighInData> WeighIns { get; set; } = null!;
 

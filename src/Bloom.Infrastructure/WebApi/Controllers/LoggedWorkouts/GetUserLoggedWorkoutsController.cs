@@ -1,5 +1,7 @@
+using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Infrastructure.WebApi.Controllers.Responses;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -14,6 +16,8 @@ public sealed record GetUserLoggedWorkoutsRequest(
     [FromQuery] string? Gear,
     /// <summary>False leaves the GPS tracks out (megabytes each) and marks <c>hasRoute</c> instead; a log's own GET brings them.</summary>
     [FromQuery] bool? Tracks,
+    /// <summary>Workout (when left out), Everyday or All.</summary>
+    [FromQuery][property: EnumDataType(typeof(WorkoutKinds))] WorkoutKinds? Kind,
     [FromServices] IUseCase<FindUserLoggedWorkoutsInput, FindUserLoggedWorkoutsOutput> UseCase
 );
 
@@ -29,7 +33,8 @@ public static class GetUserLoggedWorkoutsController
             request.From,
             request.To,
             request.Gear,
-            request.Tracks ?? true
+            request.Tracks ?? true,
+            request.Kind ?? WorkoutKinds.Workout
         ), ct);
 
         return TypedResults.Ok(

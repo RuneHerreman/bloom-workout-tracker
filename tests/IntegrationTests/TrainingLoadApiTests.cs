@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
@@ -59,13 +60,13 @@ public class TrainingLoadApiTests(PostgresFixture db)
         });
 
         await using var ctx = db.NewQueryContext();
-        var sessions = await new TrainingSessionsQuery(ctx).Fetch(user.Id.Value, at.AddDays(2));
+        var sessions = await new TrainingSessionsQuery(ctx).Fetch(user.Id.Value, WorkoutKinds.Workout, at.AddDays(2));
         Assert.Equal([mixed.Id.Value, later.Id.Value], sessions.Select(s => s.WorkoutId));
         Assert.Equal((7, 2, 62.5, 1), (sessions[0].SessionRpe!.Value, sessions[0].StrengthSets, sessions[0].CardioMinutes, sessions[0].UntimedCardioSets));
         Assert.Equal((null, 1, 0.0, 0), (sessions[1].SessionRpe, sessions[1].StrengthSets, sessions[1].CardioMinutes, sessions[1].UntimedCardioSets));
-        Assert.Single(await new TrainingSessionsQuery(ctx).Fetch(user.Id.Value, at.AddDays(1)));
+        Assert.Single(await new TrainingSessionsQuery(ctx).Fetch(user.Id.Value, WorkoutKinds.Workout, at.AddDays(1)));
         Assert.Equal([TimeSpan.FromMinutes(80), null], sessions.Select(s => s.Length));
-        var energy = await new EnergyWorkoutsQuery(ctx).Fetch(user.Id.Value, at, at.AddDays(2));
+        var energy = await new EnergyWorkoutsQuery(ctx).Fetch(user.Id.Value, WorkoutKinds.Workout, at, at.AddDays(2));
         Assert.Equal(TimeSpan.FromMinutes(80), energy.Single(w => w.WorkoutId == mixed.Id.Value).Length);
     }
 
@@ -108,7 +109,7 @@ public class TrainingLoadApiTests(PostgresFixture db)
         });
 
         await using var ctx = db.NewDomainContext();
-        var effort = Assert.Single(await new ActivityRouteRepository(ctx).EffortsOf(user.Id));
+        var effort = Assert.Single(await new ActivityRouteRepository(ctx).EffortsOf(user.Id, WorkoutKinds.Workout));
         Assert.Equal((workout.Id.Value, 2700.0, 2800.0, 150.0), (effort.WorkoutId, effort.MovingSeconds, effort.ElapsedSeconds, effort.AvgHr));
         Assert.Equal([0, 600, 1800, 300, 0], effort.ZoneTimes!.Seconds);
     }

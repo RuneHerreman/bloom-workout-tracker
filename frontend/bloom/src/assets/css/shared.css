@@ -137,8 +137,11 @@
     --chart-1:      #0f9a68;
     --chart-2:      #e05a24;
     --chart-1-wash: rgb(15 154 104 / 0.1);
+    --chart-1-soft: color-mix(in srgb, var(--chart-1) 45%, var(--surface-lighter)); /* the same thing, the lesser part of it (everyday next to training) */
+    --chart-2-soft: color-mix(in srgb, var(--chart-2) 45%, var(--surface-lighter));
     --chart-grid:   #ece7dd;
     --chart-target: #73685e;
+    --chart-overlay: #857b71; /* a second metric behind a graph: 3:1 on a card */
     /* Sleep stages, deepest first: dark to light blue-violet, awake in amber. */
     --chart-sleep-deep:  #3b4f8a;
     --chart-sleep-rem:   #7b62c4;
@@ -271,8 +274,11 @@
     --chart-1:      #2aa877;
     --chart-2:      #e8693a;
     --chart-1-wash: rgb(42 168 119 / 0.12);
+    --chart-1-soft: color-mix(in srgb, var(--chart-1) 45%, var(--surface-lighter)); /* the same thing, the lesser part of it (everyday next to training) */
+    --chart-2-soft: color-mix(in srgb, var(--chart-2) 45%, var(--surface-lighter));
     --chart-grid:   #2a2a2a;
     --chart-target: #a3a3a3;
+    --chart-overlay: #8c8c8c;
     --chart-sleep-deep:  #5a74c2;
     --chart-sleep-rem:   #9b82e0;
     --chart-sleep-light: #a9c8ec;
@@ -928,6 +934,7 @@
 }
 
 .duration-input input {
+    align-self: stretch; /* the whole height of the cell takes the tap */
     width: 2rem;
     padding: 0;
 }

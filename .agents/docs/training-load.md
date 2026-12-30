@@ -10,6 +10,10 @@ nothing stored. Shown on the Load tab of Insights; every formula is explained on
 - **A session without a load is missing, not rest**: a day with only such sessions leaves both averages where they were.
 - **Session length**: the recorded length of a session with strength sets; else cardio sets' time (else the recorded activity's
   moving time) and 3 minutes per strength set (`TrainingLoad:MinutesPerSet`). The chart says how many are estimated.
+- **Everyday activity** (#392) adds its load too. Not rated: effort is estimated from the average heart rate (route, else recording) as
+  a share of the reserve (`TrainingLoadMath.EstimatedEffort`: ACSM classes; the CR-10 number per class is our reading). No heart rate, or
+  no max or resting HR: left out, as if it weren't there, never "missing". A day whose workouts all lack a load stays missing.
+  `EstimatedLoad` per day and `EstimatedEffort` in the coverage say how much is estimated; other coverage counts and TRIMP are workouts only.
 - Under 28 days since the first load: `Building`, no form and no ramp.
 - **TRIMP** is a separate cardio detail, never part of fitness. One method for all sessions: Banister with sex, max HR and resting
   HR (the zones', else the devices' median), summed per zone when the time in zones is current (the formula is steep, so an

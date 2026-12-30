@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -39,7 +40,7 @@ public class GetCriticalSpeed(IUnitOfWork uow, ICurrentUser currentUser) : IUseC
         if (user.Value.Preferences is not { Predictions: true, CardioModule: true }) return new GetCriticalSpeedOutput(null, null, []);
 
         var zone = LocalDays.ZoneOf(user.Value);
-        var routes = await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, ct);
+        var routes = await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, WorkoutKinds.Workout, ct);
         // A day of slack, for a client whose clock isn't the stored time zone.
         var to = DateOnly.FromDayNumber(Math.Min(input.Today.DayNumber + 1, DateOnly.MaxValue.DayNumber));
         var from = DateOnly.FromDayNumber(Math.Max(0, input.Today.DayNumber - RacePredictor.RecentDays));

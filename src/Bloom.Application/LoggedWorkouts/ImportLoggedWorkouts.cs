@@ -4,6 +4,7 @@ using Bloom.Application.Routes;
 using Bloom.Domain.Body;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,8 @@ public sealed record ImportWorkoutInput(
     List<LoggedExerciseInput> Exercises,
     string? Note = null,
     /// <summary>Id of the workout in the file it came from (e.g. a Bloom backup), used to skip it on a re-import.</summary>
-    string? SourceId = null
+    string? SourceId = null,
+    WorkoutKind Kind = WorkoutKind.Workout
 );
 
 /// <param name="FileName">Shown in the import history.</param>
@@ -85,7 +87,7 @@ public class ImportLoggedWorkouts(
         logger.LogInformation("Importing {Count} workouts | User: {UserId}", input.Workouts.Count, userId);
 
         var uid = userId.Value;
-        var existing = await logsQuery.Fetch(l => l.UserId == uid, ct);
+        var existing = await logsQuery.Fetch(WorkoutKinds.All, l => l.UserId == uid, ct);
         var existingKeys = existing.Select(l => Key(l.Name, l.LoggedAt)).ToHashSet();
         var existingIds = existing.Select(l => l.Id.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -140,7 +142,8 @@ public class ImportLoggedWorkouts(
                     builder.Build(w.Exercises, loggedAt),
                     w.Note,
                     loggedAt,
-                    sourceId is null ? null : ExternalIdPrefix + sourceId
+                    sourceId is null ? null : ExternalIdPrefix + sourceId,
+                    kind: w.Kind
                 );
                 await logRepo.Save(log);
                 await routes.Sync(uow, log, ct);

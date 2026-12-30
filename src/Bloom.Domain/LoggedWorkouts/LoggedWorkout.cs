@@ -1,5 +1,6 @@
 using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts.DomainEvents;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
@@ -55,6 +56,9 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     /// <summary>The template it was started from, so a program knows its workout was done (#156); the template may be gone.</summary>
     public Guid? TemplateId { get; private set; }
 
+    /// <summary>A workout, or everyday activity that never counts as one (#392).</summary>
+    public WorkoutKind Kind { get; private set; } = WorkoutKind.Workout;
+
     public static LoggedWorkout Create(
         UserId userId,
         string name,
@@ -66,7 +70,8 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         Guid? clientId = null,
         Guid? templateId = null,
         DateTime? startedAt = null,
-        DateTime? endedAt = null)
+        DateTime? endedAt = null,
+        WorkoutKind kind = WorkoutKind.Workout)
     {
         var loggedWorkout = new LoggedWorkout(
             EntityId.New<LoggedWorkoutId>(),
@@ -79,6 +84,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         loggedWorkout.ExternalId = externalId;
         loggedWorkout.ClientId = clientId;
         loggedWorkout.TemplateId = templateId;
+        loggedWorkout.Kind = kind;
         loggedWorkout.SessionRpe = sessionRpe;
         loggedWorkout.TimeSession(startedAt, endedAt);
 
@@ -229,6 +235,16 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return true;
     }
 
+    /// <summary>Switches between a workout and everyday activity. Returns whether anything changed.</summary>
+    public bool ChangeKind(WorkoutKind kind)
+    {
+        if (Kind == kind) return false;
+        Kind = kind;
+        ValidateState();
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
+    }
+
     /// <summary>Adds to the note on a new line; what was there stays.</summary>
     public void AppendNote(string addition)
     {
@@ -271,6 +287,12 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return true;
     }
 
+    /// <summary>Fills in the distance and time its one cardio exercise was logged without, when it is a single set; what is there stays.</summary>
+    public void FillFromTrack(decimal km, TimeSpan time)
+    {
+        if (TrackExercise()?.CardioSets.ToList() is [var set]) set.FillFromTrack(km, time);
+    }
+
     private LoggedExercise? TrackExercise()
     {
         var cardio = _loggedExercises.Where(e => e.CardioSets.Any()).Take(2).ToList();
@@ -302,6 +324,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     {
         Asserts.EnsureNotEmpty(UserId);
         Asserts.EnsureNotEmpty(Name);
+        if (!Enum.IsDefined(Kind)) throw new ArgumentException("Unknown kind of log.");
         ExerciseGroups.EnsureValid(_loggedExercises.Select(e => (e.Order, e.Group)));
     }
 }

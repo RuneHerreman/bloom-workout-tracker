@@ -1,5 +1,6 @@
 using Bloom.Application.Predictions;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Shared;
@@ -163,7 +164,7 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
             await Run(prDay, ("5k", fiveK[i]));
         }
         await UserRepository.Save(_user);
-        var routes = await ActivityRouteRepository.BestEffortsOf(_user.Id, CancellationToken.None);
+        var routes = await ActivityRouteRepository.BestEffortsOf(_user.Id, WorkoutKinds.Workout, CancellationToken.None);
 
         var comparison = Assert.Single(CriticalSpeed.Backtest(routes, TimeZoneInfo.Utc));
 
@@ -176,7 +177,7 @@ public sealed class CriticalSpeedTests : ApplicationTestBase
     {
         await Efforts(30);
         await Run(10, ("5k", 1140));
-        var routes = await ActivityRouteRepository.BestEffortsOf(_user.Id, CancellationToken.None);
+        var routes = await ActivityRouteRepository.BestEffortsOf(_user.Id, WorkoutKinds.Workout, CancellationToken.None);
 
         Assert.Empty(CriticalSpeed.Backtest(routes, TimeZoneInfo.Utc));
     }

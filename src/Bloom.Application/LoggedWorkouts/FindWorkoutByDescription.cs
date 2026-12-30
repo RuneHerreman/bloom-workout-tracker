@@ -13,11 +13,12 @@ namespace Bloom.Application.LoggedWorkouts;
 /// <param name="Exercise">An exercise it contained, by the name a person would say.</param>
 /// <param name="WeightKg">With <paramref name="Exercise"/> (else any exercise): a working set at least this heavy. The first time wins.</param>
 /// <param name="DistanceKm">Total distance within a tenth of this.</param>
+/// <param name="Kinds">Everyday logs are left out unless asked for.</param>
 public sealed record FindWorkoutByDescriptionInput(
     string? Text = null, string? Exercise = null, decimal? WeightKg = null, decimal? DistanceKm = null,
-    DateOnly? From = null, DateOnly? To = null, int Limit = 5);
+    DateOnly? From = null, DateOnly? To = null, int Limit = 5, WorkoutKinds Kinds = WorkoutKinds.Workout);
 
-public sealed record FoundWorkout(Guid Id, DateTime LoggedAt, string Name, IReadOnlyList<string> Exercises, IReadOnlyList<string> Why);
+public sealed record FoundWorkout(Guid Id, DateTime LoggedAt, string Name, IReadOnlyList<string> Exercises, IReadOnlyList<string> Why, WorkoutKind Kind = WorkoutKind.Workout);
 
 /// <param name="Matches">Workouts that fit everything said. With a weight, the earliest first; else the newest.</param>
 /// <param name="Nearest">Only when nothing matched: what fits most of it.</param>
@@ -42,7 +43,7 @@ public class FindWorkoutByDescription(ICurrentUser currentUser, IFindLoggedWorko
 
         var userId = currentUser.UserId.Value;
         var catalog = await exerciseQuery.Fetch(e => e.OwnerUserId == null || e.OwnerUserId == userId, ct);
-        var logs = await logsQuery.Fetch(LoggedWorkoutDataFilters.ByProperty(
+        var logs = await logsQuery.Fetch(input.Kinds, LoggedWorkoutDataFilters.ByProperty(
             userId,
             from: input.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
             to: input.To?.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc)), ct);
@@ -80,7 +81,7 @@ public class FindWorkoutByDescription(ICurrentUser currentUser, IFindLoggedWorko
     private sealed record Scored(LoggedWorkoutData Log, decimal Points, bool All, List<string> Why)
     {
         public FoundWorkout ToFound(Dictionary<Guid, string> names) => new(Log.Id, Log.LoggedAt, Log.Name,
-            Log.LoggedExercises.OrderBy(e => e.Order).Select(e => names.GetValueOrDefault(e.ExerciseId, "Unknown exercise")).ToList(), Why);
+            Log.LoggedExercises.OrderBy(e => e.Order).Select(e => names.GetValueOrDefault(e.ExerciseId, "Unknown exercise")).ToList(), Why, Log.Kind);
     }
 
     private static Scored Score(LoggedWorkoutData log, FindWorkoutByDescriptionInput input, string[] words, LoggedExerciseMatch? wanted, Dictionary<Guid, string> names)

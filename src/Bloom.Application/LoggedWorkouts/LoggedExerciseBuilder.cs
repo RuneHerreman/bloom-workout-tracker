@@ -37,13 +37,13 @@ public sealed class LoggedExerciseBuilder
                 && (e.Value.OwnerUserId is null || e.Value.OwnerUserId == userId))
                 bodyweight[id] = e.Value;
 
-        if (bodyweight.Count == 0) return new LoggedExerciseBuilder(bodyweight, new BodyWeightHistory([], 0));
+        if (bodyweight.Count == 0) return new LoggedExerciseBuilder(bodyweight, new BodyWeightHistory([], null));
 
         var user = await uow.Repo<IUserRepository>().ById(userId);
         var weighIns = (await uow.Repo<IBodyMeasurementRepository>().ForUser(userId, ct: ct)).Select(m => (m.Date, Kg: m.WeightKg)).ToList();
         var known = weighIns.Select(w => w.Date).ToHashSet();
         weighIns.AddRange((newWeighIns ?? []).Where(w => BodyMeasurement.IsValidWeight(w.Kg) && known.Add(w.Date)));
-        return new LoggedExerciseBuilder(bodyweight, new BodyWeightHistory(weighIns, user.HasValue ? user.Value.Weight : 0));
+        return new LoggedExerciseBuilder(bodyweight, new BodyWeightHistory(weighIns, user.HasValue ? user.Value.Weight : null));
     }
 
     public List<LoggedExercise> Build(IEnumerable<LoggedExerciseInput> exercises, DateTime? loggedAt)
@@ -63,7 +63,8 @@ public sealed class LoggedExerciseBuilder
         if (exercise is null)
             throw new InvalidLoadException("Weight can't be below 0. Only bodyweight exercises take assistance.");
         var unit = Enum.TryParse<WeightUnit>(set.WeightUnit, ignoreCase: true, out var u) ? u : WeightUnit.Kg;
-        var bodyWeight = _bodyWeights.On(day);
+        // Without a known body weight there is nothing to check the assistance against.
+        if (_bodyWeights.On(day) is not { } bodyWeight) return;
         if (TotalLoad.Kg(set.Weight!.Value, unit, exercise.BodyweightShare, bodyWeight) > 0) return;
         throw new InvalidLoadException(string.Create(CultureInfo.InvariantCulture,
             $"{exercise.Name.Value}: {-set.Weight.Value:0.##} {unit.ToString().ToLowerInvariant()} of assistance leaves nothing to lift. You weighed {bodyWeight:0.##} kg, and this exercise moves {exercise.BodyweightShare:0.#%} of that."));

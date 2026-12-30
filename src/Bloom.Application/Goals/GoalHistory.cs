@@ -30,15 +30,18 @@ public sealed class GoalHistory
 
     private readonly IReadOnlyList<BodyMeasurement> _body;
     private readonly IReadOnlyList<TrainingSetData> _sets;
+    /// <summary>For distance goals only: everyday rides and walks count towards those (#392).</summary>
+    private readonly IReadOnlyList<TrainingSetData> _distanceSets;
     private readonly IReadOnlyList<RouteBestEfforts> _efforts;
     private readonly Dictionary<Guid, string> _exerciseNames;
     private readonly TimeZoneInfo _zone;
 
-    private GoalHistory(IReadOnlyList<BodyMeasurement> body, IReadOnlyList<TrainingSetData> sets, IReadOnlyList<RouteBestEfforts> efforts, Dictionary<Guid, string> exerciseNames, TimeZoneInfo zone)
+    private GoalHistory(IReadOnlyList<BodyMeasurement> body, IReadOnlyList<TrainingSetData> sets, IReadOnlyList<TrainingSetData> distanceSets, IReadOnlyList<RouteBestEfforts> efforts, Dictionary<Guid, string> exerciseNames, TimeZoneInfo zone)
     {
         _zone = zone;
         _body = body;
         _sets = sets;
+        _distanceSets = distanceSets;
         _efforts = efforts;
         _exerciseNames = exerciseNames;
     }
@@ -51,7 +54,8 @@ public sealed class GoalHistory
         var zone = LocalDays.ZoneOf(user);
         var fromTime = LocalDays.StartUtc(from, zone);
         var body = targets.Any(t => t.IsBody) ? await uow.Repo<IBodyMeasurementRepository>().ForUser(user.Id, from, ct: ct) : [];
-        var sets = targets.Any(t => !t.IsBody) ? await setsQuery.Fetch(user.Id.Value, fromTime, ct) : [];
+        var sets = targets.Any(t => !t.IsBody && t.Kind != GoalKind.Distance) ? await setsQuery.Fetch(user.Id.Value, WorkoutKinds.Workout, fromTime, ct) : [];
+        var distanceSets = targets.Any(t => t.Kind == GoalKind.Distance) ? await setsQuery.Fetch(user.Id.Value, WorkoutKinds.All, fromTime, ct) : [];
 
         var names = new Dictionary<Guid, string>();
         IReadOnlyList<RouteBestEfforts> efforts = [];
@@ -60,9 +64,9 @@ public sealed class GoalHistory
             foreach (var id in timed.Select(t => t.ExerciseId!.Value).Distinct())
                 if (await uow.Repo<IExerciseRepository>().ById(id) is { HasValue: true } exercise)
                     names[id.Value] = exercise.Value.Name.Value;
-            efforts = [.. (await uow.Repo<IActivityRouteRepository>().BestEffortsOf(user.Id, ct)).Where(e => e.StartedAt >= fromTime)];
+            efforts = [.. (await uow.Repo<IActivityRouteRepository>().BestEffortsOf(user.Id, WorkoutKinds.Workout, ct)).Where(e => e.StartedAt >= fromTime)];
         }
-        return new GoalHistory(body, sets, efforts, names, zone);
+        return new GoalHistory(body, sets, distanceSets, efforts, names, zone);
     }
 
     /// <summary>Oldest first, one a day: the reading, the day's best, or (for a goal per week or month) the day's total.</summary>
@@ -73,7 +77,7 @@ public sealed class GoalHistory
         GoalKind.Lift => PerDay(Lifts(target), g => g.Max()),
         GoalKind.CardioTime => PerDay(Times(target), g => g.Min()),
         GoalKind.Frequency => PerDay(_sets.Select(s => (s.WorkoutId, s.Day)).Distinct().Select(w => new GoalPoint(w.Day, 1)), g => g.Sum()),
-        _ => PerDay(_sets.Where(s => s.Type == ExerciseType.Cardio && s.Distance is not null && (target.ExerciseId is null || s.ExerciseId == target.ExerciseId.Value.Value))
+        _ => PerDay(_distanceSets.Where(s => s.Type == ExerciseType.Cardio && s.Distance is not null && (target.ExerciseId is null || s.ExerciseId == target.ExerciseId.Value.Value))
             .Select(s => new GoalPoint(s.Day, Km(s.Distance!))), g => g.Sum()),
     };
 
