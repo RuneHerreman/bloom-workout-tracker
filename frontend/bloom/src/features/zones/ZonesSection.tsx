@@ -173,7 +173,7 @@ function ZonesSection() {
                 {automatic ? (
                     <StatGrid stats={[
                         { label: t("Max heart rate"), value: auto.maxHr, unit: "bpm",
-                            note: auto.maxHrSource === "Activities" && auto.maxHrOn ? t("Reached {value}", { value: shortDate(auto.maxHrOn) }) : t("From your age") },
+                            note: auto.maxHrSource === "Activities" && auto.maxHrOn ? t("Reached {value}", { value: shortDate(auto.maxHrOn) }) : auto.maxHrSource === "Age" ? t("From your age") : t("Add your date of birth") },
                         auto.restingHr != null
                             ? { label: t("Resting heart rate"), value: auto.restingHr, unit: "bpm", note: t("Typical, 60 days") }
                             : { label: t("Resting heart rate"), value: "—", note: t("Not logged yet") },

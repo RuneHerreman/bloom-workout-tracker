@@ -180,24 +180,18 @@ public class ApiValidationTests(PostgresFixture db)
         {
             await using var factory = new BloomApiFactory(db);
             using var client = factory.NewClient();
-            object Body(decimal weight) => new
-            {
-                email = $"culture-{Guid.NewGuid():N}@example.com",
-                username = $"culture{Guid.NewGuid():N}"[..20],
-                password = "long-enough-password",
-                firstName = "Comma",
-                lastName = "Culture",
-                weight,
-                height = 180,
-                activeDays = 3,
-                birthDate = "1990-01-01",
-            };
+            var email = $"culture-{Guid.NewGuid():N}@example.com";
+            var password = "long-enough-password";
+            (await client.PostAsJsonAsync("/api/users/register", new { email, password })).EnsureSuccessStatusCode();
+            (await client.PostAsJsonAsync("/api/users/login", new { email, password })).EnsureSuccessStatusCode();
+            // Only what someone filled in: the rest of a profile stays unknown.
+            object Body(decimal weight) => new { email, weight, activeDays = 3 };
 
-            var ok = await client.PostAsJsonAsync("/api/users/register", Body(80.5m));
-            var tooLight = await client.PostAsJsonAsync("/api/users/register", Body(0m));
-            var tooHeavy = await client.PostAsJsonAsync("/api/users/register", Body(501m));
+            var ok = await client.PutAsJsonAsync("/api/users/me", Body(80.5m));
+            var tooLight = await client.PutAsJsonAsync("/api/users/me", Body(0m));
+            var tooHeavy = await client.PutAsJsonAsync("/api/users/me", Body(501m));
 
-            Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, tooLight.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, tooHeavy.StatusCode);
         }

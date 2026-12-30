@@ -500,7 +500,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Get workout logs for the authenticated user. Optionally filter by name, date range (from/to), and gear used. */
+        /** @description Get workout logs for the authenticated user. Optionally filter by name, date range (from/to), gear used, and kind (workouts only when left out; Everyday or All). */
         get: operations["GetUserLoggedWorkoutsController"];
         put?: never;
         /** @description Create a new workout log. */
@@ -591,6 +591,23 @@ export interface paths {
         get?: never;
         /** @description Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating. */
         put: operations["RateLoggedWorkoutSessionController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logs/{LoggedWorkoutId}/kind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Switch a log between a workout and everyday activity, which never counts as a workout. */
+        put: operations["SetWorkoutKindController"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1074,6 +1091,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activity-inbox/everyday-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A rule worth offering: three or more activities of one app and kind were made everyday by hand. Null when there is none. */
+        get: operations["GetEverydaySuggestionController"];
+        put?: never;
+        /** @description Answer the suggested rule: accept adds it, otherwise the no is remembered for that app and kind. */
+        post: operations["AnswerEverydaySuggestionController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activity-inbox/{Id}/accept": {
         parameters: {
             query?: never;
@@ -1083,7 +1118,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Log the activity as a workout. */
+        /** @description Log the activity as a workout, or as everyday activity with kind=Everyday. */
         post: operations["AcceptInboxActivityController"];
         delete?: never;
         options?: never;
@@ -1236,6 +1271,23 @@ export interface paths {
         };
         /** @description Workouts, active days, working sets, volume, average reps in reserve and records per day, week or month (UTC days, weeks from Monday). */
         get: operations["GetTrainingSeriesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Sets, volume, distance, time, pace and sessions of one exercise (default: the one done most) or of all strength or cardio, per day, week or month, with training and everyday activity apart. */
+        get: operations["GetExerciseSeriesController"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2206,6 +2258,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/active-minutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Active minutes per day between from and to (inclusive, yyyy-MM-dd) from the preferred source that has them, split into vigorous and light where the source does, and how many minutes were logged as training and as everyday activity. */
+        get: operations["GetActiveMinutesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/heart-rate/{date}": {
         parameters: {
             query?: never;
@@ -2249,6 +2318,23 @@ export interface paths {
         };
         /** @description How regular sleep is (Sleep Regularity Index over the last 14 nights, its 14-day trend and the person's own 60-day mean) and social jetlag over the last 4 weeks. Null when Sleep timing or Health data are switched off. */
         get: operations["GetSleepTimingController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/lasting-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The latest day between from and to (inclusive, yyyy-MM-dd) on which a metric moved to another level and stayed there, with the average before and since. Null without one, and when Lasting changes or Health data are switched off. */
+        get: operations["GetLastingChangeController"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2403,6 +2489,40 @@ export interface paths {
         /** @description Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id. */
         get: operations["GetRouteStreamsController"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read a FIT file (the raw file as the body: .fit, .fit.gz or a zip with one FIT file): what is in it, the form to save it in as an exercise's gpxData, and the logs that may already be this activity. Saves nothing. 422 with the reason when it can't be read; 409 while Cardio & routes is off. */
+        post: operations["ReadTrackFileController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/{WorkoutId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Put a file that was read on an existing log's one cardio exercise. Never replaces a file (409); the same file again changes nothing. */
+        put: operations["AddTrackFileController"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2600,6 +2720,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/programs/{Id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Skip the workouts planned on these dates because of being sick; ending the sick period brings back those still to come. */
+        post: operations["SkipProgramWorkoutsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sick-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every period the user was sick, the latest first; empty when Sick days are switched off. */
+        get: operations["GetSickPeriodsController"];
+        put?: never;
+        /** @description Mark a sick period. Without an end it is still going. Two periods can't overlap. */
+        post: operations["CreateSickPeriodController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sick-periods/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change the days of a sick period. The program is left alone. */
+        put: operations["UpdateSickPeriodController"];
+        post?: never;
+        /** @description Remove a sick period: its days count again. */
+        delete: operations["DeleteSickPeriodController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sick-periods/{Id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where the running program can be picked up after this period; null when there is nothing to choose. */
+        get: operations["GetSickReturnController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sick-periods/{Id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description End a sick period, bring back the workouts skipped ahead, and pick the program up where asked. */
+        post: operations["EndSickPeriodController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sick-periods/question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The question about sick days is answered: the same unusual nights don't ask again. */
+        put: operations["AnswerSickQuestionController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/injuries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every injury, the latest first, with the exercises to avoid; empty when Sick days and injuries are switched off. */
+        get: operations["GetInjuriesController"];
+        put?: never;
+        /** @description Mark an injury. Without an end it is still there. Several can run at the same time. */
+        post: operations["CreateInjuryController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/injuries/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which of the user's exercises an injured area probably affects: a starting list, for the user to correct. */
+        get: operations["SuggestInjuryExercisesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/injuries/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change an injury: its area, days or the exercises to avoid. Give it an end when it's over. */
+        put: operations["UpdateInjuryController"];
+        post?: never;
+        /** @description Remove an injury, as if it was never marked. */
+        delete: operations["DeleteInjuryController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cardio-fuel": {
         parameters: {
             query?: never;
@@ -2694,6 +2971,38 @@ export interface components {
             /** Format: date-time */
             lastUsedAt: null | string;
             expired: boolean;
+        };
+        ActiveMinutesDayData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: int32 */
+            active: number | string;
+            /** Format: int32 */
+            vigorous: null | number | string;
+            /** Format: int32 */
+            light: null | number | string;
+            /** Format: int32 */
+            guideline: number | string;
+        };
+        AddTrackFileBody: {
+            file: string;
+        };
+        AddTrackFileOutput: {
+            /** Format: uuid */
+            workoutId: string;
+            added: boolean;
+        };
+        AnswerEverydaySuggestionBody: {
+            source: string;
+            category: string;
+            /** Format: int32 */
+            maxMinutes: number | string;
+            accept: boolean;
+        };
+        AnswerSickQuestionBody: {
+            /** Format: date */
+            today: string;
         };
         AssociationsData: {
             state: string;
@@ -2952,6 +3261,7 @@ export interface components {
             startedAt?: null | string;
             /** Format: date-time */
             endedAt?: null | string;
+            kind?: components["schemas"]["WorkoutKind"];
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -3051,6 +3361,10 @@ export interface components {
             floors?: null | number | string;
             /** Format: int32 */
             activeMinutes?: null | number | string;
+            /** Format: int32 */
+            vigorousMinutes?: null | number | string;
+            /** Format: int32 */
+            lightMinutes?: null | number | string;
         };
         /** @enum {unknown} */
         DashboardCard: "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort" | "TrainingDays" | "FoodLogging" | "WeighIns" | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg" | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv" | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
@@ -3113,6 +3427,16 @@ export interface components {
             /** Format: int32 */
             fatG: number | string;
         };
+        EndSickPeriodBody: {
+            /** Format: date */
+            lastDay: string;
+            /** Format: date */
+            today: string;
+            program?: null | components["schemas"]["ProgramReturnChoice"];
+        };
+        EndSickPeriodOutput: {
+            period: components["schemas"]["SickPeriodData"];
+        };
         EnergyBalanceData: {
             missing: string[];
             weeks: components["schemas"]["EnergyWeekData"][];
@@ -3146,6 +3470,19 @@ export interface components {
             weeklyKg: null | number | string;
             anchored: boolean;
         };
+        EverydayRuleData: {
+            category: string;
+            /** Format: int32 */
+            maxMinutes: number | string;
+        };
+        EverydaySuggestionData: {
+            source: string;
+            category: string;
+            /** Format: int32 */
+            maxMinutes: number | string;
+            /** Format: int32 */
+            count: number | string;
+        };
         Exercise: {
             /** Format: uuid */
             id: string;
@@ -3159,6 +3496,20 @@ export interface components {
             mainMuscles: string[];
             discipline: null | string;
         };
+        ExerciseAmount: {
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: int32 */
+            sets: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: double */
+            minutes: number | string;
+            /** Format: double */
+            paceSecPerKm: null | number | string;
+        };
         ExerciseGroup: {
             letter: string;
             /** Format: int32 */
@@ -3169,6 +3520,15 @@ export interface components {
             /** Format: int32 */
             position: number | string;
         };
+        /** @enum {unknown} */
+        ExerciseMeasure: "Strength" | "Cardio";
+        ExercisePoint: {
+            /** Format: date */
+            start: string;
+            all: components["schemas"]["ExerciseAmount"];
+            training: components["schemas"]["ExerciseAmount"];
+            everyday: components["schemas"]["ExerciseAmount"];
+        };
         ExercisePrResponse: {
             /** Format: uuid */
             exerciseId: string;
@@ -3178,6 +3538,35 @@ export interface components {
             /** Format: double */
             weight: number | string;
             weightUnit: string;
+        };
+        ExerciseSeriesItem: {
+            /** Format: uuid */
+            exerciseId: string;
+            name: string;
+            measure: components["schemas"]["ExerciseMeasure"];
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: date */
+            lastDay: string;
+        };
+        ExerciseSession: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: date */
+            date: string;
+            kind: components["schemas"]["WorkoutKind"];
+            /** Format: int32 */
+            sets: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: double */
+            minutes: number | string;
+            /** Format: double */
+            paceSecPerKm: null | number | string;
         };
         /** @enum {unknown} */
         ExerciseType: "Strength" | "Cardio" | "Plyometric";
@@ -3191,12 +3580,13 @@ export interface components {
         };
         ExpenditureData: {
             /** Format: int32 */
-            kcal: number | string;
+            kcal: null | number | string;
             quality: string;
             reason: null | string;
             /** Format: int32 */
-            formulaKcal: number | string;
+            formulaKcal: null | number | string;
             weeks: components["schemas"]["ExpenditureWeekData"][];
+            missing: string[];
         };
         ExpenditureWeekData: {
             /** Format: date */
@@ -3245,6 +3635,7 @@ export interface components {
             recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
             sleepTiming?: null | boolean;
             unusualNights?: null | boolean;
+            lastingChanges?: null | boolean;
             readinessSwaps?: null | boolean;
             peerComparison?: null | boolean;
             templateWeightSuggestions?: null | boolean;
@@ -3277,6 +3668,7 @@ export interface components {
             cardioFuel: boolean;
             unusualNights: boolean;
             readinessSwaps: boolean;
+            lastingChanges: boolean;
         };
         FoodBody: {
             name: string;
@@ -3398,6 +3790,10 @@ export interface components {
             grams: number | string;
             stomach: string;
         };
+        GetActiveMinutesOutput: {
+            days: components["schemas"]["ActiveMinutesDayData"][];
+            logged: components["schemas"]["LoggedMinutesData"][];
+        };
         GetActivityInboxOutput: {
             items: components["schemas"]["InboxActivityData"][];
         };
@@ -3430,9 +3826,26 @@ export interface components {
         GetEnergyBalanceOutput: {
             balance: null | components["schemas"]["EnergyBalanceData"];
         };
+        GetEverydaySuggestionOutput: {
+            suggestion: null | components["schemas"]["EverydaySuggestionData"];
+        };
         GetExercisePlanOutput: {
             weights: boolean;
             exercise: components["schemas"]["SessionPlanExerciseData"];
+        };
+        GetExerciseSeriesOutput: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            bucket: components["schemas"]["InsightBucket"];
+            exercises: components["schemas"]["ExerciseSeriesItem"][];
+            /** Format: uuid */
+            selected: null | string;
+            measure: null | components["schemas"]["ExerciseMeasure"];
+            hasEveryday: boolean;
+            points: components["schemas"]["ExercisePoint"][];
+            sessions: components["schemas"]["ExerciseSession"][];
         };
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
@@ -3470,6 +3883,9 @@ export interface components {
             zones: null | components["schemas"]["HeartRateZonesData"];
             automatic: components["schemas"]["AutomaticZonesData"];
         };
+        GetInjuriesOutput: {
+            injuries: components["schemas"]["InjuryData"][];
+        };
         GetInsightsOverviewOutput: {
             training: components["schemas"]["OverviewTraining"];
             loadFitness: null | (number | string)[];
@@ -3493,6 +3909,10 @@ export interface components {
             /** Format: int32 */
             inboxMinMinutes: number | string;
             inboxCategories: string[];
+            everydayRules: components["schemas"]["EverydayRuleData"][];
+        };
+        GetLastingChangeOutput: {
+            change: null | components["schemas"]["LastingChangeData"];
         };
         GetLiftPredictionOutput: {
             prediction: null | components["schemas"]["LiftPredictionData"];
@@ -3551,6 +3971,8 @@ export interface components {
         GetReadinessOutput: {
             readiness: null | components["schemas"]["ReadinessData"];
             unusualNights: null | components["schemas"]["UnusualNightsData"];
+            /** Format: date */
+            askAboutSickDays?: null | string;
         };
         GetRecentFoodsOutput: {
             foods: components["schemas"]["RecentFoodData"][];
@@ -3581,7 +4003,7 @@ export interface components {
             cadence: null | (null | number | string)[];
             powerW: null | (null | number | string)[];
             speedMps: null | (null | number | string)[];
-            polyline: string;
+            polyline: null | string;
             zones: null | components["schemas"]["HeartRateZonesData"];
             zoneSeconds: null | (number | string)[];
             hrSource?: null | components["schemas"]["HeartRateSource"];
@@ -3609,6 +4031,12 @@ export interface components {
             reasons: string[];
             checkedIn: boolean;
         };
+        GetSickPeriodsOutput: {
+            periods: components["schemas"]["SickPeriodData"][];
+        };
+        GetSickReturnOutput: {
+            program: null | components["schemas"]["SickReturnProgramData"];
+        };
         GetSleepNightOutput: {
             /** Format: date */
             date: string;
@@ -3629,6 +4057,7 @@ export interface components {
             /** Format: int32 */
             inboxMinMinutes: number | string;
             inboxCategories: string[];
+            everydayRules: components["schemas"]["EverydayRuleData"][];
         };
         GetTrainingLoadOutput: {
             load: null | components["schemas"]["TrainingLoadData"];
@@ -3799,6 +4228,7 @@ export interface components {
              * @default 0
              */
             pendingActivities: number | string;
+            everydayRules?: components["schemas"]["EverydayRuleData"][];
         };
         HealthIngestFailure: {
             /** Format: int32 */
@@ -4117,6 +4547,7 @@ export interface components {
             exercises: components["schemas"]["ImportExerciseBody"][];
             note?: null | string;
             sourceId?: null | string;
+            kind?: components["schemas"]["WorkoutKind"];
         };
         InboxActivityData: {
             /** Format: uuid */
@@ -4147,6 +4578,29 @@ export interface components {
             name: string;
             /** Format: date-time */
             loggedAt: string;
+        };
+        InjuryBody: {
+            area: string;
+            /** Format: date */
+            start: string;
+            avoid: string[];
+            fine: string[];
+            side?: null | string;
+            /** Format: date */
+            end?: null | string;
+        };
+        InjuryData: {
+            /** Format: uuid */
+            id: string;
+            area: string;
+            side: null | string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: null | string;
+            avoid: string[];
+            fine: string[];
+            notAsSwap: string[];
         };
         /** @enum {unknown} */
         InsightBucket: "Day" | "Week" | "Month";
@@ -4199,7 +4653,17 @@ export interface components {
             y: number | string;
         };
         /** @enum {unknown} */
-        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness";
+        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness" | "Movement";
+        LastingChangeData: {
+            /** Format: date */
+            since: string;
+            /** Format: double */
+            before: number | string;
+            /** Format: double */
+            after: number | string;
+        };
+        /** @enum {unknown} */
+        LastingChangeMetric: "RestingHr" | "Hrv" | "Sleep" | "RespiratoryRate" | "Steps" | null;
         LeaderboardEntryResponse: {
             username: string;
             isCurrentUser: boolean;
@@ -4288,6 +4752,11 @@ export interface components {
             noLength: number | string;
             /** Format: int32 */
             estimatedLength: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            estimatedEffort: number | string;
         };
         /** @enum {unknown} */
         LoadStyle: "TopSetBackOff" | "SameRir";
@@ -4365,6 +4834,14 @@ export interface components {
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
         };
+        LoggedMinutesData: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            training: number | string;
+            /** Format: int32 */
+            everyday: number | string;
+        };
         LoggedSet: {
             type: string;
             /** Format: int32 */
@@ -4419,11 +4896,13 @@ export interface components {
             startedAt?: null | string;
             /** Format: date-time */
             endedAt?: null | string;
+            kind?: components["schemas"]["WorkoutKind"];
         };
         LoggingAidPatch: {
             quickLog?: null | boolean;
             trackDistance?: null | boolean;
             voiceInput?: null | boolean;
+            everydayInLogbook?: null | boolean;
             recentFoodsFirst?: null | boolean;
             describeMeal?: null | boolean;
             detailedNutrients?: null | boolean;
@@ -4433,7 +4912,7 @@ export interface components {
             foodTimelineTo?: null | number | string;
             /** Format: int32 */
             mealsPerDay?: null | number | string;
-            foodCountry?: null | string;
+            foodCountries?: null | string[];
             waterTracking?: null | boolean;
             /** Format: int32 */
             waterGoalMl?: null | number | string;
@@ -4453,7 +4932,7 @@ export interface components {
             foodTimelineTo: number | string;
             /** Format: int32 */
             mealsPerDay: number | string;
-            foodCountry: string;
+            foodCountries: string[];
             describeMeal: boolean;
             trackDistance: boolean;
             waterTracking: boolean;
@@ -4463,6 +4942,7 @@ export interface components {
             /** Format: int32 */
             backOffPercent: number | string;
             warmUpSets: components["schemas"]["WarmUpSets"];
+            everydayInLogbook: boolean;
         };
         LoginUserBody: {
             email: string;
@@ -4491,7 +4971,7 @@ export interface components {
             water: components["schemas"]["WaterDayData"];
         };
         /** @enum {unknown} */
-        MaxHrSource: "Activities" | "Age";
+        MaxHrSource: "Activities" | "Age" | "Unknown";
         MealIdeaFood: {
             externalId: string;
             name: string;
@@ -4550,6 +5030,8 @@ export interface components {
             progressPhotos?: null | boolean;
             leaderboard?: null | boolean;
             programs?: null | boolean;
+            everydayActivity?: null | boolean;
+            sickDays?: null | boolean;
         };
         ModulePreferences: {
             cardio: boolean;
@@ -4560,6 +5042,8 @@ export interface components {
             progressPhotos: boolean;
             leaderboard: boolean;
             programs: boolean;
+            everydayActivity: boolean;
+            sickDays: boolean;
         };
         MonthlyVolumeResponse: {
             /** Format: int32 */
@@ -4759,6 +5243,7 @@ export interface components {
             respiratory: (null | number | string)[];
             sleepStages: components["schemas"]["OverviewSleepStages"][];
             vo2MaxEstimate: null | components["schemas"]["Vo2MaxEstimateData"];
+            activeMinutes: (null | number | string)[];
         };
         OverviewLift: {
             /** Format: uuid */
@@ -4950,6 +5435,8 @@ export interface components {
             date: string;
             /** Format: date */
             to: null | string;
+            /** @default false */
+            sick: boolean;
         };
         ProgramData: {
             /** Format: uuid */
@@ -4958,6 +5445,7 @@ export interface components {
             days: components["schemas"]["ProgramDayData"][];
             weeks: components["schemas"]["ProgramWeekData"][];
             changes: components["schemas"]["ProgramChangeData"][];
+            shifts: components["schemas"]["ProgramShiftData"][];
             /** Format: date */
             startDate: null | string;
             repeats: boolean;
@@ -4972,6 +5460,14 @@ export interface components {
             templateId: string;
             longRun: boolean;
             fuelRehearsal: boolean;
+        };
+        /** @enum {unknown} */
+        ProgramReturnChoice: "ContinueWhereLeftOff" | "RepeatLastWeek" | "CurrentWeek";
+        ProgramShiftData: {
+            /** Format: date */
+            from: string;
+            /** Format: int32 */
+            weeks: number | string;
         };
         ProgramWeekData: {
             /** Format: int32 */
@@ -5015,10 +5511,12 @@ export interface components {
         PromptPatch: {
             sessionRpe?: null | components["schemas"]["PromptFrequency"];
             readinessCheckIn?: null | components["schemas"]["PromptFrequency"];
+            askAboutSickDays?: null | boolean;
         };
         PromptPreferences: {
             sessionRpe: components["schemas"]["PromptFrequency"];
             readinessCheckIn: components["schemas"]["PromptFrequency"];
+            askAboutSickDays: boolean;
         };
         RaceData: {
             /** Format: uuid */
@@ -5103,6 +5601,19 @@ export interface components {
             usual: number | string;
             reason: string;
         };
+        ReadTrackFileOutput: {
+            file: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            elapsedSeconds: number | string;
+            /** Format: double */
+            elevationGainM: null | number | string;
+            polyline: null | string;
+            loggedAs: components["schemas"]["TrackFileLogData"][];
+        };
         RecentFoodData: {
             food: components["schemas"]["FoodData"];
             /** Format: double */
@@ -5164,18 +5675,7 @@ export interface components {
         RecoverySpeed: "Faster" | "Normal" | "Slower";
         RegisterUserBody: {
             email: string;
-            username: string;
             password: string;
-            firstName: string;
-            lastName: string;
-            /** Format: double */
-            weight: number | string;
-            /** Format: int32 */
-            height: number | string;
-            /** Format: int32 */
-            activeDays: number | string;
-            /** Format: date */
-            birthDate: string;
         };
         RemoveHealthArchiveDataOutput: {
             /** Format: int32 */
@@ -5277,6 +5777,9 @@ export interface components {
             /** Format: int32 */
             keep?: null | number | string;
         };
+        SaveInjuryOutput: {
+            injury: components["schemas"]["InjuryData"];
+        };
         SaveInsightFeedbackBody: {
             outcome: string;
             predictor: string;
@@ -5304,6 +5807,9 @@ export interface components {
         };
         SaveRaceOutput: {
             fuel: components["schemas"]["CardioFuelData"];
+        };
+        SaveSickPeriodOutput: {
+            period: components["schemas"]["SickPeriodData"];
         };
         SaveWellnessCheckInBody: {
             /** Format: date */
@@ -5394,6 +5900,7 @@ export interface components {
             /** Format: int32 */
             minMinutes: number | string;
             categories: string[];
+            everydayRules?: null | components["schemas"]["EverydayRuleData"][];
         };
         SetGutLimitBody: {
             /** Format: int32 */
@@ -5407,6 +5914,7 @@ export interface components {
             /** Format: int32 */
             minMinutes: number | string;
             categories: string[];
+            everydayRules?: null | components["schemas"]["EverydayRuleData"][];
         };
         SetNutrientTargetsBody: {
             nutrients: components["schemas"]["NutrientTargetBody"][];
@@ -5480,6 +5988,10 @@ export interface components {
             /** Format: int32 */
             minMinutes: number | string;
             categories: string[];
+            everydayRules?: null | components["schemas"]["EverydayRuleData"][];
+        };
+        SetWorkoutKindBody: {
+            kind: null | components["schemas"]["WorkoutKind"];
         };
         SharedCatalogExerciseBody: {
             /** Format: uuid */
@@ -5499,6 +6011,39 @@ export interface components {
             exercises: components["schemas"]["TemplateExerciseBody"][];
             catalogExercises: components["schemas"]["SharedCatalogExerciseBody"][];
             customExercises: components["schemas"]["SharedCustomExerciseBody"][];
+        };
+        SickPeriodBody: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end?: null | string;
+        };
+        SickPeriodData: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: null | string;
+        };
+        SickReturnOptionData: {
+            choice: components["schemas"]["ProgramReturnChoice"];
+            /** Format: int32 */
+            week: null | number | string;
+        };
+        SickReturnProgramData: {
+            name: string;
+            /** Format: int32 */
+            weeks: number | string;
+            /** Format: date */
+            from: string;
+            options: components["schemas"]["SickReturnOptionData"][];
+        };
+        SkipProgramWorkoutsBody: {
+            dates: string[];
+        };
+        SkipProgramWorkoutsOutput: {
+            program: components["schemas"]["ProgramData"];
         };
         SleepNightData: {
             /** Format: date-time */
@@ -5624,6 +6169,9 @@ export interface components {
         };
         /** Format: binary */
         Stream: string;
+        SuggestInjuryExercisesOutput: {
+            exerciseIds: string[];
+        };
         SuggestionItemData: {
             food: null | components["schemas"]["FoodData"];
             idea: null | components["schemas"]["MealIdeaFood"];
@@ -5693,6 +6241,15 @@ export interface components {
             /** Format: int32 */
             backOffPercent?: null | number | string;
         };
+        TrackFileLogData: {
+            /** Format: uuid */
+            workoutId: string;
+            name: string;
+            /** Format: date-time */
+            loggedAt: string;
+            canAdd: boolean;
+            sameFile: boolean;
+        };
         TrainingChange: {
             kind: string;
             /** Format: int32 */
@@ -5739,6 +6296,11 @@ export interface components {
             missing: number | string;
             /** Format: double */
             trimp: null | number | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            estimatedLoad: number | string;
         };
         TrainingPoint: {
             /** Format: date */
@@ -5838,6 +6400,7 @@ export interface components {
             sessionRpe?: null | number | string;
             /** Format: int32 */
             sessionMinutes?: null | number | string;
+            kind?: null | components["schemas"]["WorkoutKind"];
         };
         UpdateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -5871,17 +6434,17 @@ export interface components {
         };
         UpdateUserInfoBody: {
             email: string;
-            username: string;
-            firstName: string;
-            lastName: string;
+            username: null | string;
+            firstName: null | string;
+            lastName: null | string;
             /** Format: double */
-            weight: number | string;
+            weight: null | number | string;
             /** Format: int32 */
-            height: number | string;
+            height: null | number | string;
             /** Format: int32 */
             activeDays: number | string;
             /** Format: date */
-            birthDate: string;
+            birthDate: null | string;
         };
         UpdateUserInfoResponse: {
             /** Format: uuid */
@@ -5923,17 +6486,17 @@ export interface components {
             /** Format: uuid */
             id: string;
             email: string;
-            username: string;
+            username: null | string;
             firstName: string;
             lastName: string;
             /** Format: double */
-            weight: number | string;
+            weight: null | number | string;
             /** Format: int32 */
-            height: number | string;
+            height: null | number | string;
             /** Format: int32 */
             activeDays: number | string;
             /** Format: date */
-            birthDate: string;
+            birthDate: null | string;
             technicalPoints: null | string;
             gear: string[];
             showOnLeaderboard: boolean;
@@ -6009,6 +6572,13 @@ export interface components {
             days: number | string;
             hrv: null | string;
         };
+        /**
+         * @default Workout
+         * @enum {unknown}
+         */
+        WorkoutKind: "Workout" | "Everyday";
+        /** @enum {unknown} */
+        WorkoutKinds: "Workout" | "Everyday" | "All" | null;
         WorkoutRecording: {
             source: string;
             /** Format: date-time */
@@ -7109,6 +7679,7 @@ export interface operations {
                 To?: string;
                 Gear?: string;
                 Tracks?: boolean;
+                Kind?: components["schemas"]["WorkoutKinds"];
             };
             header?: never;
             path?: never;
@@ -7344,6 +7915,30 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetWorkoutKindController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                LoggedWorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkoutKindBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7973,9 +8568,53 @@ export interface operations {
             };
         };
     };
-    AcceptInboxActivityController: {
+    GetEverydaySuggestionController: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetEverydaySuggestionOutput"];
+                };
+            };
+        };
+    };
+    AnswerEverydaySuggestionController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerEverydaySuggestionBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcceptInboxActivityController: {
+        parameters: {
+            query?: {
+                Kind?: components["schemas"]["WorkoutKind"];
+            };
             header?: never;
             path: {
                 Id: string;
@@ -8191,6 +8830,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetTrainingSeriesOutput"];
+                };
+            };
+        };
+    };
+    GetExerciseSeriesController: {
+        parameters: {
+            query: {
+                ExerciseId?: string;
+                Total?: components["schemas"]["ExerciseMeasure"];
+                From?: string;
+                To: string;
+                Bucket?: components["schemas"]["InsightBucket"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetExerciseSeriesOutput"];
                 };
             };
         };
@@ -9740,6 +10405,29 @@ export interface operations {
             };
         };
     };
+    GetActiveMinutesController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetActiveMinutesOutput"];
+                };
+            };
+        };
+    };
     GetHeartRateDayController: {
         parameters: {
             query?: {
@@ -9804,6 +10492,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetSleepTimingOutput"];
+                };
+            };
+        };
+    };
+    GetLastingChangeController: {
+        parameters: {
+            query: {
+                Metric: components["schemas"]["LastingChangeMetric"];
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetLastingChangeOutput"];
                 };
             };
         };
@@ -10010,6 +10722,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetRouteStreamsOutput"];
+                };
+            };
+        };
+    };
+    ReadTrackFileController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": components["schemas"]["Stream"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadTrackFileOutput"];
+                };
+            };
+        };
+    };
+    AddTrackFileController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTrackFileBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddTrackFileOutput"];
                 };
             };
         };
@@ -10335,6 +11097,307 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MoveProgramWorkoutOutput"];
                 };
+            };
+        };
+    };
+    SkipProgramWorkoutsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipProgramWorkoutsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkipProgramWorkoutsOutput"];
+                };
+            };
+        };
+    };
+    GetSickPeriodsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSickPeriodsOutput"];
+                };
+            };
+        };
+    };
+    CreateSickPeriodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SickPeriodBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveSickPeriodOutput"];
+                };
+            };
+        };
+    };
+    UpdateSickPeriodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SickPeriodBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveSickPeriodOutput"];
+                };
+            };
+        };
+    };
+    DeleteSickPeriodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetSickReturnController: {
+        parameters: {
+            query: {
+                LastDay: string;
+                Today: string;
+            };
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSickReturnOutput"];
+                };
+            };
+        };
+    };
+    EndSickPeriodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndSickPeriodBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EndSickPeriodOutput"];
+                };
+            };
+        };
+    };
+    AnswerSickQuestionController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerSickQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetInjuriesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetInjuriesOutput"];
+                };
+            };
+        };
+    };
+    CreateInjuryController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InjuryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveInjuryOutput"];
+                };
+            };
+        };
+    };
+    SuggestInjuryExercisesController: {
+        parameters: {
+            query: {
+                Area: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestInjuryExercisesOutput"];
+                };
+            };
+        };
+    };
+    UpdateInjuryController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InjuryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveInjuryOutput"];
+                };
+            };
+        };
+    };
+    DeleteInjuryController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

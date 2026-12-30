@@ -202,10 +202,7 @@
 
 /* Hidden-from-leaderboard hint (only ever about you) */
 
-.lb-hidden-hint { flex-direction: row; align-items: flex-start; gap: 0.625rem; color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.45; }
-
-.lb-hidden-hint svg { flex-shrink: 0; margin-top: 0.125rem; }
-.lb-hidden-hint b { color: var(--ink); font-weight: 600; }
-.lb-hidden-hint a { color: var(--primary-muted); text-decoration: underline; text-underline-offset: 0.15em; }
-.dark .lb-hidden-hint a { color: var(--primary); }
+.ui-card.lb-join { gap: 1rem; }
+.lb-join > .ui-field { max-width: 22rem; }
+.lb-join > .ui-btn { align-self: flex-start; }
 

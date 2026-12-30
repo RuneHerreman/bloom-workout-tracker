@@ -24,8 +24,13 @@ internal static class McpTestClient
         (await client.PostAsJsonAsync("/api/users/register", new
         {
             email,
-            username = $"mcp{Guid.NewGuid():N}"[..20],
             password = "Str0ng-Passw0rd!",
+        })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/users/login", new { email, password = "Str0ng-Passw0rd!" })).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync("/api/users/me", new
+        {
+            email,
+            username = $"mcp{Guid.NewGuid():N}"[..20],
             firstName = "Fresh",
             lastName = "Person",
             weight = 80,
@@ -33,7 +38,6 @@ internal static class McpTestClient
             activeDays = 3,
             birthDate = "1990-01-01",
         })).EnsureSuccessStatusCode();
-        (await client.PostAsJsonAsync("/api/users/login", new { email, password = "Str0ng-Passw0rd!" })).EnsureSuccessStatusCode();
         return client;
     }
 

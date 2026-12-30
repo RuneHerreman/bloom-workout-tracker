@@ -113,7 +113,7 @@ public sealed class SendRecapEmails(
         var comparedWith = kind == RecapKind.Weekly ? "the week before" : "the month before";
 
         var token = unsubscribeTokens.Create(new UnsubscribeRequest(user.Id.Value, user.Email.Value));
-        var name = string.IsNullOrWhiteSpace(user.FirstName) ? user.Username.Value : user.FirstName;
+        var name = user.CallName;
         var values = new Dictionary<string, string>
         {
             ["name"] = name,

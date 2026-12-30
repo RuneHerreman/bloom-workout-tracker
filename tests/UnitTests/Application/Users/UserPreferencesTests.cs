@@ -27,7 +27,7 @@ public sealed class UserPreferencesUseCaseTests : ApplicationTestBase
         var output = await new GetUserPreferences(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(new GetUserPreferencesInput());
 
         Assert.Equal(UserPreferences.Default, output.Preferences);
-        Assert.True(output.ShowOnLeaderboard);
+        Assert.False(output.ShowOnLeaderboard);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class UserPreferencesUseCaseTests : ApplicationTestBase
         Assert.False(saved.Value.Preferences.NutritionModule);
         Assert.True(saved.Value.Preferences.HideSensitiveNumbers);
         Assert.True(saved.Value.Preferences.CardioModule);
-        Assert.True(saved.Value.ShowOnLeaderboard);
+        Assert.False(saved.Value.ShowOnLeaderboard);
         Assert.Equal(saved.Value.Preferences, output.Preferences);
     }
 
@@ -52,10 +52,10 @@ public sealed class UserPreferencesUseCaseTests : ApplicationTestBase
         var user = await SeedUser();
 
         var output = await BuildUpdate(StubCurrentUser.With(user.Id)).Execute(
-            new UpdateUserPreferencesInput(new PreferenceChanges(), ShowOnLeaderboard: false));
+            new UpdateUserPreferencesInput(new PreferenceChanges(), ShowOnLeaderboard: true));
 
-        Assert.False(output.ShowOnLeaderboard);
-        Assert.False((await UserRepository.ById(user.Id)).Value.ShowOnLeaderboard);
+        Assert.True(output.ShowOnLeaderboard);
+        Assert.True((await UserRepository.ById(user.Id)).Value.ShowOnLeaderboard);
     }
 
     [Fact]

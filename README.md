@@ -35,7 +35,7 @@ A few principles run through it:
 **Cardio and routes**
 - Strava sync through push events, with an inbox to accept, merge or dismiss activities
 - Activities from intervals.icu, where head units and watches (Magene, Coros, Polar, ...) upload to
-- GPX and TCX files turned into splits, best efforts and heart-rate zones
+- GPX, TCX and FIT files turned into splits, best efforts and heart-rate zones
 - Routes on a map, and side-by-side comparison of activities
 - Gear tracking
 

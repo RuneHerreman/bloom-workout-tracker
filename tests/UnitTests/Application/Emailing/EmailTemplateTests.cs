@@ -27,6 +27,15 @@ public sealed class EmailTemplateTests
     }
 
     [Fact]
+    public void Without_a_name_the_greeting_has_no_gap()
+    {
+        var message = new EmailTemplate("s", "<p>Hi {{name}},</p>", "Hi {{name}},").Render("a@b.co", new Dictionary<string, string> { ["name"] = "" });
+
+        Assert.Equal("<p>Hi,</p>", message.HtmlBody);
+        Assert.Equal("Hi,", message.TextBody);
+    }
+
+    [Fact]
     public void An_unclosed_placeholder_is_left_as_text()
     {
         var message = new EmailTemplate("s", "x {{oops", "y").Render("a@b.co", new Dictionary<string, string>());

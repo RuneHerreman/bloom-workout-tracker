@@ -1328,7 +1328,7 @@
         "tags": [
           "Logs"
         ],
-        "description": "Get workout logs for the authenticated user. Optionally filter by name, date range (from/to), and gear used.",
+        "description": "Get workout logs for the authenticated user. Optionally filter by name, date range (from/to), gear used, and kind (workouts only when left out; Everyday or All).",
         "operationId": "GetUserLoggedWorkoutsController",
         "parameters": [
           {
@@ -1366,6 +1366,13 @@
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "Kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkoutKinds"
             }
           }
         ],
@@ -1670,6 +1677,44 @@
           },
           "400": {
             "description": "Bad Request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/logs/{LoggedWorkoutId}/kind": {
+      "put": {
+        "tags": [
+          "Logs"
+        ],
+        "description": "Switch a log between a workout and everyday activity, which never counts as a workout.",
+        "operationId": "SetWorkoutKindController",
+        "parameters": [
+          {
+            "name": "LoggedWorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkoutKindBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         },
         "security": [
@@ -2599,12 +2644,61 @@
         ]
       }
     },
+    "/api/activity-inbox/everyday-suggestion": {
+      "get": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "A rule worth offering: three or more activities of one app and kind were made everyday by hand. Null when there is none.",
+        "operationId": "GetEverydaySuggestionController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetEverydaySuggestionOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Answer the suggested rule: accept adds it, otherwise the no is remembered for that app and kind.",
+        "operationId": "AnswerEverydaySuggestionController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerEverydaySuggestionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/activity-inbox/{Id}/accept": {
       "post": {
         "tags": [
           "Activity inbox"
         ],
-        "description": "Log the activity as a workout.",
+        "description": "Log the activity as a workout, or as everyday activity with kind=Everyday.",
         "operationId": "AcceptInboxActivityController",
         "parameters": [
           {
@@ -2614,6 +2708,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkoutKind"
             }
           }
         ],
@@ -2973,6 +3074,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetTrainingSeriesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/insights/exercises": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "description": "Sets, volume, distance, time, pace and sessions of one exercise (default: the one done most) or of all strength or cardio, per day, week or month, with training and everyday activity apart.",
+        "operationId": "GetExerciseSeriesController",
+        "parameters": [
+          {
+            "name": "ExerciseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Total",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ExerciseMeasure"
+            }
+          },
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Bucket",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/InsightBucket"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetExerciseSeriesOutput"
                 }
               }
             }
@@ -5584,6 +5750,50 @@
         ]
       }
     },
+    "/api/health/active-minutes": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Active minutes per day between from and to (inclusive, yyyy-MM-dd) from the preferred source that has them, split into vigorous and light where the source does, and how many minutes were logged as training and as everyday activity.",
+        "operationId": "GetActiveMinutesController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetActiveMinutesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/health/heart-rate/{date}": {
       "get": {
         "tags": [
@@ -5687,6 +5897,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetSleepTimingOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/health/lasting-change": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "The latest day between from and to (inclusive, yyyy-MM-dd) on which a metric moved to another level and stayed there, with the average before and since. Null without one, and when Lasting changes or Health data are switched off.",
+        "operationId": "GetLastingChangeController",
+        "parameters": [
+          {
+            "name": "Metric",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LastingChangeMetric"
+            }
+          },
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLastingChangeOutput"
                 }
               }
             }
@@ -6029,6 +6291,85 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetRouteStreamsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/routes/files": {
+      "post": {
+        "tags": [
+          "Routes"
+        ],
+        "description": "Read a FIT file (the raw file as the body: .fit, .fit.gz or a zip with one FIT file): what is in it, the form to save it in as an exercise\u0027s gpxData, and the logs that may already be this activity. Saves nothing. 422 with the reason when it can\u0027t be read; 409 while Cardio \u0026 routes is off.",
+        "operationId": "ReadTrackFileController",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTrackFileOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/routes/{WorkoutId}/file": {
+      "put": {
+        "tags": [
+          "Routes"
+        ],
+        "description": "Put a file that was read on an existing log\u0027s one cardio exercise. Never replaces a file (409); the same file again changes nothing.",
+        "operationId": "AddTrackFileController",
+        "parameters": [
+          {
+            "name": "WorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTrackFileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddTrackFileOutput"
                 }
               }
             }
@@ -6555,6 +6896,464 @@
         ]
       }
     },
+    "/api/programs/{Id}/skip": {
+      "post": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Skip the workouts planned on these dates because of being sick; ending the sick period brings back those still to come.",
+        "operationId": "SkipProgramWorkoutsController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkipProgramWorkoutsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkipProgramWorkoutsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/sick-periods": {
+      "get": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "Every period the user was sick, the latest first; empty when Sick days are switched off.",
+        "operationId": "GetSickPeriodsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSickPeriodsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "Mark a sick period. Without an end it is still going. Two periods can\u0027t overlap.",
+        "operationId": "CreateSickPeriodController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SickPeriodBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveSickPeriodOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/sick-periods/{Id}": {
+      "put": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "Change the days of a sick period. The program is left alone.",
+        "operationId": "UpdateSickPeriodController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SickPeriodBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveSickPeriodOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "Remove a sick period: its days count again.",
+        "operationId": "DeleteSickPeriodController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/sick-periods/{Id}/return": {
+      "get": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "Where the running program can be picked up after this period; null when there is nothing to choose.",
+        "operationId": "GetSickReturnController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "LastDay",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSickReturnOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/sick-periods/{Id}/end": {
+      "post": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "End a sick period, bring back the workouts skipped ahead, and pick the program up where asked.",
+        "operationId": "EndSickPeriodController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndSickPeriodBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndSickPeriodOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/sick-periods/question": {
+      "put": {
+        "tags": [
+          "Sick days"
+        ],
+        "description": "The question about sick days is answered: the same unusual nights don\u0027t ask again.",
+        "operationId": "AnswerSickQuestionController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerSickQuestionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/injuries": {
+      "get": {
+        "tags": [
+          "Injuries"
+        ],
+        "description": "Every injury, the latest first, with the exercises to avoid; empty when Sick days and injuries are switched off.",
+        "operationId": "GetInjuriesController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInjuriesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Injuries"
+        ],
+        "description": "Mark an injury. Without an end it is still there. Several can run at the same time.",
+        "operationId": "CreateInjuryController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InjuryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveInjuryOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/injuries/suggestions": {
+      "get": {
+        "tags": [
+          "Injuries"
+        ],
+        "description": "Which of the user\u0027s exercises an injured area probably affects: a starting list, for the user to correct.",
+        "operationId": "SuggestInjuryExercisesController",
+        "parameters": [
+          {
+            "name": "Area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestInjuryExercisesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/injuries/{Id}": {
+      "put": {
+        "tags": [
+          "Injuries"
+        ],
+        "description": "Change an injury: its area, days or the exercises to avoid. Give it an end when it\u0027s over.",
+        "operationId": "UpdateInjuryController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InjuryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveInjuryOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Injuries"
+        ],
+        "description": "Remove an injury, as if it was never marked.",
+        "operationId": "DeleteInjuryController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/cardio-fuel": {
       "get": {
         "tags": [
@@ -6818,6 +7617,131 @@
           },
           "expired": {
             "type": "boolean"
+          }
+        }
+      },
+      "ActiveMinutesDayData": {
+        "required": [
+          "date",
+          "source",
+          "active",
+          "vigorous",
+          "light",
+          "guideline"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string"
+          },
+          "active": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "vigorous": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "light": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "guideline": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AddTrackFileBody": {
+        "required": [
+          "file"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          }
+        }
+      },
+      "AddTrackFileOutput": {
+        "required": [
+          "workoutId",
+          "added"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "added": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnswerEverydaySuggestionBody": {
+        "required": [
+          "source",
+          "category",
+          "maxMinutes",
+          "accept"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "maxLength": 50,
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 20,
+            "type": "string"
+          },
+          "maxMinutes": {
+            "maximum": 600,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnswerSickQuestionBody": {
+        "required": [
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -7878,6 +8802,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WorkoutKind"
           }
         }
       },
@@ -8318,6 +9245,24 @@
               "string"
             ],
             "format": "int32"
+          },
+          "vigorousMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lightMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -8643,6 +9588,44 @@
           }
         }
       },
+      "EndSickPeriodBody": {
+        "required": [
+          "lastDay",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "program": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgramReturnChoice"
+              }
+            ]
+          }
+        }
+      },
+      "EndSickPeriodOutput": {
+        "required": [
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SickPeriodData"
+          }
+        }
+      },
       "EnergyBalanceData": {
         "required": [
           "missing",
@@ -8793,6 +9776,59 @@
           }
         }
       },
+      "EverydayRuleData": {
+        "required": [
+          "category",
+          "maxMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "maxMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EverydaySuggestionData": {
+        "required": [
+          "source",
+          "category",
+          "maxMinutes",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "maxMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "Exercise": {
         "required": [
           "id",
@@ -8852,6 +9888,68 @@
           }
         }
       },
+      "ExerciseAmount": {
+        "required": [
+          "sessions",
+          "sets",
+          "volumeKg",
+          "distanceKm",
+          "minutes",
+          "paceSecPerKm"
+        ],
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "volumeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "paceSecPerKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ExerciseGroup": {
         "required": [
           "letter",
@@ -8892,6 +9990,36 @@
           }
         }
       },
+      "ExerciseMeasure": {
+        "enum": [
+          "Strength",
+          "Cardio"
+        ]
+      },
+      "ExercisePoint": {
+        "required": [
+          "start",
+          "all",
+          "training",
+          "everyday"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "all": {
+            "$ref": "#/components/schemas/ExerciseAmount"
+          },
+          "training": {
+            "$ref": "#/components/schemas/ExerciseAmount"
+          },
+          "everyday": {
+            "$ref": "#/components/schemas/ExerciseAmount"
+          }
+        }
+      },
       "ExercisePrResponse": {
         "required": [
           "exerciseId",
@@ -8929,6 +10057,112 @@
           },
           "weightUnit": {
             "type": "string"
+          }
+        }
+      },
+      "ExerciseSeriesItem": {
+        "required": [
+          "exerciseId",
+          "name",
+          "measure",
+          "sessions",
+          "lastDay"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/ExerciseMeasure"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ExerciseSession": {
+        "required": [
+          "workoutId",
+          "exerciseId",
+          "date",
+          "kind",
+          "sets",
+          "volumeKg",
+          "distanceKm",
+          "minutes",
+          "paceSecPerKm"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WorkoutKind"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "volumeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "paceSecPerKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -8979,13 +10213,15 @@
           "quality",
           "reason",
           "formulaKcal",
-          "weeks"
+          "weeks",
+          "missing"
         ],
         "type": "object",
         "properties": {
           "kcal": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -9003,6 +10239,7 @@
           "formulaKcal": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -9012,6 +10249,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExpenditureWeekData"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -9260,6 +10503,12 @@
               "boolean"
             ]
           },
+          "lastingChanges": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "readinessSwaps": {
             "type": [
               "null",
@@ -9314,7 +10563,8 @@
           "templateWeightSuggestions",
           "cardioFuel",
           "unusualNights",
-          "readinessSwaps"
+          "readinessSwaps",
+          "lastingChanges"
         ],
         "type": "object",
         "properties": {
@@ -9397,6 +10647,9 @@
             "type": "boolean"
           },
           "readinessSwaps": {
+            "type": "boolean"
+          },
+          "lastingChanges": {
             "type": "boolean"
           }
         }
@@ -9945,6 +11198,27 @@
           }
         }
       },
+      "GetActiveMinutesOutput": {
+        "required": [
+          "days",
+          "logged"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveMinutesDayData"
+            }
+          },
+          "logged": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoggedMinutesData"
+            }
+          }
+        }
+      },
       "GetActivityInboxOutput": {
         "required": [
           "items"
@@ -10102,6 +11376,24 @@
           }
         }
       },
+      "GetEverydaySuggestionOutput": {
+        "required": [
+          "suggestion"
+        ],
+        "type": "object",
+        "properties": {
+          "suggestion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EverydaySuggestionData"
+              }
+            ]
+          }
+        }
+      },
       "GetExercisePlanOutput": {
         "required": [
           "weights",
@@ -10114,6 +11406,71 @@
           },
           "exercise": {
             "$ref": "#/components/schemas/SessionPlanExerciseData"
+          }
+        }
+      },
+      "GetExerciseSeriesOutput": {
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "exercises",
+          "selected",
+          "measure",
+          "hasEveryday",
+          "points",
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucket": {
+            "$ref": "#/components/schemas/InsightBucket"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSeriesItem"
+            }
+          },
+          "selected": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "measure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExerciseMeasure"
+              }
+            ]
+          },
+          "hasEveryday": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExercisePoint"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSession"
+            }
           }
         }
       },
@@ -10308,6 +11665,20 @@
           }
         }
       },
+      "GetInjuriesOutput": {
+        "required": [
+          "injuries"
+        ],
+        "type": "object",
+        "properties": {
+          "injuries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InjuryData"
+            }
+          }
+        }
+      },
       "GetInsightsOverviewOutput": {
         "required": [
           "training",
@@ -10402,7 +11773,8 @@
           "connectedAt",
           "inboxMode",
           "inboxMinMinutes",
-          "inboxCategories"
+          "inboxCategories",
+          "everydayRules"
         ],
         "type": "object",
         "properties": {
@@ -10444,6 +11816,30 @@
             "items": {
               "type": "string"
             }
+          },
+          "everydayRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EverydayRuleData"
+            }
+          }
+        }
+      },
+      "GetLastingChangeOutput": {
+        "required": [
+          "change"
+        ],
+        "type": "object",
+        "properties": {
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastingChangeData"
+              }
+            ]
           }
         }
       },
@@ -10730,6 +12126,13 @@
                 "$ref": "#/components/schemas/UnusualNightsData"
               }
             ]
+          },
+          "askAboutSickDays": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -10948,7 +12351,10 @@
             }
           },
           "polyline": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "zones": {
             "oneOf": [
@@ -11094,6 +12500,38 @@
           }
         }
       },
+      "GetSickPeriodsOutput": {
+        "required": [
+          "periods"
+        ],
+        "type": "object",
+        "properties": {
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SickPeriodData"
+            }
+          }
+        }
+      },
+      "GetSickReturnOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SickReturnProgramData"
+              }
+            ]
+          }
+        }
+      },
       "GetSleepNightOutput": {
         "required": [
           "date",
@@ -11153,7 +12591,8 @@
           "connectedAt",
           "inboxMode",
           "inboxMinMinutes",
-          "inboxCategories"
+          "inboxCategories",
+          "everydayRules"
         ],
         "type": "object",
         "properties": {
@@ -11188,6 +12627,12 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "everydayRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EverydayRuleData"
             }
           }
         }
@@ -11967,6 +13412,12 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "everydayRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EverydayRuleData"
+            }
           }
         }
       },
@@ -13332,6 +14783,9 @@
               "null",
               "string"
             ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WorkoutKind"
           }
         }
       },
@@ -13442,6 +14896,111 @@
           "loggedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "InjuryBody": {
+        "required": [
+          "area",
+          "start",
+          "avoid",
+          "fine"
+        ],
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "avoid": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "fine": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "side": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "InjuryData": {
+        "required": [
+          "id",
+          "area",
+          "side",
+          "start",
+          "end",
+          "avoid",
+          "fine",
+          "notAsSwap"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "area": {
+            "type": "string"
+          },
+          "side": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "avoid": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "fine": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "notAsSwap": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -13672,7 +15231,48 @@
           "Weather",
           "Load",
           "Nutrition",
-          "Readiness"
+          "Readiness",
+          "Movement"
+        ]
+      },
+      "LastingChangeData": {
+        "required": [
+          "since",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date"
+          },
+          "before": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "after": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "LastingChangeMetric": {
+        "enum": [
+          "RestingHr",
+          "Hrv",
+          "Sleep",
+          "RespiratoryRate",
+          "Steps",
+          null
         ]
       },
       "LeaderboardEntryResponse": {
@@ -14057,6 +15657,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "estimatedEffort": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -14390,6 +15999,36 @@
           }
         }
       },
+      "LoggedMinutesData": {
+        "required": [
+          "date",
+          "training",
+          "everyday"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "training": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "everyday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LoggedSet": {
         "required": [
           "type",
@@ -14654,6 +16293,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WorkoutKind"
           }
         }
       },
@@ -14673,6 +16315,12 @@
             ]
           },
           "voiceInput": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "everydayInLogbook": {
             "type": [
               "null",
               "boolean"
@@ -14729,12 +16377,15 @@
             ],
             "format": "int32"
           },
-          "foodCountry": {
-            "maxLength": 40,
+          "foodCountries": {
+            "maxItems": 5,
             "type": [
               "null",
-              "string"
-            ]
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           },
           "waterTracking": {
             "type": [
@@ -14796,14 +16447,15 @@
           "foodTimelineFrom",
           "foodTimelineTo",
           "mealsPerDay",
-          "foodCountry",
+          "foodCountries",
           "describeMeal",
           "trackDistance",
           "waterTracking",
           "waterGoalMl",
           "loadStyle",
           "backOffPercent",
-          "warmUpSets"
+          "warmUpSets",
+          "everydayInLogbook"
         ],
         "type": "object",
         "properties": {
@@ -14843,8 +16495,11 @@
             ],
             "format": "int32"
           },
-          "foodCountry": {
-            "type": "string"
+          "foodCountries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "describeMeal": {
             "type": "boolean"
@@ -14876,6 +16531,9 @@
           },
           "warmUpSets": {
             "$ref": "#/components/schemas/WarmUpSets"
+          },
+          "everydayInLogbook": {
+            "type": "boolean"
           }
         }
       },
@@ -14979,7 +16637,8 @@
       "MaxHrSource": {
         "enum": [
           "Activities",
-          "Age"
+          "Age",
+          "Unknown"
         ]
       },
       "MealIdeaFood": {
@@ -15236,6 +16895,18 @@
               "null",
               "boolean"
             ]
+          },
+          "everydayActivity": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "sickDays": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -15249,7 +16920,9 @@
           "goals",
           "progressPhotos",
           "leaderboard",
-          "programs"
+          "programs",
+          "everydayActivity",
+          "sickDays"
         ],
         "type": "object",
         "properties": {
@@ -15275,6 +16948,12 @@
             "type": "boolean"
           },
           "programs": {
+            "type": "boolean"
+          },
+          "everydayActivity": {
+            "type": "boolean"
+          },
+          "sickDays": {
             "type": "boolean"
           }
         }
@@ -16135,7 +17814,8 @@
           "spO2",
           "respiratory",
           "sleepStages",
-          "vo2MaxEstimate"
+          "vo2MaxEstimate",
+          "activeMinutes"
         ],
         "type": "object",
         "properties": {
@@ -16250,6 +17930,18 @@
                 "$ref": "#/components/schemas/Vo2MaxEstimateData"
               }
             ]
+          },
+          "activeMinutes": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         }
       },
@@ -17138,6 +18830,10 @@
               "string"
             ],
             "format": "date"
+          },
+          "sick": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -17148,6 +18844,7 @@
           "days",
           "weeks",
           "changes",
+          "shifts",
           "startDate",
           "repeats",
           "raceId",
@@ -17178,6 +18875,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProgramChangeData"
+            }
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramShiftData"
             }
           },
           "startDate": {
@@ -17227,6 +18930,34 @@
           },
           "fuelRehearsal": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProgramReturnChoice": {
+        "enum": [
+          "ContinueWhereLeftOff",
+          "RepeatLastWeek",
+          "CurrentWeek"
+        ]
+      },
+      "ProgramShiftData": {
+        "required": [
+          "from",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "weeks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -17422,6 +19153,12 @@
                 "$ref": "#/components/schemas/PromptFrequency"
               }
             ]
+          },
+          "askAboutSickDays": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -17429,7 +19166,8 @@
       "PromptPreferences": {
         "required": [
           "sessionRpe",
-          "readinessCheckIn"
+          "readinessCheckIn",
+          "askAboutSickDays"
         ],
         "type": "object",
         "properties": {
@@ -17438,6 +19176,9 @@
           },
           "readinessCheckIn": {
             "$ref": "#/components/schemas/PromptFrequency"
+          },
+          "askAboutSickDays": {
+            "type": "boolean"
           }
         }
       },
@@ -17810,6 +19551,64 @@
           }
         }
       },
+      "ReadTrackFileOutput": {
+        "required": [
+          "file",
+          "startedAt",
+          "distanceM",
+          "elapsedSeconds",
+          "elevationGainM",
+          "polyline",
+          "loggedAs"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "distanceM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "elapsedSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "elevationGainM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "polyline": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "loggedAs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackFileLogData"
+            }
+          }
+        }
+      },
       "RecentFoodData": {
         "required": [
           "food",
@@ -18069,59 +19868,15 @@
       "RegisterUserBody": {
         "required": [
           "email",
-          "username",
-          "password",
-          "firstName",
-          "lastName",
-          "weight",
-          "height",
-          "activeDays",
-          "birthDate"
+          "password"
         ],
         "type": "object",
         "properties": {
           "email": {
             "type": "string"
           },
-          "username": {
-            "type": "string"
-          },
           "password": {
             "type": "string"
-          },
-          "firstName": {
-            "type": "string"
-          },
-          "lastName": {
-            "type": "string"
-          },
-          "weight": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "height": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "activeDays": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "birthDate": {
-            "type": "string",
-            "format": "date"
           }
         }
       },
@@ -18542,6 +20297,17 @@
           }
         }
       },
+      "SaveInjuryOutput": {
+        "required": [
+          "injury"
+        ],
+        "type": "object",
+        "properties": {
+          "injury": {
+            "$ref": "#/components/schemas/InjuryData"
+          }
+        }
+      },
       "SaveInsightFeedbackBody": {
         "required": [
           "outcome",
@@ -18654,6 +20420,17 @@
         "properties": {
           "fuel": {
             "$ref": "#/components/schemas/CardioFuelData"
+          }
+        }
+      },
+      "SaveSickPeriodOutput": {
+        "required": [
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SickPeriodData"
           }
         }
       },
@@ -19071,6 +20848,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "everydayRules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EverydayRuleData"
+            }
           }
         }
       },
@@ -19126,6 +20912,15 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "everydayRules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EverydayRuleData"
             }
           }
         }
@@ -19428,6 +21223,33 @@
             "items": {
               "type": "string"
             }
+          },
+          "everydayRules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EverydayRuleData"
+            }
+          }
+        }
+      },
+      "SetWorkoutKindBody": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkoutKind"
+              }
+            ]
           }
         }
       },
@@ -19505,6 +21327,131 @@
             "items": {
               "$ref": "#/components/schemas/SharedCustomExerciseBody"
             }
+          }
+        }
+      },
+      "SickPeriodBody": {
+        "required": [
+          "start"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "SickPeriodData": {
+        "required": [
+          "id",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "SickReturnOptionData": {
+        "required": [
+          "choice",
+          "week"
+        ],
+        "type": "object",
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/ProgramReturnChoice"
+          },
+          "week": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SickReturnProgramData": {
+        "required": [
+          "name",
+          "weeks",
+          "from",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "weeks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SickReturnOptionData"
+            }
+          }
+        }
+      },
+      "SkipProgramWorkoutsBody": {
+        "required": [
+          "dates"
+        ],
+        "type": "object",
+        "properties": {
+          "dates": {
+            "maxItems": 31,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      },
+      "SkipProgramWorkoutsOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
           }
         }
       },
@@ -20024,6 +21971,21 @@
         "type": "string",
         "format": "binary"
       },
+      "SuggestInjuryExercisesOutput": {
+        "required": [
+          "exerciseIds"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "SuggestionItemData": {
         "required": [
           "food",
@@ -20339,6 +22301,35 @@
           }
         }
       },
+      "TrackFileLogData": {
+        "required": [
+          "workoutId",
+          "name",
+          "loggedAt",
+          "canAdd",
+          "sameFile"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canAdd": {
+            "type": "boolean"
+          },
+          "sameFile": {
+            "type": "boolean"
+          }
+        }
+      },
       "TrainingChange": {
         "required": [
           "kind",
@@ -20544,6 +22535,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "estimatedLoad": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -20949,6 +22949,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkoutKind"
+              }
+            ]
           }
         }
       },
@@ -21140,17 +23150,27 @@
             "type": "string"
           },
           "username": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "firstName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "lastName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "weight": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
@@ -21159,6 +23179,7 @@
           "height": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -21173,7 +23194,10 @@
             "format": "int32"
           },
           "birthDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           }
         }
@@ -21349,7 +23373,10 @@
             "type": "string"
           },
           "username": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "firstName": {
             "type": "string"
@@ -21360,6 +23387,7 @@
           "weight": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
@@ -21368,6 +23396,7 @@
           "height": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -21382,7 +23411,10 @@
             "format": "int32"
           },
           "birthDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "technicalPoints": {
@@ -21687,6 +23719,21 @@
             ]
           }
         }
+      },
+      "WorkoutKind": {
+        "enum": [
+          "Workout",
+          "Everyday"
+        ],
+        "default": "Workout"
+      },
+      "WorkoutKinds": {
+        "enum": [
+          "Workout",
+          "Everyday",
+          "All",
+          null
+        ]
       },
       "WorkoutRecording": {
         "required": [
@@ -22001,6 +24048,12 @@
     },
     {
       "name": "Programs"
+    },
+    {
+      "name": "Sick days"
+    },
+    {
+      "name": "Injuries"
     },
     {
       "name": "CardioFuel"

@@ -37,17 +37,17 @@ public class GetExpenditure(IUnitOfWork uow, ICurrentUser currentUser) : IUseCas
 
         var inputs = await ExpenditureSync.Load(uow, user, input.Today, ct);
         var latest = inputs.Daily.Count > 0 ? inputs.Daily[^1] : null;
-        var kcal = latest?.Kcal ?? Math.Clamp(inputs.FormulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
 
         return new GetExpenditureOutput(new ExpenditureData(
-            Round(kcal),
+            Round(inputs.LatestKcal),
             (latest?.Quality ?? EstimateQuality.Formula).ToString(),
             latest is null ? Expenditure.NeedsLogging : latest.Reason,
             Round(inputs.FormulaKcal),
-            Weeks(inputs, input.Today, input.Weeks)));
+            Weeks(inputs, input.Today, input.Weeks),
+            inputs.Missing));
     }
 
-    private static int Round(double kcal) => (int)Math.Round(kcal / 10, MidpointRounding.AwayFromZero) * 10;
+    private static int? Round(double? kcal) => kcal is { } k ? (int)Math.Round(k / 10, MidpointRounding.AwayFromZero) * 10 : null;
 
     private static List<ExpenditureWeekData> Weeks(ExpenditureSync.Inputs inputs, DateOnly today, int count)
     {

@@ -1,5 +1,4 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.Body;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Shared.Exceptions;
@@ -7,20 +6,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Users;
 
-public sealed record RegisterUserInput(
-    string Email,
-    string Username,
-    string Password,
-    string FirstName,
-    string LastName,
-    decimal Weight,
-    int Height,
-    int ActiveDays,
-    DateOnly BirthDate
-);
+public sealed record RegisterUserInput(string Email, string Password);
 
 public sealed record RegisterUserOutput(string Token);
 
+/// <summary>Makes an account from an email address and a password; anything else is asked where it's needed.</summary>
 public class RegisterUser(
     IUnitOfWork uow,
     IPasswordHasher passwordHasher,
@@ -38,26 +28,8 @@ public class RegisterUser(
         if (await userRepo.ExistsByEmail(email))
             throw new UserAlreadyExistsException("An account with this email already exists.");
 
-        var hashedPassword = passwordHasher.HashPassword(input.Password);
-
-        var user = User.Create(
-            email.Value,
-            input.Username,
-            hashedPassword,
-            input.FirstName,
-            input.LastName,
-            input.Weight,
-            input.Height,
-            input.ActiveDays,
-            input.BirthDate
-        );
-
+        var user = User.Register(email.Value, passwordHasher.HashPassword(input.Password));
         await userRepo.Save(user);
-
-        // The weight given at signup is the first day of the body log.
-        await uow.Repo<IBodyMeasurementRepository>().Save(BodyMeasurement.Create(
-            user.Id, DateOnly.FromDateTime(DateTime.UtcNow), user.Weight, null, BodyMeasurementSource.Signup));
-
         await uow.Do(ct);
 
         var token = tokenIssuer.Issue(SessionTicket.For(user, persistent: true));

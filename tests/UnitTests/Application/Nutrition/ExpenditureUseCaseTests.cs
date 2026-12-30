@@ -58,6 +58,24 @@ public sealed class ExpenditureUseCaseTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Without_height_and_birth_date_it_says_what_is_missing_and_guesses_nothing()
+    {
+        var user = User.Register("new@example.com", "hash");
+        await UserRepository.Save(user);
+        await Eat(user, 3, 2_500);
+
+        var e = (await Get(user).Execute(new GetExpenditureInput(Today, 12))).Expenditure!;
+
+        Assert.Equal(["weight", "height", "birthDate"], e.Missing);
+        Assert.Null(e.Kcal);
+        Assert.Null(e.FormulaKcal);
+        Assert.All(e.Weeks, w => Assert.Null(w.ExpenditureKcal));
+
+        await Weigh(user, 1, _ => 80m);
+        Assert.Equal(["height", "birthDate"], (await Get(user).Execute(new GetExpenditureInput(Today, 12))).Expenditure!.Missing);
+    }
+
+    [Fact]
     public async Task With_four_weeks_of_data_it_follows_intake_and_trend_and_charts_them_by_week()
     {
         var user = await SeedUser();
@@ -68,7 +86,7 @@ public sealed class ExpenditureUseCaseTests : ApplicationTestBase
 
         Assert.Equal("High", e.Quality);
         Assert.Null(e.Reason);
-        Assert.InRange(e.Kcal, 2_950, 3_150);
+        Assert.InRange(e.Kcal!.Value, 2_950, 3_150);
         Assert.Equal(12, e.Weeks.Count);
         Assert.Equal(new DateOnly(2026, 11, 30), e.Weeks[^1].WeekStart);
         Assert.Equal(2_500, e.Weeks[^1].IntakeKcal);

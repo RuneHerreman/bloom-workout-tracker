@@ -1,30 +1,25 @@
 import { useMemo } from "react";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { getBody, peekBody } from "../../body/api.ts";
-import { getExpenditure, getFoodDays } from "../../food/api.ts";
+import { getExpenditure } from "../../food/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import type { FoodDaySummaryData } from "../../food/types.ts";
 import { weightTrend } from "../../../utils/bodyMath.ts";
+import { foodDays } from "../foodDays.ts";
 import MetricPage from "../metric/MetricPage.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import { loadingModel, signed, type MetricModel } from "../metric/model.ts";
-import { useLoad } from "../metric/useLoad.ts";
+import { retryLoads, useLoad } from "../metric/useLoad.ts";
+import PageHeader from "../../../components/ui/PageHeader.tsx";
+import MissingDetails from "../../body/MissingDetails.tsx";
 import { bucketize, bucketLabel, toMs } from "../range.ts";
 import type { MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, present, rangeProps, toPoints, usePeriod, type Period } from "./shared.ts";
 import {t} from "../../../i18n/index.ts";
 
-/** "All" for food: two years back, in calls of at most 400 days. */
+/** "All" for food: two years back. */
 const ALL_DAYS = 730;
-const CHUNK = 400;
 const HIDDEN = "Hidden";
-
-async function foodDays(from: string, to: string): Promise<FoodDaySummaryData[]> {
-    const total = Math.round((toMs(to) - toMs(from)) / 86_400_000) + 1;
-    const calls: Promise<FoodDaySummaryData[]>[] = [];
-    for (let i = 0; i < total; i += CHUNK) calls.push(getFoodDays(shiftDate(from, i), Math.min(CHUNK, total - i)));
-    return (await Promise.all(calls)).flat();
-}
 
 function useFood(p: Period) {
     const from = p.from ?? shiftDate(p.today, -ALL_DAYS);
@@ -57,7 +52,7 @@ function amountModel(p: Period, r: ReturnType<typeof useFood>, o: {
     return {
         loading: false, error: r.error, bucket: p.bucket, hideValues: o.hide,
         empty: days.length ? null : emptyFood,
-        starts: b.map(x => x.start),
+        starts: b.map(x => x.start), dayRows: true,
         points: toPoints(b.map(x => x.start), { v: b.map(x => x.value) }),
         series: [{ key: "v", label: o.label, kind: "bars", color: o.color }],
         target: lastTarget, fromZero: true,
@@ -133,7 +128,7 @@ export function MacrosMetric({ def }: { def: MetricDef }) {
         return {
             loading: false, error: r.error, bucket: p.bucket,
             empty: days.length ? null : emptyFood,
-            starts,
+            starts, dayRows: true,
             // Stacked in grams, the unit of the headline; the point's readout adds the energy.
             points: toPoints(starts, Object.fromEntries(MACROS.map((m, mi) => [m.key, grams[mi].map(x => x.value)]))),
             series: MACROS.map(m => ({ key: m.key, label: m.label, kind: "bars" as const, color: m.color, stack: "g" })),
@@ -187,19 +182,26 @@ export function ExpenditureMetric({ def }: { def: MetricDef }) {
             starts: b.map(x => x.start),
             points: toPoints(b.map(x => x.start), { v: b.map(x => x.value), ...(hasImported ? { mf: mf.map(x => x.value) } : {}) }),
             series: [{ key: "v", label: t("Expenditure"), kind: "line", color: "var(--chart-1)", area: true }, ...(hasImported ? [{ key: "mf", label: t("MacroFactor"), kind: "line" as const, color: "var(--chart-2)" }] : [])],
-            summary: { label: t("Current estimate"), value: f(data.kcal), unit, diff: first != null && last != null && vals.length > 1 ? { label: t("Difference"), value: hide ? HIDDEN : `${signed(last - first, 0)} kcal`, tone: "neutral" } : null },
+            summary: { label: t("Current estimate"), value: data.kcal == null ? "–" : f(data.kcal), unit: data.kcal == null ? undefined : unit, diff: first != null && last != null && vals.length > 1 ? { label: t("Difference"), value: hide ? HIDDEN : `${signed(last - first, 0)} kcal`, tone: "neutral" } : null },
             pointHeadline: i => ({ value: b[i].value == null ? "–" : f(b[i].value!), unit,
                 diff: hasImported && mf[i].value != null ? { label: t("MacroFactor"), value: `${f(mf[i].value!)}${unit ? ` ${unit}` : ""}`, tone: "neutral" as const } : null }),
             legend: [
                     { label: t("Expenditure"), color: "var(--chart-1)", kind: "line", note: data.quality === "Imported" ? t("Starting from your MacroFactor estimate.") : t("Estimated from what you ate and how your weight trend moved.") },
                     ...(hasImported ? [{ label: t("MacroFactor"), color: "var(--chart-2)", kind: "line" as const, note: t("Its own estimate, for the weeks you imported.") }] : []),
                 ],
-            facts: [{ label: t("Confidence"), value: data.quality === "Imported" ? "From MacroFactor" : data.quality }, { label: t("Formula start"), value: hide ? HIDDEN : `${fmt(data.formulaKcal)} kcal` }],
+            facts: [{ label: t("Confidence"), value: data.quality === "Imported" ? "From MacroFactor" : data.quality }, { label: t("Formula start"), value: data.formulaKcal == null ? "–" : hide ? HIDDEN : `${fmt(data.formulaKcal)} kcal` }],
             rows: [...rows].reverse().filter(w => pick(w) != null).map(w => ({
                 key: w.weekStart, label: bucketLabel(w.weekStart, "Week"), value: `${f(pick(w)!)}${unit ? ` ${unit}` : ""}`,
                 sub: w.intakeKcal != null && !hide ? t("Ate {value} kcal a day", { value: fmt(w.intakeKcal) }) : undefined,
             })),
         };
     }, [data, loading, error, p.bucket, p.from, p.today, hide]);
+    // Nothing to start from yet: ask for it instead of an empty graph.
+    if (data && data.kcal == null && data.missing.length > 0) return (
+        <div className="metric-page">
+            <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
+            <div className="page-body reading metric-body"><MissingDetails missing={data.missing} onSaved={retryLoads} /></div>
+        </div>
+    );
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }

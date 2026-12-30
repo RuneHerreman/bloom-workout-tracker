@@ -20,8 +20,8 @@ public static class CheckIns
     /// This week's check-in for <paramref name="today"/>: created when there is none, worked out again when
     /// <paramref name="refresh"/> and it's still pending, otherwise left as it is. Saved, not committed.
     /// </summary>
-    /// <returns>The check-in and whether it was created now.</returns>
-    internal static async Task<(CheckIn CheckIn, bool Created)> Prepare(
+    /// <returns>The check-in and whether it was created now; no check-in when the profile lacks what a suggestion needs.</returns>
+    internal static async Task<(CheckIn? CheckIn, bool Created)> Prepare(
         IUnitOfWork uow, User user, NutritionGoal goal, DateOnly today, DateTime now, bool refresh, CancellationToken ct)
     {
         var repo = uow.Repo<ICheckInRepository>();
@@ -30,7 +30,7 @@ public static class CheckIns
         if (existing is not null && (!refresh || existing.Status != CheckInStatus.Pending))
             return (existing, false);
 
-        var suggestion = await Suggest(uow, user, goal, today, weekStart, ct);
+        if (await Suggest(uow, user, goal, today, weekStart, ct) is not { } suggestion) return (existing, false);
         if (existing is not null)
         {
             existing.Refresh(suggestion, now);
@@ -43,19 +43,20 @@ public static class CheckIns
         return (created, true);
     }
 
-    private static async Task<CheckInSuggestion> Suggest(
+    private static async Task<CheckInSuggestion?> Suggest(
         IUnitOfWork uow, User user, NutritionGoal goal, DateOnly today, DateOnly weekStart, CancellationToken ct)
     {
         var inputs = await ExpenditureSync.Load(uow, user, today, ct);
+        if (inputs is not { Person: { } person, LatestKcal: { } burned }) return null;
         var targets = await uow.Repo<INutritionTargetsRepository>().ForUser(user.Id, ct);
         var last = await uow.Repo<ICheckInRepository>().LastBefore(user.Id, weekStart, ct);
         // The limit keeps a normal week steady; a goal set or changed since the last check-in moves freely.
         var limitApplies = last is not null && goal.GoalChangedAt <= last.CreatedAt;
 
         return CheckInMath.Suggest(new CheckInInputs(
-            inputs.LatestKcal,
-            inputs.Person.WeightKg,
-            Expenditure.Bmr(inputs.Person),
+            burned,
+            person.WeightKg,
+            Expenditure.Bmr(person),
             goal,
             targets?.On(today)?.Kcal,
             limitApplies));

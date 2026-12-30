@@ -14,6 +14,7 @@ import PageLoader from "./components/general/PageLoader.tsx";
 import NotFoundPage from "./components/general/NotFoundPage.tsx";
 import { PreferencesProvider } from "./context/PreferencesContext.tsx";
 
+const WelcomePage     = lazy(() => import("./features/welcome/WelcomePage.tsx"));
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
 const TemplatePage    = lazy(routeLoaders["/templates"]);
 const ProgramsPage    = lazy(routeLoaders["/programs"]);
@@ -69,6 +70,7 @@ function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
                 <Route path="/reset-password" element={<ResetPasswordPage/>}/>
                 <Route path="/unsubscribe" element={<UnsubscribePage/>}/>
+                <Route path="/welcome" element={<ProtectedRoute><PreferencesProvider><Suspense fallback={<PageLoader fullscreen />}><WelcomePage/></Suspense></PreferencesProvider></ProtectedRoute>}/>
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
@@ -80,7 +82,7 @@ function App() {
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/cardio-fuel" element={<CardioFuelPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
-                    <Route path="/profile/:section?" element={<ProfilePage/>}/>
+                    <Route path="/profile/:section?/:subject?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
                     <Route path="/insights/routes" element={<RouteExplorerPage/>}/>
                     <Route path="/insights/:metric/:id?" element={<MetricRoute/>}/>

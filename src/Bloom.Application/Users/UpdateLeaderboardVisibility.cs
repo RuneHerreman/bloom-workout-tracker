@@ -26,6 +26,7 @@ public class UpdateLeaderboardVisibility(
         if (!user.HasValue)
             throw new UserNotFoundException($"User not found | Id: {userId.Value}");
 
+        LeaderboardName.Ensure(input.ShowOnLeaderboard, user.Value.Username?.Value);
         user.Value.SetLeaderboardVisibility(input.ShowOnLeaderboard);
 
         await userRepo.Save(user.Value);

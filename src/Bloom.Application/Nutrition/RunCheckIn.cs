@@ -28,6 +28,7 @@ public class RunCheckIn(IUnitOfWork uow, ICurrentUser currentUser, TimeProvider 
         var goal = await uow.Repo<INutritionGoalRepository>().ForUser(user.Id, ct)
                    ?? throw new CheckInConflictException("Set a goal first.");
         var (checkIn, _) = await CheckIns.Prepare(uow, user, goal, input.Today, time.GetUtcNow().UtcDateTime, refresh: true, ct);
+        if (checkIn is null) throw new CheckInConflictException("Add your weight, height and date of birth first.");
         await uow.Do(ct);
         return new RunCheckInOutput(checkIn.ToData());
     }

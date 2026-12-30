@@ -3,7 +3,12 @@ using Bloom.Domain.Users;
 namespace Bloom.Application.Nutrition;
 
 /// <summary>Who the reference values are for. <paramref name="Kcal"/> is the day's calorie target, if one is set.</summary>
-public sealed record ReferenceProfile(int Age, Sex? Sex, double? WeightKg, int? Kcal);
+/// <param name="Age">Full years; <see cref="UnknownAge"/> when the birth date isn't known.</param>
+public sealed record ReferenceProfile(int Age, Sex? Sex, double? WeightKg, int? Kcal)
+{
+    /// <summary>An adult to whom none of the values for the young or the old apply.</summary>
+    public const int UnknownAge = 35;
+}
 
 /// <summary>A reference goal (<paramref name="Min"/>) and/or limit (<paramref name="Max"/>) and where each came from.</summary>
 public sealed record ReferenceTarget(decimal? Min, decimal? Max, string Basis);

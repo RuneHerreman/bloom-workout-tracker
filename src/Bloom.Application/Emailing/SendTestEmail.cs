@@ -26,7 +26,7 @@ public class SendTestEmail(IUnitOfWork uow, ICurrentUser currentUser, IEmailSend
         if (!user.HasValue)
             throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
 
-        var name = string.IsNullOrWhiteSpace(user.Value.FirstName) ? user.Value.Username.Value : user.Value.FirstName;
+        var name = user.Value.CallName;
         var message = Template.Render(user.Value.Email.Value, new Dictionary<string, string> { ["name"] = name }, name);
 
         if (!await sender.Send(message, ct))

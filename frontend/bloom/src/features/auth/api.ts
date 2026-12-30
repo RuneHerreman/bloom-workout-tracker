@@ -6,13 +6,15 @@ import { forgetLast, readLast, writeLast } from "../../utils/lastSeen.ts";
 export interface User {
     id: string;
     email: string;
-    username: string;
+    /** Only an email and a password are asked at sign-up: the rest is null (or empty) until someone fills it in. */
+    username: string | null;
     firstName: string;
     lastName: string;
-    weight: number;
-    height: number;
+    weight: number | null;
+    height: number | null;
+    /** 0: no training days picked. */
     activeDays: number;
-    birthDate: string;
+    birthDate: string | null;
     technicalPoints: string | null;
     gear?: string[];
     /** Icons picked for gear items, by name; items without one get an icon guessed from the name. */
@@ -29,14 +31,7 @@ export type Sex = "Male" | "Female";
 
 export interface RegisterUserBody {
     email: string;
-    username: string;
     password: string;
-    firstName: string;
-    lastName: string;
-    weight: number;
-    height: number;
-    activeDays: number;
-    birthDate: string;
 }
 
 export interface LoginUserBody {
@@ -44,16 +39,7 @@ export interface LoginUserBody {
     password: string;
 }
 
-export interface UpdateUserInfoBody {
-    email: string;
-    username: string;
-    firstName: string;
-    lastName: string;
-    weight: number;
-    height: number;
-    activeDays: number;
-    birthDate: string;
-}
+export type UpdateUserInfoBody = Pick<User, "email" | "username" | "firstName" | "lastName" | "weight" | "height" | "activeDays" | "birthDate">;
 
 export interface UpdateUserInfoResponse {
     userId: string;
@@ -100,20 +86,12 @@ export async function unsubscribeFromRecapEmails(token: string): Promise<void> {
     await fetchFromServer<void>("users/recap-emails/unsubscribe", "POST", { token });
 }
 
-export async function register(
-    email: string,
-    password: string,
-    height: number,
-    weight: number,
-    username: string,
-    firstName: string,
-    lastName: string,
-    activeDays: number,
-    birthDate: string
-): Promise<void> {
-    await fetchFromServer<void>("users/register", "POST", {
-        email, password, height, weight, username, firstName, lastName, activeDays, birthDate,
-    });
+/** Makes the account and signs in. */
+export async function register(email: string, password: string): Promise<void> {
+    await fetchFromServer<void>("users/register", "POST", { email, password } satisfies RegisterUserBody);
+    forgetLast();
+    _meCache = null;
+    await offlineCache.clear();
 }
 
 export async function logout(): Promise<void> {
@@ -152,6 +130,12 @@ export function lastUser(): LastUser | undefined {
 export async function updateMe(body: UpdateUserInfoBody): Promise<void> {
     await fetchFromServer<unknown>("users/me", "PUT", body);
     _meCache = null;
+}
+
+/** Changes only these details; the rest of the profile stays as it is. */
+export async function patchMe(changes: Partial<UpdateUserInfoBody>): Promise<void> {
+    const { email, username, firstName, lastName, weight, height, activeDays, birthDate } = await getMe();
+    await updateMe({ email, username, firstName, lastName, weight, height, activeDays, birthDate, ...changes });
 }
 
 export async function deleteMe(): Promise<void> {

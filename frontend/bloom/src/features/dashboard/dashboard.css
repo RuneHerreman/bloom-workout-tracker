@@ -416,3 +416,9 @@
 /* Rings not on Today yet, as chips to add; the picked ones are the ReorderList above. */
 .dash-ring-add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.5rem; }
 .dash-ring-add .dash-settings-hint { margin: 0 0 0 0.25rem; }
+
+/* A new account: one card with what to do first. */
+.ui-card.dash-first { align-items: flex-start; gap: 0.25rem; }
+.dash-first h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); }
+.dash-first p { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.dash-first-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }

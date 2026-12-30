@@ -14,13 +14,13 @@ public sealed record UpdateUserInfoRequest(
 
 public sealed record UpdateUserInfoBody(
     [Required, EmailAddress] string Email,
-    [Required, MinLength(3), MaxLength(128)] string Username,
-    [Required, MinLength(1), MaxLength(100)] string FirstName,
-    [Required, MinLength(1), MaxLength(100)] string LastName,
-    [Range(typeof(decimal), "0.1", "500", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal Weight,
-    [Range(1, 300)] int Height,
+    [MinLength(3), MaxLength(128)] string? Username,
+    [MaxLength(100)] string? FirstName,
+    [MaxLength(100)] string? LastName,
+    [Range(typeof(decimal), "0.1", "500", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? Weight,
+    [Range(1, 300)] int? Height,
     [Range(0, 7)] int ActiveDays,
-    [Required] DateOnly BirthDate
+    DateOnly? BirthDate
 );
 
 public sealed record UpdateUserInfoResponse(Guid UserId);
@@ -35,8 +35,8 @@ public static class UpdateUserInfoController
         var output = await request.UseCase.Execute(new UpdateUserInfoInput(
             request.Body.Email,
             request.Body.Username,
-            request.Body.FirstName,
-            request.Body.LastName,
+            request.Body.FirstName ?? string.Empty,
+            request.Body.LastName ?? string.Empty,
             request.Body.Weight,
             request.Body.Height,
             request.Body.ActiveDays,

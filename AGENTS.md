@@ -121,24 +121,29 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 - GPS files sit inside the exercises JSON and are megabytes each: read workouts through
-  `LoggedWorkoutsWithoutTracks()` (or project the columns you need) unless the file itself is the point.
+  `LoggedWorkoutsWithoutTracks(kinds)` (or project the columns you need) unless the file itself is the point.
+- Every read of logged workouts names its `WorkoutKinds`; `Workout` unless everyday activity should count too **(tested: `LoggedWorkoutReadTests`)**.
 
 ### Decisions
 `docs/adr/` holds decisions that stand. Read them before proposing a feature; `0001`: no live session mode.
 
 ### Feature notes (read the one you need)
 Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
-- `routes-and-zones.md`: GPX/TCX processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.
+- `routes-and-zones.md`: GPX/TCX/FIT processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.
 - `logging.md`: offline outbox and client ids, supersets/circuits (`ExerciseGroup`), bodyweight exercises (total load).
 - `training-load.md`: the Load tab (fitness, fatigue, form, TRIMP) and the `/methods` page.
 - `goals.md`: goals are evaluated on read; reached dates follow the data.
 - `predictions.md`: race times, lift projections and goal dates (Riegel, the trend fit, backtests).
 - `insights.md`: the insight engine (what goes together with performance) and its statistics.
+- `lasting-changes.md`: marking on a graph where a health number moved and stayed there, and its false-alarm rates.
+- `overlays.md`: a second metric behind a graph ("Compare with"), and adding a new metric to it.
 - `experiments.md`: try it yourself, an n-of-1 experiment with randomly assigned sessions (design, not built).
 - `nutrition.md`: food log and the expenditure estimate.
 - `hybrid-plans.md`: cardio days in plans, the +10% cap, races as plan end and goal, carb loading.
 - `readiness.md`: HRV, resting heart rate and sleep against a personal baseline; the check-in and suggested weights.
-- `auth-and-integrations.md`: signing in, password resets and rate limits, personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),
+- `sick-days.md`: sick periods: baselines, streaks, picking a program up again, the line above graphs.
+- `injuries.md`: injuries: the exercises to avoid, flags and swaps, what they're left out of.
+- `auth-and-integrations.md`: signing up and in, password resets and rate limits, personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),
   adding a health data source.
 
 ## Feature toggles **(tested)**
@@ -153,7 +158,7 @@ for partial updates) and come in kinds:
 
 Rules: **off = hidden + no background work** (jobs, imports and emails check the setting too), and **off never deletes
 data**; turning it back on shows everything again. A page whose module is off shows `ModuleOffPage`.
-In the frontend use `useFeature(module)` / `usePreferences()`; add the setting to `features/settings/registry.ts`
+In the frontend use `useFeature(module)` / `usePreferences()`; add the setting to `features/settings/registry.ts`, its place to `subjects.ts` (one page per subject; `settingPath(key)` links to it)
 (with `available: false` until the feature exists) and to `defaults.ts`.
 Enforced by: `UserPreferencesTests` (every setting has a default and `Apply` honours it), `registry.test.ts` (every
 setting has exactly one settings entry; the agreed defaults), and the `phone-all-off` / `desktop-all-off` e2e projects

@@ -97,7 +97,7 @@ public static class SessionPlanner
         number = 0;
         if (program.StartDate is not { } start || program.Weeks.Count == 0) return null;
         static DateOnly Monday(DateOnly d) => d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
-        var passed = (Monday(date).DayNumber - Monday(start).DayNumber) / 7;
+        var passed = (Monday(date).DayNumber - Monday(start).DayNumber) / 7 - program.Shifts.Where(s => s.From <= date).Sum(s => s.Weeks);
         if (date < Monday(start) || (!program.Repeats && passed >= program.Weeks.Count)) return null;
         var index = passed % program.Weeks.Count;
         number = index + 1;

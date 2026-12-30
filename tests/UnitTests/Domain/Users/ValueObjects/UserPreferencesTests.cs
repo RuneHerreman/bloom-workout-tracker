@@ -14,7 +14,7 @@ public sealed class UserPreferencesTests
         var d = UserPreferences.Default;
 
         Assert.True(d.CardioModule && d.HealthDataModule && d.NutritionModule && d.TrainingScienceModule
-                    && d.GoalsModule && d.ProgressPhotosModule && d.LeaderboardModule);
+                    && d.GoalsModule && d.ProgressPhotosModule && d.LeaderboardModule && d.EverydayActivityModule && d.SickDaysModule);
         Assert.True(d.Insights && d.Predictions && d.PrCelebrations && d.ReadinessCard && d.LastSessionPlaceholders);
         Assert.Empty(d.MutedInsightTopics);
         Assert.True(d.QuickLog && d.VoiceInput && d.RecentFoodsFirst && d.DetailedNutrients);
@@ -31,6 +31,7 @@ public sealed class UserPreferencesTests
         Assert.True(d.Vo2MaxEstimate);
         Assert.Equal(RecoverySpeed.Normal, d.RecoverySpeed);
         Assert.True(d.SleepTiming);
+        Assert.True(d.LastingChanges);
 
         // The opt-in ones.
         Assert.False(d.UnusualNights);
@@ -40,10 +41,12 @@ public sealed class UserPreferencesTests
         Assert.False(d.YearInReviewEmail);
         Assert.False(d.CheckInEmail);
         Assert.Equal(PromptFrequency.Never, d.ReadinessCheckIn);
+        Assert.False(d.AskAboutSickDays);
         Assert.False(d.AdjustedWeightSuggestions);
         Assert.False(d.FillHeartRateGaps);
         Assert.False(d.SetHeartRate);
         Assert.False(d.PeerComparison);
+        Assert.False(d.EverydayInLogbook);
         Assert.Equal((6, 23), (d.FoodTimelineFrom, d.FoodTimelineTo));
     }
 
@@ -187,10 +190,10 @@ public sealed class UserPreferencesTests
         {
             bool b => !b,
             PromptFrequency f => f == PromptFrequency.Never ? PromptFrequency.Always : PromptFrequency.Never,
-            string when name == nameof(UserPreferences.FoodCountry) => "en:france",
             int meals when name == nameof(UserPreferences.MealsPerDay) => meals + 4,
             int water when name == nameof(UserPreferences.WaterGoalMl) => water + 500,
             int hour => name == nameof(UserPreferences.FoodTimelineFrom) ? hour + 1 : hour - 1,
+            IReadOnlyList<string> => new List<string> { "en:france" },
             IReadOnlySet<InsightTopic> => new List<InsightTopic> { InsightTopic.Sleep },
             IReadOnlySet<DashboardCard> or IReadOnlyList<DashboardCard> => new List<DashboardCard> { DashboardCard.Steps },
             IReadOnlyList<DashboardRing> => new List<DashboardRing> { DashboardRing.Protein },

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using Bloom.Domain.Nutrition;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;
 
@@ -26,7 +27,7 @@ public sealed record DashboardPatch(
     DashboardTodayStyle? TodayStyle = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ModulePatch(bool? Cardio = null, bool? HealthData = null, bool? Nutrition = null, bool? TrainingScience = null, bool? Goals = null, bool? ProgressPhotos = null, bool? Leaderboard = null, bool? Programs = null);
+public sealed record ModulePatch(bool? Cardio = null, bool? HealthData = null, bool? Nutrition = null, bool? TrainingScience = null, bool? Goals = null, bool? ProgressPhotos = null, bool? Leaderboard = null, bool? Programs = null, bool? EverydayActivity = null, bool? SickDays = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FeedbackPatch(
@@ -52,6 +53,7 @@ public sealed record FeedbackPatch(
     RecoverySpeed? RecoverySpeed = null,
     bool? SleepTiming = null,
     bool? UnusualNights = null,
+    bool? LastingChanges = null,
     bool? ReadinessSwaps = null,
     bool? PeerComparison = null,
     bool? TemplateWeightSuggestions = null,
@@ -60,20 +62,22 @@ public sealed record FeedbackPatch(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(
     PromptFrequency? SessionRpe = null,
-    PromptFrequency? ReadinessCheckIn = null);
+    PromptFrequency? ReadinessCheckIn = null,
+    bool? AskAboutSickDays = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record LoggingAidPatch(
     bool? QuickLog = null,
     bool? TrackDistance = null,
     bool? VoiceInput = null,
+    bool? EverydayInLogbook = null,
     bool? RecentFoodsFirst = null,
     bool? DescribeMeal = null,
     bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
     [property: Range(0, 23)] int? FoodTimelineTo = null,
     [property: Range(0, 6)] int? MealsPerDay = null,
-    [property: MaxLength(40)] string? FoodCountry = null,
+    [property: MaxLength(FoodRegions.MaxPicked)] IReadOnlyList<string>? FoodCountries = null,
     bool? WaterTracking = null,
     [property: Range(500, 6000)] int? WaterGoalMl = null,
     LoadStyle? LoadStyle = null,

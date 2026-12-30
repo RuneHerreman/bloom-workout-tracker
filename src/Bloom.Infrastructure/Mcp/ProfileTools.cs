@@ -14,7 +14,7 @@ namespace Bloom.Infrastructure.Mcp;
 public sealed class ProfileTools
 {
     [McpServerTool(Name = "get_profile", ReadOnly = true), Description(
-        "The user's profile: name, username, weight (kg), height (cm), active days per week, birth date, sex, technique notes and whether they show on the leaderboard.")]
+        "The user's profile: name, username, weight (kg), height (cm), active days per week, birth date, sex, technique notes and whether they show on the leaderboard. What the user never filled in is null (or empty).")]
     public static async Task<UserData> Profile(IUseCase<GetCurrentUserInput, GetCurrentUserOutput> me, CancellationToken ct) =>
         (await me.Execute(new GetCurrentUserInput(), ct)).User;
 

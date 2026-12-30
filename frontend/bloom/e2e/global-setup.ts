@@ -18,10 +18,14 @@ export default async function globalSetup() {
     const off = await request.newContext({ baseURL: `${API_URL}/api/` });
     if (!(await off.post("users/login", { data: allOffUser })).ok()) {
         const res = await off.post("users/register", {
-            data: { ...allOffUser, username: "e2e-all-off", firstName: "All", lastName: "Off",
-                weight: 70, height: 175, activeDays: 3, birthDate: "1995-01-01" },
+            data: allOffUser,
         });
         if (!res.ok()) throw new Error(`E2E register (all-off user) failed: ${res.status()} ${await res.text()}`);
+        const details = await off.put("users/me", {
+            data: { email: allOffUser.email, username: "e2e-all-off", firstName: "All", lastName: "Off",
+                weight: 70, height: 175, activeDays: 3, birthDate: "1995-01-01" },
+        });
+        if (!details.ok()) throw new Error(`E2E details (all-off user) failed: ${details.status()} ${await details.text()}`);
     }
     const res = await off.patch("users/me/preferences", { data: everythingOff() });
     if (!res.ok()) throw new Error(`E2E turning everything off failed: ${res.status()} ${await res.text()}`);

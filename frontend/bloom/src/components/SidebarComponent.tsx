@@ -47,7 +47,7 @@ function SidebarComponent() {
             <div className="sidebar-user">
                 <NavLink to="/profile" className={navClass} title={t("Profile and settings")} onPointerEnter={() => prefetchRoute("/profile")} onFocus={() => prefetchRoute("/profile")}>
                     <UserRound size={14} aria-hidden />
-                    <span className="sidebar-username">{user?.username ?? <Skeleton width="6rem" height="0.75rem" />}</span>
+                    <span className="sidebar-username">{user ? user.username || t("Profile") : <Skeleton width="6rem" height="0.75rem" />}</span>
                 </NavLink>
                 <div className="sidebar-user-actions">
                     <button type="button" className="sidebar-theme-toggle" onClick={toggle} aria-label={dark ? t("Switch to light mode") : t("Switch to dark mode")} title={dark ? t("Light mode") : t("Dark mode")}>

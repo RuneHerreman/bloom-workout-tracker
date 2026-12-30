@@ -11,13 +11,13 @@ import DatePicker from "../../components/ui/DatePicker.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface BodySectionProps {
-    weight: number;
-    height: number;
+    weight: number | null;
+    height: number | null;
     birthDate: string;
     sex: Sex | "";
     activeDays: number;
     lastWeighIn: BodyEntry | null;
-    setHeight: (v: number) => void;
+    setHeight: (v: number | null) => void;
     setBirthDate: (v: string) => void;
     setSex: (v: Sex | "") => void;
     setActiveDays: (v: number) => void;
@@ -42,12 +42,12 @@ function BodySection({
             <FieldGrid>
                 <Field long label={t("Weight")} hint={lastWeighIn ? (lastWeighIn.date === localToday() ? t("Logged today") : t("Logged {value}", { value: formatEntryDate(lastWeighIn.date) })) : undefined}>
                     <div className="profile-weight">
-                        <span className="profile-weight-value"><Num value={weight.toLocaleString("en-GB", { maximumFractionDigits: 2 })} unit="kg" /></span>
+                        {weight != null && <span className="profile-weight-value"><Num value={weight.toLocaleString("en-GB", { maximumFractionDigits: 2 })} unit="kg" /></span>}
                         <LogWeightButton onLogged={handleLogged} />
                     </div>
                 </Field>
-                <Field label={t("Height")}><Input type="number" inputMode="numeric" value={height} min={1} max={300} suffix="cm" onChange={e => setHeight(Number(e.target.value))} /></Field>
-                <Field label={t("Date of birth")}><DatePicker value={birthDate} max={localToday()} onChange={setBirthDate} /></Field>
+                <Field label={t("Height")}><Input type="number" inputMode="numeric" value={height ?? ""} min={1} max={300} suffix="cm" onChange={e => setHeight(Number(e.target.value) || null)} /></Field>
+                <Field label={t("Date of birth")}><DatePicker birth value={birthDate} max={localToday()} onChange={setBirthDate} /></Field>
                 <Field label={t("Sex")} info={t("Used in the calorie formula and for heart-rate zones.")}>
                     <Segmented label={t("Sex")} fill value={sex || "unset"} onChange={v => setSex(v === "unset" ? "" : v)} options={SEXES} />
                 </Field>

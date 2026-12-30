@@ -23,6 +23,13 @@ export function DarkModeProvider({ children }: { children: ReactNode }) {
         return () => media.removeEventListener("change", follow);
     }, []);
 
+    // The home page is light only: leaving the pages under this puts it back.
+    useEffect(() => {
+        const root = document.documentElement.classList;
+        root.toggle("dark", dark);
+        return () => root.remove("dark");
+    }, [dark]);
+
     function toggle() {
         setDark(d => {
             const next = !d;

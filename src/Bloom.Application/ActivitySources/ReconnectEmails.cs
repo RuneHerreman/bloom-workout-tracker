@@ -62,7 +62,7 @@ public class ReconnectEmails(
             return;
         }
 
-        var name = string.IsNullOrWhiteSpace(user.FirstName) ? user.Username.Value : user.FirstName;
+        var name = user.CallName;
         var message = Translated.GetValueOrDefault(user.Language ?? "en", English).Render(user.Email.Value, new Dictionary<string, string>
         {
             ["name"] = name,

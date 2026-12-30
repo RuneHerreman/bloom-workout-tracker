@@ -15,7 +15,7 @@ internal static class StepTargets
         if (!found.HasValue) return _ => null;
         var user = found.Value;
         var on = user.Preferences;
-        if (!on.StepAdjustedTargets || !on.HealthDataModule || !on.ExpenditureEstimate) return _ => null;
+        if (!on.StepAdjustedTargets || !on.HealthDataModule || !on.ExpenditureEstimate || user.Weight is not { } weight) return _ => null;
 
         var activity = await uow.Repo<IDailyActivityRepository>().ForUser(userId, from.AddDays(-Expenditure.StepWindowDays), to, ct);
         // Several sources can report the same day; the highest count is the one that missed the least.
@@ -25,6 +25,6 @@ internal static class StepTargets
         return date => Expenditure.StepModifier(
             steps.TryGetValue(date, out var count) ? count : null,
             steps.Where(s => s.Key < date && s.Key >= date.AddDays(-Expenditure.StepWindowDays)).Select(s => s.Value),
-            (double)user.Weight);
+            (double)weight);
     }
 }

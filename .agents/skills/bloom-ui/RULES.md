@@ -56,10 +56,10 @@ Every word has to earn its place. Before adding one, ask what breaks without it.
 | Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
 | Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`; `FieldGrid` for rows of fields |
 | A date, a time of day, a length | `DatePicker`, `TimePicker`, `LengthPicker`; never a bare number box |
-| A choice | list: `Select`; 2–5 side by side: `Segmented`; filters: `Chip`; one tap adds: `AddChip` |
-| A setting | `SettingRow` with `Switch`, `Select` or `Button`; one that depends on another uses `needs` in the registry |
+| A choice | list: `Select`; 2–5 side by side: `Segmented` (`tabs` when each shows another view, never a tray of your own); a few with longer words: `ChoiceList`; filters: `Chip`; one tap adds: `AddChip` |
+| A setting | `SettingRow` with `Switch`, `Select` or `Button`; one that depends on another uses `needs` in the registry; several of a list: a row with a `FilterMenu setting` ("5 of 7"), never chips. Its page and heading: `settings/subjects.ts`, one card per page |
 | Any popup, its foot | `Sheet`, `SheetActions` |
-| Actions under ⋯, filters above a list | `Menu`; `Toolbar` + `SearchField` + `FilterMenu` |
+| Actions under ⋯, filters above a list | `Menu`; `Toolbar` + `SearchField` + `FilterMenu`; more than one filter in a narrow list: `FiltersMenu` (one button, a section each) |
 | A white box, a quiet box | `Card` / `.ui-card`, `.ui-panel` |
 | Titles | `PageHeader`, `SectionHeader` + `MoreLink`, `CardHeader` |
 | Numbers in a card, tiles in a grid | `StatGrid`, `MetricTile` in `TileGrid` |
@@ -87,7 +87,7 @@ A kit part imports its own stylesheet, so it never depends on which page was ope
 - Fields and trays side by side have one height (`--field-height`, `--tray`, `--tray-sm`).
 
 ## 8. Popups
-- `Sheet`: a popover at its anchor above 48rem, a bottom sheet below, portalled to `body`, Escape and an outside click close it.
+- `Sheet`: a popover on its anchor's left edge (the right edge when it doesn't fit or would leave its card, `popoverLeft`) above 48rem, a bottom sheet below, portalled to `body`, Escape and an outside click close it.
 - On a phone it runs edge to edge, rounded on top. Its bar drags up to full screen and down to close (`useSheetDrag`); a sheet that is
   always full screen has no bar. Always a title, and × on the right.
 - A dialog with its own width sets `--panel-width`, never `width`.
@@ -110,4 +110,5 @@ A kit part imports its own stylesheet, so it never depends on which page was ope
 - Desktop-first, `max-width` queries, only the breakpoints in `breakpoints.ts`. Grids inside cards use container queries.
 - A small or optional thing lives inline or as a tile in an existing card, never as its own section. Secondary actions go in the ⋯ `Menu`.
 - Nothing scrolls sideways at 320; wide content goes in an `overflow-x: auto` wrapper.
+- Too many options for a tray: keep their padding and let it scroll (`.tray-scroll` inside the tray, with `useScrollFade`). Its content is masked at the edge; never lay a gradient over it.
 - A page whose header looks different is a bug, not a style choice.

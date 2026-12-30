@@ -84,4 +84,12 @@ public sealed class AutomaticHeartRateTests
     [InlineData(170)]
     public void An_implausible_resting_heart_rate_is_left_out(int resting) =>
         Assert.Null(AutomaticHeartRate.From([], 36, resting).RestingHr);
+
+    [Fact]
+    public void Without_an_age_it_estimates_for_30_and_says_so()
+    {
+        var a = AutomaticHeartRate.From([], null, null);
+
+        Assert.Equal((187, MaxHrSource.Unknown), (a.MaxHr, a.Source));
+    }
 }

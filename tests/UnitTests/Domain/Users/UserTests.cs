@@ -12,7 +12,7 @@ public sealed class UserTests
         User user = User.Create("user@example.com", "alice", "hashed-password", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
 
         Assert.Equal("user@example.com", user.Email.Value);
-        Assert.Equal("alice", user.Username.Value);
+        Assert.Equal("alice", user.Username?.Value);
         Assert.Equal("hashed-password", user.HashedPassword.Value);
         Assert.Equal("Alice", user.FirstName);
         Assert.Equal("Smith", user.LastName);
@@ -43,22 +43,47 @@ public sealed class UserTests
         Assert.Equal("new-hash", user.HashedPassword.Value);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Create_WithEmptyFirstName_ShouldThrow(string firstName)
+    [Fact]
+    public void Register_takes_an_email_and_a_password_and_leaves_the_rest_unknown()
     {
-        Assert.Throws<ArgumentException>(
-            () => User.Create("user@example.com", "alice", "hashed-password", firstName, "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1)));
+        var user = User.Register("user@example.com", "hashed-password");
+
+        Assert.Equal("user@example.com", user.Email.Value);
+        Assert.Null(user.Username);
+        Assert.Null(user.Weight);
+        Assert.Null(user.Height);
+        Assert.Null(user.BirthDate);
+        Assert.Null(user.AgeOn(new DateOnly(2026, 6, 1)));
+        Assert.Equal(0, user.ActiveDays);
+        Assert.False(user.ShowOnLeaderboard);
+        Assert.IsType<UserRegistered>(Assert.Single(user.DomainEvents));
+    }
+
+    [Fact]
+    public void AgeOn_counts_full_years()
+    {
+        var user = User.Create("user@example.com", null, "hashed-password", "", "", null, null, 0, new DateOnly(1990, 6, 2));
+
+        Assert.Equal(35, user.AgeOn(new DateOnly(2026, 6, 1)));
+        Assert.Equal(36, user.AgeOn(new DateOnly(2026, 6, 2)));
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Create_WithEmptyLastName_ShouldThrow(string lastName)
+    [InlineData("Alice", "alice1", "Alice")]
+    [InlineData(" ", "alice1", "alice1")]
+    [InlineData("", null, "")]
+    public void CallName_is_the_first_name_else_the_username_else_nothing(string firstName, string? username, string expected) =>
+        Assert.Equal(expected, User.Create("user@example.com", username, "hashed-password", firstName, "", null, null, 0, null).CallName);
+
+    [Fact]
+    public void The_leaderboard_needs_a_username_and_keeps_needing_it()
     {
-        Assert.Throws<ArgumentException>(
-            () => User.Create("user@example.com", "alice", "hashed-password", "Alice", lastName, 72.5m, 180, 4, new DateOnly(1990, 1, 1)));
+        var user = User.Register("user@example.com", "hashed-password");
+        Assert.Throws<ArgumentException>(() => user.SetLeaderboardVisibility(true));
+
+        var named = User.Create("user@example.com", "alice", "hashed-password", "", "", null, null, 0, null);
+        named.SetLeaderboardVisibility(true);
+        Assert.Throws<ArgumentException>(() => named.UpdateInfo("user@example.com", null, "", "", null, null, 0, null));
     }
 
     [Theory]
@@ -97,7 +122,7 @@ public sealed class UserTests
         user.UpdateInfo("new@example.com", "alice2", "Alicia", "Jones", 75m, 181, 5, new DateOnly(1990, 1, 1));
 
         Assert.Equal("new@example.com", user.Email.Value);
-        Assert.Equal("alice2", user.Username.Value);
+        Assert.Equal("alice2", user.Username?.Value);
         Assert.Equal("Alicia", user.FirstName);
         Assert.Equal("Jones", user.LastName);
         Assert.Equal(75m, user.Weight);
@@ -117,11 +142,11 @@ public sealed class UserTests
     }
 
     [Fact]
-    public void Create_ShouldShowOnLeaderboardByDefault()
+    public void Create_ShouldStayOffTheLeaderboardUntilAsked()
     {
         User user = User.Create("user@example.com", "alice", "hashed-password", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
 
-        Assert.True(user.ShowOnLeaderboard);
+        Assert.False(user.ShowOnLeaderboard);
     }
 
     [Fact]
@@ -130,9 +155,9 @@ public sealed class UserTests
         User user = User.Create("user@example.com", "alice", "hashed-password", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         user.ClearDomainEvents();
 
-        user.SetLeaderboardVisibility(false);
+        user.SetLeaderboardVisibility(true);
 
-        Assert.False(user.ShowOnLeaderboard);
+        Assert.True(user.ShowOnLeaderboard);
         Assert.IsType<UserUpdated>(Assert.Single(user.DomainEvents));
     }
 
@@ -142,9 +167,9 @@ public sealed class UserTests
         User user = User.Create("user@example.com", "alice", "hashed-password", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         user.ClearDomainEvents();
 
-        user.SetLeaderboardVisibility(true);
+        user.SetLeaderboardVisibility(false);
 
-        Assert.True(user.ShowOnLeaderboard);
+        Assert.False(user.ShowOnLeaderboard);
         Assert.Empty(user.DomainEvents);
     }
 }

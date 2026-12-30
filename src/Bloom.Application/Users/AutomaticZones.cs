@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Health;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
@@ -21,8 +22,8 @@ public static class AutomaticZones
 
     public static async Task<AutomaticHeartRate> Figures(IUnitOfWork uow, User user, DateOnly today, CancellationToken ct)
     {
-        var peaks = await uow.Repo<IActivityRouteRepository>().HeartRatePeaks(user.Id, ct);
-        return AutomaticHeartRate.From(peaks, AgeOn(user.BirthDate, today), await TypicalRestingHr(uow, user.Id, today, ct));
+        var peaks = await uow.Repo<IActivityRouteRepository>().HeartRatePeaks(user.Id, WorkoutKinds.Workout, ct);
+        return AutomaticHeartRate.From(peaks, user.AgeOn(today), await TypicalRestingHr(uow, user.Id, today, ct));
     }
 
     public static async Task<int?> TypicalRestingHr(IUnitOfWork uow, UserId userId, DateOnly today, CancellationToken ct)
@@ -33,11 +34,5 @@ public static class AutomaticZones
             .Order()
             .ToList();
         return readings.Count == 0 ? null : readings[readings.Count / 2];
-    }
-
-    private static int AgeOn(DateOnly birth, DateOnly today)
-    {
-        var age = today.Year - birth.Year;
-        return birth.AddYears(age) > today ? age - 1 : age;
     }
 }

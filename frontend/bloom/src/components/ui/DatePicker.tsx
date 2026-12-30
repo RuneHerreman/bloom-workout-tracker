@@ -28,17 +28,20 @@ interface CalendarProps {
     max?: string;
     /** A day stands for its week: the seven days from `value` (a Monday) are shown as picked. */
     week?: boolean;
+    /** A date of birth: without one yet it starts at the years, a generation back, and doesn't offer today. */
+    birth?: boolean;
 }
 
 /**
  * A month of days to pick from, with the month and year a click away (the heading zooms out to months, then years).
  * Keyboard: arrows move a day or a week, PageUp/PageDown a month (with Shift a year), Home/End the week, Enter picks.
  */
-export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
+export function Calendar({ value, onPick, min, max, week, birth }: CalendarProps) {
     const today = todayIso();
-    const start = valid(value) ? value : valid(max) && today > max ? max : valid(min) && today < min ? min : today;
+    const unborn = !!birth && !valid(value);
+    const start = valid(value) ? value : unborn ? addMonths(today, -30 * 12) : valid(max) && today > max ? max : valid(min) && today < min ? min : today;
     const [focus, setFocus] = useState(start);
-    const [view, setView] = useState<"days" | "months" | "years">("days");
+    const [view, setView] = useState<"days" | "months" | "years">(unborn ? "years" : "days");
     const grid = useRef<HTMLDivElement>(null);
     const { y, m } = parts(focus);
     // The week under the pointer, by its Monday: it lights up whole, as a click picks all of it.
@@ -122,7 +125,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
                     {Array.from({ length: 12 }, (_, i) => yearsFrom + i).map(year => {
                         const off = (valid(min) && `${year}-12-31` < min) || (valid(max) && `${year}-01-01` > max);
                         return (
-                            <button key={year} type="button" className={`ui-cal-cell${year === y ? " picked" : ""}`} disabled={!!off}
+                            <button key={year} type="button" className={`ui-cal-cell${year === y && !unborn ? " picked" : ""}`} disabled={!!off}
                                 onClick={() => { move(addMonths(focus, (year - y) * 12)); setView("months"); }}><span className="ui-label">{year}</span></button>
                         );
                     })}
@@ -133,7 +136,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
 }
 
 /** The calendar in the kit's popup (a bottom sheet on a narrow screen), hanging from `anchor`. With Today and, when it may be empty, Clear. */
-export function DateSheet({ anchor, title, value, onPick, onClose, min, max, week, clearable }: CalendarProps & {
+export function DateSheet({ anchor, title, value, onPick, onClose, min, max, week, birth, clearable }: CalendarProps & {
     anchor: RefObject<HTMLElement | null>;
     title: string;
     onClose: () => void;
@@ -141,10 +144,10 @@ export function DateSheet({ anchor, title, value, onPick, onClose, min, max, wee
     clearable?: boolean;
 }) {
     const today = todayIso();
-    const todayOk = !(valid(min) && today < min) && !(valid(max) && today > max);
+    const todayOk = !birth && !(valid(min) && today < min) && !(valid(max) && today > max);
     return (
         <Sheet title={title} anchor={anchor} onClose={onClose} width={17.5} menu>
-            <Calendar value={value} min={min} max={max} week={week} onPick={d => { onPick(d); onClose(); }} />
+            <Calendar value={value} min={min} max={max} week={week} birth={birth} onPick={d => { onPick(d); onClose(); }} />
             <div className="ui-cal-foot">
                 {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}><span className="ui-label">{t("Clear")}</span></button> : <span />}
                 {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}><span className="ui-label">{t("Today")}</span></button>}
@@ -160,6 +163,8 @@ interface DatePickerProps {
     max?: string;
     /** It can't be left empty (no Clear). */
     required?: boolean;
+    /** It's a date of birth. */
+    birth?: boolean;
     disabled?: boolean;
     size?: "sm";
     /** No box of its own: a date styled by what's around it (the log's inline date). */
@@ -176,7 +181,7 @@ interface DatePickerProps {
  * On a touch screen it's the native date input (the phone's wheel). `value` is yyyy-MM-dd or "".
  */
 const DatePicker = forwardRef<HTMLButtonElement | HTMLInputElement, DatePickerProps>(function DatePicker(
-    { value, onChange, min, max, required, disabled, size, bare, placeholder = t("Pick a date"), className, id, ...aria }, ref) {
+    { value, onChange, min, max, required, birth, disabled, size, bare, placeholder = t("Pick a date"), className, id, ...aria }, ref) {
     const field = useField();
     const [native] = useState(nativeDatePicker);
     const [open, setOpen] = useState(false);
@@ -203,7 +208,7 @@ const DatePicker = forwardRef<HTMLButtonElement | HTMLInputElement, DatePickerPr
                 <span className={valid(value) ? "ui-date-value" : "ui-date-value empty"}>{valid(value) ? formatDate(value) : placeholder}</span>
             </button>
             {open && (
-                <DateSheet anchor={button} title={label} value={valid(value) ? value : null} min={min} max={max} clearable={!required}
+                <DateSheet anchor={button} title={label} value={valid(value) ? value : null} min={min} max={max} birth={birth} clearable={!required}
                     onPick={d => { if (d !== value) onChange(d); }} onClose={() => { setOpen(false); button.current?.focus(); }} />
             )}
         </>

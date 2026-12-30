@@ -55,14 +55,7 @@ public class PasswordResetApiTests(PostgresFixture db)
     private static object NewUser(string email) => new
     {
         email,
-        username = "resetter",
         password = "old-password",
-        firstName = "Rita",
-        lastName = "Reset",
-        weight = 70,
-        height = 170,
-        activeDays = 3,
-        birthDate = "1990-01-01"
     };
 
     private static Task<HttpResponseMessage> Login(HttpClient client, string email, string password) =>

@@ -13,3 +13,6 @@
 .log-weight-note { color: var(--ink-muted); }
 .log-weight-error { color: var(--danger-text); }
 
+/* Details a page needs before it can work anything out (MissingDetails). */
+.ui-card.missing-details { gap: 1rem; }
+.missing-details > .ui-btn { align-self: flex-start; }

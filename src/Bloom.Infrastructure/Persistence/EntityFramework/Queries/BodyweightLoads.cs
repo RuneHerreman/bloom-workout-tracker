@@ -38,10 +38,10 @@ internal sealed class BodyweightLoads
             profiles.ToDictionary(u => u.Id, u => LocalDays.Zone(u.TimeZone)));
     }
 
-    /// <summary>Null when the exercise isn't a bodyweight exercise.</summary>
+    /// <summary>Null when the exercise isn't a bodyweight exercise. Until a body weight is known only the added weight counts.</summary>
     public decimal? Kg(Guid userId, Guid exerciseId, DateTime loggedAt, WeightData? weight) =>
         weight is not null && _shares.TryGetValue(exerciseId, out var share) && _bodyWeights.TryGetValue(userId, out var history)
-            ? decimal.Round(TotalLoad.Kg(weight.Value, weight.Unit, share, history.On(LocalDays.Of(loggedAt, _zones.GetValueOrDefault(userId, TimeZoneInfo.Utc)))), 2)
+            ? decimal.Round(TotalLoad.Kg(weight.Value, weight.Unit, share, history.On(LocalDays.Of(loggedAt, _zones.GetValueOrDefault(userId, TimeZoneInfo.Utc))) ?? 0), 2)
             : null;
 
     public static async Task<IReadOnlyList<LoggedWorkoutData>> Fill(QueryDbContext context, IReadOnlyList<LoggedWorkoutData> workouts, CancellationToken ct)
