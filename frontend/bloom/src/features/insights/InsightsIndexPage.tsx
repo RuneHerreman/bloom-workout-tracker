@@ -21,7 +21,7 @@ import { getHeartRateDay, type GetHeartRateDayOutput } from "../health/api.ts";
 import { getZones } from "../zones/api.ts";
 import { zoneColourVar, ZONE_NAMES } from "../zones/zones.ts";
 import { dayLabel } from "./pages/shared.ts";
-import { METRICS, SECTIONS, metricPath, type MetricDef } from "./metrics.ts";
+import { METRICS, SECTIONS, metricPath, strengthPath, type MetricDef } from "./metrics.ts";
 import { useOverview, type Overview } from "./useOverview.ts";
 import type { OverviewFoodDay } from "./api.ts";
 import { sleepParts } from "./sleepStats.ts";
@@ -39,10 +39,10 @@ const hm = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 
 
 /** The period each tile shows while it loads: the one it has when there is data, so only the chart and number arrive. */
 const LOADING_PERIOD: Record<string, string> = {
-    lifts: t("Est. 1RM, 6 months"), workouts: t("Last 8 weeks"), volume: t("Last 8 weeks"), muscles: t("Sets a week, 4 weeks"), effort: t("Avg RIR, 8 weeks"),
+    exercises: t("Est. 1RM, 6 months"), workouts: t("Last 8 weeks"), volume: t("Last 8 weeks"), muscles: t("Sets a week, 4 weeks"), effort: t("Avg RIR, 8 weeks"),
     load: t("Fitness, 8 weeks"), weight: t("Last 30 days"), "body-fat": t("Last readings"), calories: t("Last 7 days"), protein: t("Last 7 days"),
     macros: t("Avg, last 7 days"), "protein-per-kg": t("Last 7 days"), expenditure: t("Last 8 weeks"), "energy-balance": t("Per day, 8 weeks"), sleep: t("Last 7 nights"),
-    hrv: t("Last 7 days"), "resting-hr": t("Last 7 days"), "heart-rate": t("Today"), "vo2-max": t("Last 90 days"), spo2: t("Last 7 days"), "respiratory-rate": t("Last 7 days"), steps: t("Last 7 days"), cardio: t("Distance, 8 weeks"), routes: t("Every GPS track"), gear: t("Shoes, bike, belt"),
+    hrv: t("Last 7 days"), "resting-hr": t("Last 7 days"), "heart-rate": t("Today"), "vo2-max": t("Last 90 days"), spo2: t("Last 7 days"), "respiratory-rate": t("Last 7 days"), steps: t("Last 7 days"), "active-minutes": t("Last 7 days"), cardio: t("Distance, 8 weeks"), routes: t("Every GPS track"), gear: t("Shoes, bike, belt"),
     "best-efforts": t("From your GPS activities"),
 };
 
@@ -73,10 +73,10 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: E
     const trendKg = body.trendKg;
     const last = (vs: (number | null)[]) => vs.filter((v): v is number => v != null).at(-1);
     switch (m.key) {
-        case "lifts": {
+        case "exercises": {
             const top = training.lift;
             return top
-                ? { title: top.name, period: t("Est. 1RM, 6 months"), to: metricPath("lifts", top.exerciseId), chart: <Sparkline values={top.spark} color="var(--chart-1)" />, value: one(top.currentE1rmKg, 1), unit: "kg" }
+                ? { title: top.name, period: t("Est. 1RM, 6 months"), to: strengthPath(top.exerciseId, "e1rm"), chart: <Sparkline values={top.spark} color="var(--chart-1)" />, value: one(top.currentE1rmKg, 1), unit: "kg" }
                 : { period: t("Last 6 months"), chart: null, empty: t("Log a weighted lift") };
         }
         case "workouts":
@@ -166,9 +166,15 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: E
             if (!health) return undefined;
             return { period: t("Last 7 days"), chart: <MiniBars values={health.steps} target={10_000} lastIsToday color="var(--chart-1)" />, value: health.steps.at(-1) == null ? undefined : one(health.steps.at(-1)!), unit: t("today") };
         }
+        case "active-minutes": {
+            if (!health) return undefined;
+            const days = health.activeMinutes.filter((v): v is number => v != null);
+            return days.length ? { period: t("Last 7 days"), chart: <MiniBars values={health.activeMinutes} lastIsToday color="var(--chart-1)" />, value: one(days.reduce((a, b) => a + b, 0)), unit: "min" }
+                : { period: t("Last 7 days"), chart: null, empty: t("No data from a health source") };
+        }
         case "cardio": {
             if (!cardio) return undefined;
-            return { period: t("Distance, 8 weeks"), chart: <MiniBars values={cardio.weeklyKm} lastIsToday color="var(--chart-1)" />, value: one(cardio.weeklyKm.at(-1) ?? 0, 1), unit: t("km this week") };
+            return { period: t("Distance, 8 weeks"), chart: <MiniBars values={cardio.weeklyKm} lastIsToday color="var(--chart-2)" />, value: one(cardio.weeklyKm.at(-1) ?? 0, 1), unit: t("km this week") };
         }
         case "heart-rate": case "vo2-max": case "spo2": case "respiratory-rate": {
             if (!health) return undefined;

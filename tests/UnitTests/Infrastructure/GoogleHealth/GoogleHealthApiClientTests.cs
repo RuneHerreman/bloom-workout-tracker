@@ -253,16 +253,31 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
-    public async Task Steps_over_more_than_90_days_are_asked_in_windows_of_at_most_90()
+    public async Task Active_minutes_are_split_by_level_and_a_day_without_any_is_no_day_of_zero()
+    {
+        var handler = new RouteHandler().On("active-minutes/dataPoints:dailyRollUp", GoogleHealthResponses.ActiveMinutesRollUp);
+
+        var days = await Client(handler).GetDailyActiveMinutes("tok", new DateOnly(2026, 3, 7), new DateOnly(2026, 3, 11));
+
+        Assert.Equal([new(new(2026, 3, 7), 210, 25, 12), new(new(2026, 3, 8), 95, 0, 0)], days);
+    }
+
+    [Theory]
+    [InlineData(false, 90, 3)]
+    [InlineData(true, 14, 15)]
+    public async Task A_long_range_is_asked_in_windows_the_data_type_allows(bool activeMinutes, int most, int requests)
     {
         var handler = new RouteHandler().On("dailyRollUp", """{"rollupDataPoints":[]}""");
+        var (from, to) = (new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1).AddDays(200));
 
-        await Client(handler).GetDailySteps("tok", new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1).AddDays(200));
+        if (activeMinutes) await Client(handler).GetDailyActiveMinutes("tok", from, to);
+        else await Client(handler).GetDailySteps("tok", from, to);
 
-        Assert.Equal(3, handler.Requests.Count);
+        Assert.Equal(requests, handler.Requests.Count);
+        Assert.All(handler.Requests, r => Assert.InRange(JsonElement.Parse(r.Body).GetProperty("pageSize").GetInt32(), 1, most));
         var ranges = handler.Requests.Select(r => JsonElement.Parse(r.Body).GetProperty("range")).Select(r =>
             (Day(r.GetProperty("start")), Day(r.GetProperty("end")))).ToList();
-        Assert.All(ranges, r => Assert.InRange(r.Item2.DayNumber - r.Item1.DayNumber, 1, 90));
+        Assert.All(ranges, r => Assert.InRange(r.Item2.DayNumber - r.Item1.DayNumber, 1, most));
         Assert.Equal(new DateOnly(2026, 1, 1).AddDays(200), ranges[^1].Item2);
 
         static DateOnly Day(JsonElement e) => new(

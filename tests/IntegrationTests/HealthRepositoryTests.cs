@@ -26,7 +26,7 @@ public sealed class HealthRepositoryTests(PostgresFixture db)
         db.SkipIfUnavailable();
         var (user, _) = await TestData.SeedUserWithExercise(db);
         var day = new DateOnly(2026, 11, 11);
-        var activity = DailyActivity.Create(user.Id, day, HealthDataSource.Garmin, "act-1", 9500, 512.3m, 7400.5m, 14, 62);
+        var activity = DailyActivity.Create(user.Id, day, HealthDataSource.Garmin, "act-1", 9500, 512.3m, 7400.5m, 14, 62, 20, 240);
         await TestData.Save(db, ctx => new DailyActivityRepository(ctx).Save(activity));
 
         await using var ctx = db.NewDomainContext();
@@ -37,6 +37,7 @@ public sealed class HealthRepositoryTests(PostgresFixture db)
         Assert.Equal(day, loaded.Date);
         Assert.Equal(HealthDataSource.Garmin, loaded.Source);
         Assert.Equal((9500, 512.3m, 7400.5m, 14, 62), (loaded.Steps, loaded.ActiveKcal, loaded.DistanceM, loaded.Floors, loaded.ActiveMinutes));
+        Assert.Equal((20, 240), (loaded.VigorousMinutes, loaded.LightMinutes));
         Assert.Null(await new DailyActivityRepository(ctx).BySourceAndExternalId(user.Id, HealthDataSource.Polar, "act-1"));
     }
 

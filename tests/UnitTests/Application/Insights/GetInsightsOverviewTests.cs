@@ -40,6 +40,7 @@ public sealed class GetInsightsOverviewTests : ApplicationTestBase
             new Bloom.Application.Body.ListBodyMeasurements(UnitOfWork, me),
             new Bloom.Application.Routes.GetBestEfforts(UnitOfWork, me),
             new Bloom.Application.Health.GetHealthData(UnitOfWork, me),
+            new Bloom.Application.Health.GetActiveMinutes(UnitOfWork, me, new FakeEnergyWorkoutsQuery()),
             new Bloom.Application.Nutrition.GetFoodDays(UnitOfWork, me, new FakeTrainingDaysQuery()),
             new Bloom.Application.Nutrition.GetExpenditure(UnitOfWork, me),
             new GetVo2MaxEstimate(UnitOfWork, me));

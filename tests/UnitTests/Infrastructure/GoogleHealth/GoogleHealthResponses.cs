@@ -30,6 +30,17 @@ internal static class GoogleHealthResponses
         {"rollupDataPoints":[{"civilStartTime":{"date":{"year":2026,"month":3,"day":9}},"steps":{"countSum":"0"}},{"civilStartTime":{"date":{"year":2026,"month":3,"day":10}},"steps":{}}]}
         """;
 
+    /// <summary>In the shape of the API's own description (ActiveMinutesRollupValue): a full day, one with only light, and one nothing was worn.</summary>
+    public const string ActiveMinutesRollUp = """
+        {"rollupDataPoints":[
+          {"civilStartTime":{"date":{"year":2026,"month":3,"day":7}},"activeMinutes":{"activeMinutesRollupByActivityLevel":[
+            {"activityLevel":"LIGHT","activeMinutesSum":"210"},{"activityLevel":"MODERATE","activeMinutesSum":"25"},{"activityLevel":"VIGOROUS","activeMinutesSum":"12"}]}},
+          {"civilStartTime":{"date":{"year":2026,"month":3,"day":8}},"activeMinutes":{"activeMinutesRollupByActivityLevel":[{"activityLevel":"LIGHT","activeMinutesSum":"95"}]}},
+          {"civilStartTime":{"date":{"year":2026,"month":3,"day":9}},"activeMinutes":{}},
+          {"civilStartTime":{"date":{"year":2026,"month":3,"day":10}}}
+        ]}
+        """;
+
     public const string Sleep = """
         {
           "dataPoints": [

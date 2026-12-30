@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.Ingest;
 
+/// <param name="ActiveMinutes">Moderate and vigorous minutes together, without light ones.</param>
+/// <param name="VigorousMinutes">The vigorous part of the active minutes.</param>
+/// <param name="LightMinutes">Light movement, not part of the active minutes.</param>
 public sealed record DailyActivityRecordBody(
     DateOnly Date,
     string? Source = null,
@@ -15,7 +18,9 @@ public sealed record DailyActivityRecordBody(
     decimal? ActiveKcal = null,
     decimal? DistanceM = null,
     int? Floors = null,
-    int? ActiveMinutes = null
+    int? ActiveMinutes = null,
+    int? VigorousMinutes = null,
+    int? LightMinutes = null
 );
 
 /// <summary>
@@ -31,7 +36,8 @@ public static class IngestDailyActivityController
 {
     public static async Task<Ok<HealthIngestOutput>> Invoke([AsParameters] IngestDailyActivityRequest request, CancellationToken ct)
     {
-        var output = await request.UseCase.Execute(new IngestDailyActivityInput([.. request.Records.Select(r => new DailyActivityRecordInput(r.Source, r.ExternalId, r.Date, r.Steps, r.ActiveKcal, r.DistanceM, r.Floors, r.ActiveMinutes))]), ct);
+        var output = await request.UseCase.Execute(new IngestDailyActivityInput([.. request.Records.Select(r => new DailyActivityRecordInput(
+            r.Source, r.ExternalId, r.Date, r.Steps, r.ActiveKcal, r.DistanceM, r.Floors, r.ActiveMinutes, r.VigorousMinutes, r.LightMinutes))]), ct);
         return TypedResults.Ok(output.Result);
     }
 }

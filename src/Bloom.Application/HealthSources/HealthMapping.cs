@@ -13,7 +13,7 @@ public sealed record MappedSleep(
 /// <summary>Turns a health source's records into Bloom's source-agnostic health data. Pure, so it is tested with fixtures.</summary>
 public static class HealthMapping
 {
-    /// <summary>Steps and heart metrics are one record per day, so the day is the import key.</summary>
+    /// <summary>Steps (with active minutes) and heart metrics are one record per day, so the day is the import key.</summary>
     public static string StepsId(DateOnly date) => $"steps:{date:yyyy-MM-dd}";
     public static string HeartId(DateOnly date) => $"heart:{date:yyyy-MM-dd}";
     public static string SleepId(string recordId) => $"sleep:{recordId}";

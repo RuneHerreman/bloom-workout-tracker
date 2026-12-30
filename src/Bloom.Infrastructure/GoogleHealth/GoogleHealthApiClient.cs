@@ -37,6 +37,8 @@ public class GoogleHealthApiClient(
 
     /// <summary>Most data types roll up at most 90 days per request.</summary>
     private const int RollUpWindowDays = 90;
+    /// <summary>Active minutes only 14.</summary>
+    private const int ActiveMinutesWindowDays = 14;
     /// <summary>A guard against a page token that never ends.</summary>
     private const int MaxPages = 5000;
     /// <summary>The list endpoint's largest page (exercise and sleep stay at their own cap of 25): fewer round trips per day of heart rate.</summary>
@@ -129,32 +131,34 @@ public class GoogleHealthApiClient(
             : identity.HealthUserId;
     }
 
-    public async Task<IReadOnlyList<StepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<StepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        [.. ParseSteps(new GoogleDailyRollUpResponse(await DailyRollUp(accessToken, "steps", RollUpWindowDays, from, to, ct), null))];
+
+    public async Task<IReadOnlyList<ActiveMinutesDay>> GetDailyActiveMinutes(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        [.. ParseActiveMinutes(new GoogleDailyRollUpResponse(await DailyRollUp(accessToken, "active-minutes", ActiveMinutesWindowDays, from, to, ct), null))];
+
+    /// <summary>A data type's totals per local day, in windows of at most <paramref name="windowDays"/>.</summary>
+    private async Task<List<GoogleDailyRollupDataPoint>> DailyRollUp(string accessToken, string dataType, int windowDays, DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var days = new List<StepsDay>();
-        for (var start = from; start < to; start = start.AddDays(RollUpWindowDays))
+        var points = new List<GoogleDailyRollupDataPoint>();
+        for (var start = from; start < to; start = start.AddDays(windowDays))
         {
-            var end = start.AddDays(RollUpWindowDays) < to ? start.AddDays(RollUpWindowDays) : to;
+            var end = start.AddDays(windowDays) < to ? start.AddDays(windowDays) : to;
             string? pageToken = null;
             var page = 0;
             do
             {
                 var body = new GoogleDailyRollUpRequest(
                     new GoogleCivilTimeInterval(new GoogleCivilDateTime(GoogleDate.From(start)), new GoogleCivilDateTime(GoogleDate.From(end))),
-                    WindowSizeDays: 1, PageSize: RollUpWindowDays, pageToken);
-                using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/users/me/dataTypes/steps/dataPoints:dailyRollUp")
-                {
-                    Content = JsonContent.Create(body, options: Json),
-                };
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                using var response = await http.SendAsync(request, ct);
-                await EnsureSuccess(response, "steps roll-up", ct);
+                    WindowSizeDays: 1, PageSize: windowDays, pageToken);
+                using var response = await SendWaitingOutQuota(() => PostRollUp(accessToken, dataType, body), ct);
+                await EnsureSuccess(response, $"{dataType} roll-up", ct);
                 var result = await Read<GoogleDailyRollUpResponse>(response, ct);
-                days.AddRange(ParseSteps(result));
+                points.AddRange(result.RollupDataPoints ?? []);
                 pageToken = result.NextPageToken;
             } while (!string.IsNullOrEmpty(pageToken) && ++page < MaxPages);
         }
-        return days;
+        return points;
     }
 
     public async Task<IReadOnlyList<SleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
@@ -261,6 +265,20 @@ public class GoogleHealthApiClient(
         (response.RollupDataPoints ?? [])
             .Where(p => p.CivilStartTime is not null && p.Steps?.CountSum is not null)
             .Select(p => new StepsDay(p.CivilStartTime!.Date.ToDateOnly(), p.Steps!.CountSum!.Value));
+
+    /// <summary>
+    /// A level that isn't listed had no minutes. A day without any level is a day nothing was worn, not a day of zero
+    /// (even an hour of pottering about gives light minutes).
+    /// </summary>
+    internal static IEnumerable<ActiveMinutesDay> ParseActiveMinutes(GoogleDailyRollUpResponse response) =>
+        (response.RollupDataPoints ?? [])
+            .Where(p => p.CivilStartTime is not null && p.ActiveMinutes?.ActiveMinutesRollupByActivityLevel is { Count: > 0 })
+            .Select(p =>
+            {
+                int Of(string level) => (int)Math.Clamp(p.ActiveMinutes!.ActiveMinutesRollupByActivityLevel!
+                    .Where(l => string.Equals(l.ActivityLevel, level, StringComparison.OrdinalIgnoreCase)).Sum(l => l.ActiveMinutesSum ?? 0), 0, int.MaxValue / 4);
+                return new ActiveMinutesDay(p.CivilStartTime!.Date.ToDateOnly(), Of("LIGHT"), Of("MODERATE"), Of("VIGOROUS"));
+            });
 
     private static string DateFilter(string type, DateOnly from, DateOnly to) =>
         $"{type}.date >= \"{from:yyyy-MM-dd}\" AND {type}.date < \"{to:yyyy-MM-dd}\"";
@@ -408,7 +426,7 @@ public class GoogleHealthApiClient(
         {
             var url = $"{BaseUrl}/users/me/dataTypes/{dataType}/dataPoints?pageSize={pageSize}&filter={Uri.EscapeDataString(filter)}";
             if (pageToken is not null) url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
-            using var response = await SendWaitingOutQuota(accessToken, url, ct);
+            using var response = await SendWaitingOutQuota(() => Get(accessToken, url), ct);
             await EnsureSuccess(response, dataType, ct);
             var result = await Read<GoogleListDataPointsResponse>(response, ct);
             points.AddRange(result.DataPoints ?? []);
@@ -418,16 +436,28 @@ public class GoogleHealthApiClient(
     }
 
     /// <summary>A long history import can hit the per-minute quota: wait as long as Google asks and try again.</summary>
-    private async Task<HttpResponseMessage> SendWaitingOutQuota(string accessToken, string url, CancellationToken ct)
+    /// <param name="request">Makes the request: one can't be sent twice.</param>
+    private async Task<HttpResponseMessage> SendWaitingOutQuota(Func<HttpRequestMessage> request, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)
         {
-            var response = await http.SendAsync(Get(accessToken, url), ct);
+            using var message = request();
+            var response = await http.SendAsync(message, ct);
             if (response.StatusCode != HttpStatusCode.TooManyRequests || attempt == 5) return response;
             var wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(30);
             response.Dispose();
             await Task.Delay(wait, ct);
         }
+    }
+
+    private static HttpRequestMessage PostRollUp(string accessToken, string dataType, GoogleDailyRollUpRequest body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/users/me/dataTypes/{dataType}/dataPoints:dailyRollUp")
+        {
+            Content = JsonContent.Create(body, options: Json),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return request;
     }
 
     private static HttpRequestMessage Get(string accessToken, string url)

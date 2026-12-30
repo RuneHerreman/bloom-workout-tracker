@@ -109,6 +109,29 @@ export interface GetHealthDataOutput {
 
 export type HealthData = GetHealthDataOutput;
 
+/** A day's active minutes from the preferred source that has them; a day without any isn't listed. */
+export interface ActiveMinutesDayData {
+    /** yyyy-MM-dd */
+    date: string;
+    source: string;
+    /** Moderate and vigorous together. */
+    active: number;
+    /** The vigorous part; null when the source doesn't split them. */
+    vigorous: number | null;
+    /** Not part of `active`. */
+    light: number | null;
+    /** Towards the WHO range: a vigorous minute counts as two. */
+    guideline: number;
+}
+
+/** How long a day's logs took. */
+export interface LoggedMinutesData { date: string; training: number; everyday: number }
+
+export interface GetActiveMinutesOutput { days: ActiveMinutesDayData[]; logged: LoggedMinutesData[] }
+
+export const getActiveMinutes = (from: string, to: string) =>
+    fetchFromServer<GetActiveMinutesOutput>(`health/active-minutes?from=${from}&to=${to}`, "GET");
+
 const cache = new Map<string, Promise<HealthData>>();
 const fetchedAt = new Map<string, number>();
 /** The phone pushes new numbers every morning; a range older than this is asked for again instead of served from memory. */
@@ -191,6 +214,8 @@ export interface GetReadinessOutput {
     /** Null when Training science, Health data or the Readiness card is switched off. */
     readiness: ReadinessData | null;
     unusualNights: UnusualNightsData | null;
+    /** The first of these unusual nights when it's time to ask whether they were sick days; not in an answer kept from before #395. */
+    askAboutSickDays?: string | null;
 }
 
 /** How recovered you look on a day. Kept on the device, so the Today card opens offline. */
@@ -257,6 +282,20 @@ export interface SocialJetlag {
 }
 
 export interface SleepTimingData { regularity: SleepRegularity; socialJetlag: SocialJetlag }
+
+export type WatchedMetric = "RestingHr" | "Hrv" | "Sleep" | "RespiratoryRate" | "Steps";
+
+export interface LastingChangeData {
+    /** The first day on the new level. */
+    since: string;
+    /** The average of up to 60 days before, in the metric's own unit (sleep: minutes). */
+    before: number;
+    after: number;
+}
+
+/** The latest day between two dates on which a metric moved to another level and stayed (#397); null without one, or when it's off. */
+export const getLastingChange = async (metric: WatchedMetric, from: string, to: string) =>
+    (await fetchFromServer<{ change: LastingChangeData | null }>(`health/lasting-change?metric=${metric}&from=${from}&to=${to}`, "GET")).change;
 
 /** How regular sleep is and how far free days drift from workdays (#323); null when Sleep timing or Health data are off. */
 export const getSleepTiming = async (today: string) =>

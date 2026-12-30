@@ -46,7 +46,12 @@ internal sealed record GoogleDailyRollUpRequest(GoogleCivilTimeInterval Range, i
 
 internal sealed record GoogleStepsRollupValue(long? CountSum);
 
-internal sealed record GoogleDailyRollupDataPoint(GoogleCivilDateTime? CivilStartTime, GoogleStepsRollupValue? Steps);
+/// <param name="ActivityLevel">LIGHT, MODERATE or VIGOROUS.</param>
+internal sealed record GoogleActiveMinutesRollup(string? ActivityLevel, long? ActiveMinutesSum);
+
+internal sealed record GoogleActiveMinutesRollupValue(List<GoogleActiveMinutesRollup>? ActiveMinutesRollupByActivityLevel);
+
+internal sealed record GoogleDailyRollupDataPoint(GoogleCivilDateTime? CivilStartTime, GoogleStepsRollupValue? Steps, GoogleActiveMinutesRollupValue? ActiveMinutes = null);
 
 internal sealed record GoogleDailyRollUpResponse(List<GoogleDailyRollupDataPoint>? RollupDataPoints, string? NextPageToken);
 
