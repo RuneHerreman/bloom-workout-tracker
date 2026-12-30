@@ -403,11 +403,7 @@ export function IconPicker({ current, onPick, onCancel }: { current: string | nu
     return (
         <div className="food-form food-sheet-form food-icon-picker">
             <h3 className="ui-card-title">{t("Choose icon")}</h3>
-            <div className="food-tabs" role="tablist" aria-label={t("Icon groups")}>
-                {["All", ...ICON_GROUPS.map(g => g.name)].map(g => (
-                    <button key={g} type="button" role="tab" aria-selected={group === g} className="food-tab" onClick={() => setGroup(g)}><span className="ui-label">{g}</span></button>
-                ))}
-            </div>
+            <Segmented label={t("Icon groups")} tabs fill value={group} onChange={setGroup} options={["All", ...ICON_GROUPS.map(g => g.name)].map(g => ({ value: g, label: g }))} />
             <div className="food-icon-grid" role="radiogroup" aria-label={t("Icons")}>
                 {shown.map(i => (
                     <button key={i} type="button" role="radio" aria-checked={chosen === i} aria-label={i} className="food-icon-option" onClick={() => setChosen(i)}>

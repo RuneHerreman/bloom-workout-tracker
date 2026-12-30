@@ -61,7 +61,10 @@
 /* ── Delete confirm input ────────────────────────────────────────────────────── */
 
 @media (max-width: 64rem) {
-  .profile-body { grid-template-columns: minmax(0, 1fr); gap: var(--grid-gap); padding-top: 0; }
+  .profile-body { grid-template-columns: minmax(0, 1fr); gap: var(--grid-gap); }
+  .profile-page:not(.sub) .profile-body { padding-top: 0; }
+  /* One subject of the preferences is a page of its own: its back button leads to the sections. */
+  .profile-page.sub :is(.profile-nav, .profile-id) { display: none; }
   .profile-rail { position: static; display: contents; }
   .profile-id { display: none; }
   /* The nav turns into a row of chips pinned under the header. */
@@ -150,6 +153,13 @@
 .source-inbox-rules { display: flex; flex-direction: column; gap: 1rem; }
 .source-inbox-rules-kinds { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .source-inbox-rules .ui-field:first-child { max-width: 9rem; }
+/* A rule per line: the kind, then how long it may be. */
+.everyday-rules { display: flex; flex-direction: column; gap: 0.75rem; }
+.everyday-rules ul { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.everyday-rules li { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); }
+.everyday-rules li > svg { flex: none; color: var(--ink-muted); }
+.everyday-rules li > span:first-of-type { flex: 1; min-width: 0; }
+.everyday-rules .ui-select { flex: none; width: 9rem; }
 
 /* ── Rows, forms and notes inside the profile cards (the controls are components/ui) ─────────────────────────── */
 .profile-id { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0 0.75rem; }
@@ -160,23 +170,30 @@
 .profile-fieldset { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .profile-fieldset legend { margin-bottom: 0.25rem; }
 .profile-ok { margin: 0.5rem 0 0; font-size: var(--text-sm); color: var(--ink-muted); }
-.profile-confirm { display: flex; flex-direction: column; gap: 0.75rem; margin: 0.25rem 0 0.5rem; padding: 1rem; border-radius: var(--radius-md); background: var(--danger-lighter); }
-.profile-confirm p { margin: 0; font-size: var(--text-sm); color: var(--ink); }
+.app-disconnect { display: flex; flex-direction: column; gap: 0.75rem; }
+.app-disconnect p { margin: 0; font-size: var(--text-sm); color: var(--ink); }
+.app-lost { color: var(--danger-text); }
 .token-expired .ui-setting-label { text-decoration: line-through; color: var(--ink-muted); }
 .app-logo { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-md); border: 0.0625rem solid var(--border-light); background: #fff; }
 .app-logo.strava { color: #FC4C02; }
-.app-logo-spacer { display: block; width: 2rem; }
-.app-logo.inbox { border-color: transparent; background: var(--surface-less-light); color: var(--ink); }
 .app-logo svg { width: 1.125rem; height: 1.125rem; }
 .app-logo.intervals-icu { border-color: transparent; background: #DD0447; color: #fff; }
 .app-logo.intervals-icu svg { width: 1.625rem; height: 1.625rem; }
-/* What a switch covers, as chips under it (insight topics). */
-.settings-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: -0.25rem 0 0.5rem; }
+/* The list of subjects: a quiet icon, and on the right what matters of its state. */
+.settings-subject-icon { display: flex; color: var(--ink-muted); }
+.settings-subject-state { display: flex; align-items: center; gap: 0.25rem; font-size: var(--text-xs); color: var(--ink-muted); }
 .settings-range { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--ink-muted); }
+/* Two hours need little width; where the label still doesn't fit beside them, they go under it. */
+.ui-setting .settings-range .ui-select { min-width: 5.75rem; }
+.ui-setting:has(.settings-range) { flex-wrap: wrap; }
+.ui-setting:has(.settings-range) .ui-setting-text { flex-basis: auto; }
+.ui-setting:has(.settings-range) .ui-setting-control { margin-left: auto; }
 .profile-weight-value { font-size: var(--text-md); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) {
+    /* Two buttons stay on the line; they only go under it where the name wouldn't fit beside them. */
     .ui-setting:has(.ui-btn + .ui-btn) { flex-wrap: wrap; }
-    .ui-setting:has(.ui-btn + .ui-btn) .ui-setting-control { flex-basis: 100%; justify-content: flex-end; }
+    .ui-setting:has(.ui-btn + .ui-btn) .ui-setting-text { flex-basis: 5rem; }
+    .ui-setting:has(.ui-btn + .ui-btn) .ui-setting-control { margin-left: auto; }
 }
 ul.settings-rows { list-style: none; margin: 0; padding: 0; }
 

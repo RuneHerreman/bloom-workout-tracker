@@ -1,6 +1,6 @@
 export type PromptFrequency = "Always" | "TemplateSessionsOnly" | "Never";
 
-export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness";
+export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness" | "Movement";
 
 export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort"
     | "TrainingDays" | "FoodLogging" | "WeighIns"
@@ -15,7 +15,7 @@ export type WarmUpSets = "Auto" | "TemplateOnly" | "Off";
 
 /** Every setting, grouped the way the settings page shows them. */
 export interface PreferencesResponse {
-    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean; programs: boolean };
+    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean; programs: boolean; everydayActivity: boolean; sickDays: boolean };
     feedback: {
         insights: boolean;
         mutedInsightTopics: InsightTopic[];
@@ -36,6 +36,7 @@ export interface PreferencesResponse {
         vo2MaxEstimate: boolean;
         sleepTiming: boolean;
         unusualNights: boolean;
+        lastingChanges: boolean;
         readinessSwaps: boolean;
         peerComparison: boolean;
         foodSuggestions: boolean;
@@ -44,8 +45,8 @@ export interface PreferencesResponse {
         recoverySpeed: RecoverySpeed;
         templateWeightSuggestions: boolean;
     };
-    prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
-    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; foodCountry: string; describeMeal: boolean; trackDistance: boolean; waterTracking: boolean; waterGoalMl: number; loadStyle: LoadStyle; backOffPercent: number; warmUpSets: WarmUpSets };
+    prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency; askAboutSickDays: boolean };
+    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; foodCountries: string[]; describeMeal: boolean; trackDistance: boolean; waterTracking: boolean; waterGoalMl: number; loadStyle: LoadStyle; backOffPercent: number; warmUpSets: WarmUpSets; everydayInLogbook: boolean };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
     /** Set from the dashboard's own settings sheet, not the settings page. */

@@ -332,7 +332,7 @@ public sealed class ParseMealTextTests : ApplicationTestBase
 
     private sealed class FixedGeneric(params FoodCandidate[] foods) : Bloom.Application.Contracts.Ports.IGenericFoods
     {
-        public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) =>
+        public async Task<FoodSearchResult> Search(string query, int limit, IReadOnlyList<string>? countries = null, string? language = null, CancellationToken ct = default) =>
             new(await ForMeal(query, limit, language, ct));
 
         public Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default) =>

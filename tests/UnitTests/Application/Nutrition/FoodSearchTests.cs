@@ -81,24 +81,28 @@ public sealed class FoodSearchTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Search_asks_for_the_region_the_user_picked_and_none_otherwise()
+    public async Task Search_asks_for_the_countries_the_user_picked_and_none_otherwise()
     {
         await Search(_alice).Execute(new SearchFoodsInput("skyr"));
-        Assert.Null(_database.LastCountry);
+        Assert.Null(_database.LastCountries);
 
         var user = User.Create("a@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
-        user.UpdatePreferences(new PreferenceChanges { FoodCountry = "en:france" });
+        user.UpdatePreferences(new PreferenceChanges { FoodCountries = ["en:france", "en:spain"] });
         await UserRepository.Save(user);
         await Search(user.Id).Execute(new SearchFoodsInput("skyr"));
 
-        Assert.Equal("en:france", _database.LastCountry);
+        Assert.Equal(["en:france", "en:spain"], _database.LastCountries!);
     }
 
     [Fact]
-    public void An_unknown_region_is_refused_and_an_empty_one_means_the_default()
+    public void An_unknown_country_or_too_many_are_refused_and_none_means_the_default()
     {
-        Assert.ThrowsAny<Exception>(() => UserPreferences.Default.Apply(new PreferenceChanges { FoodCountry = "en:atlantis" }));
-        Assert.Equal("", UserPreferences.Default.Apply(new PreferenceChanges { FoodCountry = "en:france" }).Apply(new PreferenceChanges { FoodCountry = "" }).FoodCountry);
+        static UserPreferences Pick(params string[] countries) => UserPreferences.Default.Apply(new PreferenceChanges { FoodCountries = countries });
+
+        Assert.ThrowsAny<Exception>(() => Pick("en:france", "en:atlantis"));
+        Assert.ThrowsAny<Exception>(() => Pick([.. Bloom.Domain.Nutrition.FoodRegions.Countries.Take(Bloom.Domain.Nutrition.FoodRegions.MaxPicked + 1)]));
+        Assert.Equal(["en:france"], Pick("en:france", "en:france").FoodCountries);
+        Assert.Empty(Pick("en:france").Apply(new PreferenceChanges { FoodCountries = [] }).FoodCountries);
     }
 
     [Fact]

@@ -11,7 +11,7 @@ public sealed class OffResultsTests
             brand is null ? [] : [brand], [name], country is null ? [] : [$"en:{country}"], scans);
 
     private static IEnumerable<string> Best(string query, params OffHit[] hits) =>
-        OffResults.Best(query, hits, "en:belgium").Select(f => f.ExternalId);
+        OffResults.Best(query, hits, ["en:belgium"]).Select(f => f.ExternalId);
 
     [Fact]
     public void Of_a_products_records_the_complete_local_most_scanned_one_stays()
@@ -60,6 +60,14 @@ public sealed class OffResultsTests
     {
         Assert.Equal(["2", "3", "1"], Best("yoghurt",
             Hit("1", "Yoghurt", "Chobani", 60, "united-states"), Hit("2", "Yoghurt", "Boni", 60), Hit("3", "Yoghurt", "Noname", 60, null)));
+    }
+
+    [Fact]
+    public void A_country_you_picked_outside_europe_isnt_elsewhere()
+    {
+        var hits = new[] { Hit("1", "Yoghurt", "Chobani", 60, "united-states"), Hit("2", "Yoghurt", "Boni", 60) };
+
+        Assert.Equal(["1", "2"], OffResults.Best("yoghurt", hits, ["en:belgium", "en:united-states"]).Select(f => f.ExternalId));
     }
 
     [Fact]

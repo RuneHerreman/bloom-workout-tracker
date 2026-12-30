@@ -1,7 +1,7 @@
 namespace Bloom.Domain.Nutrition;
 
 /// <summary>
-/// The countries a user can pick as their food region (#264): an Open Food Facts country tag, with the countries
+/// The countries a user can pick for the food search (#264): an Open Food Facts country tag, with the countries
 /// whose products come next. Reference data, not an aggregate.
 /// </summary>
 public static class FoodRegions
@@ -31,11 +31,15 @@ public static class FoodRegions
         ["en:new-zealand"] = ["en:australia"],
     };
 
+    /// <summary>How many countries can come first at once: more than a few and none of them does.</summary>
+    public const int MaxPicked = 5;
+
     /// <summary>Every country that can be picked, as an Open Food Facts tag.</summary>
     public static IReadOnlyCollection<string> Countries => Nearby.Keys;
 
     public static bool IsKnown(string tag) => Nearby.ContainsKey(tag);
 
-    /// <summary>The countries whose products come after the home country's; empty for a country that isn't listed.</summary>
-    public static IReadOnlyList<string> NearbyTo(string tag) => Nearby.TryGetValue(tag, out var near) ? near : [];
+    /// <summary>The countries whose products come after those of the picked ones, without the picked ones themselves.</summary>
+    public static IReadOnlyList<string> NearbyTo(IReadOnlyCollection<string> picked) =>
+        picked.SelectMany(p => Nearby.TryGetValue(p, out var near) ? near : []).Distinct().Except(picked).ToList();
 }

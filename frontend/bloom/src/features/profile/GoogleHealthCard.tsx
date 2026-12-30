@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { RefreshCw } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
+import SheetActions from "../../components/ui/SheetActions.tsx";
 import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, setGoogleExerciseRules, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
+import AppRow from "./AppRow.tsx";
 import GoogleLogo from "./GoogleLogo.tsx";
 import SourceInboxRules from "./SourceInboxRules.tsx";
 import { locale } from "../../i18n/index.ts";
@@ -26,6 +27,7 @@ function GoogleHealthCard() {
     const [status, setStatus] = useState<GoogleHealthStatus | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [deleteData, setDeleteData] = useState(false);
@@ -45,6 +47,12 @@ function GoogleHealthCard() {
     }, []);
 
     if (!healthOn || !status?.available) return null;
+
+    function show(next: boolean) {
+        setOpen(next);
+        setConfirming(false);
+        setDeleteData(false);
+    }
 
     async function connect() {
         setError(null);
@@ -78,8 +86,7 @@ function GoogleHealthCard() {
             await disconnectGoogleHealth(deleteData);
             setStatus({ ...status!, connected: false, connectedAt: null, lastSyncedAt: null, webhooks: false });
             setNotice(deleteData ? t("Google Health disconnected and its data deleted.") : t("Google Health disconnected. Your imported data stays."));
-            setConfirming(false);
-            setDeleteData(false);
+            show(false);
         } catch {
             setError(t("Couldn't disconnect Google Health."));
         } finally {
@@ -87,36 +94,39 @@ function GoogleHealthCard() {
         }
     }
 
+    const messages = <>
+        {error && <div className="error-banner">{error}</div>}
+        {notice && <p className="profile-ok" role="status">{notice}</p>}
+    </>;
     return (
         <>
-            <SettingRow icon={<span className="app-logo google" aria-hidden><GoogleLogo /></span>}
-                label={t("Google Health")}
-                hint={status.connected
-                    ? `${status.connectedAt ? t("Connected {date}", { date: when(status.connectedAt) }) : t("Connected")} · ${status.webhooks ? t("live") : t("syncs every 15 min")}`
-                    : t("Steps, sleep, heart rate and weight")}
-                control={status.connected ? <>
-                    <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy && !confirming} onClick={sync}>{t("Sync now")}</Button>
-                    <Button size="sm" variant="danger-ghost" disabled={busy} onClick={() => setConfirming(true)}>{t("Disconnect")}</Button>
-                </> : <Button size="sm" onClick={connect}>{t("Connect")}</Button>} />
-            {error && <div className="error-banner">{error}</div>}
-
-            {status.connected && (
-                <SourceInboxRules id="google" mode={status.exerciseMode ?? "Inbox"} minMinutes={status.exerciseMinMinutes ?? 20}
-                    categories={status.exerciseCategories ?? []} onSave={setGoogleExerciseRules} />
-            )}
-
-            {confirming && (
-                <div className="profile-confirm" role="group" aria-label={t("Disconnect Google Health")}>
-                    <p>{t("Bloom stops syncing. What it imported stays unless you tick the box.")}</p>
-                    <Checkbox label={t("Also delete what Google Health imported")} checked={deleteData} onChange={e => setDeleteData(e.target.checked)} />
-                    <div className="profile-form-actions">
-                        <Button variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setDeleteData(false); }}>{t("Cancel")}</Button>
-                        <Button variant="danger" busy={busy} onClick={disconnect}>{t("Disconnect")}</Button>
+            <AppRow name={t("Google Health")} logo={<span className="app-logo google" aria-hidden><GoogleLogo /></span>} connected={status.connected}
+                brings={t("Steps, sleep, heart rate and weight")} mode={status.exerciseMode ?? "Inbox"} onConnect={connect} open={open} onOpen={show}>
+                {confirming ? (
+                    <div className="app-disconnect" role="group" aria-label={t("Disconnect Google Health")}>
+                        <p>{t("Bloom stops syncing. What it imported stays unless you tick the box.")}</p>
+                        <Checkbox label={t("Also delete what Google Health imported")} checked={deleteData} onChange={e => setDeleteData(e.target.checked)} />
+                        {error && <div className="error-banner">{error}</div>}
+                        <SheetActions>
+                            <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>{t("Back")}</Button>
+                            <Button variant="danger" busy={busy} onClick={disconnect}>{t("Disconnect")}</Button>
+                        </SheetActions>
                     </div>
-                </div>
-            )}
-
-            {notice && <p className="profile-ok" role="status">{notice}</p>}
+                ) : <>
+                    <SourceInboxRules id="google" mode={status.exerciseMode ?? "Inbox"} minMinutes={status.exerciseMinMinutes ?? 20}
+                        categories={status.exerciseCategories ?? []} everydayRules={status.everydayRules}
+                        onSave={async next => {
+                            await setGoogleExerciseRules(next);
+                            setStatus(s => s && { ...s, exerciseMode: next.mode, exerciseMinMinutes: next.minMinutes, exerciseCategories: next.categories, everydayRules: next.everydayRules ?? s.everydayRules });
+                        }} />
+                    <SettingRow label={t("Sync")} hint={status.webhooks ? t("As soon as something is new") : t("Every 15 min")}
+                        control={<Button size="sm" variant="soft" busy={busy} onClick={sync}>{t("Sync now")}</Button>} />
+                    <SettingRow label={t("Connected")} hint={status.connectedAt ? when(status.connectedAt) : undefined}
+                        control={<Button size="sm" variant="danger-ghost" disabled={busy} onClick={() => setConfirming(true)}>{t("Disconnect")}</Button>} />
+                    {messages}
+                </>}
+            </AppRow>
+            {!open && messages}
         </>
     );
 }

@@ -58,7 +58,7 @@ public class ParseMealText(
         var recent = (await recentFoods.Execute(new GetRecentFoodsInput(input.Today, input.At), ct)).Foods;
         var foods = (await ownFoods.Execute(new ListFoodsInput(), ct)).Foods;
 
-        var country = user.Value.Preferences.FoodCountry;
+        var countries = user.Value.Preferences.FoodCountries;
         var parts = new List<ParsedPartData>();
         var available = true;
         var parsed = parser.Parse(input.Text);
@@ -94,7 +94,7 @@ public class ParseMealText(
         {
             try
             {
-                var found = await foodDatabase.Search(part.Name, MaxGeneric, country.Length > 0 ? country : null, input.Language, ct);
+                var found = await foodDatabase.Search(part.Name, MaxGeneric, countries, input.Language, ct);
                 return [.. found.Found
                     .Where(c => c.Source == FoodSource.OpenFoodFacts)
                     .Select(c => c.ToData())

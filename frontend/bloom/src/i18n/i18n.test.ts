@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import de from "./locales/de.json";
 import fr from "./locales/fr.json";
 import nl from "./locales/nl.json";
-import { SETTINGS, SETTING_GROUPS, FREQUENCIES } from "../features/settings/registry.ts";
+import { SETTINGS, FREQUENCIES } from "../features/settings/registry.ts";
+import { SUBJECTS } from "../features/settings/subjects.ts";
 import { NAV_GROUPS } from "../components/navigation.ts";
 import { SECTIONS } from "../features/profile/profileSections.tsx";
 
@@ -16,7 +17,7 @@ const used = [
     // `tn(n, "one", "many")` asks for both forms.
     ...Object.values(sources).flatMap(code => [...code.matchAll(/(?<![\w.])tn\([^"\n]+?, ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")/g)].flatMap(m => [JSON.parse(m[1]) as string, JSON.parse(m[2]) as string])),
     ...SETTINGS.filter(s => s.available).flatMap(s => [s.label, ...(s.hint ? [s.hint] : [])]),
-    ...SETTING_GROUPS.flatMap(g => [g.title]),
+    ...SUBJECTS.flatMap(s => [s.label, ...(s.hint ? [s.hint] : []), ...s.sections.flatMap(x => x.title ? [x.title] : [])]),
     ...FREQUENCIES.map(f => f.label),
     ...NAV_GROUPS.flatMap(g => [...(g.title ? [g.title] : []), ...g.pages.flatMap(p => [p.label, ...(p.short ? [p.short] : [])])]),
     ...SECTIONS.map(s => s.label),

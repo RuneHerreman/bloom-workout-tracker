@@ -46,6 +46,7 @@ public sealed class UserRepositoryTests(PostgresFixture db)
             WeeklyRecapEmail = true,
             SessionRpePrompt = PromptFrequency.TemplateSessionsOnly,
             MutedInsightTopics = [InsightTopic.Weather],
+            FoodCountries = ["en:spain", "en:belgium"],
         });
         await TestData.Save(db, ctx => new UserRepository(ctx).Save(user));
 
@@ -58,12 +59,14 @@ public sealed class UserRepositoryTests(PostgresFixture db)
         // A row written before a setting existed: the missing setting gets its default.
         await using (var ctx = db.NewDomainContext())
         {
-            const string oldRow = """{"NutritionModule":false}""";
+            const string oldRow = """{"NutritionModule":false,"FoodCountry":"en:france"}""";
             await ctx.Database.ExecuteSqlAsync($"""UPDATE "Users" SET "Preferences" = {oldRow}::jsonb WHERE "Id" = {user.Id.Value}""");
             var loaded = await new UserRepository(ctx).ById(user.Id);
             Assert.False(loaded.Value.Preferences.NutritionModule);
             Assert.True(loaded.Value.Preferences.CardioModule);
             Assert.Equal(PromptFrequency.Always, loaded.Value.Preferences.SessionRpePrompt);
+            // One country, from before several could be picked.
+            Assert.Equal(["en:france"], loaded.Value.Preferences.FoodCountries);
         }
     }
 

@@ -13,7 +13,7 @@ public sealed class StubGenericFoods(params string[] names) : IGenericFoods
     /// <summary>The language the last call asked for.</summary>
     public string? LastLanguage { get; private set; }
 
-    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) =>
+    public async Task<FoodSearchResult> Search(string query, int limit, IReadOnlyList<string>? countries = null, string? language = null, CancellationToken ct = default) =>
         new(await ForMeal(query, limit, language, ct));
 
     public Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default)

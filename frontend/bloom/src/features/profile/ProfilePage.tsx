@@ -9,15 +9,15 @@ import { useAuth } from "../../context/AuthContext.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
-import { getStravaStatus, getStravaAuthUrl, disconnectStrava, importStravaHistory } from "../strava/api.ts";
-import type { StravaStatus } from "../strava/api.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
-import SettingsSection from "../settings/SettingsSection.tsx";
+import SubjectList from "../settings/SubjectList.tsx";
+import SubjectSettings from "../settings/SubjectSettings.tsx";
+import { SUBJECTS } from "../settings/subjects.ts";
 import HealthImportCard from "../health/HealthImportCard.tsx";
-import LanguageSection from "../settings/LanguageSection.tsx";
 import ZonesSection from "../zones/ZonesSection.tsx";
+import SickDaysSection from "../sick-days/SickDaysSection.tsx";
+import InjuriesSection from "../injuries/InjuriesSection.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
-import TestEmailSection from "../settings/TestEmailSection.tsx";
 import ProfileSkeleton from "./ProfileSkeleton.tsx";
 import ProfileRail from "./ProfileRail.tsx";
 import AccessTokensSection from "./AccessTokensSection.tsx";
@@ -25,6 +25,7 @@ import AccountSection from "./AccountSection.tsx";
 import BodySection from "./BodySection.tsx";
 import AppsSection from "./AppsSection.tsx";
 import TrainingSection from "./TrainingSection.tsx";
+import { midway } from "../welcome/midway.ts";
 import DeleteAccountDialog from "./DeleteAccountDialog.tsx";
 import { MOVED, SECTIONS, type SectionId } from "./profileSections.tsx";
 import "../../assets/css/profile-shared.css";
@@ -35,10 +36,12 @@ function ProfilePage() {
     const { logout } = useAuth();
     const location = useLocation();
     const search = useMemo(() => new URLSearchParams(location.search), [location.search]);
-    const { section: sectionParam } = useParams<{ section?: string }>();
+    const { section: sectionParam, subject: subjectParam } = useParams<{ section?: string; subject?: string }>();
     const requested = sectionParam ?? (search.has("strava") || search.has("google-health") ? "connections" : "account");
     const moved = MOVED[requested];
     const section: SectionId = SECTIONS.some(s => s.id === requested) ? requested as SectionId : "account";
+    // Preferences opens one page per subject (/profile/preferences/food).
+    const subject = section === "preferences" ? SUBJECTS.find(s => s.id === subjectParam) : undefined;
 
     // Heart-rate zones belong to Cardio & routes: hidden from the rail while that module is off (the address says so).
     const cardio = useFeature("cardio");
@@ -50,8 +53,8 @@ function ProfilePage() {
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [birthDate, setBirthDate] = useState("");
-    const [weight, setWeight] = useState(0);
-    const [height, setHeight] = useState(0);
+    const [weight, setWeight] = useState<number | null>(null);
+    const [height, setHeight] = useState<number | null>(null);
     const [activeDays, setActiveDays] = useState(0);
     const [sex, setSex] = useState<Sex | "">("");
     const [lastWeighIn, setLastWeighIn] = useState<BodyEntry | null>(null);
@@ -67,10 +70,6 @@ function ProfilePage() {
     const [pwSuccess, setPwSuccess] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-    const [strava, setStrava] = useState<StravaStatus | null>(null);
-    const [stravaImporting, setStravaImporting] = useState(false);
-    const [stravaImportResult, setStravaImportResult] = useState<number | null>(null);
-    const [stravaError, setStravaError] = useState<string | null>(null);
     const [exportOpen, setExportOpen] = useState(false);
     const [openReadOnly, setOpenReadOnly] = useState(readOpenReadOnly);
 
@@ -94,12 +93,12 @@ function ProfilePage() {
         if (target) { target.scrollIntoView({ block: "start" }); return; }
         if (firstScreen.current) { firstScreen.current = false; return; }
         pageRef.current?.scrollIntoView({ block: "start" });
-    }, [section, location.hash, loading]);
+    }, [section, subject, location.hash, loading]);
 
     function fillForm(u: User) {
         setFirstName(u.firstName);
         setLastName(u.lastName);
-        setUsername(u.username);
+        setUsername(u.username ?? "");
         setEmail(u.email);
         setBirthDate(u.birthDate ?? "");
         setWeight(u.weight);
@@ -111,28 +110,18 @@ function ProfilePage() {
     useEffect(() => {
         Promise.all([
             getMe(),
-            getStravaStatus().catch(() => null),
             getBody().catch(() => [] as BodyEntry[]),
-        ]).then(([u, s, body]) => {
+        ]).then(([u, body]) => {
             setUser(u);
             fillForm(u);
             setLastWeighIn(body.at(-1) ?? null);
-            if (s) setStrava(s);
-            // Drop the ?strava=... the OAuth redirect leaves behind
-            const stravaResult = search.get("strava");
-            if (stravaResult === "missing-scope") {
-                setStravaError(t("Strava wasn't connected — tick \"View data about your activities\" when approving"));
-            }
-            if (stravaResult) {
-                window.history.replaceState({}, "", window.location.pathname);
-            }
         }).finally(() => setLoading(false));
-    }, [search]);
+    }, []);
 
     const isDirty = user != null && (
         firstName !== user.firstName ||
         lastName !== user.lastName ||
-        username !== user.username ||
+        username !== (user.username ?? "") ||
         email !== user.email ||
         birthDate !== (user.birthDate ?? "") ||
         height !== user.height ||
@@ -155,11 +144,13 @@ function ProfilePage() {
         setError(null);
         try {
             const sexChanged = sex !== (user?.sex ?? "");
-            await updateMe({ email, username, firstName, lastName, weight, height, activeDays, birthDate });
+            const details = { email, username: username.trim() || null, firstName, lastName, weight, height, activeDays, birthDate: birthDate || null };
+            await updateMe(details);
             if (sexChanged) await updateSex(sex || null);
-            setUser(prev => prev ? { ...prev, email, username, firstName, lastName, weight, height, activeDays, birthDate, sex: sex || null } : prev);
+            setUser(prev => prev ? { ...prev, ...details, sex: sex || null } : prev);
+            setUsername(details.username ?? "");
         } catch (e) {
-            setError(e instanceof Error ? e.message : t("Failed to save profile"));
+            setError((e as { error?: string })?.error ?? t("Failed to save profile"));
         } finally {
             setSaving(false);
         }
@@ -202,47 +193,20 @@ function ProfilePage() {
         }
     }
 
-    async function handleStravaConnect() {
-        setStravaError(null);
-        try {
-            const url = await getStravaAuthUrl();
-            window.location.href = url;
-        } catch {
-            setStravaError(t("Failed to connect to Strava"));
-        }
-    }
-
-    async function handleStravaDisconnect() {
-        setStravaError(null);
-        try {
-            await disconnectStrava();
-            setStrava({ connected: false, athleteName: null, connectedAt: null, inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] });
-            setStravaImportResult(null);
-        } catch {
-            setStravaError(t("Failed to disconnect Strava"));
-        }
-    }
-
-    async function handleStravaImport() {
-        setStravaImporting(true);
-        setStravaError(null);
-        setStravaImportResult(null);
-        try {
-            const result = await importStravaHistory();
-            setStravaImportResult(result.imported);
-        } catch {
-            setStravaError(t("Import failed — check your connection and try again"));
-        } finally {
-            setStravaImporting(false);
-        }
-    }
-
     useShortcut("s", handleSave, true);
+
+    // An app connected from the welcome screens comes back here: go on where they were.
+    if (["strava", "google-health", "intervals-icu"].some(app => search.has(app)) && midway.is()) {
+        search.set("step", "connect");
+        return <Navigate to={{ pathname: "/welcome", search: search.toString() }} replace />;
+    }
 
     if (moved) {
         const [to, hash] = moved.split("#");
         return <Navigate to={{ pathname: `/profile/${to}`, search: location.search, hash: hash ? `#${hash}` : "" }} replace />;
     }
+
+    if (subjectParam && !subject) return <Navigate to={`/profile/${section}`} replace />;
 
     if (loading) {
         return <ProfileSkeleton />;
@@ -251,11 +215,11 @@ function ProfilePage() {
     const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
 
     return (
-        <div className="profile-page" ref={pageRef}>
-            <PageHeader title={t("Profile")} />
+        <div className={`profile-page${subject ? " sub" : ""}`} ref={pageRef}>
+            <PageHeader title={subject ? t(subject.label) : t("Profile")} back={subject && { to: "/profile/preferences", label: t("Preferences") }} />
 
             <div className="page-body profile-body">
-                <ProfileRail section={section} fullName={fullName} username={user?.username ?? ""} navRef={navRef} />
+                <ProfileRail section={section} fullName={fullName} username={user?.username ?? ""} email={user?.email ?? ""} navRef={navRef} />
 
                 <div className="profile-main">
                     {error && <div className="error-banner">{error}</div>}
@@ -279,6 +243,8 @@ function ProfilePage() {
                             setSex={setSex} setActiveDays={setActiveDays}
                             handleLogged={handleLogged}
                         />
+                        <SickDaysSection />
+                        <InjuriesSection />
                         {cardio && <ZonesSection />}
                     </>}
 
@@ -288,26 +254,11 @@ function ProfilePage() {
 
                     {section === "connections" && <>
                         <HealthImportCard />
-                        <AppsSection
-                            strava={strava} stravaError={stravaError}
-                            stravaImporting={stravaImporting} stravaImportResult={stravaImportResult}
-                            handleStravaConnect={handleStravaConnect}
-                            handleStravaDisconnect={handleStravaDisconnect}
-                            handleStravaImport={handleStravaImport}
-                        />
+                        <AppsSection />
                         <AccessTokensSection />
                     </>}
 
-                    {section === "preferences" && <>
-                        <LanguageSection />
-                        <SettingsSection group="modules" id="features" />
-                        <SettingsSection group="feedback" id="feedback" />
-                        <SettingsSection group="prompts" id="prompts" />
-                        <SettingsSection group="loggingAids" id="logging-aids" />
-                        <SettingsSection group="notifications" id="notifications" />
-                        <TestEmailSection />
-                        <SettingsSection group="privacy" id="privacy" />
-                    </>}
+                    {section === "preferences" && (subject ? <SubjectSettings subject={subject} /> : <SubjectList />)}
 
                     {isDirty && (
                         <div className="profile-save-bar" role="region" aria-label={t("Unsaved changes")}>

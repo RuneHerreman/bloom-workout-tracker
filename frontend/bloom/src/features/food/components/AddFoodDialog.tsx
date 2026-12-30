@@ -667,32 +667,14 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             )}
 
             {step.kind === "pick" && (
-                <div className="food-tabs food-tabs-row">
-                    <div className="food-tabs-list" role="tablist" aria-label={t("How to add")}>
-                        {scanning && (
-                            <button type="button" role="tab" aria-selected={tab === "scan"} className="food-tab" onClick={() => setTab("scan")}>
-                                <ScanBarcode size={16} aria-hidden />{" "}<span className="ui-label">{t("Scan")}</span>
-                            </button>
-                        )}
-                        <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
-                            <Search size={16} aria-hidden />{" "}<span className="ui-label">{t("Search")}</span>
-                        </button>
-                        {/* A recipe or meal is built from picked foods: nothing to describe or quick add. */}
-                        {describeMeal && !picker && (
-                            <button type="button" role="tab" aria-selected={tab === "describe"} className="food-tab" onClick={() => { setTab("describe"); setQuery(""); }}>
-                                <MessageSquareText size={16} aria-hidden />{" "}<span className="ui-label">{t("Describe")}</span>
-                            </button>
-                        )}
-                        {!picker && (
-                            <button type="button" role="tab" aria-selected={tab === "quick"} className="food-tab" onClick={() => setTab("quick")}>
-                                <Rocket size={16} aria-hidden />{" "}<span className="ui-label">{t("Quick add")}</span>
-                            </button>
-                        )}
-                        <button type="button" role="tab" aria-selected={tab === "library"} className="food-tab" onClick={() => setTab("library")}>
-                            <BookOpen size={16} aria-hidden />{" "}<span className="ui-label">{t("Library")}</span>
-                        </button>
-                    </div>
-                </div>
+                <Segmented label={t("How to add")} tabs fill value={tab} onChange={next => { setTab(next); if (next === "describe") setQuery(""); }} options={[
+                    ...(scanning ? [{ value: "scan" as const, label: t("Scan"), icon: <ScanBarcode size={16} aria-hidden /> }] : []),
+                    { value: "foods" as const, label: t("Search"), icon: <Search size={16} aria-hidden /> },
+                    // A recipe or meal is built from picked foods: nothing to describe or quick add.
+                    ...(describeMeal && !picker ? [{ value: "describe" as const, label: t("Describe"), icon: <MessageSquareText size={16} aria-hidden /> }] : []),
+                    ...(!picker ? [{ value: "quick" as const, label: t("Quick add"), icon: <Rocket size={16} aria-hidden /> }] : []),
+                    { value: "library" as const, label: t("Library"), icon: <BookOpen size={16} aria-hidden /> },
+                ]} />
             )}
 
             {step.kind === "pick" && tab === "foods" && (

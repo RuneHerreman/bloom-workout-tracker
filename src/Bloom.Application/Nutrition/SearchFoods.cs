@@ -48,9 +48,8 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
 
         IReadOnlyList<FoodCandidate> found;
         var unavailable = false;
-        // The user's food region (#264); empty = the server's default.
+        // The countries the user picked (#264); none = the server's default.
         var preferences = (await uow.Repo<IUserRepository>().ById(currentUser.UserId)) is { HasValue: true } user ? user.Value.Preferences : null;
-        var country = preferences?.FoodCountry ?? "";
         // One "Water" for every plain water, while water tracking is on; off, water is a food like any other.
         var oneWater = !isBarcode && preferences is { NutritionModule: true, WaterTracking: true };
         try
@@ -61,7 +60,7 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
                 // A guess at a typo waits for the products: they may well have what was typed.
                 found = generic is not null && await generic.Search(query, MaxProducts / 2, language: input.Language, ct: ct) is { Guessed: false } local ? local.Found : [];
             else
-                (found, unavailable, _) = await database.Search(query, MaxProducts, country.Length > 0 ? country : null, input.Language, ct);
+                (found, unavailable, _) = await database.Search(query, MaxProducts, preferences?.FoodCountries, input.Language, ct);
         }
         catch (FoodDatabaseUnavailableException e)
         {

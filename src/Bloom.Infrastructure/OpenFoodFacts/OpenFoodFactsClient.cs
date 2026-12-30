@@ -32,7 +32,7 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
     /// <summary>Longer queries are searched as typed only: the brand guesses grow with every word.</summary>
     private const int MaxBrandSplitWords = 6;
 
-    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, IReadOnlyList<string>? countries = null, string? language = null, CancellationToken ct = default)
     {
         var q = SearchQuery(query);
         if (q.Length == 0) return new FoodSearchResult([]);
@@ -40,10 +40,11 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
         var names = languages.Select(l => $"product_name_{l}").ToList();
         var fields = string.Join(',', names.Prepend(SearchFields));
         var pageSize = Math.Min(limit * DuplicatesFactor, Math.Max(limit, MaxPageSize));
-        // A region the user picked replaces the server's; the list is checked again here because the tag goes into the query.
-        var picked = country is { Length: > 0 } && FoodRegions.IsKnown(country);
-        var home = picked ? country! : options.Value.HomeCountry.Trim();
-        var nearby = picked ? string.Join(',', FoodRegions.NearbyTo(country!)) : options.Value.NearbyCountries;
+        // Countries the user picked replace the server's; the list is checked again here because the tags go into the query.
+        // Sorted, so the same choice asks the same question whatever the order it was ticked in.
+        var picked = (countries ?? []).Where(FoodRegions.IsKnown).Distinct().Order(StringComparer.Ordinal).ToList();
+        IReadOnlyList<string> home = picked.Count > 0 ? picked : [options.Value.HomeCountry.Trim()];
+        var nearby = picked.Count > 0 ? FoodRegions.NearbyTo(picked) : options.Value.NearbyCountries.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var local = NearFirst(q, home, nearby);
         var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(local)}"
                   + $"&langs={Uri.EscapeDataString(options.Value.SearchLanguages)}&page_size={pageSize}&fields={fields}";
@@ -71,21 +72,32 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
         brand.Length > 3 && brand[2] == ':' && brand[..2].All(char.IsAsciiLetterLower) ? brand[3..] : brand;
 
     /// <summary>
-    /// The query with products sold in the home country scoring higher, and those sold nearby a bit higher. Nothing is
+    /// The query with products sold in the home countries scoring higher, and those sold nearby a bit higher. Nothing is
     /// left out: every product has a code. The boost stays under <see cref="ExactBoost"/>'s effect, so an exact match
     /// from elsewhere still beats a typo-tolerant one from home.
     /// </summary>
-    public static string NearFirst(string query, string home, string nearby)
+    /// <remarks>
+    /// A tag scores by how rare it is, so of several home countries the one with the fewest products would win, and a
+    /// product sold in two would count twice. With more than one, each is a wildcard (a fixed score) that leaves out the
+    /// countries before it: every product counts once. The boost sits on the country: the search ignores one on a group.
+    /// </remarks>
+    public static string NearFirst(string query, IReadOnlyList<string> home, IEnumerable<string> nearby)
     {
-        var near = nearby.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Where(c => CountryTag().IsMatch(c)).Select(c => $"countries:\"{c}\"").ToList();
-        var boosts = new List<string>();
-        if (CountryTag().IsMatch(home.Trim())) boosts.Add($"countries:\"{home.Trim()}\"^{HomeBoost}");
+        var near = nearby.Where(c => CountryTag().IsMatch(c)).Select(c => $"countries:\"{c}\"").ToList();
+        var homes = home.Where(c => CountryTag().IsMatch(c)).ToList();
+        var boosts = homes.Count == 1
+            ? [$"countries:\"{homes[0]}\"^{HomeBoost}"]
+            : homes.Select((c, i) => i == 0 ? $"{Sold(c)}^{SharedHomeBoost}"
+                : $"({Sold(c)}^{SharedHomeBoost}{string.Concat(homes.Take(i).Select(before => $" AND NOT {Sold(before)}"))})").ToList();
         if (near.Count > 0) boosts.Add($"({string.Join(" OR ", near)})");
         return boosts.Count == 0 ? query : $"({query}) AND ({string.Join(" OR ", boosts)} OR code:*)";
+
+        static string Sold(string country) => $"countries:{country.Replace(":", "\\:", StringComparison.Ordinal)}*";
     }
 
     private const int HomeBoost = 4;
+    /// <summary>The fixed score of each of several home countries; about what one gets from its rarity and <see cref="HomeBoost"/>.</summary>
+    private const int SharedHomeBoost = 20;
 
     [GeneratedRegex("^[a-z]{2}:[a-z-]+$")]
     private static partial Regex CountryTag();
