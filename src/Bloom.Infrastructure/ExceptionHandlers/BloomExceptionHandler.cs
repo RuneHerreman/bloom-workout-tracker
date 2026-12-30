@@ -71,6 +71,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             or SavedMealNotFoundException
             or TrainingProgramNotFoundException
             or CheckInNotFoundException
+            or SickPeriodNotFoundException
+            or InjuryNotFoundException
             or GoalNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
         RouteUnprocessableException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
@@ -88,6 +90,9 @@ public sealed class BloomExceptionHandler : IExceptionHandler
         BarcodeTakenException e => (StatusCodes.Status409Conflict, e.Message),
         NutritionModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
         GoalsModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
+        SickDaysOffException e => (StatusCodes.Status409Conflict, e.Message),
+        CardioModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
+        TrackFileConflictException e => (StatusCodes.Status409Conflict, e.Message),
 
         ActivitySourceAccessRevokedException => (StatusCodes.Status409Conflict, exception.Message),
         ActivitySourceKeyRefusedException e => (StatusCodes.Status400BadRequest, e.Message),

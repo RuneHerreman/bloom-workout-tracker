@@ -231,5 +231,5 @@ function ProgramsContent() {
 }
 
 export default function ProgramsPage() {
-    return useFeature("programs") ? <ProgramsContent /> : <ModuleOffPage title={t("Programs")} />;
+    return useFeature("programs") ? <ProgramsContent /> : <ModuleOffPage setting="programs" title={t("Programs")} />;
 }

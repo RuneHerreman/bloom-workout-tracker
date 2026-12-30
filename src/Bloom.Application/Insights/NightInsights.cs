@@ -10,7 +10,7 @@ namespace Bloom.Application.Insights;
 /// <summary>
 /// What goes together with the night (#322): ln RMSSD, ln resting heart rate and ln minutes asleep, one per night (dated by the
 /// morning it ends), against what the day before held. Only these predictors, chosen in advance: alcohol, caffeine after
-/// 14:00, hours between the last food entry and falling asleep, a session ending within 3 hours of bed, and steps.
+/// 14:00, hours between the last food entry and falling asleep, a session ending within 3 hours of bed, steps, and movement outside training.
 /// Same engine and gates as the performance outcomes; the unit is the night, not the training day.
 /// </summary>
 internal static class NightInsights
@@ -62,17 +62,27 @@ internal static class NightInsights
     public sealed record Data(
         IReadOnlyDictionary<DateOnly, double> Hrv, IReadOnlyDictionary<DateOnly, double> RestingHr,
         IReadOnlyDictionary<DateOnly, (DateTime StartUtc, double AsleepMin)> Nights,
-        IReadOnlyDictionary<DateOnly, FoodDay> Food, IReadOnlyDictionary<DateOnly, double> Steps, IReadOnlyCollection<DateTime> SessionEnds);
+        IReadOnlyDictionary<DateOnly, FoodDay> Food, IReadOnlyDictionary<DateOnly, double> Steps, IReadOnlyCollection<DateTime> SessionEnds)
+    {
+        /// <summary>The same without the nights that end on such a day; what the days before them held stays.</summary>
+        public Data Without(Func<DateOnly, bool> day) => this with
+        {
+            Hrv = Hrv.Where(v => !day(v.Key)).ToDictionary(v => v.Key, v => v.Value),
+            RestingHr = RestingHr.Where(v => !day(v.Key)).ToDictionary(v => v.Key, v => v.Value),
+            Nights = Nights.Where(v => !day(v.Key)).ToDictionary(v => v.Key, v => v.Value),
+        };
+    }
 
     /// <summary>The questions to ask the engine: each night outcome with the predictors that apply, and those predictors for the output.</summary>
     public static (List<(Outcome, List<Predictor>)> Questions, List<Predictor> Predictors, HashSet<DateOnly> Dates) Questions(
-        Data data, TimeZoneInfo zone, bool food, bool session, bool hrvOn, bool sleepOn)
+        Data data, TimeZoneInfo zone, bool food, bool session, bool hrvOn, bool sleepOn, bool steps, Predictor? movement)
     {
         var predictors = new List<Predictor>();
         if (food) predictors.AddRange(FoodPredictors(data, zone));
         if (session && SessionBeforeBedPredictor(data) is { } late) predictors.Add(late);
-        if (Slope(Steps, data.Steps.ToDictionary(d => d.Key.AddDays(1), d => d.Value), StepsStep) is { } steps)
-            predictors.Add(steps);
+        if (steps && Slope(Steps, data.Steps.ToDictionary(d => d.Key.AddDays(1), d => d.Value), StepsStep) is { } walked)
+            predictors.Add(walked);
+        if (movement is not null) predictors.Add(movement);
 
         var questions = new List<(Outcome, List<Predictor>)>();
         void Ask(string key, IReadOnlyDictionary<DateOnly, double> byDay)

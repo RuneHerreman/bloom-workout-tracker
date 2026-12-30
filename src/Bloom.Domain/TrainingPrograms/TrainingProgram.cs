@@ -23,6 +23,8 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
     public IReadOnlyList<ProgramWeek> Weeks => _weeks.AsReadOnly();
     /// <summary>Workouts moved or skipped, each in its own week.</summary>
     public IReadOnlyList<ProgramChange> Changes => _changes.AsReadOnly();
+    /// <summary>The weeks it fell behind the calendar after being sick (#395).</summary>
+    public IReadOnlyList<ProgramShift> Shifts => _shifts.AsReadOnly();
     /// <summary>Null = not running.</summary>
     public DateOnly? StartDate { get; private set; }
     public bool Repeats { get; private set; }
@@ -35,6 +37,7 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
     private readonly List<ProgramDay> _days = [];
     private readonly List<ProgramWeek> _weeks = [];
     private readonly List<ProgramChange> _changes = [];
+    private readonly List<ProgramShift> _shifts = [];
 
     private TrainingProgram() { }
 
@@ -71,7 +74,11 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
         RaceId = raceId;
         EndDate = raceDate;
         // Starting over forgets what was moved or skipped the last time.
-        if (StartDate != date) _changes.Clear();
+        if (StartDate != date)
+        {
+            _changes.Clear();
+            _shifts.Clear();
+        }
         StartDate = date;
         Repeats = repeats && raceId is null;
     }
@@ -96,6 +103,58 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
         _changes.RemoveAll(c => c.Date == date);
         if (to != date) _changes.Add(ProgramChange.Create(date, to));
     }
+
+    /// <summary>Skips the workouts planned on these days because of being sick (#395). One skipped before stays as it was.</summary>
+    public void SkipSick(IReadOnlyCollection<DateOnly> dates)
+    {
+        if (dates.Any(date => _days.All(d => d.Weekday != date.DayOfWeek))) throw new ArgumentException("Nothing is planned on that day.");
+        foreach (var date in dates.Distinct().Where(date => !_changes.Any(c => c.Date == date && c.To is null)))
+        {
+            _changes.RemoveAll(c => c.Date == date);
+            _changes.Add(ProgramChange.Create(date, null, sick: true));
+        }
+    }
+
+    /// <summary>
+    /// Where it can be picked up on <paramref name="back"/>, after being sick from <paramref name="sickFrom"/>. Null when there
+    /// is nothing to choose: no workout was skipped for it, or the program ends in a race, whose date can't move.
+    /// </summary>
+    public ProgramReturn? ReturnAfterSick(DateOnly sickFrom, DateOnly back)
+    {
+        if (StartDate is not { } start || RaceId is not null || _days.Count == 0) return null;
+        var skipped = _changes.Where(c => c.Sick && c.Date >= sickFrom && c.Date < back).Select(c => c.Date).Order().ToList();
+        if (skipped.Count == 0) return null;
+
+        var next = back > start ? back : start;
+        while (_days.All(d => d.Weekday != next.DayOfWeek)) next = next.AddDays(1);
+        var (current, leftOff) = (WeeksPassed(start, next), WeeksPassed(start, skipped[0]));
+
+        ProgramReturnOption Option(ProgramReturnChoice choice, int passed) =>
+            new(choice, Repeats || passed < _weeks.Count ? passed % _weeks.Count + 1 : null, current - passed);
+        var options = new List<ProgramReturnOption>();
+        if (leftOff < current) options.Add(Option(ProgramReturnChoice.ContinueWhereLeftOff, leftOff));
+        if (leftOff > 0) options.Add(Option(ProgramReturnChoice.RepeatLastWeek, leftOff - 1));
+        if (options.Count == 0) return null;
+        options.Add(Option(ProgramReturnChoice.CurrentWeek, current));
+        return new ProgramReturn(Monday(next), options);
+    }
+
+    /// <summary>
+    /// Better again from <paramref name="back"/>: the workouts skipped ahead come back, and the weeks from there move along
+    /// with the choice, one of <see cref="ReturnAfterSick"/>; null leaves them on the calendar.
+    /// </summary>
+    public void Resume(DateOnly sickFrom, DateOnly back, ProgramReturnChoice? choice)
+    {
+        var options = ReturnAfterSick(sickFrom, back);
+        _changes.RemoveAll(c => c.Sick && c.Date >= back);
+        if (choice is null or ProgramReturnChoice.CurrentWeek) return;
+        var option = options?.Options.FirstOrDefault(o => o.Choice == choice)
+            ?? throw new ArgumentException("The program can't be picked up there.");
+        _shifts.Add(ProgramShift.Create(options.From, option.WeeksBack));
+    }
+
+    private int WeeksPassed(DateOnly start, DateOnly date) =>
+        (Monday(date).DayNumber - Monday(start).DayNumber) / 7 - _shifts.Where(s => s.From <= date).Sum(s => s.Weeks);
 
     public override void ValidateState()
     {

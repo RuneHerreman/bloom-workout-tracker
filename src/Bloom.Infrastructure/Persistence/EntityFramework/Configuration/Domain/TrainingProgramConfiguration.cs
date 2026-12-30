@@ -40,6 +40,13 @@ public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingPro
             c.ToJson();
             c.Property(x => x.Date);
             c.Property(x => x.To);
+            c.Property(x => x.Sick);
+        });
+        builder.OwnsMany(p => p.Shifts, s =>
+        {
+            s.ToJson();
+            s.Property(x => x.From);
+            s.Property(x => x.Weeks);
         });
 
         builder.HasIndex(p => p.UserId);

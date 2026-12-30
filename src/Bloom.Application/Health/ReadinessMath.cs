@@ -111,8 +111,10 @@ public static class ReadinessMath
     /// against the same of every week of the last 60, in the same way as <see cref="Assess"/>: the same baseline states, the
     /// same smallest worthwhile change, and a lone unusual day left out of the week. Of lnRMSSD for HRV. Pure.
     /// </summary>
+    /// <param name="leaveOut">Days that say nothing about the usual swing (being sick, #395).</param>
     /// <returns><see cref="SignalAssessment.Week"/> is this week's CV and <see cref="SignalAssessment.Mean"/> the usual.</returns>
-    public static SignalAssessment AssessVariation(IEnumerable<Reading> readings, DateOnly date, ReadinessOptions options)
+    public static SignalAssessment AssessVariation(
+        IEnumerable<Reading> readings, DateOnly date, ReadinessOptions options, Func<DateOnly, bool>? leaveOut = null)
     {
         var window = Between(readings, date.AddDays(1 - WindowDays), date);
         if (window.Count == 0) return new SignalAssessment(BaselineState.NoData, 0, null, null, null, null, null);
@@ -121,7 +123,7 @@ public static class ReadinessMath
             : window.Count >= ProvisionalDays ? BaselineState.Provisional
             : BaselineState.Building;
         var week = Between(window, date.AddDays(1 - WeekDays), date);
-        var usual = RollingVariation(window);
+        var usual = RollingVariation(leaveOut is null ? window : [.. window.Where(r => !leaveOut(r.Date))]);
         if (state == BaselineState.Building || week.Count < MinWeekReadings || usual.Count < 2)
             return new SignalAssessment(state, window.Count, null, null, null, null, null);
 
@@ -144,6 +146,7 @@ public static class ReadinessMath
     private static List<double> RollingVariation(List<Reading> readings)
     {
         var values = new List<double>();
+        if (readings.Count == 0) return values;
         for (var end = readings[0].Date; end <= readings[^1].Date; end = end.AddDays(1))
         {
             var week = Between(readings, end.AddDays(1 - WeekDays), end);

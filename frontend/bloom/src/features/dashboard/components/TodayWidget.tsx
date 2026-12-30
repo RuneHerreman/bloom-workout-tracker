@@ -16,6 +16,8 @@ import { createSwrCache } from "../../../utils/swrCache.ts";
 import { useSwr } from "../../../utils/useSwr.ts";
 import { getHealthDay, getReadiness, type GetReadinessOutput, type HealthData } from "../../health/api.ts";
 import { unusualNightsText } from "../../health/unusualNightsText.ts";
+import { useSickVersion } from "../../sick-days/api.ts";
+import SickQuestion from "../../sick-days/SickQuestion.tsx";
 import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
 import { lastDays } from "../useDashboardData.ts";
@@ -36,12 +38,13 @@ const todayCache = createSwrCache<TodayHealthData>("dashboard-today-health");
 /** Recovery against your own baseline, then last night and steps so far; the reasons are one tap away. */
 function TodayHealth({ onReady }: { onReady: () => void }) {
     const today = localToday();
+    const sickVersion = useSickVersion();
     // The server answers null for readiness when a setting hides it. One failing doesn't take the other along.
     const { data, failed } = useSwr<TodayHealthData>(todayCache, lastUser()?.id, async () => {
         const [day, answer, before] = await Promise.allSettled([getHealthDay(today), getReadiness(today), getHealthDay(lastDays(2, today)[0])]);
         if (day.status === "rejected" && answer.status === "rejected") throw new Error("health");
         return { day: day.status === "fulfilled" ? day.value : null, answer: answer.status === "fulfilled" ? answer.value : null, before: before.status === "fulfilled" ? before.value : null };
-    }, [today]);
+    }, [today, sickVersion]);
 
     const ready = !!data || failed;
     useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
@@ -52,7 +55,13 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     const readiness = data.answer?.readiness ?? null;
     // An answer kept from before #324 has no unusualNights.
     const nights = data.answer?.unusualNights;
-    const unusual = nights && <p className="today-unusual">{unusualNightsText(nights)}</p>;
+    const since = data.answer?.askAboutSickDays;
+    const unusual = nights && (
+        <>
+            <p className="today-unusual">{unusualNightsText(nights)}</p>
+            {since && <SickQuestion since={since} />}
+        </>
+    );
     const facts = todayFacts(data.day, readiness, data.before);
     const anything = hasToday(facts);
     if (!anything && !unusual && (!readiness || readiness.state === "NoData")) {

@@ -72,6 +72,9 @@ public static class InsightSeries
     public static decimal Km(TrainingSetData set) =>
         set.Distance is not { } d ? 0 : d.Unit == DistanceUnit.Miles ? d.Value * MilesToKm : d.Value;
 
+    /// <summary>Seconds per km; null without a distance or a time.</summary>
+    public static decimal? Pace(decimal km, decimal minutes) => km > 0 && minutes > 0 ? decimal.Round(minutes * 60 / km, 0) : null;
+
     /// <summary>
     /// The estimated one rep max of a set: the mean of Epley and Brzycki at reps + reps in reserve (no RIR counts as
     /// failure), capped at <see cref="MaxReps"/>. Must give the same number as <c>e1rm</c> in the frontend's bodyMath.ts.

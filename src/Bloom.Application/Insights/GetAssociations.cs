@@ -1,12 +1,15 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Health;
+using Bloom.Application.Injuries;
 using Bloom.Application.Routes;
+using Bloom.Application.SickDays;
 using Bloom.Application.TrainingLoad;
 using Bloom.Application.Users;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
 using Bloom.Domain.Insights;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
@@ -46,7 +49,7 @@ public sealed record DetectableInsight(
 /// <param name="Predictor">
 /// HrvVsNormal, RestingHrVsNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
 /// CheckInSoreness, CheckInStress, CheckInMood, Temperature (runs only), TrainingFatigue, SessionReadinessLow, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
-/// DeficitWeek; for the nights AlcoholDayBefore, CaffeineAfternoon, HoursSinceLastMeal, SessionBeforeBed or StepsDayBefore.
+/// DeficitWeek; for the nights AlcoholDayBefore, CaffeineAfternoon, HoursSinceLastMeal, SessionBeforeBed or StepsDayBefore; for both MovementDayBefore.
 /// </param>
 /// <param name="Effect">How much the outcome differs, in <see cref="Unit"/>.</param>
 /// <param name="Low">Bottom of the 90% confidence interval.</param>
@@ -54,7 +57,7 @@ public sealed record DetectableInsight(
 /// <param name="Unit">Percent (of the estimated one rep max) or SecondsPerKm (negative is faster).</param>
 /// <param name="Better">The effect is an improvement.</param>
 /// <param name="Step">What the effect is for: this much more of the predictor; null when it compares two groups of days.</param>
-/// <param name="StepUnit">Percent (HRV), Bpm, Hours, Points, Load, Grams, Milligrams, Steps, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
+/// <param name="StepUnit">Percent (HRV), Bpm, Hours, Minutes, Points, Load, Grams, Milligrams, Steps, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those the predictor is true for; null without groups.</param>
 /// <param name="From">The first of those days.</param>
@@ -132,11 +135,13 @@ public class GetAssociations(
         var monday = input.Today.AddDays(-(((int)input.Today.DayOfWeek + 6) % 7));
         // One resting and maximum heart rate for every week looked at, so the weeks measure running alike.
         var effort = p.CardioModule ? await Effort(user, monday.AddDays(-1), ct) : null;
-        var thisWeek = await Analyse(user, monday.AddDays(-1), effort, ct);
+        var sick = await SickDaySet.Of(uow, user, ct);
+        var injured = await InjurySet.Of(uow, user, ct);
         // The newest first; a week further back only while one of this week's insights has passed every week so far.
+        var thisWeek = await Analyse(user, monday.AddDays(-1), effort, sick, injured, ct);
         List<EngineResult> weeks = [thisWeek.Result];
         while (InsightEngine.StillInARow(weeks))
-            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), effort, ct)).Result);
+            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), effort, sick, injured, ct)).Result);
         var result = InsightEngine.InARow(weeks);
 
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
@@ -175,11 +180,11 @@ public class GetAssociations(
     };
 
     /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
-    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace, int RunDays)> Analyse(User user, DateOnly to, HeartRateReserve? effort, CancellationToken ct)
+    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace, int RunDays)> Analyse(User user, DateOnly to, HeartRateReserve? effort, SickDaySet sick, InjurySet injured, CancellationToken ct)
     {
         var p = user.Preferences;
         var from = to.AddDays(-WindowDays);
-        var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
+        var sets = (await setsQuery.Fetch(user.Id.Value, WorkoutKinds.Workout, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
             .Where(s => s.Day <= to).ToList();
         var zone = LocalDays.ZoneOf(user);
         var runs = effort is null ? [] : await Runs(user.Id, from, to, zone, ct);
@@ -189,13 +194,26 @@ public class GetAssociations(
         // Without both heart rates there is no telling a fitter run from a harder one: no running insights.
         if (effort is not { Known: true }) runs = [];
 
+        // Sick days are no performance to learn from (#395), nor is a lift held back by an injury (#396); how long they were training still is.
+        var allSets = sets;
+        sets = [.. sets.Where(s => !injured.Affects(s.ExerciseId, s.Day))];
+        if (sick.Any)
+        {
+            sets = [.. sets.Where(s => !sick.Contains(s.Day))];
+            runs = [.. runs.Where(r => !sick.Contains(LocalDays.Of(r.StartedAt, zone)))];
+        }
+
         Outcome strength = new(Strength, StrengthSeries(sets));
         Outcome running = new(RunningPace, RunningSeries(runs, zone, effort));
         var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => LocalDays.ToLocal(s.LoggedAt, zone));
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
-        var (night, nightPredictors, nightDates) = await Nights(user, sessionEnds, zone, from, to, ct);
+        var movement = p.HealthDataModule && !p.MutedInsightTopics.Contains(InsightTopic.Movement)
+            ? MovementPredictor.From(await uow.Repo<IDailyActivityRepository>().ForUser(user.Id, from, to, ct), allSets)
+            : null;
+        var (night, nightPredictors, nightDates) = await Nights(user, sessionEnds, zone, from, to, movement, sick, ct);
         var fatigue = days.Count == 0 && nightDates.Count == 0 ? [] : await Fatigue([.. days, .. nightDates], from, to, ct);
-        var shared = days.Count == 0 ? [] : await Predictors(user, days, fatigue, from, to, ct);
+        var shared = days.Count == 0 ? [] : await Predictors(user, days, fatigue, from, to, sick, ct);
+        if (days.Count > 0 && movement is not null) shared.Add(movement);
 
         var food = days.Count > 0 && p.NutritionModule && !p.MutedInsightTopics.Contains(InsightTopic.Nutrition)
             ? await NutritionPredictors.ForDays(uow, user, days, from, to, ct)
@@ -237,7 +255,7 @@ public class GetAssociations(
 
     /// <summary>The nights as outcomes (#322), with the predictors for them and the dates they cover; nothing without Health data.</summary>
     private async Task<(List<(Outcome, List<Predictor>)> Questions, List<Predictor> Predictors, HashSet<DateOnly> Dates)> Nights(
-        User user, List<DateTime> sessionEnds, TimeZoneInfo zone, DateOnly from, DateOnly to, CancellationToken ct)
+        User user, List<DateTime> sessionEnds, TimeZoneInfo zone, DateOnly from, DateOnly to, Predictor? movement, SickDaySet sick, CancellationToken ct)
     {
         var p = user.Preferences;
         var muted = p.MutedInsightTopics;
@@ -245,7 +263,8 @@ public class GetAssociations(
         if (!p.HealthDataModule || !(hrvOn || sleepOn)) return ([], [], []);
         var food = p.NutritionModule && !muted.Contains(InsightTopic.Nutrition);
         var data = await NightInsights.Load(uow, user, from, to, food, sessionEnds, ct);
-        return NightInsights.Questions(data, zone, food, !muted.Contains(InsightTopic.Load), hrvOn, sleepOn);
+        if (sick.Any) data = data.Without(sick.Contains);
+        return NightInsights.Questions(data, zone, food, !muted.Contains(InsightTopic.Load), hrvOn, sleepOn, steps: !muted.Contains(InsightTopic.Movement), movement);
     }
 
     /// <summary>
@@ -253,8 +272,8 @@ public class GetAssociations(
     /// lowest p-value per outcome and topic (#250). All were tested, so the false discovery rate stays as it was.
     /// </summary>
     internal static IEnumerable<Association> OnePerTopic(IEnumerable<Association> found) =>
-        // The night's predictors don't say the same: alcohol and caffeine are each shown (#322).
-        found.GroupBy(a => (a.Outcome, Topic: NightInsights.IsNight(a.Outcome) ? a.Predictor : Topics[a.Predictor]?.ToString() ?? a.Predictor)).Select(g => g.MinBy(a => a.PValue)!).OrderBy(a => a.PValue);
+        // The night's predictors don't say the same: alcohol and caffeine are each shown (#322). Only steps and movement do.
+        found.GroupBy(a => (a.Outcome, Topic: NightInsights.IsNight(a.Outcome) && Topics[a.Predictor] != InsightTopic.Movement ? a.Predictor : Topics[a.Predictor]?.ToString() ?? a.Predictor)).Select(g => g.MinBy(a => a.PValue)!).OrderBy(a => a.PValue);
 
     private static List<InsightData> WithFeedback(IEnumerable<InsightData> insights, IReadOnlyList<InsightFeedback> feedback) =>
         [.. insights
@@ -287,7 +306,8 @@ public class GetAssociations(
         [NightInsights.Caffeine] = InsightTopic.Nutrition,
         [NightInsights.LastMeal] = InsightTopic.Nutrition,
         [NightInsights.LateSession] = InsightTopic.Load,
-        [NightInsights.Steps] = null,
+        [NightInsights.Steps] = InsightTopic.Movement,
+        [MovementPredictor.Key] = InsightTopic.Movement,
     };
 
     internal static bool IsInsight(string outcome, string predictor) =>
@@ -370,7 +390,7 @@ public class GetAssociations(
     }
 
     private async Task<List<RouteEffort>> Runs(UserId userId, DateOnly from, DateOnly to, TimeZoneInfo zone, CancellationToken ct) =>
-        [.. (await uow.Repo<IActivityRouteRepository>().EffortsOf(userId, ct))
+        [.. (await uow.Repo<IActivityRouteRepository>().EffortsOf(userId, WorkoutKinds.Workout, ct))
             .Where(r => LocalDays.Of(r.StartedAt, zone) >= from && LocalDays.Of(r.StartedAt, zone) <= to
                         && (r.EffortBasis ?? BestEffortCatalogue.SportOf(r.Sport).ToString()) == nameof(EffortSport.Running)
                         && r is { MovingSeconds: >= MinRunSeconds, DistanceM: >= MinRunMetres, AvgHr: > 0 })];
@@ -382,7 +402,7 @@ public class GetAssociations(
 
     // ── Predictors ──
 
-    private async Task<List<Predictor>> Predictors(User user, HashSet<DateOnly> days, Dictionary<DateOnly, double> fatigue, DateOnly from, DateOnly to, CancellationToken ct)
+    private async Task<List<Predictor>> Predictors(User user, HashSet<DateOnly> days, Dictionary<DateOnly, double> fatigue, DateOnly from, DateOnly to, SickDaySet sick, CancellationToken ct)
     {
         var p = user.Preferences;
         var muted = p.MutedInsightTopics;
@@ -392,9 +412,9 @@ public class GetAssociations(
         {
             var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(user.Id, from.AddDays(-ReadinessMath.WindowDays), to, ct);
             // HRV is compared in ln, so 100 times the difference is about a percentage.
-            var hrv = VsNormal(GetReadiness.BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), days, 100);
+            var hrv = VsNormal(GetReadiness.BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), days, 100, sick);
             if (PerStandardDeviation(HrvVsNormal, hrv) is { } byHrv) predictors.Add(byHrv);
-            var restingHr = VsNormal(GetReadiness.BySource(heart, h => h.RestingHr), days, 1);
+            var restingHr = VsNormal(GetReadiness.BySource(heart, h => h.RestingHr), days, 1, sick);
             if (PerStandardDeviation(RestingHrVsNormal, restingHr) is { } byRestingHr) predictors.Add(byRestingHr);
         }
 
@@ -423,7 +443,7 @@ public class GetAssociations(
         }
 
         if (!muted.Contains(InsightTopic.Readiness) && (p.HealthDataModule || p.ReadinessCheckIn != PromptFrequency.Never)
-            && await LowReadiness(user, days, from, to, ct) is { } low)
+            && await LowReadiness(user, days, from, to, sick, ct) is { } low)
             predictors.Add(low);
 
         if (!muted.Contains(InsightTopic.Load) && PerStandardDeviation("TrainingFatigue", fatigue) is { } byFatigue) predictors.Add(byFatigue);
@@ -446,7 +466,7 @@ public class GetAssociations(
     /// <c>GetSessionReadiness</c>): objective readiness Low, or the check-in clearly below normal. Grouped, as it's the rule
     /// itself that is being checked. Days without any readiness to judge by are left out.
     /// </summary>
-    private async Task<Predictor?> LowReadiness(User user, HashSet<DateOnly> days, DateOnly from, DateOnly to, CancellationToken ct)
+    private async Task<Predictor?> LowReadiness(User user, HashSet<DateOnly> days, DateOnly from, DateOnly to, SickDaySet sick, CancellationToken ct)
     {
         var p = user.Preferences;
         var window = from.AddDays(-ReadinessMath.WindowDays);
@@ -459,10 +479,10 @@ public class GetAssociations(
         {
             var start = day.AddDays(1 - ReadinessMath.WindowDays);
             var measured = p.HealthDataModule
-                ? GetReadiness.From([.. heart.Where(h => h.Date >= start && h.Date <= day)], [.. sleep.Where(s => s.Date >= start && s.Date <= day)], day, readiness).State
+                ? GetReadiness.From([.. heart.Where(h => h.Date >= start && h.Date <= day)], [.. sleep.Where(s => s.Date >= start && s.Date <= day)], day, readiness, sick).State
                 : null;
             var today = checkIns.SingleOrDefault(c => c.Date == day);
-            var felt = today is not null && WellnessNorm.BelowNormal(today, [.. checkIns.Where(c => c.Date < day && c.Date >= day.AddDays(-WellnessNorm.WindowDays))]) is not null;
+            var felt = today is not null && WellnessNorm.BelowNormal(today, [.. checkIns.Where(c => c.Date < day && c.Date >= day.AddDays(-WellnessNorm.WindowDays) && !sick.Contains(c.Date))]) is not null;
             if (measured is not ("Normal" or "Reduced" or "Low") && today is null) continue;
             byDay[day] = measured == "Low" || felt ? 1 : 0;
         }
@@ -488,13 +508,13 @@ public class GetAssociations(
     /// How far the week up to each day was from the normal of the time (#88). The week, not the morning, chosen in advance:
     /// it is what readiness goes by. Days without a readiness state are left out.
     /// </summary>
-    private Dictionary<DateOnly, double> VsNormal(Dictionary<HealthDataSource, List<Reading>> bySource, IEnumerable<DateOnly> days, double scale)
+    private Dictionary<DateOnly, double> VsNormal(Dictionary<HealthDataSource, List<Reading>> bySource, IEnumerable<DateOnly> days, double scale, SickDaySet sick)
     {
         var byDay = new Dictionary<DateOnly, double>();
         foreach (var day in days)
         {
             var window = bySource
-                .Select(s => (s.Key, Value: s.Value.Where(r => r.Date <= day && r.Date > day.AddDays(-ReadinessMath.WindowDays)).ToList()))
+                .Select(s => (s.Key, Value: s.Value.Where(r => r.Date <= day && r.Date > day.AddDays(-ReadinessMath.WindowDays) && !GetReadiness.OutOfBaseline(r.Date, day, sick)).ToList()))
                 .Where(s => s.Value.Count > 0).ToDictionary(s => s.Key, s => s.Value);
             if (GetReadiness.Preferred(window, day) is { } source
                 && ReadinessMath.Assess(window[source], day, readiness) is { State: not null, Week: { } week, Mean: { } mean })
@@ -571,6 +591,7 @@ public class GetAssociations(
         NightInsights.Caffeine => "Milligrams",
         NightInsights.LastMeal => "Hours",
         NightInsights.Steps => "Steps",
+        MovementPredictor.Key => "Minutes",
         "TrainingFatigue" => "Load",
         Temperature => "Degrees",
         _ when predictor.StartsWith("Sleep", StringComparison.Ordinal) => "Hours",

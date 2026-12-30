@@ -7,6 +7,7 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
+using Bloom.Domain.Injuries;
 using Bloom.Domain.Insights;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
@@ -14,6 +15,7 @@ using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
+using Bloom.Domain.SickDays;
 using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
@@ -95,6 +97,8 @@ public static class EFCoreServices
                 uow.RegisterRepository(heartRateDayRepository);
                 uow.RegisterRepository(inboxActivityRepository);
                 uow.RegisterRepository(wellnessCheckInRepository);
+                uow.RegisterRepository(sp.GetRequiredService<ISickPeriodRepository>());
+                uow.RegisterRepository(sp.GetRequiredService<IInjuryRepository>());
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
                 uow.RegisterRepository(sp.GetRequiredService<IRecapDeliveryRepository>());
@@ -133,6 +137,8 @@ public static class EFCoreServices
             .AddScoped<IHeartRateDayRepository, HeartRateDayRepository>()
             .AddScoped<IInboxActivityRepository, InboxActivityRepository>()
             .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
+            .AddScoped<ISickPeriodRepository, SickPeriodRepository>()
+            .AddScoped<IInjuryRepository, InjuryRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
             .AddScoped<IRecapDeliveryRepository, RecapDeliveryRepository>()

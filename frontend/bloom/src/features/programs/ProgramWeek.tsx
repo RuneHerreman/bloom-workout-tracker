@@ -10,7 +10,7 @@ import type { GetSessionPlanOutput } from "../templates/api.ts";
 import { atTime, mondayOf, shiftDate } from "../food/timeline.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
-import { countdown, WEEKDAYS, weekOf, weekSlots, type Slot } from "./programMath.ts";
+import { blockMondays, countdown, WEEKDAYS, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { Race } from "../cardio-fuel/api.ts";
 import type { ProgramData } from "./types.ts";
 import { locale } from "../../i18n/index.ts";
@@ -45,8 +45,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
     const templateOf = (slot: Slot) => templates.find(entry => entry.id === slot.templateId);
     const first = mondayOf(today < program.startDate! ? program.startDate! : today);
     const current = weekOf(program, first);
-    // Week 1 of the cycle you're in, so a tile is a week of this run of the block.
-    const cycleStart = shiftDate(first, -7 * ((current?.number ?? 1) - 1));
+    const mondays = blockMondays(program, first);
     const [monday, setMonday] = useState(first);
     const nameOf = (slot: Slot) => templateOf(slot)?.name;
     /** Long run and fuel rehearsal, as the week view marks them. */
@@ -81,7 +80,7 @@ function ProgramWeek({ program, templates, cardio, race, logs, today, actions, o
             {/* The block at a glance: one segment a week, the weeks behind you filled. A segment shows that week's days. */}
             <div className="program-block" role="group" aria-label={t("Weeks of the block")}>
                 {program.weeks.map((w, i) => {
-                    const at = shiftDate(cycleStart, 7 * i);
+                    const at = mondays[i]!;
                     const label = w.deload ? "Deload" : `W${i + 1}`;
                     const cls = ["program-block-week", at < first && "is-past", at === first && "is-now", w.deload && "is-deload", week?.number === i + 1 && "is-shown"].filter(Boolean).join(" ");
                     return (

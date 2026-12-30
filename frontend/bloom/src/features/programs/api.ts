@@ -5,7 +5,7 @@ import type { WorkoutTemplate } from "../templates/api.ts";
 import { activeProgram, adjustTemplate, weekOf } from "./programMath.ts";
 import type {
     CreateProgramBody, ListProgramsOutput, MoveProgramWorkoutBody, MoveProgramWorkoutOutput, ProgramData,
-    SaveProgramOutput, SetProgramStartBody, SetProgramStartOutput,
+    SaveProgramOutput, SetProgramStartBody, SetProgramStartOutput, SkipProgramWorkoutsBody, SkipProgramWorkoutsOutput,
 } from "./types.ts";
 
 export async function getPrograms(): Promise<ProgramData[]> {
@@ -26,6 +26,11 @@ export async function setProgramStart(id: string, body: SetProgramStartBody): Pr
 
 export async function moveProgramWorkout(id: string, date: string, body: MoveProgramWorkoutBody): Promise<ProgramData> {
     return (await fetchFromServer<MoveProgramWorkoutOutput>(`programs/${id}/days/${date}`, "PUT", body)).program;
+}
+
+/** Skips several at once because of being sick; getting better brings back those still to come. */
+export async function skipProgramWorkouts(id: string, body: SkipProgramWorkoutsBody): Promise<ProgramData> {
+    return (await fetchFromServer<SkipProgramWorkoutsOutput>(`programs/${id}/skip`, "POST", body)).program;
 }
 
 /** The template to start a session from: with this week's changes when the running program has it. */

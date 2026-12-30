@@ -1,4 +1,6 @@
 import { beatsHeaviest, bothBest, heaviestOf, totalKg, type Heaviest } from "../../utils/bodyweight.ts";
+import { sickBetween } from "../sick-days/sickDays.ts";
+import type { SickPeriodData } from "../sick-days/api.ts";
 // Turns raw logs into what the dashboard shows: this week against the goal,
 // this month against the same point last month, key lifts, records, a year of
 // activity and where the last four weeks of sets went.
@@ -56,7 +58,8 @@ export interface DashboardStats {
     workoutsLastMonth: number;
 }
 
-export function calculateDashboardStats(workouts: LoggedWorkout[], goal: number, now = new Date()): DashboardStats {
+/** A week missed while sick (#395) keeps the streak without adding to it. */
+export function calculateDashboardStats(workouts: LoggedWorkout[], goal: number, now = new Date(), sick: readonly Pick<SickPeriodData, "start" | "end">[] = []): DashboardStats {
     const today = startOfDay(now);
     const weekStart = startOfWeek(now);
 
@@ -76,14 +79,18 @@ export function calculateDashboardStats(workouts: LoggedWorkout[], goal: number,
     const daysIn = (week: Date) => perWeek.get(week.getTime())?.size ?? 0;
 
     let weekStreak = daysIn(weekStart) >= goal ? 1 : 0;
-    for (let w = addDays(weekStart, -7); daysIn(w) >= goal; w = addDays(w, -7)) weekStreak++;
+    const excused = (week: Date) => sick.length > 0 && sickBetween(sick, dayKey(week), dayKey(addDays(week, 6)));
+    const weeks = [...perWeek.keys()].sort((a, b) => a - b);
+    for (let w = addDays(weekStart, -7); weeks.length > 0 && w.getTime() >= weeks[0]; w = addDays(w, -7)) {
+        if (daysIn(w) >= goal) weekStreak++;
+        else if (!excused(w)) break;
+    }
 
     let bestWeekStreak = 0;
-    const weeks = [...perWeek.keys()].sort((a, b) => a - b);
     if (weeks.length) {
         let run = 0;
         for (let w = new Date(weeks[0]); w <= weekStart; w = addDays(w, 7)) {
-            run = daysIn(w) >= goal ? run + 1 : 0;
+            run = daysIn(w) >= goal ? run + 1 : excused(w) ? run : 0;
             bestWeekStreak = Math.max(bestWeekStreak, run);
         }
     }

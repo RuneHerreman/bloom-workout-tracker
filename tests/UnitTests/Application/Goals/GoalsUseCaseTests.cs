@@ -5,10 +5,14 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Goals.DomainEvents;
+using Bloom.Domain.Injuries;
+using Bloom.Domain.Injuries.Enums;
+using Bloom.Domain.Injuries.ValueObjects;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
+using Bloom.Domain.SickDays;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using UnitTests.Application.Mocks;
@@ -210,6 +214,20 @@ public sealed class GoalsUseCaseTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Light_weeks_with_an_injury_dont_move_a_lifts_date_and_a_record_then_still_counts()
+    {
+        // The last three weeks light: no trend left to speak of, unless they're left out.
+        var goal = await LiftGoal(128, i => i >= 18 ? 60 : 100 + i);
+        Assert.NotEqual("OnTrend", goal.Progress!.Eta?.Outlook);
+
+        await InjuryRepository.Save(Injury.Create(_user.Id, InjuryArea.Knee, null, Start.AddDays(-21), null, [InjuryExercise.Create(_squat.Id.Value, avoid: true)]));
+        Assert.Equal("OnTrend", (await Get(goal.Id, 0)).Progress!.Eta!.Outlook);
+
+        Lift(0, 130);
+        Assert.Equal(Start, (await Get(goal.Id, 0)).AchievedOn);
+    }
+
+    [Fact]
     public async Task More_than_twelve_weeks_ahead_is_not_dated()
     {
         var p = (await LiftGoal(200, i => 100 + i)).Progress!;
@@ -319,6 +337,36 @@ public sealed class GoalsUseCaseTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task A_week_missed_while_sick_keeps_the_streak_without_adding_to_it()
+    {
+        var id = await Create("Frequency", 2, periods: 2);
+        Run(-2, 5, 30);
+        Run(1, 5, 30);
+        Run(5, 5, 30);
+        Assert.Equal(0, (await Get(id, 11)).Progress!.PeriodsDone);
+
+        await SickPeriodRepository.Save(SickPeriod.Create(_user.Id, Start.AddDays(7), Start.AddDays(8)));
+        Assert.Equal(1, (await Get(id, 11)).Progress!.PeriodsDone);
+
+        // Switched off, it's as if there were no sick days.
+        _user.UpdatePreferences(new PreferenceChanges { SickDaysModule = false });
+        Assert.Equal(0, (await Get(id, 11)).Progress!.PeriodsDone);
+        _user.UpdatePreferences(new PreferenceChanges { SickDaysModule = true });
+
+        foreach (var d in new[] { 11, 12 }) Run(d, 5, 30);
+        Assert.Equal(("Achieved", Start.AddDays(12)), (await Get(id, 12) is var c ? (c.Status, c.AchievedOn!.Value) : default));
+    }
+
+    [Fact]
+    public async Task A_week_met_while_sick_counts_like_any_other()
+    {
+        var id = await Create("Frequency", 2, periods: 3);
+        foreach (var d in new[] { -2, 1, 5, 6 }) Run(d, 5, 30);
+        await SickPeriodRepository.Save(SickPeriod.Create(_user.Id, Start.AddDays(8), Start.AddDays(8)));
+        Assert.Equal(2, (await Get(id, 11)).Progress!.PeriodsDone);
+    }
+
+    [Fact]
     public async Task Kilometres_a_month_add_up_and_are_projected_from_a_usual_month()
     {
         foreach (var month in new[] { 8, 9, 10, 11 }) Run(new DateOnly(2026, month, 5).DayNumber - Start.DayNumber, 110, 600);
@@ -375,5 +423,26 @@ public sealed class GoalsUseCaseTests : ApplicationTestBase
         await Assert.ThrowsAsync<ExerciseNotFoundException>(() => Create("Lift", 140, exercise: Guid.NewGuid()));
         await Assert.ThrowsAsync<InvalidGoalException>(() => Create("2", 140));
         await Assert.ThrowsAsync<InvalidGoalException>(() => Create("Frequency", 3, deadline: 0));
+    }
+
+    // ── Everyday activity (#392): a ride to school adds to a distance goal, never to a lift or a pace ──
+    [Fact]
+    public async Task Everyday_distance_counts_towards_a_distance_goal()
+    {
+        var id = await Create("Distance", 20, deadline: null, exercise: _run.Id.Value, periods: 1);
+        Run(0, 5, 30);
+        _query.Everyday.Add(new TrainingSetData(Guid.NewGuid(), At(0), _run.Id.Value, ExerciseType.Cardio, null, null, null, null, new DistanceData { Value = 3 }, TimeSpan.FromMinutes(12)));
+
+        Assert.Equal(8, (await Get(id, 0)).Progress!.Current);
+    }
+
+    [Fact]
+    public async Task Everyday_sets_never_move_a_lift_goal()
+    {
+        Lift(-3, 100);
+        var id = await Create("Lift", 140, exercise: _squat.Id.Value, reps: 1);
+        _query.Everyday.Add(new TrainingSetData(Guid.NewGuid(), At(1), _squat.Id.Value, ExerciseType.Strength, null, 1, 0, new WeightData { Value = 150 }, null, null));
+
+        Assert.Equal(100, (await Get(id, 2)).Progress!.Current);
     }
 }

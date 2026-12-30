@@ -14,11 +14,15 @@ public sealed record ProgramWeekData(int? Rir, int RepsDelta, int SetDelta, bool
 
 /// <param name="Date">The day the workout was planned on (yyyy-MM-dd).</param>
 /// <param name="To">The day it moved to; null = skipped.</param>
-public sealed record ProgramChangeData(DateOnly Date, DateOnly? To);
+/// <param name="Sick">Skipped for being sick.</param>
+public sealed record ProgramChangeData(DateOnly Date, DateOnly? To, bool Sick = false);
+
+/// <summary>From this Monday on, the program is that many weeks behind the calendar (after being sick).</summary>
+public sealed record ProgramShiftData(DateOnly From, int Weeks);
 
 public sealed record ProgramData(
     Guid Id, string Name, IReadOnlyList<ProgramDayData> Days, IReadOnlyList<ProgramWeekData> Weeks,
-    IReadOnlyList<ProgramChangeData> Changes, DateOnly? StartDate, bool Repeats, Guid? RaceId, DateOnly? EndDate);
+    IReadOnlyList<ProgramChangeData> Changes, IReadOnlyList<ProgramShiftData> Shifts, DateOnly? StartDate, bool Repeats, Guid? RaceId, DateOnly? EndDate);
 
 internal static class ProgramMapping
 {
@@ -26,7 +30,8 @@ internal static class ProgramMapping
         p.Id.Value, p.Name,
         [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId, d.LongRun, d.FuelRehearsal))],
         [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm))],
-        [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To))],
+        [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To, c.Sick))],
+        [.. p.Shifts.OrderBy(s => s.From).Select(s => new ProgramShiftData(s.From, s.Weeks))],
         p.StartDate, p.Repeats, p.RaceId, p.EndDate);
 
     /// <summary>The user's own program, or not found.</summary>

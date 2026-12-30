@@ -8,6 +8,7 @@ using Bloom.Application.Exercises;
 using Bloom.Application.Goals;
 using Bloom.Application.Health;
 using Bloom.Application.HealthSources;
+using Bloom.Application.Injuries;
 using Bloom.Application.Insights;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
@@ -17,6 +18,7 @@ using Bloom.Application.Programs;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.SessionPlans;
+using Bloom.Application.SickDays;
 using Bloom.Application.TrainingLoad;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
@@ -75,9 +77,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<LogFuelIntakeInput, LogFuelIntakeOutput>, LogFuelIntake>();
 
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
+        services.AddScoped<IUseCase<GetActiveMinutesInput, GetActiveMinutesOutput>, GetActiveMinutes>();
         services.AddScoped<IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>, GetHeartRateDay>();
         services.AddScoped<IUseCase<GetSleepNightInput, GetSleepNightOutput>, GetSleepNight>();
         services.AddScoped<IUseCase<GetSleepTimingInput, GetSleepTimingOutput>, GetSleepTiming>();
+        services.AddScoped<IUseCase<GetLastingChangeInput, GetLastingChangeOutput>, GetLastingChange>();
         services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 1.0)));
         services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
@@ -94,6 +98,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetVo2MaxEstimateInput, GetVo2MaxEstimateOutput>, GetVo2MaxEstimate>();
         services.AddScoped<IUseCase<GetTrainingSeriesInput, GetTrainingSeriesOutput>, GetTrainingSeries>();
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
+        services.AddScoped<IUseCase<GetExerciseSeriesInput, GetExerciseSeriesOutput>, GetExerciseSeries>();
         services.AddScoped<IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>, ListWorkoutSummaries>();
         services.AddScoped<IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>, GetExerciseHistory>();
         services.AddScoped<IUseCase<FindWorkoutByDescriptionInput, FindWorkoutByDescriptionOutput>, FindWorkoutByDescription>();
@@ -152,6 +157,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
         services.AddScoped<IUseCase<GetRouteSplitsInput, GetRouteSplitsOutput>, GetRouteSplits>();
+        services.AddScoped<IUseCase<ReadTrackFileInput, ReadTrackFileOutput>, ReadTrackFile>();
+        services.AddScoped<IUseCase<AddTrackFileInput, AddTrackFileOutput>, AddTrackFile>();
         services.AddScoped<IUseCase<SetRouteHeartRateGapFillInput, SetRouteHeartRateGapFillOutput>, SetRouteHeartRateGapFill>();
         services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES
@@ -193,6 +200,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListImportBatchesInput, ListImportBatchesOutput>, ListImportBatches>();
         services.AddScoped<IUseCase<UndoImportBatchInput, UndoImportBatchOutput>, UndoImportBatch>();
         services.AddScoped<IUseCase<UpdateLoggedWorkoutInput, UpdateLoggedWorkoutOutput>, UpdateLoggedWorkout>();
+        services.AddScoped<IUseCase<SetWorkoutKindInput>, SetWorkoutKind>();
         services.AddScoped<IUseCase<RateLoggedWorkoutSessionInput>, RateLoggedWorkoutSession>();
         services.AddScoped<IUseCase<DeleteLoggedWorkoutInput>, DeleteLoggedWorkout>();
         services.AddScoped<IUseCase<DeleteLoggedWorkoutsInput, DeleteLoggedWorkoutsOutput>, DeleteLoggedWorkouts>();
@@ -259,6 +267,18 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteProgramInput, DeleteProgramOutput>, DeleteProgram>();
         services.AddScoped<IUseCase<SetProgramStartInput, SetProgramStartOutput>, SetProgramStart>();
         services.AddScoped<IUseCase<MoveProgramWorkoutInput, MoveProgramWorkoutOutput>, MoveProgramWorkout>();
+        services.AddScoped<IUseCase<SkipProgramWorkoutsInput, SkipProgramWorkoutsOutput>, SkipProgramWorkouts>();
+        services.AddScoped<IUseCase<GetInjuriesInput, GetInjuriesOutput>, GetInjuries>();
+        services.AddScoped<IUseCase<SuggestInjuryExercisesInput, SuggestInjuryExercisesOutput>, SuggestInjuryExercises>();
+        services.AddScoped<IUseCase<SaveInjuryInput, SaveInjuryOutput>, SaveInjury>();
+        services.AddScoped<IUseCase<DeleteInjuryInput>, DeleteInjury>();
+
+        services.AddScoped<IUseCase<GetSickPeriodsInput, GetSickPeriodsOutput>, GetSickPeriods>();
+        services.AddScoped<IUseCase<SaveSickPeriodInput, SaveSickPeriodOutput>, SaveSickPeriod>();
+        services.AddScoped<IUseCase<DeleteSickPeriodInput>, DeleteSickPeriod>();
+        services.AddScoped<IUseCase<GetSickReturnInput, GetSickReturnOutput>, GetSickReturn>();
+        services.AddScoped<IUseCase<EndSickPeriodInput, EndSickPeriodOutput>, EndSickPeriod>();
+        services.AddScoped<IUseCase<AnswerSickQuestionInput>, AnswerSickQuestion>();
         services.AddScoped<IUseCase<LogFoodItemsInput, LogFoodItemsOutput>, LogFoodItems>();
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
         services.AddScoped<IUseCase<GetWeeklyCheckInInput, GetWeeklyCheckInOutput>, GetWeeklyCheckIn>();
@@ -309,6 +329,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>, MergeInboxActivity>();
         services.AddScoped<IUseCase<DismissInboxActivityInput, DismissInboxActivityOutput>, DismissInboxActivity>();
         services.AddScoped<IUseCase<ReopenInboxActivityInput, ReopenInboxActivityOutput>, ReopenInboxActivity>();
+        services.AddScoped<IUseCase<GetEverydaySuggestionInput, GetEverydaySuggestionOutput>, GetEverydaySuggestion>();
+        services.AddScoped<IUseCase<AnswerEverydaySuggestionInput>, AnswerEverydaySuggestion>();
         services.AddScoped<IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput>, SetSourceInboxRules>();
         services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
         services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();
