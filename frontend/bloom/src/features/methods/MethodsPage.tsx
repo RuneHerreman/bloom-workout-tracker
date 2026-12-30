@@ -7,8 +7,10 @@ import { useLoad } from "../insights/metric/useLoad.ts";
 import { getCriticalSpeed } from "../predictions/api.ts";
 import { csComparison } from "../predictions/predictionText.ts";
 import UnusualNightsSection from "./UnusualNightsSection.tsx";
+import LastingChangesSection from "./LastingChangesSection.tsx";
 import { SLEEP_TIMING_REFERENCES } from "./sleepTimingReferences.ts";
 import "./methods.css";
+import { settingPath } from "../settings/subjects.ts";
 import {t} from "../../i18n/index.ts";
 
 const REFERENCES: { text: string; url?: string }[] = [
@@ -79,11 +81,12 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions, vo2MaxEstimate, sleepTiming, unusualNights, peerComparison } = usePreferences().preferences.feedback;
+    const sickDays = useFeature("sickDays");
+    const { insights, predictions, vo2MaxEstimate, sleepTiming, unusualNights, lastingChanges, peerComparison } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
     const cardio = useFeature("cardio");
     const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
-    if (!enabled) return <ModuleOffPage title={t("Training science")} />;
+    if (!enabled) return <ModuleOffPage setting="trainingScience" title={t("Training science")} />;
 
     const sections: DocsSection[] = [
         ["one-rep-max", t("One rep max")],
@@ -98,6 +101,7 @@ function MethodsPage() {
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(health && unusualNights ? [["unusual-nights", t("Unusual nights")] as const] : []),
+        ...(health && lastingChanges ? [["lasting-changes", t("Lasting changes")] as const] : []),
         ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
         ...(insights ? [["insights", "Insights"] as const] : []),
@@ -121,6 +125,7 @@ function MethodsPage() {
                     <li><b>{t("When you rate:")}</b>{" "}{t("Foster asks about 30 minutes after the session. Bloom asks when you finish, so ratings can come out a little higher; you can change them later in your")}{" "}<Link to="/logbook">{t("logbook")}</Link>.</li>
                     <li><b>{t("Cardio")}</b>{" "}{t("counts the time you logged, or the moving time of the recorded activity when you left it out.")}</li>
                     <li><b>{t("Strength")}</b>{" "}{t("sessions count the time from start to save. Without it, Bloom estimates 3 minutes for every set, rest included. That is our own rule of thumb, not research: if your sets take longer, your load reads too low by about the same share every time, so the trend still holds.")}</li>
+                    <li><b>{t("Everyday activity")}</b>{" "}{t("you didn't rate gets its effort from the average heart rate, as a share of your heart rate reserve: 1 under 30%, 2 to 40%, 3 to 60%, 5 to 90% and 8 above. The classes are the ACSM's; the number for each is our own reading. Without a heart rate it adds nothing.")}</li>
                     <li><b>{t("Sessions without a rating or a time")}</b>{" "}{t("are missing, not rest. A day with only such sessions leaves your averages where they were, and Bloom tells you how many there are.")}</li>
                 </ul>
             </section>
@@ -159,7 +164,7 @@ function MethodsPage() {
                     <li><b>{t("Lower body")}</b>{" "}{t("compounds such as squats and deadlifts tend to take longer, so they get 6 hours more.")}</li>
                     <li><b>{t("Small or large muscles")}</b>{" "}{t("don't recover at clearly different speeds, so biceps and quads start from the same window.")}</li>
                     <li><b>{t("A helper muscle")}</b>{" "}{t("counts half a set. Pelland et al. (2024) found that counting indirect sets as ½ fits the research on volume best.")}</li>
-                    <li><b>{t("Recovery speed")}</b>{" "}{t("shifts every window: Faster makes it 25% shorter, Slower 25% longer.")}{" "}<Link to="/profile/preferences#feedback">{t("Change it in your settings")}</Link>.</li>
+                    <li><b>{t("Recovery speed")}</b>{" "}{t("shifts every window: Faster makes it 25% shorter, Slower 25% longer.")}{" "}<Link to={settingPath("recoverySpeed")}>{t("Change it in your settings")}</Link>.</li>
                     <li>{t("Warm-ups and cardio don't count. A set without reps in reserve counts as 2 in reserve.")}</li>
                 </ul>
             </section>
@@ -175,6 +180,7 @@ function MethodsPage() {
                 </ul>
             </section>}
             {health && unusualNights && <UnusualNightsSection />}
+            {health && lastingChanges && <LastingChangesSection />}
             {health && sleepTiming && <section id="sleep-timing">
                 <SectionHeader title={t("Sleep timing")} />
                 <p>{t("Two ways to look at when you sleep, not just how long. Both use the start and end of each sleep on your own clock, with the time zone it was recorded in.")}</p>
@@ -261,6 +267,7 @@ function MethodsPage() {
                     <li><b>{t("Together:")}</b>{" "}{t("Bloom adds up how far each signal is from your average, towards its worse side, so a good night makes up for a slightly low HRV. Judged one by one, three signals would call most ordinary days off.")}</li>
                     <li><b>{t("Normal")}</b>{" "}{t("on most ordinary days,")}{" "}<b>{t("reduced")}</b>{" "}{t("when together they are lower than on about 9 in 10 ordinary days,")}{" "}<b>{t("low")}</b>{" "}{t("when that goes for about 49 in 50 and at least two signals are outside their range.")}</li>
                     <li>{t("One unusual day is left out. With fewer than 14 days of readings a signal doesn't count yet.")}</li>
+                    {sickDays && <li>{t("Days you marked as sick don't count towards your normal range.")}</li>}
                     <li><b>{t("Swings:")}</b>{" "}{t("how much your HRV swings from day to day (the coefficient of variation of ln RMSSD over 7 days) is compared with the usual of your last 60 days in the same way. When it is above, the card names it as a reason. It doesn't change normal, reduced or low: it isn't shown that it predicts performance. One unusual day on its own doesn't count, and with fewer than 14 days of readings there is no comparison.")}</li>
                 </ul>
             </section>}
@@ -296,7 +303,7 @@ function MethodsPage() {
                 <h3 id="insights-running">{t("Running")}</h3>
                 <p>{t("How fast you run for the effort: your speed per share of your heart rate reserve (from your resting to your maximum heart rate), shown as seconds per kilometre at the same heart rate. Just running faster or slower doesn't change it; running faster for the same effort does. It needs a resting heart rate (from your heart-rate zones or a device) and a maximum one, and takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
                 <h3 id="insights-nights">{t("Your nights")}</h3>
-                <p>{t("Bloom also looks at what goes together with your nights, in the same way. The unit is the night, dated by the morning it ends, and it's compared with the day before: the alcohol you logged (per 10 g), caffeine after 14:00 (per 100 mg), the hours between your last food entry and falling asleep, a session that ended within 3 hours of falling asleep, and your steps (per 2,000). Nothing else is tried. Food only counts on complete food days, and the times only when every entry of the day has one.")}</p>
+                <p>{t("Bloom also looks at what goes together with your nights, in the same way. The unit is the night, dated by the morning it ends, and it's compared with the day before: the alcohol you logged (per 10 g), caffeine after 14:00 (per 100 mg), the hours between your last food entry and falling asleep, a session that ended within 3 hours of falling asleep, your steps (per 2,000), and your movement outside training (per 30 active minutes). Nothing else is tried. Food only counts on complete food days, and the times only when every entry of the day has one.")}</p>
                 <p>{t("The same checks apply, with training fatigue taken out as well. The rate is stricter, at most 1 in 50 instead of 1 in 20: with a night every day, two weeks in a row share nearly all of their data, so asking for them again protects less. In simulations of people without any link, about 1 in 20 saw an insight about their nights in a whole year of weekly looks. An 8% lower HRV for 20 g of alcohol was found for every simulated person, with about 9 in 10 intervals around the real size.")}</p>
                 <h3 id="insights-night-hrv">{t("Night: HRV")}</h3>
                 <p>{t("The natural log of your overnight RMSSD from the device that measured it on most days, so an effect is a percentage. Devices measure on their own scale and aren't mixed. Within the same people, drinking days went with a lower HRV in the first hours of sleep than their sober days (Pietilä et al. 2018).")}</p>
@@ -312,6 +319,7 @@ function MethodsPage() {
                     <li><b>{t("Training load:")}</b>{" "}{t("your fatigue of the day before, per one standard deviation more.")}</li>
                     <li><b>{t("Weather:")}</b>{" "}{t("per 5 °C warmer it felt at the start of your runs (from Open-Meteo).")}</li>
                     <li><b>{t("Time of day:")}</b>{" "}{t("sessions later than your usual time, against earlier ones.")}</li>
+                    <li><b>{t("Movement:")}</b>{" "}{t("per 30 active minutes more on the day before. The time you logged as cardio training is taken off, so it's about the rest of your day.")}</li>
                     <li><b>{t("Food:")}</b>{" "}{t("carbs and kcal of the day before, protein per kg over the week before, and weeks eating below your expenditure. Only complete food days count.")}</li>
                 </ul>
                 <h3>{t("Leaving out your progress")}</h3>
