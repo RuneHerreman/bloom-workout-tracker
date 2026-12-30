@@ -17,8 +17,8 @@ const RESULT_MESSAGES: Record<string, string> = {
 const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /**
- * Activities from intervals.icu, where head units and watches (Magene, Coros, ...) upload to. Only shown when this
- * instance offers a way to connect (its own app there, or a personal API key) and Cardio & routes is on.
+ * Activities from intervals.icu, where head units and watches (Magene, Coros, ...) upload to. Always shown with
+ * Cardio & routes on; signing in there says so when this instance has no app at intervals.icu yet.
  */
 function IntervalsIcuCard({ onSynced }: {
     /** New workouts may be waiting. */
@@ -47,10 +47,14 @@ function IntervalsIcuCard({ onSynced }: {
         }
     }, []);
 
-    if (!cardioOn || !status || !(status.connected || status.signInAvailable || status.apiKeyAvailable)) return null;
+    if (!cardioOn || !status) return null;
     const { signInAvailable, apiKeyAvailable } = status;
 
     async function connect() {
+        if (!signInAvailable) {
+            setError(t("Signing in at intervals.icu isn't set up on this Bloom yet."));
+            return;
+        }
         setError(null);
         try {
             window.location.href = await getIntervalsIcuAuthUrl();
@@ -97,11 +101,10 @@ function IntervalsIcuCard({ onSynced }: {
         }
     }
 
-    // Signing in there is the main way; the key is the only one on an instance without its own app.
     const connectButtons = (label: string) => <>
-        {apiKeyAvailable && <Button ref={keyButton} size="sm" variant={signInAvailable ? "ghost" : refused ? "primary" : "secondary"}
-            aria-haspopup="dialog" aria-expanded={keyOpen} onClick={() => setKeyOpen(o => !o)}>{signInAvailable ? t("Use API key") : label}</Button>}
-        {signInAvailable && <Button size="sm" variant={refused ? "primary" : "secondary"} onClick={connect}>{label}</Button>}
+        {apiKeyAvailable && <Button ref={keyButton} size="sm" variant={refused && !signInAvailable ? "primary" : "ghost"}
+            aria-haspopup="dialog" aria-expanded={keyOpen} onClick={() => { setError(null); setKeyOpen(o => !o); }}>{t("Use API key")}</Button>}
+        <Button size="sm" variant={refused && signInAvailable ? "primary" : "secondary"} onClick={connect}>{label}</Button>
     </>;
 
     return (

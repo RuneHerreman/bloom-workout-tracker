@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Bloom.Infrastructure.IntervalsIcu;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace IntegrationTests;
 
@@ -46,6 +48,13 @@ public class OpenApiContractTests(PostgresFixture db)
         using var scope = factory.Services.CreateScope();
         var names = scope.ServiceProvider.GetServices<Bloom.Application.Contracts.Ports.IActivitySource>().Select(s => s.Name).Order().ToList();
         Assert.Equal(["google-health", "intervals-icu", "strava"], names);
+    }
+
+    [Fact]
+    public async Task Intervals_icu_takes_a_personal_api_key_without_any_setup()
+    {
+        await using var factory = new BloomApiFactory(db);
+        Assert.True(factory.Services.GetRequiredService<IOptions<IntervalsIcuOptions>>().Value.ApiKeysEnabled);
     }
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, IndentSize = 2 };

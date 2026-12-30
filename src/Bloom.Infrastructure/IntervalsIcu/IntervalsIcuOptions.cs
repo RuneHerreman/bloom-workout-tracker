@@ -11,10 +11,10 @@ public class IntervalsIcuOptions
     public string FrontendUrl { get; set; } = "http://localhost:3000";
 
     /// <summary>
-    /// People can connect with their own API key from intervals.icu, without an app there. Off by default: its terms allow a personal key
-    /// for one's own data, and ask an app that serves several people to use OAuth.
+    /// People can connect with their own API key from intervals.icu, without an app there. Its terms allow a personal key
+    /// for one's own data, and ask an app that serves several people to use OAuth: such an instance turns this off.
     /// </summary>
-    public bool ApiKeysEnabled { get; set; }
+    public bool ApiKeysEnabled { get; set; } = true;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !ClientId.StartsWith("__", StringComparison.Ordinal);
 }
