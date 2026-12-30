@@ -1,6 +1,6 @@
 # Routes and heart-rate zones
 
-Read this when you touch GPX/TCX processing, the activity page, the route explorer, zones or best efforts.
+Read this when you touch GPX/TCX/FIT processing, the activity page, the route explorer, zones or best efforts.
 
 ## Routes (GPX/TCX processed on the server) **(tested: `RouteAnalyzerTests`, `WorkoutRoutesTests`, `RouteTests`)**
 - A workout's GPX/TCX stays on `LoggedExercise.GpxData` (the original, for download). What Bloom derives from it lives in
@@ -35,6 +35,22 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   means "not saved yet", so every reader goes through `AutomaticZones.InUse` instead of the property. Removing your own
   zones goes back to automatic.
   Zone colours live in `--zone-1..5` (`shared.css`) and `features/zones/zones.ts` (`zoneColour`, `zoneColourVar`, `zoneOf`); a test keeps them equal.
+
+## FIT files (#398) **(tested: `FitTrackTests`, `TrackFileTests`, `TrackFileApiTests`, `trackFile.test.ts`, `withoutGps.test.ts`)**
+- **Our own reader** (`FitReader` the container, `FitTrack` what the fields mean): Garmin's SDK licence doesn't allow it in a public
+  repo. Tests write their own files (`tests/Fixtures/FitFile.cs`); never commit a real recording.
+- FIT is binary, so the **server** reads it: `POST /api/routes/files` (the raw file: bare, gzipped, or a zip with one) says what is in it and
+  which logs it may already be, and saves nothing. GPX and TCX are still read in the browser and work offline.
+- **Kept as it came**: `GpxData` holds base64(gzip(file)) for every kind; `TrackPayload` tells them apart by `.FIT` in bytes 8–11. In the
+  browser a FIT file is `"FIT:" + that base64` (`isFit`), never unpacked, so saving a log again gives the same hash. Don't run `parseGpx` on it.
+- **Already logged**: `PUT /api/routes/{workoutId}/file` puts the file on a log from the same time. It fills an empty distance and
+  duration, never replaces a file, and the same file twice changes nothing. 409 when the log can't take it.
+- **Limits**: 25 MB sent, 32 MB unpacked, 200 000 points. Damaged, not an activity, several sports, nothing recorded: refused with the reason;
+  a new reason needs its line in `trackFileError`.
+- Dropped: heart rate outside 30–230, power over 2500 W, speed over 60 m/s.
+- **Without GPS** (a trainer, a pool): no polyline and empty `lat`/`lon`, so no map, no weather, not in the explorer. The device's own distance
+  wins over the positions. **Without a distance** either: sampled on time, no speed, splits or speed efforts, and the graphs have only the time axis.
+  Check `hasGps` / `hasDistance` (`activityData.ts`) before using them.
 
 ## Comparing two activities (#54) **(tested: `compare.test.ts`, `activity.spec.ts`)**
 - Frontend only (`features/activity/compare.ts`, `/activities/{id}/compare`): suggestions come from the polylines, the overlay from both routes' streams. Same route = lengths within 25 %, 80 % of each track within 60 m of the other, same direction; rides only with rides.

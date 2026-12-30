@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Bloom.Application.Routes;
 
 /// <summary>
-/// Keeps a workout's <see cref="ActivityRoute"/> in step with its GPX/TCX file. Every path that saves a workout
+/// Keeps a workout's <see cref="ActivityRoute"/> in step with its GPX, TCX or FIT file. Every path that saves a workout
 /// (logging, import, Strava sync) calls <see cref="Sync"/> before it commits, so the route is stored in the same
 /// transaction; the backfill job calls it for workouts saved before routes existed.
 /// <list type="bullet">
@@ -119,8 +119,7 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
     {
         try
         {
-            var points = TrackParser.Parse(TrackPayload.ToXml(storedFile));
-            return (RouteAnalyzer.Analyze(points), null);
+            return (RouteAnalyzer.Analyze(TrackPayload.Points(storedFile)), null);
         }
         catch (InvalidTrackException ex)
         {

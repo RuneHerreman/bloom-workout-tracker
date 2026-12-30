@@ -14,8 +14,8 @@ namespace Bloom.Application.Routes;
 public sealed record GetRouteStreamsInput(Guid WorkoutId, int? Exercise = null);
 
 /// <summary>
-/// The resampled streams of one route, every channel <see cref="Count"/> long: <c>distanceM</c> and <c>lat</c>/<c>lon</c>
-/// always, the rest only when the file had them (null otherwise; gaps inside a channel are null elements).
+/// The resampled streams of one route, every channel <see cref="Count"/> long: <c>distanceM</c> always, the rest only when the file
+/// had them (null otherwise; gaps inside a channel are null elements). An activity without GPS has empty <c>lat</c>/<c>lon</c> and no polyline.
 /// Pass the same index into every array to sync charts and the map; <c>timeS</c> is seconds since the start.
 /// <c>zones</c> are the user's heart-rate zones (automatic unless they set their own) and <c>zoneSeconds</c> the moving time spent in each
 /// of the five (null when the activity has no heart rate or clock), adding up to the moving time.
@@ -39,7 +39,7 @@ public sealed record GetRouteStreamsOutput(
     int?[]? Cadence,
     int?[]? PowerW,
     double?[]? SpeedMps,
-    string Polyline,
+    string? Polyline,
     HeartRateZonesData? Zones,
     double[]? ZoneSeconds,
     HeartRateSource? HrSource = null,
@@ -97,7 +97,7 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
         if (found.Value is { Status: RouteStatus.Unprocessable } failed)
             throw new RouteUnprocessableException(failed.FailureReason ?? "The route file couldn't be read.");
-        if (found.Value is not { Status: RouteStatus.Processed, Stats: { } stats, Streams: { } s, Polyline: { } polyline } route)
+        if (found.Value is not { Status: RouteStatus.Processed, Stats: { } stats, Streams: { } s } route)
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
 
         // The stored counting if it was made with the current zones; right after an edit the background recount may not
@@ -119,7 +119,7 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             input.WorkoutId, route.Sport, route.StartedAt,
             new RouteStatsData(stats.DistanceM, stats.ElapsedSeconds, stats.MovingSeconds, stats.ElevationGainM, stats.ElevationLossM,
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
-            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource,
+            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, route.Polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource,
             s.HrFilled, route.HeartRateSource is null && HeartRateQuality.IsUsable(s.Hr, minCoverage) && (s.HrFilled is not null || HeartRateQuality.HasGaps(s.Hr)),
             route.HeartRateGapFill,
             user.HasValue && user.Value.Preferences.CardioModule && route.Weather is { } w

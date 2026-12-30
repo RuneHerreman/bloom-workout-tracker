@@ -26,7 +26,8 @@ public static class ZoneTimeCalculator
         {
             if (time[i - 1] is not { } t0 || time[i] is not { } t1 || t1 <= t0) continue;
             var dt = t1 - t0;
-            if ((streams.DistanceM[i] - streams.DistanceM[i - 1]) / dt < RouteAnalyzer.MovingSpeedMps) continue;
+            // Without any distance (indoors) there is no speed to tell a stop by: all of it counts.
+            if (stats.DistanceM > 0 && (streams.DistanceM[i] - streams.DistanceM[i - 1]) / dt < RouteAnalyzer.MovingSpeedMps) continue;
 
             double? beat = (hr[i - 1], hr[i]) switch
             {

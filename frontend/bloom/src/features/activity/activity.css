@@ -227,7 +227,7 @@
 }
 
 /* The picker scrolls sideways on narrow screens instead of wrapping into rows. */
-.route-metric-picker { max-width: 100%; box-sizing: border-box; overflow-x: auto; }
+.route-metric-picker { max-width: 100%; box-sizing: border-box; }
 
 .route-legend {
     display: flex;

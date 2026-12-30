@@ -3,14 +3,14 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { GitCompareArrows, MapPinOff } from "../../components/icons/index.tsx";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
-import { getLogs, peekLogs } from "../logbook/api.ts";
+import { getLogsOfEveryKind, peekLogsOfEveryKind } from "../logbook/api.ts";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { exerciseQuery, getRouteStreams, isNotFound, routeError } from "./api.ts";
 import Button from "../../components/ui/Button.tsx";
 import { t } from "../../i18n/index.ts";
-import { hasValues, type Streams } from "./activityData.ts";
+import { hasDistance, hasGps, hasValues, type Streams } from "./activityData.ts";
 import ActivitySummary from "./components/ActivitySummary.tsx";
 import ActivityMap from "./components/ActivityMap.tsx";
 import ActivityCharts from "./components/ActivityCharts.tsx";
@@ -76,7 +76,7 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
     const settled = result?.id === id ? result : null;
     const streams = settled?.streams;
     // The workout's own name leads ("Morning run"); the sport and when go under it.
-    const logs = useLoad("logs", getLogs, peekLogs);
+    const logs = useLoad("logs-every-kind", getLogsOfEveryKind, peekLogsOfEveryKind);
     const name = logs.data?.find(l => l.id === id)?.name?.trim();
     const when = streams
         ? new Date(streams.startedAt).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -89,7 +89,7 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
                 title={name || (streams ? sportLabel(streams.sport) : t("Activity"))}
                 subtitle={subtitle}
                 back={{ to: `/logbook/${id}`, label: t("Logbook"), onClick: goBack }}
-                actions={streams && <Button variant="soft" icon={<GitCompareArrows size={14} />} to={`/activities/${id}/compare${exerciseQuery(exercise)}`}>{t("Compare")}</Button>}
+                actions={streams && hasGps(streams) && <Button variant="soft" icon={<GitCompareArrows size={14} />} to={`/activities/${id}/compare${exerciseQuery(exercise)}`}>{t("Compare")}</Button>}
             />
             <div className="page-body sections activity-body">
                 {!settled && (
@@ -110,9 +110,11 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
                     <>
                         <ActivityPrs efforts={efforts} />
                         <ActivitySummary streams={streams} />
-                        <ActivitySection id="map" title={t("Route")}>
-                            <ActivityMap streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} />
-                        </ActivitySection>
+                        {hasGps(streams) && (
+                            <ActivitySection id="map" title={t("Route")}>
+                                <ActivityMap streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} />
+                            </ActivitySection>
+                        )}
                         <ActivitySection id="charts" title={t("Analysis")}>
                             <ActivityHrSource streams={streams} onChange={next => setResult({ id, streams: next })} />
                             <ActivityCharts streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} onSelect={setSelection} />
@@ -142,7 +144,7 @@ function SplitsSection({ streams, onCursor, selection, onSelect }: {
     streams: Streams; onCursor: (i: number | null) => void; selection: Range | null; onSelect: (r: Range | null) => void;
 }) {
     // SplitsTable renders nothing without a clock; keep the heading out too.
-    if (!streams.timeS) return null;
+    if (!streams.timeS || !hasDistance(streams)) return null;
     return (
         <ActivitySection id="splits" title={t("Splits")}>
             <SplitsTable streams={streams} onCursor={onCursor} selection={selection} onSelect={onSelect} />
@@ -157,7 +159,7 @@ function ActivityPage() {
     const raw = params.get("exercise");
     const exercise = raw !== null && /^\d+$/.test(raw) ? Number(raw) : undefined;
     const enabled = useFeature("cardio");
-    if (!enabled) return <ModuleOffPage title={t("Cardio & routes")} />;
+    if (!enabled) return <ModuleOffPage setting="cardio" title={t("Cardio & routes")} />;
     // Keyed by route: opening another activity starts with a clean cursor.
     return <ActivityContent key={`${id}:${exercise ?? ""}`} id={id ?? ""} exercise={exercise} />;
 }

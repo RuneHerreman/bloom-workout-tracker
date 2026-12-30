@@ -140,13 +140,13 @@ public sealed class RouteAnalyzerTests
     [Fact]
     public void The_polyline_is_a_short_simplified_copy_of_the_track()
     {
-        var polyline = AnalyzeFixture().Polyline;
+        var polyline = AnalyzeFixture().Polyline!;
         var decoded = PolylineSimplifier.Decode(polyline);
         var raw = TrackParser.Parse(Fixture);
 
         Assert.InRange(decoded.Count, 10, RouteAnalyzer.MaxPolylinePoints);
-        Assert.Equal(raw[0].Lat, decoded[0].Lat, 4);
-        Assert.Equal(raw[^1].Lon, decoded[^1].Lon, 4);
+        Assert.Equal(raw[0].Lat!.Value, decoded[0].Lat, 4);
+        Assert.Equal(raw[^1].Lon!.Value, decoded[^1].Lon, 4);
         Assert.True(polyline.Length < 1500);
     }
 
@@ -198,7 +198,7 @@ public sealed class RouteAnalyzerTests
             }
 
             var analysis = RouteAnalyzer.Analyze(points);
-            routes.Add(new RoutePolylineData(Guid.NewGuid(), new DateTime(2026, 1, 1).AddHours(i * 29), "Road Cycling", analysis.Stats.DistanceM, analysis.Polyline, 0));
+            routes.Add(new RoutePolylineData(Guid.NewGuid(), new DateTime(2026, 1, 1).AddHours(i * 29), "Road Cycling", analysis.Stats.DistanceM, analysis.Polyline!, 0));
         }
 
         var json = JsonSerializer.Serialize(new GetRoutePolylinesOutput(routes), JsonSerializerOptions.Web);

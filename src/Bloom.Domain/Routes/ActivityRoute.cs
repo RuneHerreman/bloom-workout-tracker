@@ -8,7 +8,7 @@ namespace Bloom.Domain.Routes;
 public readonly record struct ActivityRouteId(Guid Value) : IEntityId;
 
 /// <summary>
-/// What Bloom worked out from a workout's GPX/TCX file: summary stats, resampled streams and a simplified polyline for
+/// What Bloom worked out from a workout's GPX, TCX or FIT file: summary stats, resampled streams and a simplified polyline for
 /// maps. It is derived data (the original file stays on the workout, so everything here can be rebuilt) and exists
 /// once per workout, which is also how a route is addressed in the API: by its workout's id.
 /// <see cref="SourceHash"/> and <see cref="Version"/> say what it was built from, so processing is idempotent: the same
@@ -35,7 +35,7 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     public int Version { get; private set; }
     public DateTime ProcessedAt { get; private set; }
     public RouteStats? Stats { get; private set; }
-    /// <summary>Douglas-Peucker simplified track as a Google encoded polyline (precision 5).</summary>
+    /// <summary>Douglas-Peucker simplified track as a Google encoded polyline (precision 5); null for an activity without GPS.</summary>
     public string? Polyline { get; private set; }
     public RouteStreams? Streams { get; private set; }
     /// <summary>Where the heart rate in <see cref="Streams"/> came from when it is not the activity's own file (null = the file's own, or none).</summary>
@@ -71,7 +71,7 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
 
     public static ActivityRoute CreateProcessed(
         UserId userId, LoggedWorkoutId workoutId, string sport, DateTime startedAt, string sourceHash, DateTime now,
-        RouteStats stats, string polyline, RouteStreams streams, int exerciseOrder = 0)
+        RouteStats stats, string? polyline, RouteStreams streams, int exerciseOrder = 0)
     {
         var route = new ActivityRoute(EntityId.New<ActivityRouteId>(), userId, workoutId, exerciseOrder);
         route.Describe(sport, startedAt);
@@ -90,10 +90,11 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     }
 
     /// <summary>Rebuilds the route from a (new) file; whatever failed before is forgotten.</summary>
-    public void MarkProcessed(string sourceHash, DateTime now, RouteStats stats, string polyline, RouteStreams streams)
+    public void MarkProcessed(string sourceHash, DateTime now, RouteStats stats, string? polyline, RouteStreams streams)
     {
         Asserts.EnsureNotEmpty(sourceHash);
-        Asserts.EnsureNotEmpty(polyline);
+        if (string.IsNullOrEmpty(polyline) != (streams.Lat.Length == 0))
+            throw new ArgumentException("A track with positions has a line, and one without has none.", nameof(polyline));
         Status = RouteStatus.Processed;
         FailureReason = null;
         SourceHash = sourceHash;
@@ -249,8 +250,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     {
         Asserts.EnsureNotEmpty(UserId);
         Asserts.EnsureNotEmpty(Sport);
-        if (Status == RouteStatus.Processed && (Stats is null || Polyline is null || Streams is null))
-            throw new InvalidOperationException("A processed route has stats, a polyline and streams.");
+        if (Status == RouteStatus.Processed && (Stats is null || Streams is null))
+            throw new InvalidOperationException("A processed route has stats and streams.");
         if (Status == RouteStatus.Unprocessable && string.IsNullOrWhiteSpace(FailureReason))
             throw new InvalidOperationException("An unprocessable route says why.");
     }

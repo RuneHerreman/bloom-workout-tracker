@@ -9,6 +9,10 @@ namespace Bloom.Application.Routes;
 /// timestamp) are deliberately the same calculation as the frontend's <c>parseGpx</c>, so a workout shows the same
 /// numbers whichever side calculated them. Moving time is new: segments slower than <see cref="MovingSpeedMps"/> count as stopped.
 /// </para>
+/// <para>
+/// A device that measured the distance itself (FIT) is believed over its positions. An activity without GPS has no polyline and no
+/// positions in its streams; one without a distance either (a trainer with only a heart-rate strap) is sampled by time.
+/// </para>
 /// </summary>
 public static class RouteAnalyzer
 {
@@ -20,6 +24,8 @@ public static class RouteAnalyzer
     public const int MaxSamples = 1000;
     /// <summary>Samples are never closer than this (metres) unless the track is shorter than that.</summary>
     public const double MinStepM = 5;
+    /// <summary>Without a distance to tell moving from standing: a longer silence between two points is a pause.</summary>
+    public const double PauseS = 60;
     public const double PolylineToleranceM = 5;
     /// <summary>A heatmap polyline is capped here: about 1 KB encoded, so a year of runs stays far below 1 MB.</summary>
     public const int MaxPolylinePoints = 200;
@@ -30,20 +36,25 @@ public static class RouteAnalyzer
     {
         if (points.Count < 2) throw new InvalidTrackException("The file has fewer than two track points.");
 
+        var gps = points.All(p => p.Lat is not null && p.Lon is not null);
+        var measured = points.All(p => p.DistanceM is not null);
         var cumulative = new double[points.Count];
         for (var i = 1; i < points.Count; i++)
-            cumulative[i] = cumulative[i - 1] + Haversine(points[i - 1], points[i]);
+            cumulative[i] = measured ? points[i].DistanceM!.Value : gps ? cumulative[i - 1] + Haversine(points[i - 1], points[i]) : 0;
+        // Sampled by time: nothing says how far it was, and there is no line to follow either.
+        var timed = !gps && cumulative[^1] <= 0;
 
-        var stats = Summarize(points, cumulative);
-        var streams = Resample(points, cumulative);
+        var stats = Summarize(points, cumulative, timed);
+        var streams = Resample(points, cumulative, gps, timed);
+        if (!gps) return new RouteAnalysis(stats, null, streams);
 
-        var simplified = PolylineSimplifier.Simplify([.. points.Select(p => (p.Lat, p.Lon))], PolylineToleranceM, MaxPolylinePoints);
+        var simplified = PolylineSimplifier.Simplify([.. points.Select(p => (p.Lat!.Value, p.Lon!.Value))], PolylineToleranceM, MaxPolylinePoints);
         return new RouteAnalysis(stats, PolylineSimplifier.Encode(simplified), streams);
     }
 
     // ── Stats ────────────────────────────────────────────────────────────────
 
-    private static RouteStats Summarize(IReadOnlyList<TrackPoint> points, double[] cumulative)
+    private static RouteStats Summarize(IReadOnlyList<TrackPoint> points, double[] cumulative, bool timed)
     {
         double? gain = null, loss = null;
         var heights = points.Select((p, i) => (DistanceM: cumulative[i], p.EleM)).Where(p => p.EleM is not null)
@@ -63,7 +74,7 @@ public static class RouteAnalyzer
                 if (points[i - 1].Time is not { } t0 || points[i].Time is not { } t1) continue;
                 var dt = (t1 - t0).TotalSeconds;
                 if (dt <= 0) continue;
-                if ((cumulative[i] - cumulative[i - 1]) / dt >= MovingSpeedMps) total += dt;
+                if (timed ? dt <= PauseS : (cumulative[i] - cumulative[i - 1]) / dt >= MovingSpeedMps) total += dt;
             }
             moving = total;
         }
@@ -87,9 +98,8 @@ public static class RouteAnalyzer
 
     // ── Streams ──────────────────────────────────────────────────────────────
 
-    private static RouteStreams Resample(IReadOnlyList<TrackPoint> points, double[] cumulative)
+    private static RouteStreams Resample(IReadOnlyList<TrackPoint> points, double[] cumulative, bool gps, bool timed)
     {
-        var total = cumulative[^1];
         var n = points.Count;
 
         var firstTime = points.FirstOrDefault(p => p.Time is not null)?.Time;
@@ -98,14 +108,17 @@ public static class RouteAnalyzer
         var hr = points.Any(p => p.Hr is > 0) ? points.Select(p => p.Hr is > 0 ? p.Hr : null).ToArray() : null;
         var cad = points.Any(p => p.Cadence is not null) ? points.Select(p => p.Cadence).ToArray() : null;
         var power = points.Any(p => p.PowerW is not null) ? points.Select(p => p.PowerW).ToArray() : null;
-        var speed = Speeds(points, cumulative, time);
+        var speed = timed ? null : Speeds(points, cumulative, time);
+        // What the samples are spread evenly over: the distance, or the clock when there is no distance.
+        var along = timed ? [.. points.Select((_, i) => time?[i] ?? i)] : cumulative;
+        var total = along[^1];
 
         // A track that never moved can't be sampled by distance; keep its two ends so the shape is still valid.
-        var samples = total <= 0 ? 2 : Math.Clamp((int)Math.Ceiling(total / MinStepM) + 1, 2, MaxSamples);
+        var samples = total <= 0 ? 2 : timed ? Math.Min(n, MaxSamples) : Math.Clamp((int)Math.Ceiling(total / MinStepM) + 1, 2, MaxSamples);
 
         var dist = new double[samples];
-        var lat = new double[samples];
-        var lon = new double[samples];
+        var lat = new double[gps ? samples : 0];
+        var lon = new double[gps ? samples : 0];
         var oTime = time is null ? null : new double?[samples];
         var oEle = ele is null ? null : new double?[samples];
         var oHr = hr is null ? null : new int?[samples];
@@ -122,16 +135,19 @@ public static class RouteAnalyzer
             if (total <= 0) { a = k == 0 ? 0 : n - 1; b = a; f = 0; }
             else
             {
-                while (seg < n - 2 && cumulative[seg + 1] < target) seg++;
+                while (seg < n - 2 && along[seg + 1] < target) seg++;
                 a = seg;
                 b = seg + 1;
-                var span = cumulative[b] - cumulative[a];
-                f = span <= 0 ? 0 : Math.Clamp((target - cumulative[a]) / span, 0, 1);
+                var span = along[b] - along[a];
+                f = span <= 0 ? 0 : Math.Clamp((target - along[a]) / span, 0, 1);
             }
 
-            dist[k] = Math.Round(target, 1);
-            lat[k] = Math.Round(Lerp(points[a].Lat, points[b].Lat, f), 6);
-            lon[k] = Math.Round(Lerp(points[a].Lon, points[b].Lon, f), 6);
+            dist[k] = timed ? 0 : Math.Round(target, 1);
+            if (gps)
+            {
+                lat[k] = Math.Round(Lerp(points[a].Lat!.Value, points[b].Lat!.Value, f), 6);
+                lon[k] = Math.Round(Lerp(points[a].Lon!.Value, points[b].Lon!.Value, f), 6);
+            }
             if (oTime is not null) oTime[k] = Round(Blend(time![a], time[b], f), 1);
             if (oEle is not null) oEle[k] = Round(Blend(ele![a], ele[b], f), 1);
             if (oHr is not null) oHr[k] = RoundInt(Blend(hr![a], hr[b], f));
@@ -183,13 +199,14 @@ public static class RouteAnalyzer
     private static double? Round(double? v, int digits) => v is { } x ? Math.Round(x, digits) : null;
     private static int? RoundInt(double? v) => v is { } x ? (int)Math.Round(x) : null;
 
-    public static double Haversine(TrackPoint a, TrackPoint b)
+    private static double Haversine(TrackPoint a, TrackPoint b)
     {
         static double Rad(double d) => d * Math.PI / 180;
-        var dLat = Rad(b.Lat - a.Lat);
-        var dLon = Rad(b.Lon - a.Lon);
+        double latA = a.Lat!.Value, latB = b.Lat!.Value;
+        var dLat = Rad(latB - latA);
+        var dLon = Rad(b.Lon!.Value - a.Lon!.Value);
         var h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
-                + Math.Cos(Rad(a.Lat)) * Math.Cos(Rad(b.Lat)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+                + Math.Cos(Rad(latA)) * Math.Cos(Rad(latB)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
         return EarthRadiusM * 2 * Math.Atan2(Math.Sqrt(h), Math.Sqrt(1 - h));
     }
 }

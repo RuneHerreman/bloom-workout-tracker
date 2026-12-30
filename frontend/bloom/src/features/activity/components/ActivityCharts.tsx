@@ -1,7 +1,7 @@
 import Segmented from "../../../components/general/Segmented.tsx";
 import { useMemo, useState } from "react";
 import {
-    averageSpeedMps, formatClock, formatPaceMinKm, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries,
+    averageSpeedMps, formatClock, formatPaceMinKm, hasDistance, hasGps, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries,
     type Streams,
 } from "../activityData.ts";
 import { zoneColourVar } from "../../zones/zones.ts";
@@ -43,7 +43,8 @@ const zoneBands = (bounds: number[]): ChartBand[] =>
 function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Props) {
     const [mode, setMode] = useState<XAxisMode>("distance");
     const canTime = !!streams.timeS;
-    const axis: XAxisMode = canTime ? mode : "distance";
+    const far = hasDistance(streams);
+    const axis: XAxisMode = !canTime ? "distance" : far ? mode : "time";
 
     const xs = useMemo(
         () => (axis === "time" ? streams.timeS! : streams.distanceM.map(d => d / 1000)),
@@ -101,8 +102,9 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
 
     return (
         <div className="ui-card activity-charts">
-            <div className="activity-charts-bar">
-                <p className="activity-cursor-readout" aria-live="off" title={t("Hover or tap a chart to follow along on the map. Drag across it to select a stretch.")}>
+            {/* Without a distance there is nothing to switch, and the graph itself says when. */}
+            {far && <div className="activity-charts-bar">
+                <p className="activity-cursor-readout" aria-live="off" title={hasGps(streams) ? t("Hover or tap a chart to follow along on the map. Drag across it to select a stretch.") : t("Drag across a chart to select a stretch.")}>
                     {cursor != null
                         ? <>{at && <b>{at} · </b>}{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
                             {axis === "time" ? t(" · {value} km", { value: (streams.distanceM[cursor] / 1000).toFixed(2) }) : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
@@ -112,7 +114,7 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
                     <Segmented size="sm" label={t("Chart x axis")} value={axis} onChange={setMode}
                         options={[{ value: "distance", label: t("Distance") }, { value: "time", label: t("Time") }]} />
                 )}
-            </div>
+            </div>}
             {specs.map((spec, i) => (
                 <StackedChart
                     key={spec.key}

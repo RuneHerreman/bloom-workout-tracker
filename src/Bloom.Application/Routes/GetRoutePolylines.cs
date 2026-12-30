@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Shared.Exceptions;
 
@@ -40,7 +41,7 @@ public class GetRoutePolylines(IUnitOfWork uow, ICurrentUser currentUser) : IUse
         var to = input.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var sport = string.IsNullOrWhiteSpace(input.Sport) ? null : input.Sport.Trim();
 
-        var routes = await uow.Repo<IActivityRouteRepository>().Polylines(currentUser.UserId, from, to, sport, ct);
+        var routes = await uow.Repo<IActivityRouteRepository>().Polylines(currentUser.UserId, WorkoutKinds.Workout, from, to, sport, ct);
         return new GetRoutePolylinesOutput([.. routes.Select(r => new RoutePolylineData(r.WorkoutId, r.StartedAt, r.Sport, r.DistanceM, r.Polyline, r.ExerciseOrder))]);
     }
 }

@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
@@ -25,7 +26,7 @@ public class GetRouteBestEfforts(IUnitOfWork uow, ICurrentUser currentUser) : IU
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
 
         var route = found.Value;
-        var flagged = BestEffortRecords.Flag(await routes.BestEffortsOf(currentUser.UserId, ct));
+        var flagged = BestEffortRecords.Flag(await routes.BestEffortsOf(currentUser.UserId, WorkoutKinds.Workout, ct));
         var efforts = BestEffortCatalogue.All
             .Select(d => flagged.TryGetValue(d.Key, out var list) ? list.FirstOrDefault(e => e.WorkoutId == input.WorkoutId && e.ExerciseOrder == route.ExerciseOrder)?.Effort : null)
             .OfType<BestEffortData>()

@@ -26,6 +26,7 @@
 
     <ItemGroup>
         <!-- GPX files shared with the frontend tests (frontend/bloom/src/features/logbook/gpxFixture.test.ts). -->
+        <Compile Include="..\Fixtures\FitFile.cs" Link="Fixtures\FitFile.cs" />
         <Content Include="..\Fixtures\*.gpx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\OpenFoodFacts\*" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\Fixtures\fdc-sample.json" Link="Fixtures\fdc-sample.json" CopyToOutputDirectory="PreserveNewest" />

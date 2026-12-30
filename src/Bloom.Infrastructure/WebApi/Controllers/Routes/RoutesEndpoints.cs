@@ -1,6 +1,8 @@
+using Bloom.Application.Routes;
 using Bloom.Infrastructure.Auth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 
@@ -29,6 +31,16 @@ public static class RoutesEndpoints
         routeGroup.MapGet("/{WorkoutId:guid}/streams", GetRouteStreamsController.Invoke)
             .WithName(nameof(GetRouteStreamsController))
             .WithDescription("Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id.");
+
+        routeGroup.MapPost("/files", ReadTrackFileController.Invoke)
+            .WithName(nameof(ReadTrackFileController))
+            .Accepts<Stream>("application/octet-stream")
+            .WithMetadata(new RequestSizeLimitAttribute(TrackUpload.MaxBytes))
+            .WithDescription("Read a FIT file (the raw file as the body: .fit, .fit.gz or a zip with one FIT file): what is in it, the form to save it in as an exercise's gpxData, and the logs that may already be this activity. Saves nothing. 422 with the reason when it can't be read; 409 while Cardio & routes is off.");
+
+        routeGroup.MapPut("/{WorkoutId:guid}/file", AddTrackFileController.Invoke)
+            .WithName(nameof(AddTrackFileController))
+            .WithDescription("Put a file that was read on an existing log's one cardio exercise. Never replaces a file (409); the same file again changes nothing.");
 
         routeGroup.MapPut("/{WorkoutId:guid}/heart-rate/gap-fill", SetRouteHeartRateGapFillController.Invoke)
             .WithName(nameof(SetRouteHeartRateGapFillController))
