@@ -20,7 +20,7 @@ const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
 
 /** "Where it came from" filter: logged in Bloom, or brought in by an activity source. */
 const BLOOM = "bloom";
-const SOURCE_NAMES: Record<string, string> = { "google-health": "Google Health", strava: "Strava" };
+const SOURCE_NAMES: Record<string, string> = { "google-health": "Google Health", strava: "Strava", "intervals-icu": "intervals.icu" };
 const sourceOf = (l: LoggedWorkout) => l.source ?? BLOOM;
 const sourceName = (s: string) => (s === BLOOM ? t("Logged in Bloom") : SOURCE_NAMES[s] ?? s);
 

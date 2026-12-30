@@ -114,7 +114,7 @@ public class McpAppAreasTests(PostgresFixture db)
         Assert.Equal("Nothing of yours has that id.", await Refused(writer, "start_program", new { programId = Guid.NewGuid() }));
         Assert.Equal("Nothing of yours has that id.", await Refused(writer, "set_inbox_rules", new { source = "strava", mode = "Auto" }));
         Assert.Contains("Inbox, Auto or Off", await Refused(writer, "set_inbox_rules", new { source = "strava", mode = "Sometimes" }));
-        Assert.Contains("strava or google-health", await Refused(writer, "sync_sources", new { source = "garmin" }));
+        Assert.Contains("strava, google-health or intervals-icu", await Refused(writer, "sync_sources", new { source = "garmin" }));
         await Run(writer, "sync_sources", new { });
     }
 

@@ -45,7 +45,7 @@ public class OpenApiContractTests(PostgresFixture db)
         await using var factory = new BloomApiFactory(db);
         using var scope = factory.Services.CreateScope();
         var names = scope.ServiceProvider.GetServices<Bloom.Application.Contracts.Ports.IActivitySource>().Select(s => s.Name).Order().ToList();
-        Assert.Equal(["google-health", "strava"], names);
+        Assert.Equal(["google-health", "intervals-icu", "strava"], names);
     }
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, IndentSize = 2 };

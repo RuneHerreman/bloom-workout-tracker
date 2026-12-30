@@ -921,6 +921,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intervals-icu/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether intervals.icu can be connected on this instance, is connected, and what happens to its activities. */
+        get: operations["GetIntervalsIcuStatusController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intervals-icu/auth-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The intervals.icu consent URL for reading activities. */
+        get: operations["GetIntervalsIcuAuthUrlController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intervals-icu/api-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Connect with the person's own intervals.icu API key, where this instance allows it. */
+        put: operations["ConnectIntervalsIcuWithKeyController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intervals-icu/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The OAuth redirect of intervals.icu: stores the connection and redirects to the profile. */
+        get: operations["IntervalsIcuCallbackController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intervals-icu/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import what is new in intervals.icu since the last sync; the first time that is the whole history. */
+        post: operations["SyncIntervalsIcuController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intervals-icu/inbox-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description What happens to the activities intervals.icu reports: wait in the inbox, be logged when they match the rules, or not be fetched. */
+        put: operations["SetIntervalsIcuInboxRulesController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intervals-icu/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove the connection and its token. Imported workouts stay. */
+        delete: operations["DisconnectIntervalsIcuController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources/sync": {
         parameters: {
             query?: never;
@@ -2768,6 +2887,9 @@ export interface components {
         ConfirmSetHeartRatePeaksBody: {
             peaks: components["schemas"]["SetPeakBody"][];
         };
+        ConnectIntervalsIcuWithKeyBody: {
+            apiKey: string;
+        };
         CopyFoodEntriesBody: {
             /** Format: date */
             fromDate: string;
@@ -3356,6 +3478,21 @@ export interface components {
             health: null | components["schemas"]["OverviewHealth"];
             food: null | components["schemas"]["OverviewFood"];
             expenditure: null | components["schemas"]["OverviewExpenditure"];
+        };
+        GetIntervalsIcuAuthUrlResponse: {
+            url: string;
+        };
+        GetIntervalsIcuStatusResponse: {
+            signInAvailable: boolean;
+            apiKeyAvailable: boolean;
+            connected: boolean;
+            athleteName: null | string;
+            /** Format: date-time */
+            connectedAt: null | string;
+            inboxMode: components["schemas"]["InboxMode"];
+            /** Format: int32 */
+            inboxMinMinutes: number | string;
+            inboxCategories: string[];
         };
         GetLiftPredictionOutput: {
             prediction: null | components["schemas"]["LiftPredictionData"];
@@ -5263,6 +5400,12 @@ export interface components {
         SetGutLimitOutput: {
             fuel: components["schemas"]["CardioFuelData"];
         };
+        SetIntervalsIcuInboxRulesBody: {
+            mode: components["schemas"]["InboxMode"];
+            /** Format: int32 */
+            minMinutes: number | string;
+            categories: string[];
+        };
         SetNutrientTargetsBody: {
             nutrients: components["schemas"]["NutrientTargetBody"][];
             /** Format: date */
@@ -5513,6 +5656,10 @@ export interface components {
              * @default 0
              */
             exercise: number | string;
+        };
+        SyncIntervalsIcuResponse: {
+            /** Format: int32 */
+            imported: number | string;
         };
         SyncStravaResponse: {
             /** Format: int32 */
@@ -7628,6 +7775,159 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DisconnectGoogleHealthResponse"];
                 };
+            };
+        };
+    };
+    GetIntervalsIcuStatusController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetIntervalsIcuStatusResponse"];
+                };
+            };
+        };
+    };
+    GetIntervalsIcuAuthUrlController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetIntervalsIcuAuthUrlResponse"];
+                };
+            };
+        };
+    };
+    ConnectIntervalsIcuWithKeyController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectIntervalsIcuWithKeyBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntervalsIcuCallbackController: {
+        parameters: {
+            query?: {
+                Code?: string;
+                State?: string;
+                Error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    SyncIntervalsIcuController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncIntervalsIcuResponse"];
+                };
+            };
+        };
+    };
+    SetIntervalsIcuInboxRulesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetIntervalsIcuInboxRulesBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DisconnectIntervalsIcuController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

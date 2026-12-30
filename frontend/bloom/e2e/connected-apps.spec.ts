@@ -16,3 +16,53 @@ test.describe("connected apps with Google Health", () => {
         });
     });
 });
+
+// The intervals.icu card only shows when the instance has an app there; mocked like the one above.
+test.describe("connected apps with intervals.icu", () => {
+    test("connects with an API key", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with Cardio & routes off");
+        let connected = false;
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/status"), route => route.fulfill({
+            json: { signInAvailable: true, apiKeyAvailable: true, connected, athleteName: null, connectedAt: null, inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] },
+        }));
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/api-key"), route => {
+            connected = route.request().postDataJSON().apiKey === "good";
+            return route.fulfill(connected ? { status: 204 } : { status: 400, json: { detail: "no" } });
+        });
+        await checkPage(page, "/profile/connections", info, async p => {
+            await p.getByRole("button", { name: "Use API key" }).click({ timeout: 15_000 });
+            const sheet = p.getByRole("dialog", { name: "Connect intervals.icu" });
+            await sheet.getByLabel("API key").fill("wrong");
+            await sheet.getByRole("button", { name: "Connect", exact: true }).click();
+            await expect(sheet.getByText("intervals.icu didn't accept that key.")).toBeVisible();
+        });
+        const sheet = page.getByRole("dialog", { name: "Connect intervals.icu" });
+        await sheet.getByLabel("API key").fill("good");
+        await sheet.getByRole("button", { name: "Connect", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Sync now" })).toBeVisible();
+    });
+
+    test("/profile/apps (intervals.icu)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with Cardio & routes off");
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/status"), route => route.fulfill({
+            json: { signInAvailable: true, apiKeyAvailable: false, connected: true, athleteName: "Alex", connectedAt: "2026-12-20T08:00:00Z", inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] },
+        }));
+        let waiting: object[] = [];
+        await page.route(url => url.pathname.endsWith("/api/activity-inbox"), route => route.fulfill({ json: { items: waiting } }));
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/sync"), route => {
+            waiting = [{ id: "a" }, { id: "b" }];
+            return route.fulfill({ json: { imported: 2 } });
+        });
+        await checkPage(page, "/profile/connections", info, async p => {
+            await expect(p.getByText("intervals.icu", { exact: true })).toBeVisible({ timeout: 15_000 });
+            await p.getByRole("button", { name: "Sync now" }).click();
+            await expect(p.getByText("2 new workouts.")).toBeVisible();
+            await expect(p.getByRole("link", { name: "Review 2" })).toBeVisible();
+
+            // Access withdrawn at intervals.icu: the card offers to connect again.
+            await p.route(url => url.pathname.endsWith("/api/intervals-icu/sync"), route => route.fulfill({ status: 409, json: { detail: "Connect it again." } }));
+            await p.getByRole("button", { name: "Sync now" }).click();
+            await expect(p.getByRole("button", { name: "Reconnect" })).toBeVisible();
+        });
+    });
+});

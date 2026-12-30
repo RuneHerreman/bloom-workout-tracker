@@ -2358,6 +2358,199 @@
         ]
       }
     },
+    "/api/intervals-icu/status": {
+      "get": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "Whether intervals.icu can be connected on this instance, is connected, and what happens to its activities.",
+        "operationId": "GetIntervalsIcuStatusController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetIntervalsIcuStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/intervals-icu/auth-url": {
+      "get": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "The intervals.icu consent URL for reading activities.",
+        "operationId": "GetIntervalsIcuAuthUrlController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetIntervalsIcuAuthUrlResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/intervals-icu/api-key": {
+      "put": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "Connect with the person\u0027s own intervals.icu API key, where this instance allows it.",
+        "operationId": "ConnectIntervalsIcuWithKeyController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectIntervalsIcuWithKeyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/intervals-icu/callback": {
+      "get": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "The OAuth redirect of intervals.icu: stores the connection and redirects to the profile.",
+        "operationId": "IntervalsIcuCallbackController",
+        "parameters": [
+          {
+            "name": "Code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "State",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/intervals-icu/sync": {
+      "post": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "Import what is new in intervals.icu since the last sync; the first time that is the whole history.",
+        "operationId": "SyncIntervalsIcuController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncIntervalsIcuResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/intervals-icu/inbox-rules": {
+      "put": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "What happens to the activities intervals.icu reports: wait in the inbox, be logged when they match the rules, or not be fetched.",
+        "operationId": "SetIntervalsIcuInboxRulesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetIntervalsIcuInboxRulesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/intervals-icu/disconnect": {
+      "delete": {
+        "tags": [
+          "intervals.icu"
+        ],
+        "description": "Remove the connection and its token. Imported workouts stay.",
+        "operationId": "DisconnectIntervalsIcuController",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/sources/sync": {
       "post": {
         "tags": [
@@ -7419,6 +7612,18 @@
           }
         }
       },
+      "ConnectIntervalsIcuWithKeyBody": {
+        "required": [
+          "apiKey"
+        ],
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        }
+      },
       "CopyFoodEntriesBody": {
         "required": [
           "fromDate"
@@ -10167,6 +10372,71 @@
                 "$ref": "#/components/schemas/OverviewExpenditure"
               }
             ]
+          }
+        }
+      },
+      "GetIntervalsIcuAuthUrlResponse": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "GetIntervalsIcuStatusResponse": {
+        "required": [
+          "signInAvailable",
+          "apiKeyAvailable",
+          "connected",
+          "athleteName",
+          "connectedAt",
+          "inboxMode",
+          "inboxMinMinutes",
+          "inboxCategories"
+        ],
+        "type": "object",
+        "properties": {
+          "signInAvailable": {
+            "type": "boolean"
+          },
+          "apiKeyAvailable": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "athleteName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "connectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "inboxMode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "inboxMinMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "inboxCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -18817,6 +19087,35 @@
           }
         }
       },
+      "SetIntervalsIcuInboxRulesBody": {
+        "required": [
+          "mode",
+          "minMinutes",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "minMinutes": {
+            "maximum": 600,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SetNutrientTargetsBody": {
         "required": [
           "nutrients"
@@ -19855,6 +20154,22 @@
             ],
             "format": "int32",
             "default": 0
+          }
+        }
+      },
+      "SyncIntervalsIcuResponse": {
+        "required": [
+          "imported"
+        ],
+        "type": "object",
+        "properties": {
+          "imported": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -21627,6 +21942,9 @@
     },
     {
       "name": "Google Health"
+    },
+    {
+      "name": "intervals.icu"
     },
     {
       "name": "Sources"

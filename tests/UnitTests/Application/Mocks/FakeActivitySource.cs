@@ -12,6 +12,9 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     public string Name => name;
     public bool PushesActivities { get; set; }
     public bool RecordsTracks { get; set; }
+    /// <summary>The person unticked access to activities on the consent screen.</summary>
+    public bool MissingPermissions { get; set; }
+    public string RefreshToken { get; set; } = "refresh";
 
     /// <summary>The track each activity has, by id; none when absent.</summary>
     public Dictionary<string, IReadOnlyList<ActivityTrackPoint>> Tracks { get; } = [];
@@ -53,7 +56,11 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
 
     public string BuildAuthUrl(string state) => "https://source.test/authorize";
     public Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default) =>
-        Task.FromResult(new SourceAccount("42", "Athlete", new SourceTokens("access", "refresh", DateTime.UtcNow.AddHours(6))));
+        Task.FromResult(new SourceAccount("42", "Athlete", new SourceTokens("access", RefreshToken, DateTime.UtcNow.AddHours(6)), MissingPermissions));
+    /// <summary>The one API key it accepts.</summary>
+    public const string ApiKey = "good-key";
+    public Task<SourceAccount?> AccountForKey(string apiKey, CancellationToken ct = default) =>
+        Task.FromResult(apiKey == ApiKey ? new SourceAccount("42", "Athlete", new SourceTokens(apiKey, "", DateTime.UtcNow.AddYears(100))) : null);
     public string DisplayName => Name;
 
     public Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default) => Task.FromResult<SourceTokens?>(null);

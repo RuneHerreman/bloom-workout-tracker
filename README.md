@@ -34,6 +34,7 @@ A few principles run through it:
 
 **Cardio and routes**
 - Strava sync through push events, with an inbox to accept, merge or dismiss activities
+- Activities from intervals.icu, where head units and watches (Magene, Coros, Polar, ...) upload to
 - GPX and TCX files turned into splits, best efforts and heart-rate zones
 - Routes on a map, and side-by-side comparison of activities
 - Gear tracking
@@ -142,6 +143,8 @@ Both read their settings from the env file next to the compose file. The ones yo
 | `Jwt__Key` | Random secret for signing sessions, at least 32 characters. |
 | `ASPNETCORE_ENVIRONMENT` | `Production`. `Development` adds the API docs and seeds demo users with a known password, so never use it on a real install. |
 | `Strava__ClientId`, `Strava__ClientSecret`, `Strava__RedirectUri` | Optional. Register an app at https://www.strava.com/settings/api; the redirect is `<your Bloom URL>/api/strava/callback`. |
+| `IntervalsIcu__ClientId`, `IntervalsIcu__ClientSecret`, `IntervalsIcu__RedirectUri`, `IntervalsIcu__FrontendUrl` | Optional. Apply for an app at https://intervals.icu/oauth/apply (it works once intervals.icu approved it); the redirect is `<your Bloom URL>/api/intervals-icu/callback`, the frontend URL is your Bloom URL. |
+| `IntervalsIcu__ApiKeysEnabled` | Optional. `true` lets people connect intervals.icu with their own API key, without an app there. Meant for a Bloom only you use: [their terms](https://www.intervals.icu/api-terms/) ask an app for several people to use OAuth. |
 
 Never commit the env files; they are git-ignored.
 

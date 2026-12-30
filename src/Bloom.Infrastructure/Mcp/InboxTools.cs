@@ -13,7 +13,7 @@ namespace Bloom.Infrastructure.Mcp;
 public sealed class InboxTools
 {
     [McpServerTool(Name = "get_activity_inbox", ReadOnly = true), Description(
-        "Activities connected apps (Strava, Google Health) reported that wait for a decision, newest first, each with the workouts " +
+        "Activities connected apps (Strava, Google Health, intervals.icu) reported that wait for a decision, newest first, each with the workouts " +
         "logged around the same time (overlaps): it may be one already logged, then merge it instead of accepting it.")]
     public static Task<GetActivityInboxOutput> Inbox(IUseCase<GetActivityInboxInput, GetActivityInboxOutput> inbox, CancellationToken ct) =>
         inbox.Execute(new GetActivityInboxInput(), ct);
@@ -64,7 +64,7 @@ public sealed class InboxTools
         "are logged at once, the rest wait. Off: they aren't fetched. The app must be connected in Bloom.")]
     public static async Task<ManageTools.McpDone> SetRules(
         IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput> rules,
-        [Description("strava or google-health.")] string source,
+        [Description("strava, google-health or intervals-icu.")] string source,
         [Description("Inbox, Auto or Off.")] string mode,
         [Description("With Auto: shorter workouts wait in the inbox (0 to 600 minutes).")] int minMinutes = 0,
         [Description("With Auto: the kinds logged at once (running, cycling, walking, swimming, strength, other); left out means all.")] IReadOnlyList<string>? categories = null,
