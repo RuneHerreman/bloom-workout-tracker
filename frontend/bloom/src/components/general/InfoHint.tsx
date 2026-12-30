@@ -16,8 +16,8 @@ interface InfoHintProps {
 }
 
 /**
- * Small "i" trigger that explains a term. A tap or click opens a `Sheet`: a bottom sheet on phones, a popover with a
- * caret above that. Escape, an outside click or the trigger again closes it.
+ * Small "i" trigger that explains a term. A tap or click opens a `Sheet`: a bottom sheet on phones, a popover on
+ * wider screens. Escape, an outside click or the trigger again closes it.
  */
 function InfoHint({ title, children, label = t("More info"), size = 12, help }: InfoHintProps) {
     const [open, setOpen] = useState(false);

@@ -191,13 +191,13 @@ test("/methods explains the insights", async ({ page }, info) => {
     await expect(page.getByText("Benjamini Y., Hochberg Y. (1995)")).toBeVisible();
 });
 
-// #299: recovery in hours, explained with its sources; its setting sits with the feedback while Training science is on.
+// #299: recovery in hours, explained with its sources; its setting sits under Health and recovery and says when Training science is off.
 test("/methods explains muscle recovery, and recovery speed is a setting", async ({ page }, info) => {
-    await page.goto("/profile/preferences");
+    await page.goto("/profile/preferences/health");
     await settle(page);
-    const speed = page.getByRole("combobox", { name: "Recovery speed" });
-    if (allOff(info.project.name)) { await expect(speed).toHaveCount(0); return; }
-    await expect(speed).toContainText("Normal");
+    const speed = page.locator(".ui-setting", { hasText: "Recovery speed" });
+    if (allOff(info.project.name)) { await expect(speed).toContainText("Needs Training science."); return; }
+    await expect(speed.getByRole("combobox")).toContainText("Normal");
 
     await page.goto("/methods");
     await expect(page.locator("#recovery")).toBeAttached();
@@ -231,6 +231,13 @@ test.describe("predictions", () => {
         const sessions = Array.from({ length: 24 }, (_, i) => ({
             workoutId: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, date: iso(-(23 - i) * 3), e1rmKg: 100 + i + (i % 3), heaviestKg: 90 + i, repsAtHeaviest: 3, sets: 4, volumeKg: 2000, isRecord: i === 20,
         }));
+        const amount = { sessions: 0, sets: 0, volumeKg: 0, distanceKm: 0, minutes: 0, paceSecPerKm: null };
+        await page.route(url => url.pathname.endsWith("/api/insights/exercises"), route => route.fulfill({ json: {
+            from: iso(-80), to: iso(0), bucket: "Week", selected: LIFT, measure: "Strength", hasEveryday: false,
+            exercises: [{ exerciseId: LIFT, name: "Squat", measure: "Strength", sessions: 24, lastDay: iso(0) }],
+            points: Array.from({ length: 12 }, (_, i) => ({ start: iso(-80 + i * 7), all: amount, training: amount, everyday: amount })),
+            sessions: [],
+        } }));
         await page.route(url => url.pathname.endsWith("/api/insights/lifts"), route => route.fulfill({ json: {
             from: iso(-80), to: iso(0), selected: LIFT, sessions,
             lifts: [{ exerciseId: LIFT, name: "Squat", sessions: 24, currentE1rmKg: 125, changePct: 25, spark: [100, 110, 125] }],
@@ -257,12 +264,11 @@ test.describe("predictions", () => {
             });
         });
 
-        test(`/insights/lifts (the projection, ${theme})`, async ({ page }, info) => {
+        test(`/insights/exercises (the projection, ${theme})`, async ({ page }, info) => {
             test.skip(off(info.project.name), "predictions are off");
             await mock(page);
             if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-            // The projection is on the Est. 1RM view; the PRs page opens on PR.
-            await checkPage(page, "/insights/lifts?show=e1rm", info, async p => {
+            await checkPage(page, `/insights/exercises/${LIFT}?show=e1rm`, info, async p => {
                 await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
                 await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+[LC]/);
                 await p.getByRole("button", { name: "About Projection" }).click();
@@ -286,7 +292,7 @@ test.describe("predictions", () => {
             return route.fulfill({ json: prefs });
         });
         const asked = await mock(page);
-        await page.goto("/insights/lifts?show=e1rm");
+        await page.goto(`/insights/exercises/${LIFT}?show=e1rm`);
         await expect(page.getByRole("region", { name: "Insights" })).toContainText("Records");
         await expect(page.locator(".tchart-band")).toHaveCount(0);
         // The cached preferences may say otherwise for a moment; from here on nothing may ask.
@@ -321,9 +327,9 @@ test.describe("insight notes", () => {
         return asked;
     }
 
-    test("/insights/lifts (insight)", async ({ page }, info) => {
+    test("/insights/exercises/strength (insight)", async ({ page }, info) => {
         const asked = await mock(page, [insight, slope]);
-        await checkPage(page, "/insights/lifts", info, async p => {
+        await checkPage(page, "/insights/exercises/strength", info, async p => {
             if (allOff(info.project.name)) {
                 await settle(p);
                 await expect(p.locator(".ui-note")).toHaveCount(0);
@@ -340,7 +346,7 @@ test.describe("insight notes", () => {
         test(`how do we know? (${name})`, async ({ page }, info) => {
             test.skip(allOff(info.project.name), "insights are hidden with the setting off");
             await mock(page, [insight, slope]);
-            await checkPage(page, "/insights/lifts", info, async p => {
+            await checkPage(page, "/insights/exercises/strength", info, async p => {
                 await p.getByRole("button", { name: "How do we know?" }).nth(n).click();
                 const dialog = p.getByRole("dialog");
                 await expect(dialog.locator(".insight-chart-dot")).toHaveCount(40);
@@ -353,7 +359,7 @@ test.describe("insight notes", () => {
     test("no insight shows nothing", async ({ page }, info) => {
         test.skip(allOff(info.project.name), "insights are hidden with the setting off");
         const asked = await mock(page, []);
-        await page.goto("/insights/lifts");
+        await page.goto("/insights/exercises/strength");
         await expect.poll(() => asked.length).toBeGreaterThan(0);
         await settle(page);
         await expect(page.locator(".ui-notes")).toHaveCount(0);
@@ -524,7 +530,7 @@ test.describe("insight notes", () => {
     test("dismissing hides it and offers the topic", async ({ page }, info) => {
         test.skip(allOff(info.project.name), "insights are hidden with the setting off");
         const asked = await mock(page, [insight]);
-        await checkPage(page, "/insights/lifts", info, async p => {
+        await checkPage(page, "/insights/exercises/strength", info, async p => {
             await p.getByRole("button", { name: "Dismiss this insight" }).click();
             await expect(p.getByRole("button", { name: "Don't show insights about HRV and resting heart rate" })).toBeVisible();
             await expect(p.getByRole("button", { name: "Undo" })).toBeVisible();

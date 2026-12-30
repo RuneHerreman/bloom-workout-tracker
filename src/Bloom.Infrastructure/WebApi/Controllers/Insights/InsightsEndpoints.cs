@@ -24,6 +24,10 @@ public static class InsightsEndpoints
             .WithName(nameof(GetTrainingSeriesController))
             .WithDescription("Workouts, active days, working sets, volume, average reps in reserve and records per day, week or month (UTC days, weeks from Monday).");
 
+        group.MapGet("/exercises", GetExerciseSeriesController.Invoke)
+            .WithName(nameof(GetExerciseSeriesController))
+            .WithDescription("Sets, volume, distance, time, pace and sessions of one exercise (default: the one done most) or of all strength or cardio, per day, week or month, with training and everyday activity apart.");
+
         group.MapGet("/lifts", GetLiftSeriesController.Invoke)
             .WithName(nameof(GetLiftSeriesController))
             .WithDescription("Estimated 1RM per session of one lift (default: the most trained), plus a summary of every lift trained in the period.");

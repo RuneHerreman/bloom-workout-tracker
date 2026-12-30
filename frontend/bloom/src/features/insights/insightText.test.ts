@@ -8,11 +8,11 @@ const insight = (o: Partial<InsightData> = {}): InsightData => ({
     points: [{ date: "2026-12-01", x: 1, y: 3 }, { date: "2026-12-04", x: 1, y: 1 }, { date: "2026-12-07", x: 0, y: -1 }], weeks: 8, steady: true, exaggeration: null, ...o,
 });
 
-const NIGHT_PREDICTORS = ["AlcoholDayBefore", "CaffeineAfternoon", "HoursSinceLastMeal", "SessionBeforeBed", "StepsDayBefore"];
+const NIGHT_PREDICTORS = ["AlcoholDayBefore", "CaffeineAfternoon", "HoursSinceLastMeal", "SessionBeforeBed", "StepsDayBefore", "MovementDayBefore"];
 const NIGHTS = ["NightHrv", "NightRestingHr", "NightSleep"];
 
 const PREDICTORS = ["HrvVsNormal", "RestingHrVsNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
-    "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "SessionReadinessLow", "LaterThanUsual", "Temperature"];
+    "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "SessionReadinessLow", "LaterThanUsual", "Temperature", "MovementDayBefore"];
 
 describe("insight copy", () => {
     it("shows the effect, the interval and the days", () => {

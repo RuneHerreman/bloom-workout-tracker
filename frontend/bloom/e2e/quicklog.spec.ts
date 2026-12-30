@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkPage } from "./helpers.ts";
+import { checkPage, isWorkoutList } from "./helpers.ts";
 import { API_URL } from "../playwright.config.ts";
 
 // Quick-log: one line of notation, previewed, then added as an exercise with its sets.
@@ -8,7 +8,7 @@ test.describe("quick-log", () => {
         const res = await page.request.get(`${API_URL}/api/exercises`);
         const bench = ((await res.json()) as { id: string; name: string }[]).find(e => e.name === "Bench Press");
         expect(bench, "seeded Bench Press").toBeTruthy();
-        await page.route(url => url.pathname.endsWith("/api/logs"), async route => {
+        await page.route(isWorkoutList, async route => {
             if (route.request().method() !== "GET") return route.continue();
             const list = (await (await route.fetch()).json()) as unknown[];
             return route.fulfill({ json: [{

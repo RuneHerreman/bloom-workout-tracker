@@ -12,7 +12,7 @@ import { useDaysNeeded, useDetectable, useInsights, useRunningNeeds, type Insigh
 import InsightEvidence from "./InsightEvidence.tsx";
 import { t, tn } from "../../../i18n/index.ts";
 
-const TOPIC_NAME: Record<InsightTopic, string> = { Sleep: t("sleep"), Hrv: t("HRV and resting heart rate"), CheckIn: t("the check-in"), Weather: t("weather"), Load: t("training load"), Readiness: t("low readiness days"), Nutrition: t("food") };
+const TOPIC_NAME: Record<InsightTopic, string> = { Sleep: t("sleep"), Hrv: t("HRV and resting heart rate"), CheckIn: t("the check-in"), Weather: t("weather"), Load: t("training load"), Readiness: t("low readiness days"), Nutrition: t("food"), Movement: t("steps and movement") };
 
 interface InsightNotesProps {
     /** The page it is on: keeps that page's height while loading. */

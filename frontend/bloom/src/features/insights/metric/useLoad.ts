@@ -57,6 +57,8 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, initial?:
     const current = state.key === key;
     const known = key != null && seen.has(key);
     const memo = known ? (seen.get(key) as T) : undefined;
+    // Kept here too: a write empties `seen`, and what is on screen has to outlive that.
+    if (known && (!current || state.data !== memo)) setState({ key, data: memo });
     return {
         data: known ? memo : current || keep ? state.data : undefined,
         error: current && !known ? state.error ?? null : null,

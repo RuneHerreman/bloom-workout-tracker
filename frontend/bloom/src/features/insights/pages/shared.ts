@@ -18,13 +18,14 @@ export function usePeriod(def: MetricDef) {
     const asked = r.day ?? r.end;
     const today = asked && asked < realToday ? asked : realToday;
     const from = r.range === "1D" ? shiftDate(today, -30) : rangeStart(r.range, today);
-    return { ...r, today, from, realToday };
+    return { ...r, today, from, realToday, metric: def.key };
 }
 
 export type Period = ReturnType<typeof usePeriod>;
 
 /** What MetricPage needs from a period. */
 export const rangeProps = (p: Period) => ({
+    metric: p.metric,
     range: p.range as RangeKey, onRange: p.setRange, buckets: p.buckets, onBucket: p.setBucket,
     day: p.day, today: p.realToday, onDay: p.setDay,
     window: p.range !== "1D" && p.range !== "All" && p.from ? { from: p.from, to: p.today } : undefined, onWindowEnd: p.setEnd,

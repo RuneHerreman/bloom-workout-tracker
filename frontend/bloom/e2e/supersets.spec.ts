@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkPage } from "./helpers.ts";
+import { checkPage, isWorkoutList } from "./helpers.ts";
 import { API_URL } from "../playwright.config.ts";
 
 // Supersets and circuits (#75). The API answers are mocked with a superset (A1 curl, A2 pushdown) between normal exercises,
@@ -17,8 +17,8 @@ test.describe("supersets", () => {
     const strengthSet = (order: number) => ({ type: "Strength", order, reps: 10, weight: 20, weightUnit: "Kg", rir: null, duration: null, distance: null, distanceUnit: null, marker: null });
     const plannedSet = (order: number) => ({ type: "Strength", order, reps: 10, duration: null, distance: null, distanceUnit: null });
     /** Prepends `extra` to the list the API answers with, so the real user's data stays around it. */
-    async function prepend(page: Page, path: string, extra: unknown) {
-        await page.route(url => url.pathname.endsWith(path), async route => {
+    async function prepend(page: Page, matches: (url: URL) => boolean, extra: unknown) {
+        await page.route(matches, async route => {
             if (route.request().method() !== "GET") return route.continue();
             const list = (await (await route.fetch()).json()) as unknown[];
             return route.fulfill({ json: [extra, ...list] });
@@ -27,7 +27,7 @@ test.describe("supersets", () => {
 
     test("/templates (link two exercises as a superset)", async ({ page }, info) => {
         const [squat, curl, pushdown] = await threeExercises(page);
-        await prepend(page, "/api/templates", {
+        await prepend(page, url => url.pathname.endsWith("/api/templates"), {
             id: "00000000-0000-0000-0000-0000000000a1", userId: "00000000-0000-0000-0000-000000000001", name: "E2E superset template",
             exercises: [squat, curl, pushdown].map((exerciseId, i) => ({ exerciseId, order: i + 1, note: null, gear: [], group: null, sets: [plannedSet(1), plannedSet(2)] })),
         });
@@ -58,7 +58,7 @@ test.describe("supersets", () => {
         const [squat, curl, pushdown] = await threeExercises(page);
         const exercise = (exerciseId: string, order: number, group: { letter: string; position: number } | null) =>
             ({ exerciseId, order, gpxData: null, note: null, gear: [], group, sets: [strengthSet(1), strengthSet(2)] });
-        await prepend(page, "/api/logs", {
+        await prepend(page, isWorkoutList, {
             id: "00000000-0000-0000-0000-0000000000b1", userId: "00000000-0000-0000-0000-000000000001", name: "E2E superset log",
             loggedAt: new Date(Date.now() + 3_600_000).toISOString(), note: null, sessionRpe: null,
             exercises: [exercise(squat, 1, null), exercise(curl, 2, { letter: "A", position: 1 }), exercise(pushdown, 3, { letter: "A", position: 2 })],

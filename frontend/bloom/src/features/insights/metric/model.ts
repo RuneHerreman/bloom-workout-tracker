@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ActivitySpan } from "../../../components/charts/ActivityRow.tsx";
 import type { ChartPoint, ChartSeries } from "../../../components/charts/TimeChart.tsx";
 import type { StatGroup } from "../../../components/ui/StatGrid.tsx";
@@ -18,13 +19,15 @@ export interface LegendItem {
     color: string;
     kind: "line" | "dot" | "reading" | "bar" | "target";
     /** One sentence on what it is. */
-    note?: string;
+    note?: ReactNode;
 }
 
 export interface Fact { label: string; value: string }
 
 /** `onOpen` makes the row a button (e.g. to edit a weigh-in). */
-export interface DataRow { key: string; label: string; value: string; sub?: string; onOpen?: () => void; openLabel?: string; day?: string }
+export interface DataRow { key: string; label: string; value: string; sub?: string; onOpen?: () => void; openLabel?: string; day?: string;
+    /** The day the row is about, when its key isn't that (a session). */
+    date?: string }
 
 /** The same series with more points, for a zoomed window. */
 export interface CloseUp {
@@ -69,6 +72,8 @@ export interface MetricModel {
     factGroups?: StatGroup[];
     /** Newest first. */
     rows: DataRow[];
+    /** The rows stay one per day when the graph is averaged. */
+    dayRows?: boolean;
     /** Whether the summary's change beats the usual noise (#327); null or left out: no "?" next to it. */
     changeClear?: boolean | null;
     /** Set by a page that charts the inside of one day (meals, sets, readings): the day shown. */
