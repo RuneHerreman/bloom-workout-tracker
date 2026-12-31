@@ -686,7 +686,10 @@ test.describe("expenditure estimate", () => {
         await page.route(url => url.pathname.endsWith("/api/food/energy-balance"),
             route => route.fulfill({ json: { balance: { missing: ["height"], weeks: [] } } }));
         await checkPage(page, "/insights/energy-balance", info, async p => {
-            await expect(p.getByText("Bloom needs your height.")).toBeVisible();
+            // Asked on the spot, and only what's missing.
+            const details = p.getByRole("form", { name: "A few details first" });
+            await expect(details.getByRole("textbox", { name: "Height" })).toBeVisible();
+            await expect(details.getByRole("textbox")).toHaveCount(1);
         });
     });
 
@@ -948,8 +951,27 @@ test.describe("food timeline", () => {
 test.describe("dashboard food card", () => {
     test("/dashboard (nutrition section)", async ({ page }, info) => {
         const off = info.project.name.endsWith("-all-off");
-        await checkPage(page, "/dashboard", info);
-        await expect(page.getByRole("heading", { name: "Nutrition", exact: true })).toHaveCount(off ? 0 : 1);
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => route.fulfill({
+            json: { targets: { from: "2026-01-01", kcal: 2100, proteinG: 160, carbsG: 220, fatG: 70 } } }));
+        await checkPage(page, "/dashboard", info, async p => {
+            await expect(p.getByRole("heading", { name: "Nutrition", exact: true })).toHaveCount(off ? 0 : 1);
+        });
+    });
+
+    // Nothing eaten, no targets: the empty cards stay away.
+    test("/dashboard (nothing about food yet)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => route.fulfill({ json: { targets: null } }));
+        await page.route(url => url.pathname.endsWith("/api/food/days"), route => route.fulfill({ json: [] }));
+        await page.route(url => /\/api\/food\/days\/[\d-]+$/.test(url.pathname), route => route.fulfill({ json: {
+            date: "2026-12-06", status: "Open", totals: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fibreG: null }, entries: [] } }));
+        await page.route(url => url.pathname.endsWith("/api/food/energy-balance"), route => route.fulfill({ json: { balance: { missing: ["height"], weeks: [] } } }));
+        await page.route(url => url.pathname.endsWith("/api/food/expenditure"), route => route.fulfill({ json: { expenditure: {
+            kcal: null, quality: "Formula", reason: null, formulaKcal: null, weeks: [], missing: ["height"] } } }));
+        await checkPage(page, "/dashboard", info, async p => {
+            await expect(p.getByRole("heading", { name: "Training", exact: true })).toBeVisible();
+            await expect(p.getByRole("heading", { name: "Nutrition", exact: true })).toHaveCount(0);
+        });
     });
 });
 
