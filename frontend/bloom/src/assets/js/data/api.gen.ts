@@ -3372,12 +3372,14 @@ export interface components {
         DashboardPatch: {
             hiddenCards?: null | components["schemas"]["DashboardCard"][];
             pinnedCards?: null | components["schemas"]["DashboardCard"][];
+            cardOrder?: null | components["schemas"]["DashboardCard"][];
             rings?: null | components["schemas"]["DashboardRing"][];
             todayStyle?: null | components["schemas"]["DashboardTodayStyle"];
         };
         DashboardPreferences: {
             hiddenCards: components["schemas"]["DashboardCard"][];
             pinnedCards: components["schemas"]["DashboardCard"][];
+            cardOrder: components["schemas"]["DashboardCard"][];
             rings: components["schemas"]["DashboardRing"][];
             todayStyle: components["schemas"]["DashboardTodayStyle"];
         };

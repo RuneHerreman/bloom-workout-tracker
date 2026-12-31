@@ -64,8 +64,10 @@ function SignupCredentials() {
                     <PasswordInput name="password" autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setErrors(prev => ({ ...prev, password: undefined })); }} />
                 </Field>
                 {errors.form && <p className="ui-field-hint error" role="alert">{errors.form}</p>}
-                <Button type="submit" variant="primary" block busy={busy}>{t("Continue")}</Button>
-                <p className="auth-switch">{t("Already have an account?")}{" "}<Link to="/login">{t("Log in")}</Link></p>
+                <div className="auth-actions">
+                    <Button type="submit" variant="primary" busy={busy}>{t("Continue")}</Button>
+                    <p className="auth-switch">{t("Already have an account?")}{" "}<Link to="/login">{t("Log in")}</Link></p>
+                </div>
             </form>
         </AuthShell>
     );

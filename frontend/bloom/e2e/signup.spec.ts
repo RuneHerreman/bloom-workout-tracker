@@ -49,7 +49,7 @@ test.describe("signing up", () => {
     });
 
     // A real account, so only at two widths: the server allows ten sign-ins a minute from one address.
-    test("a new account answers the questions and lands on one next step", async ({ page }, info) => {
+    test("a new account answers the questions and lands on the dashboard", async ({ page }, info) => {
         test.skip(!["phone", "desktop"].includes(info.project.name), "one phone and one desktop are enough");
         test.slow();
         await page.goto("/signup");
@@ -72,10 +72,17 @@ test.describe("signing up", () => {
         await heading(page, "Bring in your data");
         await expect(page.getByRole("button", { name: "Import" })).toBeVisible();
         await expect(page.getByText("Strava")).toHaveCount(0);
+        // The way back hangs outside: the bar is as wide as the list under it.
+        const bar = await page.getByRole("progressbar").boundingBox(), rows = await page.locator(".welcome-apps").boundingBox();
+        expect(Math.abs(bar!.width - rows!.width)).toBeLessThan(1);
+        // On a phone the button is at the bottom of the screen, elsewhere as wide as its word.
+        const done = await page.getByRole("button", { name: "Done" }).boundingBox();
+        if (info.project.name === "phone") expect(done!.y + done!.height).toBeGreaterThan(page.viewportSize()!.height - 32);
+        else expect(done!.width).toBeLessThan(rows!.width / 2);
         await page.getByRole("button", { name: "Done" }).click();
 
         await checkPage(page, "/dashboard", info, async p => {
-            await heading(p, "Log your first workout");
+            await expect(p.getByText("Training this week")).toBeVisible();
             await expect(p.getByRole("heading", { name: "Recent workouts" })).toHaveCount(0);
         });
 

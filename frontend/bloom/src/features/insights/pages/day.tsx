@@ -29,7 +29,7 @@ import { useLoad } from "../metric/useLoad.ts";
 import { toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, rangeProps, usePeriod, type Period } from "./shared.ts";
-import { heartRateCloseUps } from "./closeUps.ts";
+import { averageEvery, DETAIL_S, extremesEvery, heartRateCloseUps, throughStandouts } from "./closeUps.ts";
 import ExercisePicker from "./ExercisePicker.tsx";
 import { inPart, liftInstead, partOf, TOTALS, type Part } from "./exerciseChoice.ts";
 import { locale } from "../../../i18n/index.ts";
@@ -406,24 +406,34 @@ function HeartRateDay({ def }: { def: MetricDef }) {
         const peak = readings.data.slots.reduce<{ minute: number; bpm: number } | null>((m, r) => (!m || r.bpm > m.bpm ? r : m), null);
         const around = (from: number, to: number): [number, number] => [Math.max(0, Math.floor(from) - 6), Math.min(slots - 1, Math.ceil(to) + 6)];
         const zoomStart = session ? around(session.start, session.end) : peak ? around(peak.minute / SLOT - 18, peak.minute / SLOT + 18) : undefined;
-        const reading = (slot: number, bpm: number | null) => ({
-            label: at(slot), value: bpm == null ? "–" : fmt(bpm),
-            unit: [bounds && bpm != null ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bpm)]}` : "bpm", asleep(slot) ? t("asleep") : null].filter(Boolean).join(" · "),
-        });
+        // The lowest and highest reading in every slot: what its average hides.
+        const between = readings.data.detail ? extremesEvery(readings.data.detail, (SLOT * 60) / DETAIL_S) : [];
+        // The slots are rounded: the line is drawn from the readings themselves, or it moves in steps. A short dip is on it.
+        const line = readings.data.detail ? throughStandouts(averageEvery(readings.data.detail, (SLOT * 60) / DETAIL_S), between) : [];
+        const valueAt = (slot: number) => (bySlot.has(slot) ? line[slot] ?? bySlot.get(slot)! : null);
+        const reading = (slot: number, exact: number | null, range?: { low: number; high: number } | null) => {
+            const bpm = exact == null ? null : Math.round(exact);
+            return {
+                label: at(slot), value: bpm == null ? "–" : fmt(bpm),
+                unit: [range && range.low < range.high ? `bpm (${range.low}–${range.high})` : "bpm", bounds && bpm != null ? ZONE_NAMES[zoneOf(bounds, bpm)] : null, asleep(slot) ? t("asleep") : null].filter(Boolean).join(" · "),
+            };
+        };
         const marks: Mark[] = !bySlot.size ? [] : Array.from({ length: slots }, (_, i) => ({
-            tick: i % 72 === 0 ? at(i) : "", values: { v: bySlot.get(i) ?? null }, ...reading(i, bySlot.get(i) ?? null),
+            tick: i % 72 === 0 ? at(i) : "", values: { v: valueAt(i) }, ...reading(i, valueAt(i), between[i]),
         }));
         model = dayModel(day, {
             marks,
-            series: [{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true,
+            series: [{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true, smooth: true,
                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }],
             summary: {
                 label: t("Average"), value: summary ? fmt(summary.avgBpm!) : "–", unit: "bpm",
                 diff: summary ? { label: t("Range"), value: t("{minBpm} to {maxBpm} bpm", { minBpm: summary.minBpm ?? "–", maxBpm: summary.maxBpm ?? "–" }), tone: "neutral" } : null,
             },
-            legend: bounds
-                ? zoneRanges(bounds).map(r => ({ label: ZONE_NAMES[r.zone], color: zoneColourVar(r.zone), kind: "line" as const, note: `${formatRange(r)} bpm` }))
-                : [{ label: t("Heart rate"), color: "var(--chart-1)", kind: "line", note: t("Averaged per five minutes; zoom in for every reading. A break is time without readings.") }],
+            legend: [
+                ...(bounds
+                    ? zoneRanges(bounds).map(r => ({ label: ZONE_NAMES[r.zone], color: zoneColourVar(r.zone), kind: "line" as const, note: `${formatRange(r)} bpm` }))
+                    : [{ label: t("Heart rate"), color: "var(--chart-1)", kind: "line" as const, note: t("Averaged per five minutes; zoom in for every reading. A break is time without readings.") }]),
+            ],
             empty: t("No heart-rate readings on this day."),
             rows: [],
             activities, zoomStart, zoomStep: 3, moment: at,

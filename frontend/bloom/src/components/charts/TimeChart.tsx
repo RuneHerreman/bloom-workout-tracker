@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { clockLabel, clockScale, compactNumber, dateTickLabel, dateTicks, niceScale, placeLabels, tickStep, weightLabel } from "./axis.ts";
+import { smoothPath } from "./smoothPath.ts";
 import { straightPath } from "./straightPath.ts";
 import { useEasedRange } from "./motion.ts";
 import { overlayScale } from "./overlayScale.ts";
@@ -33,6 +34,8 @@ export interface ChartSeries {
     gaps?: boolean | number;
     /** Colour a line by value: `colors[i]` up to `bounds[i]` (inclusive), the last colour above the highest bound. */
     zones?: { bounds: number[]; colors: string[] };
+    /** A dense signal (heart rate): a smooth line through every reading instead of straight pieces. */
+    smooth?: boolean;
     /** The keys of the low and high values a wash is drawn between. */
     band?: [low: string, high: string];
     /** Bars on their own quiet scale behind everything (daily load under fitness and fatigue): up to 60% of the
@@ -323,7 +326,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, overlay, 
     };
     const colorOf = (s: ChartSeries, v: number) => {
         if (!s.zones) return s.color;
-        const i = s.zones.bounds.findIndex(b => v <= b);
+        const i = s.zones.bounds.findIndex(b => v < b + 0.5);
         return s.zones.colors[i === -1 ? s.zones.bounds.length : i];
     };
     const linePath = (s: ChartSeries) => {
@@ -337,7 +340,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, overlay, 
             runs[runs.length - 1].push([xOf(p.t), yOf(v)]);
             missing = 0;
         });
-        return runs.map(straightPath).join("");
+        return runs.map(s.smooth ? smoothPath : straightPath).join("");
     };
     const areaPath = (s: ChartSeries) => {
         const pts = points.filter(p => p.values[s.key] != null);
@@ -348,12 +351,23 @@ function TimeChart({ points: allPoints, span, series, target, refBand, overlay, 
         const x = edgeOf(at).toFixed(1), low = yOf(before).toFixed(1), high = yOf(after).toFixed(1);
         return (at > t0 ? `M${edgeOf(from).toFixed(1)},${low}H${x}${at < t1 ? `V${high}` : ""}` : `M${x},${high}`) + (at < t1 ? `H${edgeOf(to).toFixed(1)}` : "");
     };
-    const bandPath = ([low, high]: [string, string]) => {
-        const pts = points.filter(p => p.values[low] != null && p.values[high] != null);
-        if (pts.length < 2) return "";
-        const edge = (k: string) => pts.map(p => [xOf(p.t), yOf(p.values[k]!)] as [number, number]);
-        // Out along the top, back along the bottom.
-        return `${straightPath([...edge(high), ...edge(low).reverse()])}Z`;
+    const bandPath = (s: ChartSeries, [low, high]: [string, string]) => {
+        // It stops where its line does.
+        const bridge = s.gaps === true ? 0 : s.gaps || Infinity;
+        const runs: ChartPoint[][] = [];
+        let missing = 0;
+        points.forEach(p => {
+            if (p.values[low] == null || p.values[high] == null) { missing++; return; }
+            if (!runs.length || missing > bridge) runs.push([]);
+            runs[runs.length - 1].push(p);
+            missing = 0;
+        });
+        return runs.filter(r => r.length > 1).map(r => {
+            const edge = (k: string) => r.map(p => [xOf(p.t), yOf(p.values[k]!)] as [number, number]);
+            // Out along the top, back along the bottom.
+            const line = s.smooth ? smoothPath : straightPath;
+            return `${line(edge(high))}${line(edge(low).reverse()).replace("M", "L")}Z`;
+        }).join("");
     };
     const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, round: "top" | "bottom" | "none") => {
         const h = Math.max(0, yBottom - yTop);
@@ -446,7 +460,7 @@ function TimeChart({ points: allPoints, span, series, target, refBand, overlay, 
                                 </g>
                             )}
 
-                            {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
+                            {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s, s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
                             {series.filter(s => s.kind === "line" && s.area).map(s => <path key={`a-${s.key}`} d={areaPath(s)} fill="var(--chart-1-wash)" />)}
                             {overlay && (
                                 <g className="tchart-over" aria-hidden>

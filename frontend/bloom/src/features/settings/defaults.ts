@@ -15,5 +15,5 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
     loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0, foodCountries: [], describeMeal: false, trackDistance: true, waterTracking: true, waterGoalMl: 2000, loadStyle: "TopSetBackOff", backOffPercent: 10, warmUpSets: "Auto", everydayInLogbook: false },
     notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: false },
     privacy: { hideSensitiveNumbers: false, showOnLeaderboard: false },
-    dashboard: { hiddenCards: ["KeyLifts", "TrainingFocus"], pinnedCards: [], rings: ["Calories", "Training", "Sleep"], todayStyle: "Rings" },
+    dashboard: { hiddenCards: ["KeyLifts", "TrainingFocus"], pinnedCards: [], cardOrder: [], rings: ["Calories", "Training", "Sleep"], todayStyle: "Rings" },
 };

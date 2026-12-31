@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoggedWorkout } from "../logbook/api.ts";
-import { calculateDashboardStats, effortPerWeek, estimatedOneRepMax, workoutVolumeKg } from "./transforms.ts";
+import { buildRecentWorkouts, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, workoutVolumeKg } from "./transforms.ts";
 
 const NOW = new Date(2026, 11, 10, 12); // Thursday 10 December 2026
 
@@ -76,5 +76,17 @@ describe("week streak", () => {
         const stats = calculateDashboardStats([session(1, "squat", set), session(2, "bench", set)], 2, NOW);
         expect(stats.weekStreak).toBe(1);
         expect(stats.bestWeekStreak).toBe(1);
+    });
+});
+
+describe("buildRecentWorkouts", () => {
+    it("gives each session its one number: weight moved for lifting, distance for a run, newest first", () => {
+        const lift = { ...session(3, "squat", [{ kg: 60, reps: 5, warmUp: true }, { kg: 100, reps: 10 }]), id: "lift", name: "Legs" };
+        const run = { ...session(1, "run", []), id: "run", name: "Run" };
+        run.exercises = [{ exerciseId: "run", order: 1, sets: [{ type: "Cardio", order: 1, duration: "00:26:00", distance: 5.2, distanceUnit: "km" }] }] as unknown as LoggedWorkout["exercises"];
+        expect(buildRecentWorkouts([lift, run], {})).toMatchObject([
+            { id: "run", kind: "cardio", value: "5.2", unit: "km", done: "26 min" },
+            { id: "lift", kind: "strength", value: "1.0", unit: "t", done: "1 ex · 1 set" },
+        ]);
     });
 });

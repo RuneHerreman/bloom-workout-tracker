@@ -1,16 +1,16 @@
 import EmptyState from "../../../components/ui/EmptyState.tsx";
 import LoadFailed from "../../../components/ui/LoadFailed.tsx";
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo, type PointerEvent as ReactPointerEvent } from "react";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FiltersMenu, { type FilterGroup } from "../../../components/ui/FiltersMenu.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Checkbox from "../../../components/ui/Checkbox.tsx";
 import { Check, Dumbbell, Plus, Trash2, Walk } from "../../../components/icons/index.tsx";
 import { isWorkout, logHasRoute, type LoggedWorkout, type WorkoutKind } from "../api.ts";
-import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
+import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, collapseEveryday, groupByMonth, type LogRow } from "../logbookUtils.ts";
 import { mainCardio } from "../../../utils/workoutUtils.ts";
 import type { Exercise } from "../../exercises/api.ts";
-import LogSidebarCard from "./LogSidebarCard.tsx";
+import LogSidebarCard, { EverydayRunCard } from "./LogSidebarCard.tsx";
 import type { SyncState } from "./SyncBadge.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
 import { useBelow } from "../../../hooks/useBelow.ts";
@@ -155,17 +155,24 @@ function LogSideBar({ logs: everyLog, exercises, draft, selectedId, syncStates, 
     const [shown, setShown] = useState<{ list: LoggedWorkout[]; count: number }>({ list: visible, count: PAGE });
     const selectedIndex = selectedId ? visible.findIndex(l => l.id === selectedId) : -1;
     const count = Math.max(shown.list === visible ? shown.count : PAGE, selectedIndex + 10);
-    const hasMore = count < visible.length;
 
     // Month headers count every workout that matches, not just the rendered page.
-    const groups = useMemo(() => groupByMonth(visible, l => l.loggedAt), [visible]);
+    // Everyday activity in a row is one row, except where each log matters: while selecting or searching.
+    const collapse = !selecting && deferredQuery.trim() === "";
+    const groups = useMemo(() => groupByMonth(visible, l => l.loggedAt).map(g => ({
+        key: g.key, label: g.label, total: g.items.filter(isWorkout).length,
+        rows: collapse ? collapseEveryday(g.items) : g.items.map((l): LogRow => ({ key: l.id, logs: [l] })),
+    })), [visible, collapse]);
+    const hasMore = count < groups.reduce((n, g) => n + g.rows.length, 0);
+    /** Opened or closed by hand; otherwise a row is open when the log you have open is in it. */
+    const [opened, setOpened] = useState<ReadonlyMap<string, boolean>>(new Map());
     const pagedGroups = useMemo(() => {
         let left = count;
-        const out: { key: string; label: string; total: number; items: LoggedWorkout[] }[] = [];
+        const out: typeof groups = [];
         for (const g of groups) {
             if (left <= 0) break;
-            out.push({ key: g.key, label: g.label, total: g.items.filter(isWorkout).length, items: g.items.slice(0, left) });
-            left -= g.items.length;
+            out.push({ ...g, rows: g.rows.slice(0, left) });
+            left -= g.rows.length;
         }
         return out;
     }, [groups, count]);
@@ -185,6 +192,19 @@ function LogSideBar({ logs: everyLog, exercises, draft, selectedId, syncStates, 
         const el = listRef.current.querySelector<HTMLElement>(`[data-id="${selectedId}"]`);
         el?.scrollIntoView({ block: "center", behavior: "smooth" });
     }, [selectedId]);
+
+    const cardOf = (l: LoggedWorkout) => (
+        <LogSidebarCard
+            key={l.id}
+            log={l}
+            kind={dominantTypeFromLog(l)}
+            cardio={mainCardio(l.exercises, exercises)}
+            isActive={l.id === selectedId}
+            sync={syncStates?.get(l.id)}
+            onSelect={select}
+            checked={selecting ? checked.has(l.id) : undefined}
+        />
+    );
 
     return (
         <aside className="feature-sidebar">
@@ -250,18 +270,16 @@ function LogSideBar({ logs: everyLog, exercises, draft, selectedId, syncStates, 
                                     {g.total > 0 && (g.total === 1 ? t("{total} workout", { total: g.total }) : t("{total} workouts", { total: g.total }))}
                                 </span>
                             </h3>
-                            {g.items.map(l => (
-                                <LogSidebarCard
-                                    key={l.id}
-                                    log={l}
-                                    kind={dominantTypeFromLog(l)}
-                                    cardio={mainCardio(l.exercises, exercises)}
-                                    isActive={l.id === selectedId}
-                                    sync={syncStates?.get(l.id)}
-                                    onSelect={select}
-                                    checked={selecting ? checked.has(l.id) : undefined}
-                                />
-                            ))}
+                            {g.rows.map(r => {
+                                if (r.logs.length === 1) return cardOf(r.logs[0]);
+                                const open = opened.get(r.key) ?? r.logs.some(l => l.id === selectedId);
+                                return (
+                                    <Fragment key={r.key}>
+                                        <EverydayRunCard logs={r.logs} open={open} onToggle={() => setOpened(m => new Map(m).set(r.key, !open))} />
+                                        {open && r.logs.map(cardOf)}
+                                    </Fragment>
+                                );
+                            })}
                         </section>
                     ))
                 )}

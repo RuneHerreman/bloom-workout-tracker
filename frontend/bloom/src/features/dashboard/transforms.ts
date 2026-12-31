@@ -11,6 +11,9 @@ import { covers, musclesOf } from "../exercises/muscles.ts";
 import { exerciseProgress, muscleBalance, type MuscleVolume, type Range } from "../insights/analysis.ts";
 import { e1rm } from "../../utils/bodyMath.ts";
 import { locale } from "../../i18n/index.ts";
+import type { TrainingKind } from "../../components/ui/KindIcon.tsx";
+import { cardioSummary, dominantTypeFromLog, setSummary } from "../logbook/logbookUtils.ts";
+import { mainCardio } from "../../utils/workoutUtils.ts";
 
 const DAY = 86_400_000;
 
@@ -351,22 +354,32 @@ export function buildMuscleFocus(workouts: LoggedWorkout[], exercises: Record<st
 
 // ── Recent workouts ───────────────────────────────────────────────────────────
 
-export interface LogEntryData {
+export interface RecentWorkout {
     id: string;
     name: string;
     date: string;
-    /** One entry per exercise: drawn as the coloured bar strip. */
-    exerciseTypes: ("strength" | "cardio")[];
+    kind: TrainingKind;
+    /** Its main cardio, for the icon. */
+    cardio: Exercise | null;
+    /** The one number it is about: the weight moved, the distance, else how long. */
+    value: string | null;
+    unit?: string;
+    /** What else was done: "6 ex · 18 sets", or a run's time. */
+    done: string | null;
 }
 
-export function buildRecentWorkouts(workouts: LoggedWorkout[], count = 5): LogEntryData[] {
+export function buildRecentWorkouts(workouts: LoggedWorkout[], exercises: Record<string, Exercise>, count = 5): RecentWorkout[] {
     return [...workouts]
         .sort((a, b) => b.loggedAt.localeCompare(a.loggedAt))
         .slice(0, count)
-        .map(w => ({
-            id: w.id,
-            name: w.name,
-            date: w.loggedAt,
-            exerciseTypes: w.exercises.map(e => (e.sets.length > 0 && e.sets.every(s => s.type === "Cardio") ? "cardio" : "strength")),
-        }));
+        .map(w => {
+            const row = { id: w.id, name: w.name, date: w.loggedAt, kind: dominantTypeFromLog(w), cardio: mainCardio(w.exercises, exercises) };
+            const [main, rest] = cardioSummary(w)?.split(" · ") ?? [];
+            if (main) {
+                const [, value, unit] = /^(.+) (km|min)$/.exec(main) ?? [null, main, undefined];
+                return { ...row, value, unit, done: rest ?? null };
+            }
+            const kg = workoutVolumeKg(w);
+            return { ...row, ...(kg > 0 ? formatVolume(kg) : { value: null }), done: setSummary(w) };
+        });
 }

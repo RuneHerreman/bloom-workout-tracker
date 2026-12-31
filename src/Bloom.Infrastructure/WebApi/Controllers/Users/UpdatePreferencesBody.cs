@@ -23,6 +23,7 @@ public sealed record UpdatePreferencesBody(
 public sealed record DashboardPatch(
     IReadOnlyList<DashboardCard>? HiddenCards = null,
     IReadOnlyList<DashboardCard>? PinnedCards = null,
+    IReadOnlyList<DashboardCard>? CardOrder = null,
     IReadOnlyList<DashboardRing>? Rings = null,
     DashboardTodayStyle? TodayStyle = null);
 

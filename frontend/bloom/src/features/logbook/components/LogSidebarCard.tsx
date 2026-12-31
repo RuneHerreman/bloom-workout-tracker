@@ -4,9 +4,8 @@ import KindIcon, { type TrainingKind } from "../../../components/ui/KindIcon.tsx
 import { sportIcon } from "../../../components/ui/sportIcon.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import { isWorkout, type LoggedWorkout } from "../api.ts";
-import { cardioSummary, relativeDate, shortDay } from "../logbookUtils.ts";
-import { isWorkingStrengthSet } from "../../insights/analysis.ts";
-import { Pencil } from "../../../components/icons/index.tsx";
+import { cardioSummary, daySpan, relativeDate, setSummary, shortDay } from "../logbookUtils.ts";
+import { ChevronDown, Pencil, Walk } from "../../../components/icons/index.tsx";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 import {t} from "../../../i18n/index.ts";
 
@@ -29,9 +28,7 @@ interface LogSidebarCardProps {
 function LogSidebarCard({ log, kind, cardio, isActive, isDraft, sync, onSelect, checked }: LogSidebarCardProps) {
     const everyday = !isWorkout(log) && !isDraft;
     const exerciseCount = log.exercises.length;
-    // Working sets, like the Sets tile in the log: warm-ups are prep, not training. A draft counts what's planned.
-    const setCount = log.exercises.reduce((n, ex) => n + (isDraft ? ex.sets : ex.sets.filter(isWorkingStrengthSet)).length, 0);
-    const done = cardioSummary(log) ?? (setCount === 1 ? t("{exerciseCount} ex · {setCount} set", { exerciseCount, setCount }) : t("{exerciseCount} ex · {setCount} sets", { exerciseCount, setCount }));
+    const done = cardioSummary(log) ?? setSummary(log, isDraft);
 
     const day = everyday ? shortDay(log.loggedAt) : relativeDate(log.loggedAt);
     const when = sync && sync !== "synced" ? <SyncBadge state={sync} compact /> : day;
@@ -51,6 +48,19 @@ function LogSidebarCard({ log, kind, cardio, isActive, isDraft, sync, onSelect, 
                     : <>{when} · {done}</>}
             </span>
         </div>
+    );
+}
+
+/** Everyday activity that follows on each other, as one quiet row that opens to the logs themselves. */
+export function EverydayRunCard({ logs, open, onToggle }: { logs: LoggedWorkout[]; open: boolean; onToggle: () => void }) {
+    const facts = [daySpan(logs), ...(cardioSummary(...logs)?.split(" · ") ?? [])];
+    return (
+        <button type="button" className="sidebar-card everyday everyday-run" aria-expanded={open} onClick={onToggle}>
+            <span className="log-everyday-icon" aria-hidden><Walk size={18} /></span>
+            <span className="sidebar-card-name">{t("{count} everyday", { count: logs.length })}</span>
+            <span className="sidebar-card-meta">{facts.map((fact, i) => <span key={i}>· {fact}</span>)}</span>
+            <ChevronDown size={16} aria-hidden className="everyday-run-chevron" />
+        </button>
     );
 }
 

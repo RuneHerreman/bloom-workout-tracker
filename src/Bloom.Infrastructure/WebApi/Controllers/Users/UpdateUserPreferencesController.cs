@@ -84,6 +84,7 @@ public static class UpdateUserPreferencesController
             HideSensitiveNumbers = b.Privacy?.HideSensitiveNumbers,
             HiddenDashboardCards = b.Dashboard?.HiddenCards,
             PinnedDashboardCards = b.Dashboard?.PinnedCards,
+            DashboardCardOrder = b.Dashboard?.CardOrder,
             DashboardRings = b.Dashboard?.Rings,
             DashboardTodayStyle = b.Dashboard?.TodayStyle,
         };

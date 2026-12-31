@@ -1,7 +1,7 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
 import type { SetMarker, SetHint } from "./api.ts";
 import { isWorkout } from "./api.ts";
-import { toKm, toMinutes } from "../insights/analysis.ts";
+import { isWorkingStrengthSet, toKm, toMinutes } from "../insights/analysis.ts";
 import type { GetSessionPlanOutput, PlannedSet, SessionPlanExerciseData, WorkoutTemplate } from "../templates/api.ts";
 import {
     dominantType as _dominantType,
@@ -178,9 +178,9 @@ function fmtNum(n: number): string {
 
 // ── Sorting ──────────────────────────────────────────────────────────────────
 
-/** What a cardio-only log is about, for the list: "5.2 km · 26 min" (distance when there is one, then time). Null when it isn't cardio or has neither. */
-export function cardioSummary(log: LoggedWorkout): string | null {
-    const sets = log.exercises.flatMap(e => e.sets);
+/** What a cardio-only log (or several together) is about, for the list: "5.2 km · 26 min" (distance when there is one, then time). Null when it isn't cardio or has neither. */
+export function cardioSummary(...logs: Pick<LoggedWorkout, "exercises">[]): string | null {
+    const sets = logs.flatMap(l => l.exercises.flatMap(e => e.sets));
     if (sets.length === 0 || sets.some(s => s.type !== "Cardio")) return null;
     const km = sets.reduce((sum, s) => sum + toKm(s.distance, s.distanceUnit), 0);
     const min = Math.round(sets.reduce((sum, s) => sum + toMinutes(s.duration), 0));
@@ -191,10 +191,36 @@ export function cardioSummary(log: LoggedWorkout): string | null {
     return parts.length ? parts.join(" · ") : null;
 }
 
+/** "6 ex · 18 sets": working sets, like the Sets tile in the log; warm-ups are prep, not training. A draft (`planned`) counts every set. */
+export function setSummary(log: LoggedWorkout, planned = false): string {
+    const exerciseCount = log.exercises.length;
+    const setCount = log.exercises.reduce((n, ex) => n + (planned ? ex.sets : ex.sets.filter(isWorkingStrengthSet)).length, 0);
+    return setCount === 1 ? t("{exerciseCount} ex · {setCount} set", { exerciseCount, setCount }) : t("{exerciseCount} ex · {setCount} sets", { exerciseCount, setCount });
+}
+
 /** "Today", "Tue" in the last week, else the date: a day in as little room as it takes, for one-line rows. */
 export function shortDay(iso: string): string {
     const days = daysAgo(iso);
     return days > 0 && days < 7 ? new Date(iso).toLocaleDateString(locale(), { weekday: "short" }) : relativeDate(iso);
+}
+
+/** "Mon – Wed": the days a stretch of the list (newest first) covers, one name when it is one day. */
+export function daySpan(logs: LoggedWorkout[]): string {
+    const [from, to] = [shortDay(logs[logs.length - 1].loggedAt), shortDay(logs[0].loggedAt)];
+    return from === to ? from : `${from} – ${to}`;
+}
+
+/** A row of the list: one log, or everyday activity that follows on each other, together. */
+export interface LogRow { key: string; logs: LoggedWorkout[] }
+
+/** Everyday logs with no workout between them become one row, so the workouts stay easy to find. The key is the oldest one's: a new ride joining on top keeps the row as it was. */
+export function collapseEveryday(logs: LoggedWorkout[]): LogRow[] {
+    const rows: LoggedWorkout[][] = [];
+    logs.forEach((l, i) => {
+        if (i > 0 && !isWorkout(l) && !isWorkout(logs[i - 1])) rows[rows.length - 1].push(l);
+        else rows.push([l]);
+    });
+    return rows.map(r => ({ key: r[r.length - 1].id, logs: r }));
 }
 
 export const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();

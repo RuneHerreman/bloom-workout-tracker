@@ -92,9 +92,3 @@ export function withDate(isoString: string, dateInput: string): string {
     result.setFullYear(y, m - 1, d);
     return result.toISOString();
 }
-
-export function formatWorkoutDate(date: Date): string {
-    return date.toLocaleDateString(locale(), {
-        weekday: "long", day: "numeric", month: "long", year: "numeric",
-    });
-}

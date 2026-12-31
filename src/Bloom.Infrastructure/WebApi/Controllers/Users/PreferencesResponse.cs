@@ -60,6 +60,7 @@ public sealed record PrivacyPreferences(bool HideSensitiveNumbers, bool ShowOnLe
 public sealed record DashboardPreferences(
     IReadOnlyList<DashboardCard> HiddenCards,
     IReadOnlyList<DashboardCard> PinnedCards,
+    IReadOnlyList<DashboardCard> CardOrder,
     IReadOnlyList<DashboardRing> Rings,
     DashboardTodayStyle TodayStyle);
 
@@ -72,5 +73,5 @@ internal static class PreferencesMapping
         new LoggingAidPreferences(p.QuickLog, p.VoiceInput, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo, p.MealsPerDay, p.FoodCountries, p.DescribeMeal, p.TrackDistance, p.WaterTracking, p.WaterGoalMl, p.LoadStyle, p.BackOffPercent, p.WarmUpSets, p.EverydayInLogbook),
         new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.CheckInEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
         new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard),
-        new DashboardPreferences(p.HiddenDashboardCards.OrderBy(c => c).ToList(), p.PinnedDashboardCards, p.DashboardRings, p.DashboardTodayStyle));
+        new DashboardPreferences(p.HiddenDashboardCards.OrderBy(c => c).ToList(), p.PinnedDashboardCards, p.DashboardCardOrder, p.DashboardRings, p.DashboardTodayStyle));
 }

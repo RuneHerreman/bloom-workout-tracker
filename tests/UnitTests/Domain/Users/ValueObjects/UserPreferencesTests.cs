@@ -106,6 +106,7 @@ public sealed class UserPreferencesTests
 
         Assert.Equal([DashboardCard.KeyLifts, DashboardCard.TrainingFocus], d.HiddenDashboardCards.Order());
         Assert.Empty(d.PinnedDashboardCards);
+        Assert.Empty(d.DashboardCardOrder);
         Assert.Equal([DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep], d.DashboardRings);
         Assert.Equal(DashboardTodayStyle.Rings, d.DashboardTodayStyle);
     }
@@ -121,6 +122,16 @@ public sealed class UserPreferencesTests
 
         Assert.Empty(next.HiddenDashboardCards);
         Assert.Equal([DashboardCard.Sleep, DashboardCard.UpNext], next.PinnedDashboardCards);
+    }
+
+    [Fact]
+    public void Apply_replaces_the_card_order_with_every_card_once_and_leaves_it_alone_otherwise()
+    {
+        var next = UserPreferences.Default.Apply(new PreferenceChanges { DashboardCardOrder = [DashboardCard.Volume, DashboardCard.Workouts, DashboardCard.Volume] });
+
+        Assert.Equal([DashboardCard.Volume, DashboardCard.Workouts], next.DashboardCardOrder);
+        Assert.Equal(next.DashboardCardOrder, next.Apply(new PreferenceChanges { PinnedDashboardCards = [DashboardCard.Sleep] }).DashboardCardOrder);
+        Assert.ThrowsAny<ArgumentException>(() => next.Apply(new PreferenceChanges { DashboardCardOrder = [(DashboardCard)999] }));
     }
 
     [Theory]
