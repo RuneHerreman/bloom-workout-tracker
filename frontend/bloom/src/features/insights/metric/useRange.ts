@@ -11,14 +11,19 @@ export function bucketsFor(def: MetricDef, range: RangeKey): Bucket[] {
     return both.length ? both : [def.buckets[0]];
 }
 
+/** The range a metric's page shows: the one in the URL, else the metric's own first view. */
+export function rangeOf(def: MetricDef, params: URLSearchParams): RangeKey {
+    const asked = params.get("range") as RangeKey | null;
+    return asked && RANGES.includes(asked) ? asked : def.defaultRange;
+}
+
 /**
  * Range and averaging live in the URL (?range=6M&avg=Week), so Back and a shared link keep them. Without them the page
  * opens on the metric's own default; nothing is remembered between visits.
  */
 export function useRange(def: MetricDef) {
     const [params, setParams] = useSearchParams();
-    const asked = params.get("range") as RangeKey | null;
-    const range: RangeKey = asked && RANGES.includes(asked) ? asked : def.defaultRange;
+    const range = rangeOf(def, params);
     const buckets = bucketsFor(def, range);
     const askedBucket = params.get("avg") as Bucket | null;
     const preferred = defaultBucket(range, def.daily);

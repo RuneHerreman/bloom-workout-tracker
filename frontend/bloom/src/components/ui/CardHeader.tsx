@@ -6,7 +6,7 @@ interface CardHeaderProps {
     subtitle?: ReactNode;
     /** A "?" behind the title: where the explanation goes, for who asks (`MethodHint`). */
     info?: ReactNode;
-    /** A link or icon button on the right, `--card-inset` from the card's edge and centred on the title's first line. */
+    /** A link or icon button on the right, `--card-inset` from the card's edges and centred on the title. */
     action?: ReactNode;
     /** Heading level of the title; the card's place in the page decides it. */
     as?: "h2" | "h3" | "h4";

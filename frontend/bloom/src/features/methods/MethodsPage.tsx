@@ -42,8 +42,8 @@ const CS_REFERENCES: typeof REFERENCES = [
 
 const PEER_REFERENCES: typeof REFERENCES = [
     { text: "Cooper Institute, VO2 max percentile norms by age and sex (as published in Garmin owner manuals, VO2 Max. Standard Ratings).", url: "https://www8.garmin.com/manuals/webhelp/edge530/EN-US/GUID-1FBCCD9E-19E1-4E4C-BD60-1793B5B97EB3.html" },
-    { text: "Paluch A.E. et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. Lancet Public Health 7:e219–e228.", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9289978" },
-    { text: "Momma H. et al. (2022). Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases: a systematic review and meta-analysis of cohort studies. Br J Sports Med 56:755–763.", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691" },
+    { text: "OpenPowerlifting: results of drug-tested meets (OpenIPF, 26 December 2026), public domain.", url: "https://www.openpowerlifting.org" },
+    { text: "Jones A. (2025). Road running age standards, approved by USATF Masters Long Distance Running.", url: "https://github.com/AlanLyttonJones/Age-Grade-Tables" },
 ];
 
 const VO2_REFERENCES: typeof REFERENCES = [
@@ -201,14 +201,15 @@ function MethodsPage() {
             </section>}
             {peerComparison && <section id="peer-norms">
                 <SectionHeader title={t("Compared with others")} />
-                <p>{t("Bloom places your VO2 max in published tables for people of your sex and age, in 10-year bands from 20 to 79, and sets your steps and strength training beside large studies. Nothing is sent anywhere: the figures are part of the app.")}</p>
+                <p>{t("Bloom places your VO2 max in published tables for people of your sex and age, in 10-year bands from 20 to 79. Nothing is sent anywhere: the figures are part of the app.")}</p>
                 <ul>
                     <li><b>{t("Percentiles")}</b>{" "}{t("The tables give the 40th, 60th, 80th and 95th percentile. Between them Bloom draws a straight line; below the 40th it says so rather than guessing.")}</li>
                     <li><b>{t("The shaded band")}</b>{" "}{t("on the chart runs from the 40th to the 80th percentile for your age and sex.")}</li>
                     <li><b>{t("It's a rough guide.")}</b>{" "}{t("The groups are broad, a watch estimate isn't a lab test, and a fit person can still sit low for their age. Compare with your own trend first.")}</li>
-                    <li><b>{t("Off by default.")}</b>{" "}{t("Turn it on or off under Settings, Feedback. It needs your sex and birth date in your profile.")}</li>
-                    <li><b>{t("Steps")}</b>{" "}{t("The card averages the days with steps in the last 4 weeks. In a meta-analysis of 15 cohorts, the lower risk of death seen with more steps levelled off at about 8,000 to 10,000 a day under age 60, and 6,000 to 8,000 from 60 on. These studies observed people, so they can't show that steps made the difference.")}</li>
-                    <li><b>{t("Strength training")}</b>{" "}{t("The card counts 3 minutes for every set of the last 4 weeks. In a meta-analysis of 16 studies, 30 to 60 minutes a week went with about 10 to 20% lower risk of death, heart disease and cancer, and above an hour the picture is unclear. The studies relied on what people reported themselves, and their authors rate the certainty of the evidence very low.")}</li>
+                    <li><b>{t("Levels for lifts")}</b>{" "}{t("place your squat, bench press and deadlift PR next to people of your sex, age group and weight who compete in powerlifting without supportive gear. Better than 1 in 10 is Intermediate, better than half is Advanced, better than 9 in 10 is Elite. There are no figures for beginners, so Novice starts at 70% of Intermediate, which is our own choice.")}</li>
+                    <li><b>{t("They are strict.")}</b>{" "}{t("Those people train for one all-out rep on the day, so most people in a gym sit lower. Your PR counts as the weight you lifted, also when it was for more reps.")}</li>
+                    <li><b>{t("Levels for running")}</b>{" "}{t("compare your best 1 mile, 5 km, 10 km, half marathon and marathon with world-record speed for your sex and the age you had that day. Novice starts at 40% of it, Intermediate at 50%, Advanced at 60% and Elite at 70%. Those steps are our own.")}</li>
+                    <li><b>{t("Off by default.")}</b>{" "}{t("Turn it on or off under Settings, Feedback. It needs your sex and birth date in your profile, and your weight for lifts.")}</li>
                 </ul>
             </section>}
             {vo2 && <section id="vo2max">

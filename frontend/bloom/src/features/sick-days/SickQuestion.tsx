@@ -17,7 +17,7 @@ function SickQuestion({ since }: { since: string }) {
                 <Button ref={button} size="sm" variant="soft" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{t("Mark them")}</Button>
                 <Button size="sm" variant="ghost" onClick={() => void answerSickQuestion(localToday()).catch(() => null)}>{t("No")}</Button>
             </div>
-            {open && <SickSheet anchor={button} start={since} going onClose={() => setOpen(false)} />}
+            {open && <SickSheet anchor={button} start={since} onClose={() => setOpen(false)} />}
         </div>
     );
 }

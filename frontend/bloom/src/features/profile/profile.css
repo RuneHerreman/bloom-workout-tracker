@@ -92,8 +92,8 @@
 
 
 /* Rows in a card: text and values line up with its title, the tint on hover runs a little past them. */
-.profile-section > .ui-list-card.flat { margin-inline: -0.625rem; }
-.profile-section > .ui-list-card.flat .ui-list-card-row { padding: 0.5rem 0.5625rem; }
+.profile-section .ui-list-card.flat { margin-inline: -0.625rem; }
+.profile-section .ui-list-card.flat .ui-list-card-row { padding: 0.5rem 0.5625rem; }
 
 /* ── Gear ─────────────────────────────────────────────────────────────────────── */
 

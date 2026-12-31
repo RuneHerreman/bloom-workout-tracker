@@ -134,6 +134,7 @@ Feature-specific rules live in `.agents/docs/`, so they're only loaded when you 
 - `training-load.md`: the Load tab (fitness, fatigue, form, TRIMP) and the `/methods` page.
 - `goals.md`: goals are evaluated on read; reached dates follow the data.
 - `predictions.md`: race times, lift projections and goal dates (Riegel, the trend fit, backtests).
+- `levels.md`: Beginner to Elite under a PR or best time, and where the figures come from.
 - `insights.md`: the insight engine (what goes together with performance) and its statistics.
 - `lasting-changes.md`: marking on a graph where a health number moved and stayed there, and its false-alarm rates.
 - `overlays.md`: a second metric behind a graph ("Compare with"), and adding a new metric to it.

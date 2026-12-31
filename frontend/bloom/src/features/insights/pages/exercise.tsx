@@ -8,6 +8,7 @@ import {
     exercisesPath, getExerciseSeries, getLiftSeries, liftsPath, peekSeries,
     type ExerciseAmount, type ExerciseMeasure, type ExercisePoint, type ExerciseSession, type GetExerciseSeriesOutput, type LiftSeries,
 } from "../api.ts";
+import { LiftLevel } from "../../levels/Levels.tsx";
 import BodyweightNote from "../components/BodyweightNote.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import MetricPage from "../metric/MetricPage.tsx";
@@ -152,6 +153,7 @@ export function ExerciseMetric({ def }: { def: MetricDef }) {
     const name = total?.label ?? data?.exercises.find(e => e.exerciseId === data.selected)?.name;
     return (
         <MetricPage title={name ?? def.title} model={model} {...rangeProps(p)} metric={measure === "Cardio" ? "cardio" : "volume"} exerciseId={total ? null : data?.selected}
+            level={view === "heaviest" && lift && name && <LiftLevel exerciseId={lift} name={name} />}
             controls={<Segmented label={t("Show")} tabs options={views} value={view} onChange={v => set("show", v)} />}
             picker={data && <ExercisePicker data={data} total={total?.id} kinds={hasEveryday} />}
             insights={measure === "Cardio" ? <InsightNotes page="cardio" outcomes={["RunningPace"]} max={2} reach />

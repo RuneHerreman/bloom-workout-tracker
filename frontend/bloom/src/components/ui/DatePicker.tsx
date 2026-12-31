@@ -136,12 +136,14 @@ export function Calendar({ value, onPick, min, max, week, birth }: CalendarProps
 }
 
 /** The calendar in the kit's popup (a bottom sheet on a narrow screen), hanging from `anchor`. With Today and, when it may be empty, Clear. */
-export function DateSheet({ anchor, title, value, onPick, onClose, min, max, week, birth, clearable }: CalendarProps & {
+export function DateSheet({ anchor, title, value, onPick, onClose, min, max, week, birth, clearable, clearLabel }: CalendarProps & {
     anchor: RefObject<HTMLElement | null>;
     title: string;
     onClose: () => void;
     /** Offer Clear (the field may be empty). */
     clearable?: boolean;
+    /** What Clear is called when no date means something ("Still sick"). */
+    clearLabel?: string;
 }) {
     const today = todayIso();
     const todayOk = !birth && !(valid(min) && today < min) && !(valid(max) && today > max);
@@ -149,7 +151,7 @@ export function DateSheet({ anchor, title, value, onPick, onClose, min, max, wee
         <Sheet title={title} anchor={anchor} onClose={onClose} width={17.5} menu>
             <Calendar value={value} min={min} max={max} week={week} birth={birth} onPick={d => { onPick(d); onClose(); }} />
             <div className="ui-cal-foot">
-                {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}><span className="ui-label">{t("Clear")}</span></button> : <span />}
+                {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}><span className="ui-label">{clearLabel ?? t("Clear")}</span></button> : <span />}
                 {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}><span className="ui-label">{t("Today")}</span></button>}
             </div>
         </Sheet>
