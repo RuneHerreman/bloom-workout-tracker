@@ -65,6 +65,8 @@ interface MetricPageProps {
     controls?: ReactNode;
     /** A "?" behind the headline's label: how far to trust the number. */
     about?: ReactNode;
+    /** Right under the headline: the level its number stands for. */
+    level?: ReactNode;
     /** A panel of its own, before the facts (e.g. race predictions). */
     children?: ReactNode;
     /** Nothing to measure at all yet: shown in place of the chart, its numbers and its ranges. */
@@ -92,7 +94,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
 /** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
 const ZOOM_MIN_POINTS = 48;
 
-function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, exerciseId, picker, controls, about, children, insights, overlay: own, chart, nothing }: MetricPageProps) {
+function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, exerciseId, picker, controls, about, level, children, insights, overlay: own, chart, nothing }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     /** The cursor's own place between the points, on a `chart` where it moves freely. */
     const [cursor, setCursor] = useState<number | null>(null);
@@ -182,6 +184,8 @@ function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buc
                             behind={!overlay ? undefined : overIndex != null ? { label: overlay.label, ...overlay.at(overIndex, cursor ?? undefined) }
                                 : overlay.rest} />
                     </div>
+
+                    {level}
 
                     {isDay && <DayNav day={shownDay} today={today} onDay={onDay} extra={zoomButton} />}
                     {!isDay && shown && onWindowEnd && <PeriodNav range={range} from={shown.from} to={shown.to} today={today} onEnd={onWindowEnd} extra={zoomButton} />}

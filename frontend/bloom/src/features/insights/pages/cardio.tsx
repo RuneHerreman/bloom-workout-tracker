@@ -9,6 +9,7 @@ import { toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, rangeProps, usePeriod } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import { RunLevel } from "../../levels/Levels.tsx";
 import RacePredictions from "../../predictions/RacePredictions.tsx";
 import CriticalSpeed from "../../predictions/CriticalSpeed.tsx";
 import {t} from "../../../i18n/index.ts";
@@ -47,7 +48,7 @@ export function BestEffortsMetric({ def }: { def: MetricDef }) {
     }, [data, loading, error, record, p.from]);
 
     return (
-        <MetricPage title={record ? `${record.label} ${record.sport.toLowerCase()}` : def.title} model={model} {...rangeProps(p)}
+        <MetricPage title={record ? `${record.label} ${record.sport.toLowerCase()}` : def.title} model={model} {...rangeProps(p)} level={record && <RunLevel record={record} />}
             picker={data && data.length > 0 ? (
                 <Picker base={metricPath("best-efforts")} selected={record ? recordId(record) : null} allLabel={t("All efforts")} chips={5}
                     items={data.map(r => ({ id: recordId(r), name: `${r.label} ${r.sport === "Running" ? "run" : "ride"}`, meta: t("Best {value}", { value: effortValue(r.best.effort) }) }))} />
