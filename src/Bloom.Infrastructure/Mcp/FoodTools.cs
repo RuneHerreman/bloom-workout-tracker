@@ -40,7 +40,7 @@ public sealed class FoodTools
         IUseCase<SearchMyFoodsInput, SearchMyFoodsOutput> search,
         string query,
         CancellationToken ct) =>
-        search.Execute(new SearchMyFoodsInput(query, DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        search.Execute(new SearchMyFoodsInput(query, McpClock.Today), ct);
 
     [McpServerTool(Name = "log_food"), Description(
         "Log food. Each item is a foodId or savedMealId (from search_my_foods), a name, or a quick add (name with kcal and macros). " +
@@ -53,7 +53,7 @@ public sealed class FoodTools
         CancellationToken ct = default)
     {
         var eaten = McpArguments.Moment(at);
-        var on = date is not null ? McpArguments.Date(date) : DateOnly.FromDateTime((eaten ?? DateTimeOffset.UtcNow).DateTime);
+        var on = date is not null ? McpArguments.Date(date) : DateOnly.FromDateTime((eaten ?? McpClock.Now).DateTime);
 
         return log.Execute(new LogFoodItemsInput(items, on, eaten?.UtcDateTime), ct);
     }
@@ -68,7 +68,7 @@ public sealed class FoodTools
         [Description("How many weeks ahead (1-52).")] int weeks = 8,
         [Description("More or fewer sessions a week than now, such as [{kind: 'Running', sessionsPerWeek: 2}]; a negative number is fewer.")] TrainingChange[]? training = null,
         CancellationToken ct = default) =>
-        project.Execute(new ProjectWeightInput(DateOnly.FromDateTime(DateTime.UtcNow), intakeKcal, weeks, training), ct);
+        project.Execute(new ProjectWeightInput(McpClock.Today, intakeKcal, weeks, training), ct);
 
     [McpServerTool(Name = "log_water", Destructive = false, Idempotent = false), Description(
         "Log water drunk, in millilitres. It is added to the day as a Water entry, so call it once per drink; the answer has the day's water so far.")]
@@ -77,7 +77,7 @@ public sealed class FoodTools
         [Description("Millilitres drunk now, not the day's total.")] int ml,
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         CancellationToken ct = default) =>
-        water.Execute(new LogWaterInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), ml), ct);
+        water.Execute(new LogWaterInput(McpArguments.OptionalDate(date) ?? McpClock.Today, ml), ct);
 
     [McpServerTool(Name = "describe_meal", ReadOnly = true), Description(
         "Turn what the user ate, in their own words ('big bowl of oats with a banana and a scoop of whey'), into matched entries with amounts: " +
@@ -92,7 +92,7 @@ public sealed class FoodTools
         CancellationToken ct = default)
     {
         var eaten = McpArguments.Moment(at);
-        var on = McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime((eaten ?? DateTimeOffset.UtcNow).DateTime);
+        var on = McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime((eaten ?? McpClock.Now).DateTime);
         return parse.Execute(new ParseMealTextInput(text, on, eaten?.UtcDateTime, language), ct);
     }
 
@@ -122,7 +122,7 @@ public sealed class FoodTools
             if (ids.Length == 0) throw new McpException("No entries were eaten in that window on that day.");
         }
 
-        return await copy.Execute(new CopyFoodEntriesInput(source, McpArguments.OptionalDate(toDate) ?? DateOnly.FromDateTime(DateTime.UtcNow), ids), ct);
+        return await copy.Execute(new CopyFoodEntriesInput(source, McpArguments.OptionalDate(toDate) ?? McpClock.Today, ids), ct);
     }
 
     [McpServerTool(Name = "complete_plate", ReadOnly = true), Description(
@@ -135,7 +135,7 @@ public sealed class FoodTools
         [Description("The time of the meal, ISO 8601 with the user's UTC offset. Now when left out.")] string? at = null,
         CancellationToken ct = default)
     {
-        var moment = McpArguments.Moment(at) ?? DateTimeOffset.UtcNow;
+        var moment = McpArguments.Moment(at) ?? McpClock.Now;
         var on = McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(moment.DateTime);
         return complete.Execute(new CompletePlateInput(on, moment, [.. plate.Select(p => new PlateFood(p.FoodId, p.Grams))]), ct);
     }
@@ -153,7 +153,7 @@ public sealed class FoodTools
         [Description("Foods already chosen (foodId from search_my_foods).")] Guid[]? foodIds = null,
         CancellationToken ct = default)
     {
-        var moment = McpArguments.Moment(at) ?? DateTimeOffset.UtcNow;
+        var moment = McpArguments.Moment(at) ?? McpClock.Now;
         var on = McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(moment.DateTime);
         return new MealSuggestionsResult(
             (await next.Execute(new GetNextMealInput(on, moment), ct)).Plan,
@@ -170,7 +170,7 @@ public sealed class FoodTools
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         [Description("Complete or Incomplete.")] string state = "Complete",
         CancellationToken ct = default) =>
-        status.Execute(new SetFoodDayStatusInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), state), ct);
+        status.Execute(new SetFoodDayStatusInput(McpArguments.OptionalDate(date) ?? McpClock.Today, state), ct);
 
     [McpServerTool(Name = "get_nutrients", ReadOnly = true), Description(
         "Every nutrient (vitamins, minerals, fibre...) on an average logged day of a period, with how much of it the logged foods know, " +

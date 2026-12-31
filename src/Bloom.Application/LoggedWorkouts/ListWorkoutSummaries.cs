@@ -23,7 +23,7 @@ public sealed record WorkoutSummaryData(
 public sealed record ListWorkoutSummariesOutput(IReadOnlyList<WorkoutSummaryData> Workouts, int Total);
 
 /// <summary>Your workouts in short: what was in each and how much, without the sets.</summary>
-public class ListWorkoutSummaries(ICurrentUser currentUser, IFindLoggedWorkoutsQuery logsQuery, ISearchExerciseCatalogQuery exerciseQuery)
+public class ListWorkoutSummaries(IUnitOfWork uow, ICurrentUser currentUser, IFindLoggedWorkoutsQuery logsQuery, ISearchExerciseCatalogQuery exerciseQuery)
     : IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>
 {
     private const decimal MilesToKm = 1.609344m;
@@ -39,10 +39,8 @@ public class ListWorkoutSummaries(ICurrentUser currentUser, IFindLoggedWorkoutsQ
                 : throw new BloomGeneralException($"'type' must be one of: {string.Join(", ", Enum.GetNames<ExerciseType>())}.");
 
         var userId = currentUser.UserId.Value;
-        var logs = await logsQuery.Fetch(input.Kinds, LoggedWorkoutDataFilters.ByProperty(
-            userId,
-            from: input.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            to: input.To?.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc)), ct);
+        var (from, to) = await LocalPeriod.InUtc(uow, currentUser.UserId, input.From, input.To);
+        var logs = await logsQuery.Fetch(input.Kinds, LoggedWorkoutDataFilters.ByProperty(userId, from: from, to: to), ct);
 
         var matching = logs
             .Where(l => type is null || l.LoggedExercises.Any(e => e.Sets.Any(s => s.Type == type)))

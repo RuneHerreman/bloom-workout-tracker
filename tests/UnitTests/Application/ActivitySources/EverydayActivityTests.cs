@@ -338,6 +338,7 @@ public sealed class EverydayActivityTests : ActivitySourceTestBase
         var log = Assert.Single(LoggedWorkoutRepository.All);
         Assert.Equal((WorkoutKind.Everyday, "To school", 1800), (log.Kind, log.Name, log.Activity!.ElapsedSeconds));
 
+        Source.Lost("school");
         await Push("school", ActivityChange.Deleted);
         Assert.Empty(LoggedWorkoutRepository.All);
         Assert.Empty(InboxActivityRepository.All);

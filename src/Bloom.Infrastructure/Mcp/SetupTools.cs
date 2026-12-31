@@ -163,7 +163,7 @@ public sealed class SetupTools
         [Description("The year; this year when left out.")] int? year = null,
         CancellationToken ct = default)
     {
-        var now = DateTime.UtcNow;
+        var now = McpClock.Today;
         var board = await leaderboard.Execute(new GetMonthlyLeaderboardInput(year ?? now.Year, month ?? now.Month), ct);
         return new McpLeaderboard(board.Year, board.Month,
             board.Entries.Select((e, i) => new McpLeaderboardEntry(i + 1, e.Username, e.IsCurrentUser, e.TotalVolumeKg, e.NewPrs, e.ActiveDays, e.Workouts)).ToList(),

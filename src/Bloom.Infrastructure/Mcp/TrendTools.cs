@@ -13,7 +13,7 @@ namespace Bloom.Infrastructure.Mcp;
 [McpServerToolType]
 public sealed class TrendTools
 {
-    private static DateOnly Today(string? today) => McpArguments.OptionalDate(today) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today(string? today) => McpArguments.OptionalDate(today) ?? McpClock.Today;
 
     [McpServerTool(Name = "get_critical_speed", ReadOnly = true), Description(
         "Critical speed and D′ from the last 12 weeks' running best efforts, the efforts used, and how its race times did against Riegel's " +
@@ -95,7 +95,7 @@ public sealed class TrendTools
         IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput> recent,
         [Description("ISO 8601 date and time, to put what is usually eaten then first.")] string? at = null,
         CancellationToken ct = default) =>
-        recent.Execute(new GetRecentFoodsInput(DateOnly.FromDateTime(DateTime.UtcNow), McpArguments.Moment(at)?.UtcDateTime), ct);
+        recent.Execute(new GetRecentFoodsInput(McpClock.Today, McpArguments.Moment(at)?.UtcDateTime), ct);
 
     [McpServerTool(Name = "list_nutrient_keys", ReadOnly = true), Description(
         "Every nutrient Bloom logs: its key (as set_nutrient_targets takes it), name, unit, group and parent.")]

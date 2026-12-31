@@ -8,7 +8,8 @@ namespace Bloom.Application.Users;
 public sealed record GetUserPreferencesInput;
 
 /// <summary>The user's settings, plus leaderboard visibility, which lives on the user but belongs on the same page.</summary>
-public sealed record GetUserPreferencesOutput(UserPreferences Preferences, bool ShowOnLeaderboard);
+/// <param name="TimeZone">The user's IANA time zone; null when no device told it yet.</param>
+public sealed record GetUserPreferencesOutput(UserPreferences Preferences, bool ShowOnLeaderboard, string? TimeZone = null);
 
 public class GetUserPreferences(
     IUnitOfWork uow,
@@ -21,6 +22,6 @@ public class GetUserPreferences(
         if (!user.HasValue)
             throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
 
-        return new GetUserPreferencesOutput(user.Value.Preferences, user.Value.ShowOnLeaderboard);
+        return new GetUserPreferencesOutput(user.Value.Preferences, user.Value.ShowOnLeaderboard, user.Value.TimeZone);
     }
 }

@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Shared;
@@ -28,6 +29,7 @@ public class DeleteLoggedWorkout(
         if (log.Value.UserId != userId)
             throw new LoggedWorkoutAccessDeniedException($"User {userId} does not own LoggedWorkout {input.LoggedWorkoutId}");
 
+        await DeletedActivities.Remember(uow, [log.Value], ct);
         await logRepo.Remove(log.Value);
         await uow.Do(ct);
 

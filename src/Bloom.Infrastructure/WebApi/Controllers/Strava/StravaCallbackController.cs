@@ -10,8 +10,8 @@ using Microsoft.Extensions.Options;
 namespace Bloom.Infrastructure.WebApi.Controllers.Strava;
 
 public sealed record StravaCallbackRequest(
-    [FromQuery] string Code,
-    [FromQuery] string State,
+    [FromQuery] string? Code,
+    [FromQuery] string? State,
     [FromQuery] string? Error,
     [FromQuery] string? Scope,
     [FromServices] IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput> UseCase,
@@ -26,8 +26,10 @@ public static class StravaCallbackController
         [AsParameters] StravaCallbackRequest request,
         CancellationToken ct)
     {
-        if (!string.IsNullOrEmpty(request.Error))
-            return TypedResults.BadRequest($"Strava authorization denied: {request.Error}");
+        var back = $"{request.Options.Value.FrontendUrl.TrimEnd('/')}/profile/apps?strava=";
+        // Cancelled on Strava's page: it sends an error and no code.
+        if (!string.IsNullOrEmpty(request.Error) || string.IsNullOrEmpty(request.Code))
+            return TypedResults.Redirect(back + "denied");
 
         try
         {
@@ -35,7 +37,7 @@ public static class StravaCallbackController
                 .CreateProtector("Strava.OAuth.State")
                 .ToTimeLimitedDataProtector();
 
-            var stateUserId = new Guid(protector.Unprotect(request.State));
+            var stateUserId = new Guid(protector.Unprotect(request.State ?? ""));
             if (stateUserId != request.CurrentUser.UserId.Value)
                 return TypedResults.BadRequest("Invalid state parameter");
         }
@@ -44,16 +46,14 @@ public static class StravaCallbackController
             return TypedResults.BadRequest("Invalid state parameter");
         }
 
-        var frontendUrl = request.Options.Value.FrontendUrl.TrimEnd('/');
-
         // Strava lets the user untick activity access on its consent screen; without it every
         // activity call comes back 403, so don't store a connection that can't import anything.
         if (!HasActivityScope(request.Scope))
-            return TypedResults.Redirect($"{frontendUrl}/profile/apps?strava=missing-scope");
+            return TypedResults.Redirect(back + "missing-scope");
 
         await request.UseCase.Execute(new ConnectActivitySourceInput(StravaActivitySource.SourceName, request.Code), ct);
 
-        return TypedResults.Redirect($"{frontendUrl}/profile/apps?strava=connected");
+        return TypedResults.Redirect(back + "connected");
     }
 
     private static bool HasActivityScope(string? scope) =>

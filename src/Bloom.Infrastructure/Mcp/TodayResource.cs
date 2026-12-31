@@ -45,7 +45,7 @@ public sealed class TodayResource
         IUseCase<GetUpNextInput, GetUpNextOutput> upNext,
         CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = McpClock.Today;
         var p = (await preferences.Execute(new GetUserPreferencesInput(), ct)).Preferences;
 
         FoodDayResult? foodSoFar = null;

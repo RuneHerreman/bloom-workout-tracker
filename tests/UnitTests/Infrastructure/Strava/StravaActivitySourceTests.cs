@@ -22,7 +22,7 @@ public sealed class StravaActivitySourceTests
         $$"""{"id":{{id}},"name":"A {{sportType}}","sport_type":"{{sportType}}","start_date":"2026-05-01T07:00:00Z","start_date_local":"2026-05-01T09:00:00Z","elapsed_time":1900,"moving_time":1800,"distance":5000.0}""";
 
     [Fact]
-    public async Task Lists_activities_after_the_cursor_in_blooms_terms()
+    public async Task Lists_activities_from_a_few_days_before_the_cursor_in_blooms_terms()
     {
         var stub = new StubStrava($"[{Json(1, "Ride")},{Json(2, "SomethingNew")}]");
         var source = new StravaActivitySource(new HttpClient(stub), Options.Create(new StravaOptions()), new StravaWebhookState(), new TestLogger<StravaActivitySource>());
@@ -35,7 +35,8 @@ public sealed class StravaActivitySourceTests
         Assert.Equal(["1", "2"], activities.Select(a => a.Id));
         Assert.Equal("Road Cycling", activities[0].Exercise);
         Assert.Equal(StravaSportTypes.Fallback, activities[1].Exercise);
-        Assert.Contains("after=1777593600", Assert.Single(stub.Urls));
+        // 28 April: Monday's ride can be uploaded after Thursday's run was synced.
+        Assert.Contains("after=1777334400", Assert.Single(stub.Urls));
     }
 
     [Fact]

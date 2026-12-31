@@ -87,6 +87,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Only what ships to the browser; a high or critical one fails.
+      - name: Known vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Lint
         run: npm run lint
 

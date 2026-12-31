@@ -46,14 +46,38 @@ public sealed class RecalculateExpenditure(IUnitOfWork uow, ILogger<RecalculateE
         foreach (var userId in due)
         {
             ct.ThrowIfCancellationRequested();
-            var inputs = await ExpenditureSync.Load(uow, users[userId], today, ct);
-            var history = await histories.ForUser(userId, ct) ?? ExpenditureHistory.Create(userId);
-            history.Replace(
-                inputs.Daily.Select(d => ExpenditureEstimate.Create(d.Date, (int)Math.Round(d.Kcal), d.Quality)),
-                now);
-            await histories.Save(history);
-            await uow.Do(ct);
+            try
+            {
+                await Recalculate(histories, users[userId], today, now, ct);
+            }
+            catch
+            {
+                // Nothing was worked out, so it still has to be.
+                uow.Discard();
+                if (await histories.ForUser(userId, CancellationToken.None) is { } unfinished)
+                {
+                    unfinished.MarkStale();
+                    await uow.Do(CancellationToken.None);
+                }
+                throw;
+            }
         }
         return due.Count;
+    }
+
+    private async Task Recalculate(IExpenditureHistoryRepository histories, User user, DateOnly today, DateTime now, CancellationToken ct)
+    {
+        var history = await histories.ForUser(user.Id, ct) ?? ExpenditureHistory.Create(user.Id);
+        // Before reading: food logged from here on marks it stale again, and the next run picks it up.
+        history.StartCalculation();
+        await histories.Save(history);
+        await uow.Do(ct);
+
+        var inputs = await ExpenditureSync.Load(uow, user, today, ct);
+        history.Replace(
+            inputs.Daily.Select(d => ExpenditureEstimate.Create(d.Date, (int)Math.Round(d.Kcal), d.Quality)),
+            now);
+        await histories.Save(history);
+        await uow.Do(ct);
     }
 }

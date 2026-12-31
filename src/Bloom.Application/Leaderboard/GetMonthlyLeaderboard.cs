@@ -56,7 +56,7 @@ public class GetMonthlyLeaderboard(
 
         var users = await usersQuery.Fetch(UserDataFilters.OnLeaderboardFor(currentUser.UserId), ct);
         // Everything up to the end of the month: earlier history is needed to detect PRs.
-        var logs = await logsQuery.Fetch(WorkoutKinds.Workout, LoggedWorkoutDataFilters.LoggedBefore(monthEnd), ct);
+        var logs = await logsQuery.Fetch(WorkoutKinds.Workout, LoggedWorkoutDataFilters.LoggedBefore(monthEnd, [.. users.Select(u => u.Id)]), ct);
         var logsByUser = logs.ToLookup(l => l.UserId);
 
         var entries = users

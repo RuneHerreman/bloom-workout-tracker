@@ -114,7 +114,7 @@ public sealed class DeleteTools
         deletions.Run(server, "goal", goalId.ToString("N"), confirm,
             async () =>
             {
-                var goal = (await goals.Execute(new GetGoalsInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct)).Goals?.FirstOrDefault(g => g.Id == goalId)
+                var goal = (await goals.Execute(new GetGoalsInput(McpClock.Today), ct)).Goals?.FirstOrDefault(g => g.Id == goalId)
                     ?? throw new McpException("Nothing of yours has that id.");
                 return string.Create(Invariant, $"{goal.Kind} goal, target {goal.Target:0.##}, {goal.Status}");
             },

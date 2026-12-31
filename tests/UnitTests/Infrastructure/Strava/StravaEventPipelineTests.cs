@@ -96,6 +96,7 @@ public sealed class StravaEventPipelineTests : ActivitySourceTestBase
     public async Task A_deauthorisation_event_removes_the_connection()
     {
         await ConnectStrava();
+        _strava.Revoked = true;
         await using var provider = Services();
         var processor = new StravaEventProcessor(new StravaEventInbox(TimeSpan.Zero, new TestLogger<StravaEventInbox>(), TimeProvider.System),
             Subscribed(), provider.GetRequiredService<IServiceScopeFactory>(), new TestLogger<StravaEventProcessor>());

@@ -41,6 +41,12 @@ public class ExpenditureHistory : AggregateRoot<ExpenditureHistoryId>
 
     public void MarkStale() => IsStale = true;
 
+    /// <summary>
+    /// A calculation starts. Saved before its inputs are read, so food that changes while it runs marks the estimates
+    /// stale again instead of being overlooked.
+    /// </summary>
+    public void StartCalculation() => IsStale = false;
+
     /// <summary>Replaces every estimate with a fresh calculation.</summary>
     public void Replace(IEnumerable<ExpenditureEstimate> estimates, DateTime calculatedAt)
     {
