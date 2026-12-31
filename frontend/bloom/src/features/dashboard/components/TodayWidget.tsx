@@ -18,7 +18,7 @@ import { getHealthDay, getReadiness, type GetReadinessOutput, type HealthData } 
 import { unusualNightsText } from "../../health/unusualNightsText.ts";
 import { useSickVersion } from "../../sick-days/api.ts";
 import SickQuestion from "../../sick-days/SickQuestion.tsx";
-import { metricPath } from "../../insights/metrics.ts";
+import { lastNightPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
 import { lastDays } from "../useDashboardData.ts";
 import type { UpNextData } from "../../templates/api.ts";
@@ -121,7 +121,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
                             <dt>{f.label === "Resting heart rate" ? t("Resting HR") : f.label}</dt>
                             <dd className="today-value">
                                 {f.label === "Sleep" && f.value != null
-                                    ? <Link to={metricPath("sleep")} className="today-fact-link" aria-label={t("Sleep, {value}: open sleep insights", { value: f.value })}>{f.value}</Link>
+                                    ? <Link to={lastNightPath()} className="today-fact-link" aria-label={t("Sleep, {value}: open sleep insights", { value: f.value })}>{f.value}</Link>
                                     : (f.value ?? "—")}
                             </dd>
                             {!quiet(f.note) && <dd className="today-note">{f.note.replace(/^week /, "")}</dd>}

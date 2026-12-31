@@ -36,7 +36,7 @@ import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import MetricTile from "../../components/ui/MetricTile.tsx";
 import YearRecapCard from "./components/YearRecapCard.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
-import { metricPath, strengthPath } from "../insights/metrics.ts";
+import { lastNightPath, metricPath, strengthPath } from "../insights/metrics.ts";
 import DotGrid from "../../components/viz/DotGrid.tsx";
 import TargetBar from "../../components/viz/TargetBar.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
@@ -198,7 +198,7 @@ function DashboardPage() {
             }
             case "Sleep":
                 return {
-                    key: r, label: t("Sleep"), to: metricPath("sleep"), color: "var(--viz-2)",
+                    key: r, label: t("Sleep"), to: lastNight == null ? metricPath("sleep") : lastNightPath(), color: "var(--viz-2)",
                     share: (lastNight ?? 0) / SLEEP_GOAL_MIN, main: lastNight == null ? "–" : clock(lastNight), sub: "hours",
                 };
             case "Steps": {

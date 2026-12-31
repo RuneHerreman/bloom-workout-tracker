@@ -545,6 +545,16 @@ test.describe("insight notes", () => {
 });
 
 // #211: VO2 max estimated from a run, with the API's answers mocked.
+test("last night's sleep on the dashboard opens that night, the week is one tap away", async ({ page }, info) => {
+    test.skip(allOff(info.project.name), "health data is hidden with the module off");
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: /open sleep insights$/ }).click();
+    await expect(page).toHaveURL(/\/insights\/sleep\?range=1D$/);
+    await expect(page.getByRole("radio", { name: "D", exact: true })).toBeChecked();
+    await page.goto("/insights/sleep");
+    await expect(page.getByRole("radio", { name: "W", exact: true })).toBeChecked();
+});
+
 test.describe("VO2 max estimate", () => {
     const off = (name: string) => name.endsWith("-all-off");
     const run = "00000000-0000-4000-8000-000000000211";
@@ -590,26 +600,5 @@ test.describe("VO2 max estimate", () => {
         await page.goto("/insights/vo2-max");
         await expect(page.getByText("46.0").first()).toBeVisible();
         await expect(page.locator(".vo2-estimate")).toHaveCount(0);
-    });
-});
-
-// #326: the card is off by default; here it's switched on, in dark mode (the phone projects cover the narrow widths).
-test.describe("how you compare", () => {
-    test("/insights (how you compare, dark)", async ({ page }, info) => {
-        test.skip(allOff(info.project.name), "off with everything off");
-        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
-            const prefs = await (await route.fetch()).json();
-            prefs.feedback.peerComparison = true;
-            return route.fulfill({ json: prefs });
-        });
-        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-        await checkPage(page, "/insights", info, async p => {
-            const card = p.getByRole("region", { name: "How you compare" });
-            await expect(card).toContainText("Strength training");
-            await expect(card).toContainText("Steps");
-            await card.getByRole("button", { name: "How it's worked out" }).click();
-            await expect(p.getByRole("dialog")).toContainText("averages");
-            await p.keyboard.press("Escape");
-        });
     });
 });

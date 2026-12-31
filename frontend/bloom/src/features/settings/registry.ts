@@ -52,7 +52,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "readinessSwaps", label: t("Readiness swaps"), kind: "switch", available: false,
       hint: t("On a low-readiness day with a hard cardio session planned, Bloom suggests an easy one. You decide.") },
     { group: "feedback", key: "peerComparison", label: t("Compare with others"), kind: "switch", available: true,
-      hint: t("Against large studies.") },
+      hint: t("Your VO2 max against people of your age and sex.") },
     { group: "feedback", key: "lastSessionPlaceholders", label: t("Last session as placeholders"), kind: "switch", available: true },
     { group: "feedback", key: "insights", label: t("Insights"), kind: "switch", available: true, needs: ["trainingScience"] },
     { group: "feedback", key: "predictions", label: t("Predictions"), kind: "switch", available: true,
