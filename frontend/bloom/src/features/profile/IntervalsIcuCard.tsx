@@ -20,14 +20,16 @@ const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 
  * Activities from intervals.icu, where head units and watches (Magene, Coros, ...) upload to. Always shown with
  * Cardio & routes on; signing in there says so when this instance has no app at intervals.icu yet.
  */
-function IntervalsIcuCard({ onSynced, oneWay }: {
+function IntervalsIcuCard({ initial, onSynced, oneWay }: {
+    /** Its status, where the page already knows it. */
+    initial?: GetIntervalsIcuStatusResponse | null;
     /** New workouts may be waiting. */
     onSynced?: () => void;
     /** One Connect button: signing in, or a key where this Bloom can't sign in there. */
     oneWay?: boolean;
 }) {
     const cardioOn = useFeature("cardio");
-    const [status, setStatus] = useState<GetIntervalsIcuStatusResponse | null>(null);
+    const [status, setStatus] = useState<GetIntervalsIcuStatusResponse | null>(initial ?? null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [open, setOpen] = useState(false);

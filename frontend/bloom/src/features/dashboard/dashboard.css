@@ -370,9 +370,3 @@
     .today-rings[data-count="4"] > li { flex-basis: calc(50% - var(--gap)); }
     .today-week { flex-direction: column; align-items: flex-start; }
 }
-
-/* A new account: one card with what to do first. */
-.ui-card.dash-first { align-items: flex-start; gap: 0.25rem; }
-.dash-first h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); }
-.dash-first p { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
-.dash-first-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }

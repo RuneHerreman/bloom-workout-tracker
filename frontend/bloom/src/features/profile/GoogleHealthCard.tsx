@@ -22,9 +22,9 @@ const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 
  * Steps, sleep, resting heart rate and HRV from Google Health. Only shown when this instance has a Google client
  * configured and the Health data module is on.
  */
-function GoogleHealthCard() {
+function GoogleHealthCard({ initial }: { /** Its status, where the page already knows it. */ initial?: GoogleHealthStatus | null }) {
     const healthOn = useFeature("healthData");
-    const [status, setStatus] = useState<GoogleHealthStatus | null>(null);
+    const [status, setStatus] = useState<GoogleHealthStatus | null>(initial ?? null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [open, setOpen] = useState(false);

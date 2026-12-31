@@ -11,8 +11,8 @@ const NOT_CONNECTED: StravaStatus = { connected: false, athleteName: null, conne
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /** Activities and routes from Strava. */
-function StravaCard() {
-    const [status, setStatus] = useState<StravaStatus | null>(null);
+function StravaCard({ initial }: { /** Its status, where the page already knows it. */ initial?: StravaStatus | null }) {
+    const [status, setStatus] = useState<StravaStatus | null>(initial ?? null);
     const [error, setError] = useState<string | null>(null);
     const [imported, setImported] = useState<number | null>(null);
     const [importing, setImporting] = useState(false);

@@ -46,7 +46,6 @@ import DashboardEditor from "./components/DashboardEditor.tsx";
 import TodaySettings from "./components/TodaySettings.tsx";
 import { orderedCards } from "./arrange.ts";
 import { useArrange } from "./useArrange.ts";
-import FirstStep from "./components/FirstStep.tsx";
 import { filledCards, type Facts } from "./filled.ts";
 import { trains } from "../welcome/tracks.ts";
 import { readLast, writeLast } from "../../utils/lastSeen.ts";
@@ -235,8 +234,6 @@ function DashboardPage() {
     const factsKey = settledAll ? JSON.stringify(facts) : null;
     useEffect(() => { if (factsKey) writeLast("dashboard-facts", JSON.parse(factsKey)); }, [factsKey]);
     const filled = facts && filledCards(facts);
-    const anything = !facts || facts.trained || facts.fed || facts.targets || has.sleep || has.steps;
-    const firstStep = !!stats && !!facts && !facts.trained && (trains(modules) || !anything);
 
     // ── The cards ──
     const available = (c: DashboardCard) => {
@@ -433,7 +430,7 @@ function DashboardPage() {
                 actions={editing ? <Button variant="primary" autoFocus onClick={() => setEditing(false)}>{t("Done")}</Button> :
                     <>
                         <LogWeightButton initiallyOpen={weightOpen} />
-                        {!firstStep && <Button variant="primary" className="hide-on-phone" icon={<PlusIcon size={15} />} onClick={startLog}>{t("Log workout")}</Button>}
+                        <Button variant="primary" className="hide-on-phone" icon={<PlusIcon size={15} />} onClick={startLog}>{t("Log workout")}</Button>
                         {stats && <Button variant="ghost" iconOnly icon={<Pencil aria-hidden />} label={t("Edit dashboard")} onClick={() => setEditing(true)} />}
                     </>
                 }
@@ -445,9 +442,8 @@ function DashboardPage() {
                 <div className="page-body sections dashboard-body" aria-busy={!stats || undefined}>
                     {!editing && <SickCard />}
                     {!editing && stats && goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
-                    {!editing && firstStep && <FirstStep modules={modules} onLog={startLog} />}
 
-                    {anything && (editing ? <div className="dash-edit-cell"><div inert>{todayCard}</div><TodaySettings /></div> : todayCard)}
+                    {editing ? <div className="dash-edit-cell"><div inert>{todayCard}</div><TodaySettings /></div> : todayCard}
                     {!editing && stats && stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
                         <p className="dash-nudge">
                             {t("No workouts yet in {monthName}.", { monthName })}{" "}{stats.workoutsLastMonth > 0

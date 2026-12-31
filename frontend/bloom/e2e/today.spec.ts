@@ -146,13 +146,13 @@ test.describe("today card", () => {
         await expect(card(page).locator(".today-facts, .today-readiness, .today-empty")).toHaveCount(0);
     });
 
-    // Nothing logged and no templates: one next step, and no empty Today card. Answered here, as other tests log things for this user.
+    // Nothing logged and no templates: the week, and no empty Today card. Answered here, as other tests log things for this user.
     test("/dashboard (nothing logged and everything off)", async ({ page }, info) => {
         test.skip(!off(info.project.name), "only for the user with everything off");
         await page.route(url => /\/api\/(logs|templates)$/.test(url.pathname), route => route.fulfill({ json: [] }));
         await page.route(url => url.pathname.endsWith("/api/templates/up-next"), route => route.fulfill({ json: { next: null } }));
         await checkPage(page, "/dashboard", info, async p => {
-            await expect(p.getByRole("heading", { name: "Log your first workout" })).toBeVisible();
+            await expect(p.getByText("Training this week")).toBeVisible();
             await expect(card(p)).toHaveCount(0);
         });
     });
