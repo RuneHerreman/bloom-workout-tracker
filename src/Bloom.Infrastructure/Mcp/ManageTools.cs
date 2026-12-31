@@ -31,8 +31,6 @@ public sealed class ManageTools
 
     public sealed record McpDone(string Message);
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-
     // ---- workouts
 
     [McpServerTool(Name = "edit_workout", Destructive = true, Idempotent = true), Description(
@@ -82,13 +80,13 @@ public sealed class ManageTools
         [Description("1 to 5.")] int mood,
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         CancellationToken ct = default) =>
-        checkIn.Execute(new SaveWellnessCheckInInput(McpArguments.OptionalDate(date) ?? Today, fatigue, sleepQuality, soreness, stress, mood), ct);
+        checkIn.Execute(new SaveWellnessCheckInInput(McpArguments.OptionalDate(date) ?? McpClock.Today, fatigue, sleepQuality, soreness, stress, mood), ct);
 
     [McpServerTool(Name = "suggest_weight", ReadOnly = true), Description(
         "Whether to hold the weights in today's session: low when the measurements or the check-in are clearly below the user's own normal, with the reasons. The weights themselves: get_session_plan.")]
     public static Task<GetSessionReadinessOutput> SuggestWeight(
         IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput> readiness, CancellationToken ct) =>
-        readiness.Execute(new GetSessionReadinessInput(Today), ct);
+        readiness.Execute(new GetSessionReadinessInput(McpClock.Today), ct);
 
     [McpServerTool(Name = "get_session_plan", ReadOnly = true), Description(
         "A template as a session on a day, set by set: warm-ups, then each working set's reps, RIR and suggested weight from the user's logs " +
@@ -103,7 +101,7 @@ public sealed class ManageTools
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         CancellationToken ct = default)
     {
-        var day = McpArguments.OptionalDate(date) ?? Today;
+        var day = McpArguments.OptionalDate(date) ?? McpClock.Today;
         Guid id;
         if (template is not null)
         {
@@ -143,7 +141,7 @@ public sealed class ManageTools
         CancellationToken ct = default)
     {
         Guid? id = exercise is null ? null : (await Resolve(catalog, exercise, ct)).Id;
-        return await create.Execute(new CreateGoalInput(kind, target, Today, McpArguments.OptionalDate(deadline), id, reps, distanceKm, periods), ct);
+        return await create.Execute(new CreateGoalInput(kind, target, McpClock.Today, McpArguments.OptionalDate(deadline), id, reps, distanceKm, periods), ct);
     }
 
     [McpServerTool(Name = "extend_goal", Destructive = true, Idempotent = true), Description("Give a goal a later deadline.")]
@@ -153,7 +151,7 @@ public sealed class ManageTools
         [Description("The new deadline, yyyy-MM-dd.")] string deadline,
         CancellationToken ct = default)
     {
-        await extend.Execute(new ExtendGoalInput(goalId, McpArguments.Date(deadline), Today), ct);
+        await extend.Execute(new ExtendGoalInput(goalId, McpArguments.Date(deadline), McpClock.Today), ct);
         return new McpDone("The deadline is changed.");
     }
 

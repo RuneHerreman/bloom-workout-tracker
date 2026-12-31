@@ -10,6 +10,9 @@ public class AppOptions
     /// </summary>
     public string BaseUrl { get; set; } = string.Empty;
 
+    /// <summary>Whether new accounts can be made. Off: the accounts that exist keep working, nobody can add one.</summary>
+    public bool RegistrationOpen { get; set; } = true;
+
     public bool IsConfigured =>
         Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
 }

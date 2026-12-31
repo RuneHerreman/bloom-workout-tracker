@@ -97,7 +97,21 @@ public sealed class HandleActivityEventTests : ActivitySourceTestBase
     }
 
     [Fact]
-    public async Task Deleted_activity_deletes_the_workout_without_calling_the_source()
+    public async Task A_deleted_activity_the_source_no_longer_has_deletes_the_workout()
+    {
+        await Connect();
+        Source.Has(Activity());
+        await Handle(ActivityChange.Created);
+        Source.Lost(ActivityId);
+
+        var output = await Handle(ActivityChange.Deleted);
+
+        Assert.Equal(ActivityEventOutcome.Deleted, output.Outcome);
+        Assert.Null(await ImportedWorkout());
+    }
+
+    [Fact]
+    public async Task A_deletion_the_source_does_not_confirm_deletes_nothing()
     {
         await Connect();
         Source.Has(Activity());
@@ -105,9 +119,8 @@ public sealed class HandleActivityEventTests : ActivitySourceTestBase
 
         var output = await Handle(ActivityChange.Deleted);
 
-        Assert.Equal(ActivityEventOutcome.Deleted, output.Outcome);
-        Assert.Null(await ImportedWorkout());
-        Assert.Equal(1, Source.FetchCount(ActivityId)); // only the create fetched it
+        Assert.Equal(ActivityEventOutcome.NothingToDo, output.Outcome);
+        Assert.NotNull(await ImportedWorkout());
     }
 
     [Fact]
@@ -154,16 +167,19 @@ public sealed class HandleActivityEventTests : ActivitySourceTestBase
         Assert.Null(await ImportedWorkout());
     }
 
-    [Fact]
-    public async Task Deauthorisation_removes_the_connection()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deauthorisation_removes_the_connection_only_when_the_source_refuses_us(bool revoked)
     {
         await Connect();
-        var useCase = new HandleActivitySourceDeauthorization(UnitOfWork, CreateLogger<HandleActivitySourceDeauthorization>());
+        Source.Revoked = revoked;
+        var useCase = new HandleActivitySourceDeauthorization(UnitOfWork, Sources, Importer(), CreateLogger<HandleActivitySourceDeauthorization>());
 
         var output = await useCase.Execute(new HandleActivitySourceDeauthorizationInput(Source.Name, AccountId));
 
-        Assert.True(output.Removed);
-        Assert.False((await ActivitySourceConnectionRepository.ByExternalAccount(Source.Name, AccountId)).HasValue);
+        Assert.Equal(revoked, output.Removed);
+        Assert.Equal(!revoked, (await ActivitySourceConnectionRepository.ByExternalAccount(Source.Name, AccountId)).HasValue);
     }
 
     [Fact]

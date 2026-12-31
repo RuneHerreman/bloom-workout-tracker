@@ -42,7 +42,7 @@ public sealed class HeartTools
         [Description("The morning of waking up, yyyy-MM-dd; today when left out.")] string? date = null,
         CancellationToken ct = default)
     {
-        var day = McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var day = McpArguments.OptionalDate(date) ?? McpClock.Today;
         var night = (await sleep.Execute(new GetSleepNightInput(day), ct)).Night;
         if (night is null) return new McpSleepNightOutput(day, null);
 
@@ -65,7 +65,7 @@ public sealed class HeartTools
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         [Description("IANA time zone whose midnight starts the day, e.g. Europe/Brussels; UTC when left out.")] string? timeZone = null,
         CancellationToken ct = default) =>
-        day.Execute(new GetHeartRateDayInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), timeZone), ct);
+        day.Execute(new GetHeartRateDayInput(McpArguments.OptionalDate(date) ?? McpClock.Today, timeZone), ct);
 
     [McpServerTool(Name = "get_workout_heart_rate", ReadOnly = true), Description(
         "The heart rate of a workout with a device recording: average and highest, the curve per five minutes and, per set, the peak and average " +
@@ -115,7 +115,7 @@ public sealed class HeartTools
         IUseCase<GetVo2MaxEstimateInput, GetVo2MaxEstimateOutput> vo2,
         [Description("yyyy-MM-dd; today when left out.")] string? today = null,
         CancellationToken ct = default) =>
-        vo2.Execute(new GetVo2MaxEstimateInput(McpArguments.OptionalDate(today) ?? DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        vo2.Execute(new GetVo2MaxEstimateInput(McpArguments.OptionalDate(today) ?? McpClock.Today), ct);
 
     [McpServerTool(Name = "get_heart_rate_zones", ReadOnly = true), Description(
         "The heart-rate zones in use (method, max, resting and threshold heart rate, the upper bpm of zones 1 to 4) and what automatic zones would be.")]

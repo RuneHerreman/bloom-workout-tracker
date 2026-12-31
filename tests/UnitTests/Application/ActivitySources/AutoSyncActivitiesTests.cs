@@ -1,5 +1,6 @@
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.LoggedWorkouts;
 using UnitTests.Application.Mocks;
 
 namespace UnitTests.Application.ActivitySources;
@@ -61,6 +62,41 @@ public sealed class AutoSyncActivitiesTests : ActivitySourceTestBase
 
         Assert.NotNull(await ImportedWorkout("2"));
         Assert.Equal(firstRun, Source.ListedSince[^1]);
+    }
+
+    [Fact]
+    public async Task An_older_activity_uploaded_late_still_arrives()
+    {
+        var connection = await Connect();
+        var tuesday = new DateTime(2026, 5, 5, 7, 0, 0, DateTimeKind.Utc);
+        Source.Has(Activity("Tuesday run", id: "1", start: tuesday));
+        await Job().SyncAll(CancellationToken.None);
+
+        Source.Has(Activity("Monday ride", "Road Cycling", "2", tuesday.AddDays(-1)));
+        connection.MarkSynced(DateTime.UtcNow.AddHours(-1), null);
+        Assert.Equal(1, await Job().SyncAll(CancellationToken.None));
+
+        Assert.NotNull(await ImportedWorkout("2"));
+        Assert.Equal(tuesday, connection.SyncedThrough);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_workout_the_person_deleted_does_not_come_back(bool severalAtOnce)
+    {
+        var connection = await Connect();
+        Source.Has(Activity());
+        await Job().SyncAll(CancellationToken.None);
+        var id = (await ImportedWorkout())!.Id.Value;
+
+        if (severalAtOnce) await new DeleteLoggedWorkouts(UnitOfWork, StubCurrentUser.With(User.Id), CreateLogger<DeleteLoggedWorkouts>()).Execute(new DeleteLoggedWorkoutsInput([id]));
+        else await new DeleteLoggedWorkout(UnitOfWork, StubCurrentUser.With(User.Id), CreateLogger<DeleteLoggedWorkout>()).Execute(new DeleteLoggedWorkoutInput(id));
+        connection.MarkSynced(DateTime.UtcNow.AddHours(-1), null);
+
+        Assert.Equal(0, await Job().SyncAll(CancellationToken.None));
+        Assert.Null(await ImportedWorkout());
+        Assert.Equal(0, await InboxActivityRepository.CountPending(User.Id));
     }
 
     [Fact]

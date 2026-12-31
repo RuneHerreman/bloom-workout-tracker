@@ -13,9 +13,15 @@ Read this when you touch the logbook, drafts, sync, templates or exercise groups
 - Every create carries a **client id** (`CreateLoggedWorkoutBody.ClientId`, unique per user in `LoggedWorkouts`). The use case
   returns the existing workout for a repeated id, so a retried or doubly replayed sync never duplicates a session. Keep
   new write endpoints that the outbox may replay idempotent the same way.
+- Two writes at once (two devices, a double tap, a job) never lose data **(tested: `ConcurrentWritesApiTests`)**: `LoggedWorkout`, `FoodDay` and
+  `User` have a row version (`xmin`), a save over someone else's change throws `ConcurrentChangeException`, and use cases registered with
+  `AddRetried` (`Main/Modules/Application`) run again on fresh data. A new use case that changes one of these: register it with `AddRetried`.
 - Exercises, templates, past logs (without GPX), the user and the settings are cached on the device after each successful
   fetch (`offlineCache.withFallback`) and served when the server can't be reached, so a cold start offline still has
   placeholders. The cache is cleared on login and logout.
+- Entries and drafts belong to the account that made them (`offline/owner.ts`, tested: `owner.test.ts`): only the entries of who is
+  signed in are shown and sent, by the app and by the service worker. Something new kept on the device until it's saved? Give it
+  `deviceOwner` or `deviceOwner.key(…)`.
 - Out of scope, by design: editing templates offline; editing or deleting saved logs offline; conflicts between two devices
   (the last write wins, there is no merge). Sessions waiting to sync are read-only and can be discarded.
 - The service worker only exists in production builds; the e2e suite runs on the dev server, so it covers the app logic

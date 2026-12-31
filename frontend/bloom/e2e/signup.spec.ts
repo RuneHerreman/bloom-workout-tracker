@@ -31,6 +31,23 @@ test.describe("signing up", () => {
         await expect(page.getByText("This email already has an account")).toBeVisible();
     });
 
+    test("/signup (closed by whoever runs this Bloom)", async ({ page }, info) => {
+        await page.route(url => url.pathname.endsWith("/api/users/register"), route => route.fulfill({
+            headers: { "access-control-allow-origin": route.request().headers().origin ?? "*", "access-control-allow-credentials": "true" },
+            json: { open: false },
+        }));
+        await checkPage(page, "/signup", info, async p => {
+            await heading(p, "Sign-up is closed");
+            await expect(p.getByRole("textbox")).toHaveCount(0);
+        });
+        await page.getByRole("link", { name: "Log in" }).click();
+        await heading(page, "Log in");
+        await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
+        await page.goto("/");
+        await expect(page.getByRole("link", { name: "Log In" })).toBeVisible();
+        await expect(page.getByRole("link", { name: "Sign Up" })).toHaveCount(0);
+    });
+
     // A real account, so only at two widths: the server allows ten sign-ins a minute from one address.
     test("a new account answers the questions and lands on one next step", async ({ page }, info) => {
         test.skip(!["phone", "desktop"].includes(info.project.name), "one phone and one desktop are enough");

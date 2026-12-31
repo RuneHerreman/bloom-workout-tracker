@@ -37,6 +37,36 @@ public sealed class ScheduledJobHostTests
         return (new ScheduledJobHost(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), time, log), time, log);
     }
 
+    /// <summary>Stands in for a DbContext: a save that failed keeps failing for whoever shares it.</summary>
+    private sealed class Saves
+    {
+        private bool _broken;
+
+        public void Save(bool fails)
+        {
+            _broken |= fails;
+            if (_broken) throw new InvalidOperationException("save failed");
+        }
+    }
+
+    [Fact]
+    public async Task A_save_that_fails_in_one_job_does_not_fail_the_next()
+    {
+        var saved = false;
+        var services = new ServiceCollection();
+        services.AddScoped<Saves>();
+        services.AddScoped<IScheduledJob>(sp => new EveryHourJob("first", () => sp.GetRequiredService<Saves>().Save(fails: true)));
+        services.AddScoped<IScheduledJob>(sp => new EveryHourJob("second", () => { sp.GetRequiredService<Saves>().Save(fails: false); saved = true; }));
+        var time = new ManualTime(new DateTimeOffset(2026, 1, 1, 10, 30, 0, TimeSpan.Zero));
+        var host = new ScheduledJobHost(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), time, new TestLogger<ScheduledJobHost>());
+        await host.RunDueJobs(CancellationToken.None);
+
+        time.Now = time.Now.AddHours(1);
+        await host.RunDueJobs(CancellationToken.None);
+
+        Assert.True(saved);
+    }
+
     [Fact]
     public async Task A_job_runs_when_its_next_occurrence_has_passed_and_not_before()
     {

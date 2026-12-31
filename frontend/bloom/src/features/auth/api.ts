@@ -1,3 +1,4 @@
+import { deviceOwner } from "../../offline/owner.ts";
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { invalidateSwr } from "../../utils/swrCache.ts";
@@ -56,11 +57,27 @@ export interface UpdateTechnicalPointsBody {
 
 
 
-export async function login(email: string, password: string): Promise<void> {
-    await fetchFromServer<void>("users/login", "POST", { email, password });
-    // Whatever the previous person on this device had cached is not for this account.
+/**
+ * Signs in with `request` (a login or a new account). Whatever the previous person on this device had cached is not for
+ * this account, and what they still had to send waits until it is known who signed in.
+ */
+async function startSession(request: () => Promise<void>): Promise<void> {
+    const before = deviceOwner.current();
+    deviceOwner.clear();
+    try {
+        await request();
+    } catch (e) {
+        if (before) deviceOwner.set(before);
+        throw e;
+    }
     forgetLast();
+    _meCache = null;
     await offlineCache.clear();
+    await getMe();
+}
+
+export function login(email: string, password: string): Promise<void> {
+    return startSession(() => fetchFromServer<void>("users/login", "POST", { email, password }));
 }
 
 /** Whether this Bloom can mail a password reset link. */
@@ -86,12 +103,14 @@ export async function unsubscribeFromRecapEmails(token: string): Promise<void> {
     await fetchFromServer<void>("users/recap-emails/unsubscribe", "POST", { token });
 }
 
+/** Whether new accounts can be made on this Bloom. */
+export async function canRegister(): Promise<boolean> {
+    return (await fetchFromServer<{ open: boolean }>("users/register", "GET")).open;
+}
+
 /** Makes the account and signs in. */
-export async function register(email: string, password: string): Promise<void> {
-    await fetchFromServer<void>("users/register", "POST", { email, password } satisfies RegisterUserBody);
-    forgetLast();
-    _meCache = null;
-    await offlineCache.clear();
+export function register(email: string, password: string): Promise<void> {
+    return startSession(() => fetchFromServer<void>("users/register", "POST", { email, password } satisfies RegisterUserBody));
 }
 
 export async function logout(): Promise<void> {
@@ -99,6 +118,8 @@ export async function logout(): Promise<void> {
         await fetchFromServer<void>("users/logout", "POST");
     } finally {
         // Even when the server can't be reached: the next person on this device must not see this user's cached data.
+        // What wasn't sent yet, and their drafts, stay for when they sign in again.
+        deviceOwner.clear();
         await offlineCache.clear();
         forgetLast();
         invalidateSwr();
@@ -110,7 +131,7 @@ let _meCache: Promise<User> | null = null;
 export function getMe(): Promise<User> {
     if (!_meCache) {
         _meCache = remember(offlineCache.withFallback("me", () => fetchFromServer<User>("users/me", "GET"))
-            .then(me => { writeLast("user", { id: me.id, username: me.username, activeDays: me.activeDays } satisfies LastUser); return me; })
+            .then(me => { deviceOwner.set(me.id); writeLast("user", { id: me.id, username: me.username, activeDays: me.activeDays } satisfies LastUser); return me; })
             .catch(e => { _meCache = null; throw e; }));
     }
     return _meCache;

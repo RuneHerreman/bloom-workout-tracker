@@ -15,11 +15,15 @@ public class RegisterUser(
     IUnitOfWork uow,
     IPasswordHasher passwordHasher,
     ITokenIssuer tokenIssuer,
+    IRegistrationSettings registration,
     ILogger<RegisterUser> logger
 ) : IUseCase<RegisterUserInput, RegisterUserOutput>
 {
     public async Task<RegisterUserOutput> Execute(RegisterUserInput input, CancellationToken ct = default)
     {
+        // First, so a closed Bloom doesn't tell which addresses have an account.
+        if (!registration.IsOpen) throw new RegistrationClosedException("Sign-up is closed on this Bloom.");
+
         logger.LogInformation("Registering user | Email: {Email}", input.Email);
 
         var userRepo = uow.Repo<IUserRepository>();

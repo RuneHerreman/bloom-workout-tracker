@@ -37,6 +37,25 @@ public sealed class ConnectActivitySourceTests : ActivitySourceTestBase
     }
 
     [Fact]
+    public async Task Reconnecting_with_another_account_follows_that_one_from_the_start()
+    {
+        await ConnectWithCode();
+        (await Stored()).MarkSynced(DateTime.UtcNow, DateTime.UtcNow);
+
+        await ConnectWithCode();
+        Assert.NotNull((await Stored()).SyncedThrough); // the same account: carries on
+
+        Source.Account = Source.Account with { ExternalAccountId = "77", Name = "Other athlete" };
+        await ConnectWithCode();
+
+        var connection = await Stored();
+        Assert.Equal(("77", "Other athlete"), (connection.ExternalAccountId, connection.AccountName));
+        Assert.Null(connection.LastSyncedAt);
+        Assert.Null(connection.SyncedThrough);
+        Assert.True((await ActivitySourceConnectionRepository.ByExternalAccount(Source.Name, "77")).HasValue);
+    }
+
+    [Fact]
     public async Task Without_permission_to_read_activities_nothing_is_connected()
     {
         Source.MissingPermissions = true;

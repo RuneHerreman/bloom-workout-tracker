@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Shared.Exceptions;
@@ -8,7 +9,10 @@ namespace UnitTests.Application.Users;
 
 public sealed class RegisterUserTests : ApplicationTestBase
 {
-    private RegisterUser UseCase() => new(UnitOfWork, new StubPasswordHasher(), new StubTokenIssuer(), CreateLogger<RegisterUser>());
+    private sealed record Registration(bool IsOpen) : IRegistrationSettings;
+
+    private RegisterUser UseCase(bool open = true) =>
+        new(UnitOfWork, new StubPasswordHasher(), new StubTokenIssuer(), new Registration(open), CreateLogger<RegisterUser>());
 
     [Fact]
     public async Task An_email_and_a_password_make_an_account_without_a_weigh_in()
@@ -27,5 +31,21 @@ public sealed class RegisterUserTests : ApplicationTestBase
         await UseCase().Execute(new RegisterUserInput("new@example.com", "long-enough"));
 
         await Assert.ThrowsAsync<UserAlreadyExistsException>(() => UseCase().Execute(new RegisterUserInput("new@example.com", "another-one")));
+    }
+
+    [Fact]
+    public async Task Closed_sign_up_makes_no_account()
+    {
+        await Assert.ThrowsAsync<RegistrationClosedException>(() => UseCase(open: false).Execute(new RegisterUserInput("new@example.com", "long-enough")));
+
+        Assert.False(await UserRepository.ExistsByEmail(Email.Create("new@example.com")));
+    }
+
+    [Fact]
+    public async Task Closed_sign_up_does_not_tell_which_emails_have_an_account()
+    {
+        await UseCase().Execute(new RegisterUserInput("new@example.com", "long-enough"));
+
+        await Assert.ThrowsAsync<RegistrationClosedException>(() => UseCase(open: false).Execute(new RegisterUserInput("new@example.com", "long-enough")));
     }
 }

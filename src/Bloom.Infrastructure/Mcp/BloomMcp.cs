@@ -171,7 +171,7 @@ public static class BloomMcp
                     if (request.Params?.Uri is { } uri && GatedResources.TryGetValue(uri, out var tool)
                         && Gated[tool] is var gate && !gate.IsOn(await Preferences(request.Services!, ct)))
                         throw new McpException(gate.Off);
-                    return await next(request, ct);
+                    return await McpClock.For(request.Services!, () => next(request, ct), ct);
                 })
                 .AddListToolsFilter(next => async (request, ct) =>
                 {
@@ -191,7 +191,7 @@ public static class BloomMcp
                         throw new McpException("This access token can only read. Logging needs a token with the write scope.");
                     try
                     {
-                        var result = await next(request, ct);
+                        var result = await McpClock.For(request.Services!, () => next(request, ct), ct);
                         // A tool with a widget says so on its result too (MCP Apps); clients without them ignore _meta.
                         if ((request.MatchedPrimitive as McpServerTool)?.ProtocolTool.Meta?["ui"] is { } ui)
                         {

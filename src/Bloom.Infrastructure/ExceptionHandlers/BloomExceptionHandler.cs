@@ -40,6 +40,10 @@ public sealed class BloomExceptionHandler : IExceptionHandler
     public static (int Status, string? Detail) Classify(Exception exception) => exception switch
     {
         UserAlreadyExistsException e => (StatusCodes.Status409Conflict, e.Message),
+        RegistrationClosedException e => (StatusCodes.Status403Forbidden, e.Message),
+
+        // Not a 409: that reads as "refused for good" to whoever sends it again later (the offline outbox).
+        ConcurrentChangeException e => (StatusCodes.Status503ServiceUnavailable, e.Message),
 
         // Unique constraint violation (e.g. two concurrent registrations racing past the exists-check)
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
@@ -111,9 +115,11 @@ public sealed class BloomExceptionHandler : IExceptionHandler
     {
         StatusCodes.Status400BadRequest => "Bad Request",
         StatusCodes.Status401Unauthorized => "Unauthorized",
+        StatusCodes.Status403Forbidden => "Forbidden",
         StatusCodes.Status404NotFound => "Not Found",
         StatusCodes.Status409Conflict => "Conflict",
         StatusCodes.Status502BadGateway => "Bad Gateway",
+        StatusCodes.Status503ServiceUnavailable => "Service Unavailable",
         _ => "Error"
     };
 }

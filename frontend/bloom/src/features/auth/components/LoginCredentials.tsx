@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { login } from "../api.ts";
+import { useRegistrationOpen } from "../useRegistrationOpen.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
 import AuthShell from "./AuthShell.tsx";
@@ -14,6 +15,7 @@ function LoginCredentials() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
+    const registrationOpen = useRegistrationOpen();
     const { markAuthenticated } = useAuth();
     const navigate = useNavigate();
     const passwordReset = (useLocation().state as { passwordReset?: boolean } | null)?.passwordReset === true;
@@ -44,7 +46,7 @@ function LoginCredentials() {
                 <Link className="auth-forgot" to="/forgot-password">{t("Forgot password?")}</Link>
                 {errorMessage && <p className="ui-field-hint error" role="alert">{errorMessage}</p>}
                 <Button type="submit" variant="primary" block>{t("Log in")}</Button>
-                <p className="auth-switch">{t("No account yet?")}{" "}<Link to="/signup">{t("Sign up")}</Link></p>
+                {registrationOpen && <p className="auth-switch">{t("No account yet?")}{" "}<Link to="/signup">{t("Sign up")}</Link></p>}
             </form>
         </AuthShell>
     );

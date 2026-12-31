@@ -80,7 +80,7 @@ public sealed class HealthTools
         IUseCase<GetReadinessInput, GetReadinessOutput> readiness,
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         CancellationToken ct = default) =>
-        await readiness.Execute(new GetReadinessInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        await readiness.Execute(new GetReadinessInput(McpArguments.OptionalDate(date) ?? McpClock.Today), ct);
 
     [McpServerTool(Name = "get_weekly_summary", ReadOnly = true), McpMeta("ui", JsonValue = McpApps.WeekUi), McpMeta("ui/resourceUri", McpApps.Week), Description(
         "One week (Monday to Sunday) next to the week before: sessions, sets per muscle group, volume, cardio, sleep, records and the weekly goal.")]
@@ -92,7 +92,7 @@ public sealed class HealthTools
         [Description("Any day in the week, yyyy-MM-dd; this week when left out.")] string? week = null,
         CancellationToken ct = default)
     {
-        var day = McpArguments.OptionalDate(week) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var day = McpArguments.OptionalDate(week) ?? McpClock.Today;
         var monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
         var output = await summary.Execute(new GetPeriodSummaryInput(monday, monday.AddDays(6)), ct);
         var p = (await preferences.Execute(new GetUserPreferencesInput(), ct)).Preferences;

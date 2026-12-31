@@ -32,7 +32,7 @@ public class ConnectActivitySource(
 
         if (existing.HasValue)
         {
-            existing.Value.UpdateTokens(tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAt);
+            existing.Value.Reconnect(account.ExternalAccountId, account.Name, tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAt);
             await repo.Save(existing.Value);
         }
         else

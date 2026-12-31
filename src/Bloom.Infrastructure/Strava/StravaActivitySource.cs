@@ -21,6 +21,8 @@ public class StravaActivitySource(
     public const string SourceName = "strava";
     private const string BaseUrl = "https://www.strava.com/api/v3";
     private const int PageSize = 100;
+    /// <summary>A ride can be uploaded after a newer one: every sync asks for this many days before the newest activity it has seen.</summary>
+    public const int OverlapDays = 3;
 
     public string DisplayName => "Strava";
     public string Name => SourceName;
@@ -100,7 +102,7 @@ public class StravaActivitySource(
 
     public async IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, [EnumeratorCancellation] CancellationToken ct = default)
     {
-        var after = since is { } s ? new DateTimeOffset(DateTime.SpecifyKind(s, DateTimeKind.Utc)).ToUnixTimeSeconds() : (long?)null;
+        var after = since is { } s ? new DateTimeOffset(DateTime.SpecifyKind(s, DateTimeKind.Utc)).AddDays(-OverlapDays).ToUnixTimeSeconds() : (long?)null;
         for (var page = 1; ; page++)
         {
             ct.ThrowIfCancellationRequested();

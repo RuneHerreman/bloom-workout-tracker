@@ -23,9 +23,9 @@ public static class LoggedWorkoutDataFilters
             (cleanGear == null || log.LoggedExercises.Any(e => e.Gear.Contains(cleanGear)));
     }
 
-    /// <summary>All users' logs strictly before <paramref name="end"/> (used for cross-user aggregates).</summary>
-    public static Expression<Func<LoggedWorkoutData, bool>> LoggedBefore(DateTime end) =>
-        log => log.LoggedAt < end;
+    /// <summary>These users' logs strictly before <paramref name="end"/> (used for cross-user aggregates).</summary>
+    public static Expression<Func<LoggedWorkoutData, bool>> LoggedBefore(DateTime end, IReadOnlyCollection<Guid> userIds) =>
+        log => userIds.Contains(log.UserId) && log.LoggedAt < end;
 
     public static Expression<Func<LoggedWorkoutData, bool>> ById(LoggedWorkoutId inputId)
     {

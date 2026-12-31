@@ -31,6 +31,7 @@ public static class AuthModule
 
         services.AddSingleton<IPasswordResetSecrets, PasswordResetSecrets>();
         services.AddSingleton<IAttemptLimit, InMemoryAttemptLimit>();
+        services.AddSingleton<IRegistrationSettings, RegistrationSettings>();
         services.AddSingleton<PasswordResetInbox>();
         services.AddSingleton<IPasswordResetInbox>(sp => sp.GetRequiredService<PasswordResetInbox>());
         services.AddHostedService<PasswordResetProcessor>();
