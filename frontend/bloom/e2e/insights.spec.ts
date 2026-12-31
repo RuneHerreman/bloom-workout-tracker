@@ -41,11 +41,16 @@ test.describe("insights recovery", () => {
 test.describe("insights one day", () => {
     test("/insights/steps?range=1D steps between days", async ({ page }, info) => {
         test.skip(allOff(info.project.name), "recovery is hidden with the module off");
-        await checkPage(page, "/insights/steps?range=1D", info, async p => {
+        // Today by name: without a day the page opens on the last one with steps, and that is yesterday once a run
+        // seeded before midnight carries on after it.
+        const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const today = new Date();
+        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+        await checkPage(page, `/insights/steps?range=1D&day=${iso(today)}`, info, async p => {
             const previous = p.getByRole("button", { name: "Previous day" });
             await expect(p.getByRole("button", { name: "Next day" })).toBeDisabled();
             await previous.click();
-            await expect(p).toHaveURL(/range=1D&day=\d{4}-\d{2}-\d{2}/);
+            await expect(p).toHaveURL(new RegExp(`range=1D&day=${iso(yesterday)}`));
             await expect(p.getByRole("button", { name: "Next day" })).toBeEnabled();
         });
     });
