@@ -75,4 +75,25 @@ test.describe("connected apps with intervals.icu", () => {
             await expect(p.getByRole("button", { name: "Reconnect" })).toBeVisible();
         });
     });
+
+    // Safari and Firefox on a computer get the dropdown Bloom draws itself.
+    test("the longest choice stays clear of the dropdown's arrow", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with Cardio & routes off");
+        await page.addInitScript(() => localStorage.setItem("bloom.drawnSelect", "1"));
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/status"), route => route.fulfill({
+            json: { signInAvailable: true, apiKeyAvailable: false, connected: true, athleteName: "Alex", connectedAt: "2026-12-20T08:00:00Z", inboxMode: "Auto", inboxMinMinutes: 0, inboxCategories: [] },
+        }));
+        await page.goto("/profile/connections");
+        await page.getByRole("button", { name: "intervals.icu settings" }).click({ timeout: 15_000 });
+        const select = page.getByRole("combobox").filter({ hasText: "Log automatically" });
+        await expect(select).toBeVisible();
+        const { gap, arrow, cut } = await select.evaluate(box => {
+            const text = box.querySelector(".ui-select-value")!;
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            // The chevron is 1.25rem wide, 0.5rem from the edge.
+            return { gap: box.getBoundingClientRect().right - text.getBoundingClientRect().right, arrow: 1.75 * rem, cut: text.scrollWidth > text.clientWidth };
+        });
+        expect(gap).toBeGreaterThanOrEqual(arrow);
+        expect(cut).toBe(false);
+    });
 });

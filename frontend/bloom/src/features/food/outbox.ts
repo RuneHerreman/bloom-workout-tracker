@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { API_BASE_URL, fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import type { CopyFoodEntriesBody, FoodEntryData, LogFoodEntriesBody, LogFoodEntryBody, LogSavedMealBody } from "./types.ts";
 import { offlineStore } from "../../offline/offlineStore.ts";
+import { deviceOwner } from "../../offline/owner.ts";
 import { newId } from "../../utils/id.ts";
 import { isTransient, requestBackgroundSync } from "../logbook/outbox.ts";
 import { createOutbox, type OutboxEntry, type OutboxRequest, type SubmitResult } from "../logbook/outboxCore.ts";
@@ -38,6 +39,7 @@ export const foodOutbox = createOutbox<FoodEntryRequest>({
     },
     isTransient,
     canTry: () => navigator.onLine,
+    owner: deviceOwner,
 });
 
 /**

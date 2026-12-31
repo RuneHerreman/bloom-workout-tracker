@@ -38,7 +38,7 @@ public sealed class WriteTools
         [Description("The workout's id, from list_workouts or an earlier log_sets; today's workout when left out.")] Guid? workoutId = null,
         [Description("The name of the workout when one is started; 'Workout' when left out.")] string? name = null,
         CancellationToken ct = default) =>
-        add.Execute(new AddSetsToWorkoutInput(exercises, DateOnly.FromDateTime(DateTime.UtcNow), workoutId, name), ct);
+        add.Execute(new AddSetsToWorkoutInput(exercises, McpClock.Today, workoutId, name), ct);
 
     [McpServerTool(Name = "undo_last_set", Destructive = true), Description(
         "Take the set that was logged last off a workout (today's when no id is given), for when the wrong one was logged.")]
@@ -46,7 +46,7 @@ public sealed class WriteTools
         IUseCase<UndoLastSetInput, UndoLastSetOutput> undo,
         [Description("The workout's id; today's workout when left out.")] Guid? workoutId = null,
         CancellationToken ct = default) =>
-        undo.Execute(new UndoLastSetInput(DateOnly.FromDateTime(DateTime.UtcNow), workoutId), ct);
+        undo.Execute(new UndoLastSetInput(McpClock.Today, workoutId), ct);
 
     [McpServerTool(Name = "log_body_weight", Destructive = true, Idempotent = true), Description(
         "Log body weight in kg for a day. A day has one weigh-in, so logging it again replaces the weight.")]
@@ -57,7 +57,7 @@ public sealed class WriteTools
         decimal? bodyFatPct = null,
         CancellationToken ct = default) =>
         log.Execute(new LogBodyMeasurementInput(
-            McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), weightKg, bodyFatPct), ct);
+            McpArguments.OptionalDate(date) ?? McpClock.Today, weightKg, bodyFatPct), ct);
 
     [McpServerTool(Name = "add_workout_note", Destructive = false), Description(
         "Add a note to a logged workout. What was already written stays.")]

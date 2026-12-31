@@ -36,8 +36,13 @@ public sealed class AutoSyncHealthSources(
         int synced = 0, skipped = 0, failed = 0, subscribed = 0;
         foreach (var source in sources)
         {
-            foreach (var conn in await uow.Repo<IActivitySourceConnectionRepository>().BySource(source.Name, ct))
+            var repo = uow.Repo<IActivitySourceConnectionRepository>();
+            foreach (var connectionId in (await repo.BySource(source.Name, ct)).Select(c => c.Id).ToList())
             {
+                // Each connection starts clean: what failed to save for one must not be saved along with the next.
+                uow.Discard();
+                if (await repo.ById(connectionId) is not { HasValue: true } found) continue;
+                var conn = found.Value;
                 if (!await HealthAccess.HealthDataOn(uow, conn.UserId))
                 {
                     skipped++;
@@ -54,7 +59,7 @@ public sealed class AutoSyncHealthSources(
                 {
                     failed++;
                     logger.LogWarning(ex, "{Source} refused access | User: {UserId}", conn.Source, conn.UserId);
-                    await reconnectEmails.Send(conn, source.DisplayName, ct);
+                    await reconnectEmails.SendFresh(connectionId, source.DisplayName, ct);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

@@ -14,6 +14,8 @@ public class FoodDayConfiguration : IEntityTypeConfiguration<FoodDay>
 
         builder.HasKey(d => d.Id);
         builder.Property(d => d.Id).ValueGeneratedNever();
+        // Postgres' own row version: a save based on an older row fails instead of undoing what came in between (#364).
+        builder.Property<uint>("xmin").IsRowVersion();
 
         builder.Property(d => d.UserId).IsRequired();
         builder.Property(d => d.Date).IsRequired();

@@ -13,9 +13,14 @@ public static class UsersEndpoints
         RouteGroupBuilder userGroup = app.MapGroup("/users")
             .WithTags("Users");
 
+        userGroup.MapGet("/register", GetRegistrationOptionsController.Invoke)
+            .WithName(nameof(GetRegistrationOptionsController))
+            .WithDescription("Whether new accounts can be made on this Bloom.")
+            .AllowAnonymous();
+
         userGroup.MapPost("/register", RegisterUserController.Invoke)
             .WithName(nameof(RegisterUserController))
-            .WithDescription("Register a new user.")
+            .WithDescription("Register a new user. Refused (403) when whoever runs this Bloom closed sign-up.")
             .AllowAnonymous()
             .RequireRateLimiting(AuthRateLimit.PolicyName);
 

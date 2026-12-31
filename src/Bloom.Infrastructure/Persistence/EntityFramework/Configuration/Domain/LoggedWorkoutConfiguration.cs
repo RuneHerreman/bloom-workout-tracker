@@ -14,6 +14,8 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
 
         builder.HasKey(lw => lw.Id);
         builder.Property(lw => lw.Id).ValueGeneratedNever();
+        // Postgres' own row version: a save based on an older row fails instead of undoing what came in between (#364).
+        builder.Property<uint>("xmin").IsRowVersion();
 
         builder.Property(lw => lw.UserId).IsRequired();
         builder.Property(lw => lw.LoggedAt).IsRequired();

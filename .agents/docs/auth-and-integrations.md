@@ -2,7 +2,9 @@
 
 Read this when you touch auth, provider callbacks, emails or background jobs. Part of AGENTS.md, split out to keep it short.
 
-## Signing up **(tested: `NewAccountApiTests`, `RegisterUserTests`, `signup.spec.ts`)**
+## Signing up **(tested: `NewAccountApiTests`, `RegisterUserTests`, `RegistrationApiTests`, `signup.spec.ts`)**
+- Whoever runs Bloom closes sign-up with `App__RegistrationOpen=false` (open by default). `RegisterUser` refuses (403) before it looks
+  at the email; `GET /users/register` tells the login, sign-up and landing pages, which leave the link out.
 - An account is an email and a password (`POST /users/register`), nothing else. `/welcome` then asks what to track (it switches
   modules), how many days a week, and offers to connect an app; every question can be skipped.
 - Username, weight, height and date of birth can be missing, and training days can be 0 (no goal). Never assume them: work
@@ -22,6 +24,8 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
+- "Now" and "today" in a tool or resource come from `McpClock`, the clock of the person's `User.TimeZone`, never from
+  `DateTime.UtcNow` or `TimeProvider`: after midnight UTC is still on the day before (tested: `McpLocalDayTests`).
 - Reads: workouts, exercise history, records, exercise search (`WorkoutTools`), body log, health data, weekly summary
   (`HealthTools`), food (`FoodTools`).
 - Writes: `log_workout`, `log_sets` (onto a workout, today's by default), `undo_last_set`, `log_body_weight`, `add_workout_note`
@@ -125,7 +129,10 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   `reset-password <email>` (`AuthModule`).
 - Two limits: per client address (`AuthRateLimit`, every anonymous endpoint that takes a secret needs it) and wrong
   passwords or reset emails per account (`IAttemptLimit`). Both answer 429 with `Retry-After`.
-- The client's address comes from `TrustedProxies`: only private networks are believed, or anyone could make one up.
+- The client's address comes from `TrustedProxies` (tested: `TrustedProxiesTests`): only this machine, Docker's networks and what the
+  `TrustedProxies` setting names are believed, not the home network, or any device there could make one up.
+- Another site may only call the API with a session when it is in `AllowedOrigins`; localhost only in Development
+  (`CrossOrigin`, tested: `CrossOriginTests`).
 
 ## Webhooks (third-party callbacks) **(tested: `WebhookTests`)**
 - Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
@@ -142,7 +149,9 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Build messages with `EmailTemplate` (HTML + text, `{{placeholders}}`, values HTML-encoded in the HTML body).
 - Work on a schedule is an `IScheduledJob` (port, implemented in Application next to its use case) registered **scoped** in
   the composition root; `ScheduledJobHost` runs it in its own scope when `NextRunAfter` has passed. Due times are in
-  memory, so a job makes its own work idempotent. Jobs must also honour the feature toggle (off = no background work).
+  memory, so a job makes its own work idempotent. Every job has its own scope, so its own database context. A job that goes
+  over several people calls `IUnitOfWork.Discard()` and reloads per person, or one failed save fails everybody after it
+  (tested: `AutoSyncIsolationTests`). Jobs must also honour the feature toggle (off = no background work).
 - Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
 
 - Reconnect email (`ReconnectEmails`, tested: `ReconnectEmailsTests`): the two auto-sync jobs call it when a source refuses
@@ -163,6 +172,11 @@ Connections are `ActivitySourceConnection` (one per person per source, tokens en
 the external id `<source>:<activity id>`. Each external id is unique per user (index), and `ActivityImporter` runs
 one import per person and source at a time, so overlapping syncs never save an activity twice. `AutoSyncActivities` polls every connection every 15 minutes (6 hours while the
 source pushes webhooks: an app-wide subscription, `PushesActivities`, or the person's own, `SubscriptionId`), skipping people with Cardio & routes off.
+Every adapter asks for three days before the cursor (`OverlapDays`), for an activity uploaded after a newer one. So a deleted import is
+remembered as a dismissed inbox activity (`DeletedActivities`), or the next sync would bring it back.
+A webhook event is a hint, never proof: a delete counts only once the source no longer has the activity, a deauthorisation only once the
+token no longer works (tested: `HandleActivityEventTests`). Reconnecting with another account starts its sync over
+(`ActivitySourceConnection.Reconnect`).
 Health data follows the same rules: `AutoSyncHealthSources` (an `IScheduledJob`, every 15 minutes) catches up each connection
 that `HealthSync.Due` says is due (5 minutes, 6 hours while subscribed; a never-synced one only after its queued backfill had
 an hour) and subscribes connections made before webhooks were on. The app calls `POST /api/sources/sync`

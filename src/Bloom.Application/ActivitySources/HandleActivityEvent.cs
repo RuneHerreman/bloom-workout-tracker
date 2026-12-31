@@ -62,6 +62,14 @@ public class HandleActivityEvent(
             var existing = await logRepo.ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, input.ActivityId), ct);
             if (!existing.HasValue) return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
 
+            // An event isn't signed, and a deleted workout is gone: the source has to say so itself. No answer deletes nothing either.
+            var access = await importer.EnsureValidToken(source, conn, uow, ct);
+            if (await source.GetActivity(access, input.ActivityId, ct) is not null)
+            {
+                logger.LogWarning("Ignoring the deletion of {Source} activity {ActivityId}: the source still has it", input.Source, input.ActivityId);
+                return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
+            }
+
             await logRepo.Remove(existing.Value);
             await uow.Do(ct);
             logger.LogInformation("Deleted workout for removed {Source} activity {ActivityId}", input.Source, input.ActivityId);

@@ -7,11 +7,12 @@ using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Shared.Exceptions;
 using UnitTests.Application.Exercises;
 using UnitTests.Application.Mocks;
+using UnitTests.Application.Shared;
 using UnitTests.Application.Users;
 
 namespace UnitTests.Application.LoggedWorkouts;
 
-public sealed class FindAndCompareWorkoutsTests
+public sealed class FindAndCompareWorkoutsTests : ApplicationTestBase
 {
     private static readonly Guid User = Guid.NewGuid();
     private static readonly Guid Squat = Guid.NewGuid();
@@ -43,8 +44,8 @@ public sealed class FindAndCompareWorkoutsTests
             Sets = [new LoggedSetData { Type = ExerciseType.Cardio, Distance = new DistanceData { Value = km, Unit = DistanceUnit.Km } }],
         });
 
-    private static Task<FindWorkoutByDescriptionOutput> Find(FindWorkoutByDescriptionInput input, params LoggedWorkoutData[] logs) =>
-        new FindWorkoutByDescription(StubCurrentUser.With(User), new MockFindLoggedWorkoutsQuery(logs), new MockSearchExerciseCatalogQuery(Catalog)).Execute(input);
+    private Task<FindWorkoutByDescriptionOutput> Find(FindWorkoutByDescriptionInput input, params LoggedWorkoutData[] logs) =>
+        new FindWorkoutByDescription(UnitOfWork, StubCurrentUser.With(User), new MockFindLoggedWorkoutsQuery(logs), new MockSearchExerciseCatalogQuery(Catalog)).Execute(input);
 
     [Fact]
     public async Task The_first_workout_with_a_set_that_heavy_comes_first()

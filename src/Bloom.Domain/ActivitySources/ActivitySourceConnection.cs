@@ -139,6 +139,30 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         ExpiresAt = expiresAt;
     }
 
+    /// <summary>
+    /// The person connected again. With another account at the source everything read so far says nothing about it, so
+    /// syncing starts from the beginning; the rules they chose stay, those are about what they want.
+    /// </summary>
+    public void Reconnect(string externalAccountId, string accountName, string accessToken, string refreshToken, DateTime expiresAt)
+    {
+        var sameAccount = ExternalAccountId == externalAccountId;
+        AccountName = accountName;
+        UpdateTokens(accessToken, refreshToken, expiresAt);
+        if (sameAccount) return;
+
+        ExternalAccountId = externalAccountId;
+        // The old account's, also when the new one has none.
+        RefreshToken = refreshToken;
+        ConnectedAt = DateTime.UtcNow;
+        LastSyncedAt = null;
+        SyncedThrough = null;
+        HealthSyncedAt = null;
+        SleepStagesBackfilled = false;
+        ActiveMinutesBackfilled = false;
+        ReconnectEmailSentAt = null;
+        SubscriptionId = null;
+    }
+
     public void MarkHealthSynced(DateTime syncedAt)
     {
         HealthSyncedAt = syncedAt;

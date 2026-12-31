@@ -2,6 +2,7 @@ import type { SessionTimes } from "./sessionLength.ts";
 import { useSyncExternalStore } from "react";
 import { isUnreachable, type ApiError } from "../../assets/js/data/apiClient.ts";
 import { offlineStore } from "../../offline/offlineStore.ts";
+import { deviceOwner } from "../../offline/owner.ts";
 import { newId } from "../../utils/id.ts";
 import { buildCreateLogRequest, sendCreateLog } from "./api.ts";
 import type { LoggedExercise, LoggedWorkout, WorkoutKind } from "./api.ts";
@@ -25,6 +26,7 @@ export const logOutbox = createOutbox({
     send: entry => sendCreateLog(entry),
     isTransient,
     canTry: () => navigator.onLine,
+    owner: deviceOwner,
 });
 
 /** Asks the browser to replay the outbox even if Bloom is closed by then (Chrome and Edge; elsewhere it replays on the next visit). */

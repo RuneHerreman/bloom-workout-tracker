@@ -1,6 +1,8 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Shared;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
+using Bloom.Shared.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Infrastructure.Persistence.EntityFramework;
@@ -12,9 +14,22 @@ public sealed class EfCoreUnitOfWork(
 {
     private readonly Dictionary<string, object> _repositoriesWithRepoKey = [];
 
-    public Task Do(CancellationToken ct = default)
+    public async Task Do(CancellationToken ct = default)
     {
-        return dbContext.SaveChangesAsync(ct);
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException e)
+        {
+            throw new ConcurrentChangeException(e);
+        }
+    }
+
+    public void Discard()
+    {
+        dbContext.ChangeTracker.Clear();
+        dbContext.ClearQueuedDomainEvents();
     }
 
     public Task Save<TRepository>(IAggregateRoot aggregateRoot)

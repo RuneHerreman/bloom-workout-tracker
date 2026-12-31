@@ -56,7 +56,7 @@ public sealed class InsightTools
         [Description("day (a lift: session), week or month; chosen from the length of the range when left out.")] string? bucket = null,
         CancellationToken ct = default)
     {
-        var end = McpArguments.OptionalDate(to) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var end = McpArguments.OptionalDate(to) ?? McpClock.Today;
         var start = McpArguments.OptionalDate(from) ?? end.AddDays(-364);
         if (start > end) throw new McpException("'from' must be on or before 'to'.");
         var days = end.DayNumber - start.DayNumber + 1;
@@ -123,7 +123,7 @@ public sealed class InsightTools
         IUseCase<GetAssociationsInput, GetAssociationsOutput> associations,
         CancellationToken ct)
     {
-        var found = (await associations.Execute(new GetAssociationsInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct)).Associations
+        var found = (await associations.Execute(new GetAssociationsInput(McpClock.Today), ct)).Associations
             ?? throw new McpException("Insights are turned off in Bloom's settings.");
         return new McpInsights(found.State, found.Days, found.NeededDays,
             [.. found.Insights.Select(i => new McpInsight(i.Outcome, i.Predictor, i.Effect, i.Low, i.High, i.Unit, i.Better, i.Step, i.StepUnit, i.Days, i.Weeks, i.Steady, i.Useful))]);
@@ -151,7 +151,7 @@ public sealed class InsightTools
         InsightDismissal? dismissal = null;
         if (dismiss)
         {
-            var shown = (await associations.Execute(new GetAssociationsInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct)).Associations?.Insights
+            var shown = (await associations.Execute(new GetAssociationsInput(McpClock.Today), ct)).Associations?.Insights
                 .FirstOrDefault(i => i.Outcome == outcome && i.Predictor == predictor)
                 ?? throw new McpException("That insight isn't shown right now, so there is nothing to dismiss. See list_insights.");
             dismissal = new InsightDismissal(shown.Low, shown.High, shown.Step);

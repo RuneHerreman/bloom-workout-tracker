@@ -17,8 +17,6 @@ public sealed class MealTools
     private const string Unclear = " When a name is unclear nothing changes and the candidates come back: ask which and use its id.";
     private const string Which = "The saved meal or recipe: its id (savedMealId or foodId from search_my_foods) or its name.";
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-
     [McpServerTool(Name = "save_recipe"), Description(
         "Save a recipe from the user's foods ('overnight oats: 80 g oats, 250 ml milk, a scoop of whey, makes 4'): each ingredient a foodId or name, " +
         "with grams or a portion of the food (servingName such as 'scoop'); grams default to what the user had last time. Convert ml to grams. " +
@@ -33,7 +31,7 @@ public sealed class MealTools
         string[]? steps = null,
         [Description("An existing recipe to change instead of saving a new one.")] Guid? recipeId = null,
         CancellationToken ct = default) =>
-        save.Execute(new SaveRecipeInput(name, ingredients, Today, servings, cookedGrams, description, steps, recipeId), ct);
+        save.Execute(new SaveRecipeInput(name, ingredients, McpClock.Today, servings, cookedGrams, description, steps, recipeId), ct);
 
     [McpServerTool(Name = "save_meal"), Description(
         "Save a meal (foods eaten together, logged in one go) from the user's foods: each a foodId or name with grams or a portion; " +
@@ -45,7 +43,7 @@ public sealed class MealTools
         string? description = null,
         [Description("An existing saved meal to change instead of saving a new one.")] Guid? mealId = null,
         CancellationToken ct = default) =>
-        save.Execute(new SaveMealInput(name, items, Today, description, mealId), ct);
+        save.Execute(new SaveMealInput(name, items, McpClock.Today, description, mealId), ct);
 
     [McpServerTool(Name = "scale_meal"), Description(
         "Make more or less of a saved meal or recipe and save it: a factor multiplies every amount; for a recipe, servings ('for 2 instead of 4') " +
@@ -93,7 +91,7 @@ public sealed class MealTools
         CancellationToken ct = default)
     {
         var (id, name) = meal is null ? (null, null) : IdOrName(meal);
-        return fit.Execute(new FitMealInput(McpArguments.OptionalDate(date) ?? Today, foods, id, name, kcal, proteinG, carbsG, fatG), ct);
+        return fit.Execute(new FitMealInput(McpArguments.OptionalDate(date) ?? McpClock.Today, foods, id, name, kcal, proteinG, carbsG, fatG), ct);
     }
 
     [McpServerTool(Name = "log_meal"), Description(

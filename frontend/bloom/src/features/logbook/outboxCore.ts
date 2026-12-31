@@ -32,6 +32,8 @@ interface OutboxMeta {
     attempts: number;
     /** Which outbox it belongs to (all share one store); missing on entries saved before there was more than one. */
     kind?: string;
+    /** The account that saved it (offline/owner.ts); missing on entries saved before owners existed. */
+    owner?: string;
 }
 
 export type SubmitResult<R extends OutboxRequest = CreateLogRequest> =
@@ -51,6 +53,8 @@ export interface OutboxDeps<R extends OutboxRequest = CreateLogRequest> {
     kind?: string;
     /** Shown when the server refuses an entry without saying why. */
     refusedMessage?: string;
+    /** Who is signed in: only their entries are shown and sent. Without it every entry counts as theirs. */
+    owner?: { current(): string | null; owns(owner: string | undefined): boolean };
 }
 
 export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: OutboxDeps<R>) {
@@ -71,6 +75,17 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
     // Server ids of what was synced during this visit, so `submit` can answer after the entry is gone.
     const syncedIds = new Map<string, string>();
 
+    // Someone else's entries stay on the device until they sign in again. One array while nothing changed.
+    const isTheirs = (e: Entry) => !deps.owner || deps.owner.owns(e.owner);
+    let shown: { of: Entry[]; owner: string | null; list: Entry[] } | null = null;
+    const visible = (): Entry[] => {
+        const owner = deps.owner?.current() ?? null;
+        if (shown?.of !== entries || shown.owner !== owner) shown = { of: entries, owner, list: entries.filter(isTheirs) };
+        return shown.list;
+    };
+    const newEntry = (request: R & { clientId: string }) =>
+        ({ ...request, createdAt: now(), status: "pending", attempts: 0, kind, owner: deps.owner?.current() ?? undefined }) as Entry;
+
     const emit = () => listeners.forEach(l => l());
     const set = (next: Entry[]) => { entries = next; emit(); };
     const ensureLoaded = () => loaded ??= store.all<Entry>("outbox")
@@ -82,7 +97,9 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
 
     async function run(): Promise<void> {
         await ensureLoaded();
-        for (const entry of entries.filter(e => e.status === "pending")) {
+        for (const entry of visible().filter(e => e.status === "pending")) {
+            // Someone else may have signed in (in another tab) since the last one was sent.
+            if (!isTheirs(entry)) return;
             let serverId: string;
             try {
                 serverId = await send(entry);
@@ -117,7 +134,7 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
 
     return {
         /** The current entries; a new array whenever something changed (for useSyncExternalStore). */
-        snapshot: (): readonly Entry[] => entries,
+        snapshot: (): readonly Entry[] => visible(),
         subscribe(listener: () => void): () => void {
             listeners.add(listener);
             void ensureLoaded();
@@ -139,7 +156,7 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
          */
         async submit(request: R & { clientId: string }): Promise<SubmitResult<R>> {
             await ensureLoaded();
-            const entry = { ...request, createdAt: now(), status: "pending", attempts: 0, kind } as Entry;
+            const entry = newEntry(request);
             await store.put("outbox", entry.clientId, entry);
             set([...entries, entry]);
 
@@ -161,7 +178,7 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
          */
         async enqueue(request: R & { clientId: string }): Promise<Entry> {
             await ensureLoaded();
-            const entry = { ...request, createdAt: now(), status: "pending", attempts: 0, kind } as Entry;
+            const entry = newEntry(request);
             await store.put("outbox", entry.clientId, entry);
             set([...entries, entry]);
             if (deps.canTry?.() !== false) void flush().catch(() => {});

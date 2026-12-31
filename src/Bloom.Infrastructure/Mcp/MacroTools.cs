@@ -13,7 +13,7 @@ public sealed class MacroTools
 {
     private const string TodayArgument = "yyyy-MM-dd, the user's local date; today when left out.";
 
-    private static DateOnly Today(string? today) => McpArguments.OptionalDate(today) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today(string? today) => McpArguments.OptionalDate(today) ?? McpClock.Today;
 
     /// <summary>The check-in waiting and why it proposes what it does.</summary>
     /// <param name="Enabled">False when Nutrition or Weekly check-in is off.</param>

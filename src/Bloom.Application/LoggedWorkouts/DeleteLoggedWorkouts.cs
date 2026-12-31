@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Shared;
@@ -30,6 +31,7 @@ public class DeleteLoggedWorkouts(
         var repo = uow.Repo<ILoggedWorkoutRepository>();
         var ids = input.LoggedWorkoutIds.Distinct().Select(id => EntityId.New<LoggedWorkoutId>(id)).ToList();
         var logs = await repo.ByIds(currentUser.UserId, ids, ct);
+        await DeletedActivities.Remember(uow, logs, ct);
         foreach (var log in logs) await repo.Remove(log);
         await uow.Do(ct);
 

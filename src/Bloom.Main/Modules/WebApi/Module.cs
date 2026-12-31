@@ -10,6 +10,7 @@ using Bloom.Infrastructure.WebApi;
 using Bloom.Main.Modules.Persistence.EntityFramework;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -41,7 +42,8 @@ public static class Module
         if (!string.IsNullOrWhiteSpace(keysPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
-        services.Configure<ForwardedHeadersOptions>(TrustedProxies.Configure);
+        var trustedProxies = configuration.GetSection(TrustedProxies.SettingName).Get<string[]>() ?? [];
+        services.Configure<ForwardedHeadersOptions>(options => TrustedProxies.Configure(options, trustedProxies));
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");
@@ -78,19 +80,9 @@ public static class Module
                 };
             });
 
-        services.AddCors(options =>
-        {
-            options.AddPolicy("AllowLocalhost", policy =>
-            {
-                policy
-                    .SetIsOriginAllowed(origin => new Uri(origin).IsLoopback)
-                    .AllowAnyMethod()
-                    .AllowAnyHeader()
-                    .AllowCredentials()
-                    // Every authenticated GET is preflighted across origins (the dev setup): ask once per 10 minutes, not per request.
-                    .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
-            });
-        });
+        services.AddCors();
+        services.AddOptions<CorsOptions>().Configure<IHostEnvironment>((options, environment) =>
+            CrossOrigin.Configure(options, configuration.GetSection(CrossOrigin.SettingName).Get<string[]>() ?? [], environment.IsDevelopment()));
 
         services.AddRateLimiter(options =>
         {
@@ -183,7 +175,7 @@ public static class Module
         });
 
         app.UseExceptionHandler();
-        app.UseCors("AllowLocalhost");
+        app.UseCors();
         app.UseHttpsRedirection();
         app.UseWebhookRequestLogging();
         app.UseAuthentication();

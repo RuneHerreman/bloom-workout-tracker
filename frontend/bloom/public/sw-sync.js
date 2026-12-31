@@ -8,6 +8,9 @@
  * next visit), see src/features/logbook/outbox.ts. Both paths are safe to run together: every entry carries the
  * client id the server uses to recognise a retry.
  *
+ * Entries belong to an account (offline/owner.ts): only those of whoever is signed in now are sent. One without an
+ * owner (saved before owners existed) is left to the app, which knows whose it is.
+ *
  * Plain JavaScript on purpose (a classic worker script, not bundled). DB and store names match offlineStore.ts.
  */
 const BLOOM_DB = "bloom-offline";
@@ -43,7 +46,15 @@ async function bloomReplayOutbox() {
     const entries = (await bloomReq(store("readonly").getAll())).filter(e => e.status === "pending")
         .sort((a, b) => a.createdAt - b.createdAt);
 
-    for (const entry of entries) {
+    if (entries.length === 0) return;
+
+    // Not signed in, or no answer: the browser schedules another try.
+    const base = entries[0].url.slice(0, -entries[0].path.length);
+    const me = await fetch(base + "users/me", { credentials: "include" });
+    if (!me.ok) throw new Error("Bloom does not say who is signed in: " + me.status);
+    const account = (await me.json()).id;
+
+    for (const entry of entries.filter(e => e.owner === account)) {
         // A thrown fetch (still offline) rejects the whole sync, so the browser schedules another try.
         const response = await fetch(entry.url, {
             method: "POST",

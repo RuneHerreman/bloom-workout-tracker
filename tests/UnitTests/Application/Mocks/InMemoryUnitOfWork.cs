@@ -27,6 +27,9 @@ public sealed class InMemoryUnitOfWork(IDomainEventPublisher domainEventPublishe
             await domainEventPublisher.Publish(domainEvent);
     }
 
+    /// <summary>These repositories hold the objects themselves, so there is nothing to let go of.</summary>
+    public void Discard() { }
+
     public TRepository Repo<TRepository>()
         where TRepository : IRepository
     {

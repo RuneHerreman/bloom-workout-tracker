@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { register } from "../api.ts";
+import { useRegistrationOpen } from "../useRegistrationOpen.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
 import AuthShell from "./AuthShell.tsx";
@@ -19,6 +20,7 @@ function SignupCredentials() {
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
     const [busy, setBusy] = useState(false);
+    const open = useRegistrationOpen();
     const { markAuthenticated } = useAuth();
     const navigate = useNavigate();
 
@@ -38,9 +40,18 @@ function SignupCredentials() {
             navigate("/welcome", { replace: true });
         } catch (err) {
             const { status, error } = err as ApiError;
-            setErrors(status === 409 ? { email: t("This email already has an account") } : { form: error || t("Registration failed") });
+            setErrors(status === 409 ? { email: t("This email already has an account") } : { form: status === 403 ? t("Sign-up is closed") : error || t("Registration failed") });
             setBusy(false);
         }
+    }
+
+    if (!open) {
+        return (
+            <AuthShell title={t("Sign-up is closed")}>
+                <p>{t("Ask whoever runs this Bloom for an account.")}</p>
+                <p className="auth-switch">{t("Already have an account?")}{" "}<Link to="/login">{t("Log in")}</Link></p>
+            </AuthShell>
+        );
     }
 
     return (

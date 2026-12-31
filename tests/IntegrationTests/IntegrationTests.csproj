@@ -29,6 +29,9 @@
         <Compile Include="..\Fixtures\FitFile.cs" Link="Fixtures\FitFile.cs" />
         <Content Include="..\Fixtures\*.gpx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\OpenFoodFacts\*" CopyToOutputDirectory="PreserveNewest" />
+        <!-- The shipped deployment files, run by TailscaleSetupTests. -->
+        <None Include="..\..\config\with-tailscale\nginx.conf" Link="with-tailscale\nginx.conf" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\config\with-tailscale\docker-compose.yml" Link="with-tailscale\docker-compose.yml" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\Fixtures\fdc-sample.json" Link="Fixtures\fdc-sample.json" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\Fixtures\bls-sample.xlsx" Link="Fixtures\bls-sample.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\Fixtures\ciqual-sample\*.xml" Link="Fixtures\ciqual-sample\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

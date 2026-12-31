@@ -80,7 +80,8 @@ public interface IActivitySource
     /// goes wrong throws.</summary>
     Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);
 
-    /// <summary>Activities that started after <paramref name="since"/> (all of them when null), a page at a time.</summary>
+    /// <summary>Activities that started after <paramref name="since"/> (all of them when null), a page at a time. The adapter also gives those of
+    /// a few days before it, for one uploaded late; the importer skips what it knows.</summary>
     IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, CancellationToken ct = default);
     /// <summary>One activity, or null when the source no longer has it (deleted, or not visible to this token).</summary>
     Task<SourceActivity?> GetActivity(string accessToken, string activityId, CancellationToken ct = default);

@@ -27,7 +27,7 @@ public sealed record FindWorkoutByDescriptionOutput(
     IReadOnlyList<FoundWorkout> Matches, IReadOnlyList<FoundWorkout> Nearest, IReadOnlyList<string> Candidates, string Message);
 
 /// <summary>Finds a workout from a loose description: words, an exercise, a weight or a distance, in a stretch of dates.</summary>
-public class FindWorkoutByDescription(ICurrentUser currentUser, IFindLoggedWorkoutsQuery logsQuery, ISearchExerciseCatalogQuery exerciseQuery)
+public class FindWorkoutByDescription(IUnitOfWork uow, ICurrentUser currentUser, IFindLoggedWorkoutsQuery logsQuery, ISearchExerciseCatalogQuery exerciseQuery)
     : IUseCase<FindWorkoutByDescriptionInput, FindWorkoutByDescriptionOutput>
 {
     private const decimal MilesToKm = 1.609344m;
@@ -43,10 +43,8 @@ public class FindWorkoutByDescription(ICurrentUser currentUser, IFindLoggedWorko
 
         var userId = currentUser.UserId.Value;
         var catalog = await exerciseQuery.Fetch(e => e.OwnerUserId == null || e.OwnerUserId == userId, ct);
-        var logs = await logsQuery.Fetch(input.Kinds, LoggedWorkoutDataFilters.ByProperty(
-            userId,
-            from: input.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            to: input.To?.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc)), ct);
+        var (from, to) = await LocalPeriod.InUtc(uow, currentUser.UserId, input.From, input.To);
+        var logs = await logsQuery.Fetch(input.Kinds, LoggedWorkoutDataFilters.ByProperty(userId, from: from, to: to), ct);
 
         LoggedExerciseMatch? wanted = null;
         if (!string.IsNullOrWhiteSpace(input.Exercise))

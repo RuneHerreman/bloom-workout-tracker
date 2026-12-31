@@ -44,6 +44,20 @@ public class ReconnectEmails(
         $"<p>{greeting}</p><p>{problem}</p><p><a href=\"{{{{link}}}}\">{action}</a></p><p>{why}</p>",
         $"{greeting}\n\n{problem}\n\n{action}: {{{{link}}}}\n\n{why}\n");
 
+    /// <summary>For the sync jobs: reads the connection again, without what the failed sync left behind, and never stops the job.</summary>
+    public async Task SendFresh(ActivitySourceConnectionId id, string sourceName, CancellationToken ct)
+    {
+        try
+        {
+            uow.Discard();
+            if (await uow.Repo<IActivitySourceConnectionRepository>().ById(id) is { HasValue: true } conn) await Send(conn.Value, sourceName, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Reconnect email for connection {ConnectionId} failed", id.Value);
+        }
+    }
+
     public async Task Send(ActivitySourceConnection conn, string sourceName, CancellationToken ct)
     {
         if (conn.ReconnectEmailSentAt is not null) return;

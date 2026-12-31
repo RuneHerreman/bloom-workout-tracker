@@ -11,9 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description Whether new accounts can be made on this Bloom. */
+        get: operations["GetRegistrationOptionsController"];
         put?: never;
-        /** @description Register a new user. */
+        /** @description Register a new user. Refused (403) when whoever runs this Bloom closed sign-up. */
         post: operations["RegisterUserController"];
         delete?: never;
         options?: never;
@@ -3979,6 +3980,9 @@ export interface components {
         GetRecentFoodsOutput: {
             foods: components["schemas"]["RecentFoodData"][];
         };
+        GetRegistrationOptionsOutput: {
+            open: boolean;
+        };
         GetRouteBestEffortsOutput: {
             /** Format: uuid */
             workoutId: string;
@@ -6649,6 +6653,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    GetRegistrationOptionsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRegistrationOptionsOutput"];
+                };
+            };
+        };
+    };
     RegisterUserController: {
         parameters: {
             query?: never;
@@ -8146,9 +8170,9 @@ export interface operations {
     };
     StravaCallbackController: {
         parameters: {
-            query: {
-                Code: string;
-                State: string;
+            query?: {
+                Code?: string;
+                State?: string;
                 Error?: string;
                 Scope?: string;
             };

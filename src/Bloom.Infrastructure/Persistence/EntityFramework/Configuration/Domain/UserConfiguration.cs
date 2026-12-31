@@ -13,6 +13,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasKey(u => u.Id);
         builder.Property(u => u.Id).ValueGeneratedNever();
+        // Postgres' own row version: a save based on an older row fails instead of undoing what came in between (#364).
+        builder.Property<uint>("xmin").IsRowVersion();
 
         builder.Property(u => u.Username).IsRequired(false);
         builder.Property(u => u.Email).IsRequired();

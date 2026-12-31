@@ -23,7 +23,7 @@ internal static class McpArguments
     /// <summary>A period ending today and <paramref name="defaultDays"/> long unless the caller says otherwise.</summary>
     public static (DateOnly From, DateOnly To) Range(string? from, string? to, int defaultDays, int maxDays)
     {
-        var end = OptionalDate(to) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var end = OptionalDate(to) ?? McpClock.Today;
         var start = OptionalDate(from) ?? end.AddDays(1 - defaultDays);
         if (start > end) throw new McpException("'from' must be on or before 'to'.");
         if (end.DayNumber - start.DayNumber >= maxDays) throw new McpException($"Ask for at most {maxDays} days at a time.");

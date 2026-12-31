@@ -25,6 +25,7 @@ function StravaCard({ initial }: { /** Its status, where the page already knows 
         const result = params.get("strava");
         if (result) {
             if (result === "missing-scope") setError(t("Strava wasn't connected — tick \"View data about your activities\" when approving"));
+            if (result === "denied") setError(t("Strava wasn't connected: the request was cancelled."));
             params.delete("strava");
             const rest = params.toString();
             window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : ""));

@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using Bloom.Application.Contracts;
+using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Leaderboard;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts.Enums;
@@ -44,6 +46,35 @@ public sealed class GetMonthlyLeaderboardTests
 
     private GetMonthlyLeaderboard BuildUseCase(Guid currentUser, IEnumerable<LoggedWorkoutData> logs, params UserData[] users) =>
         new(StubCurrentUser.With(currentUser), new MockFindUsersQuery(users), new MockFindLoggedWorkoutsQuery(logs));
+
+    private sealed class CountingQuery(IEnumerable<LoggedWorkoutData> logs) : IFindLoggedWorkoutsQuery
+    {
+        public List<LoggedWorkoutData> Loaded { get; } = [];
+
+        public async Task<IReadOnlyList<LoggedWorkoutData>> Fetch(WorkoutKinds kinds, Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default)
+        {
+            var found = await new MockFindLoggedWorkoutsQuery(logs).Fetch(kinds, filter, ct);
+            Loaded.AddRange(found);
+            return found;
+        }
+
+        public Task<IReadOnlyList<LoggedWorkoutData>> FetchWithTracks(WorkoutKinds kinds, Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<WorkoutWhenData>> FetchWhen(Guid userId, WorkoutKinds kinds, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task Execute_ShouldLoadOnlyTheLogsOfUsersItShows()
+    {
+        var query = new CountingQuery([Log(_alice, March, _bench, Set(5, 100m)), Log(_bob, March, _bench, Set(5, 100m)), Log(Guid.NewGuid(), February, _bench, Set(5, 100m))]);
+
+        var output = await new GetMonthlyLeaderboard(StubCurrentUser.With(_alice), new MockFindUsersQuery([User(_alice, "alice"), User(_bob, "bob", showOnLeaderboard: false)]), query)
+            .Execute(new GetMonthlyLeaderboardInput(2026, 3));
+
+        Assert.Equal("alice", Assert.Single(output.Entries).Username);
+        Assert.Equal(_alice, Assert.Single(query.Loaded).UserId);
+    }
 
     [Fact]
     public async Task Execute_ShouldSumWorkingSetVolumeAndExcludeWarmUps()

@@ -149,6 +149,11 @@ public class PasswordResetApiTests(PostgresFixture db)
         Assert.NotNull(limited.Headers.RetryAfter);
         Assert.Contains("Try again", await limited.Content.ReadAsStringAsync());
 
+        // Nor does a device on the home network get past it, whose address nginx adds the same way.
+        for (var i = 0; i < 10; i++)
+            await Try($"198.51.100.{i}, 192.168.1.50", $"someone{i}@example.com", "wrong");
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Try("198.51.100.99, 192.168.1.50", "someone@example.com", "wrong")).StatusCode);
+
         var other = await Try("203.0.113.8", BloomApiFactory.SeedEmail, BloomApiFactory.SeedPassword);
         Assert.Equal(HttpStatusCode.NoContent, other.StatusCode);
     }

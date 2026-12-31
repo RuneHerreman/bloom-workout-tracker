@@ -34,20 +34,25 @@ public sealed class AutoSyncActivities(
     {
         var bySource = sources.ToDictionary(s => s.Name);
         var imported = 0;
-        foreach (var conn in await uow.Repo<IActivitySourceConnectionRepository>().All(ct))
+        var repo = uow.Repo<IActivitySourceConnectionRepository>();
+        foreach (var id in (await repo.All(ct)).Select(c => c.Id).ToList())
         {
+            // Each connection starts clean: what failed to save for one must not be saved along with the next.
+            uow.Discard();
+            if (await repo.ById(id) is not { HasValue: true } found) continue;
+            var conn = found.Value;
             if (!bySource.TryGetValue(conn.Source, out var source)) continue;
             if (!SyncActivities.Due(source, conn, DateTime.UtcNow)) continue;
-            if (!await ActivitySourceLookup.Enabled(source, uow, conn.UserId)) continue;
 
             try
             {
+                if (!await ActivitySourceLookup.Enabled(source, uow, conn.UserId)) continue;
                 imported += await importer.CatchUp(source, conn, uow, ct);
             }
             catch (ActivitySourceAccessRevokedException ex)
             {
                 logger.LogWarning(ex, "{Source} refused access for user {UserId}", conn.Source, conn.UserId);
-                await reconnectEmails.Send(conn, source.DisplayName, ct);
+                await reconnectEmails.SendFresh(id, source.DisplayName, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

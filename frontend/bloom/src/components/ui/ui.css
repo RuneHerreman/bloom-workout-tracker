@@ -570,7 +570,8 @@ button.ui-chip.selected, .ui-chip.selected { background: var(--on-bg); color: va
 .ui-input-wrap:has(.ui-input.sm) .ui-input-icon { left: 0.6rem; }
 
 /* The chevron comes from screen.css (`select:not([multiple])`); quiet selects sit in a sentence or toolbar. */
-.ui-select { padding-right: 2.25rem; text-overflow: ellipsis; }
+/* .sm too: its own padding would put the text under the chevron. */
+.ui-select, .ui-select.sm { padding-right: 2.25rem; text-overflow: ellipsis; }
 .ui-select.quiet { width: auto; height: 2rem; border-color: transparent; background-color: transparent; font-weight: 500; }
 .ui-select.quiet:hover { background-color: var(--surface-less-light); }
 

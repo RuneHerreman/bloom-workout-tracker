@@ -22,7 +22,7 @@ public sealed class CoachTools
 {
     [McpServerTool(Name = "get_goals", ReadOnly = true), Description("The user's goals with their progress, worked out from what is logged.")]
     public static Task<GetGoalsOutput> Goals(IUseCase<GetGoalsInput, GetGoalsOutput> goals, CancellationToken ct) =>
-        goals.Execute(new GetGoalsInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        goals.Execute(new GetGoalsInput(McpClock.Today), ct);
 
     [McpServerTool(Name = "get_training_load", ReadOnly = true), Description(
         "Training load: fitness, fatigue and form per day (TRIMP based). The last 90 days unless a range is given.")]
@@ -41,12 +41,12 @@ public sealed class CoachTools
         IUseCase<GetYearInReviewInput, GetYearInReviewOutput> review,
         [Description("The year, such as 2026; this year when left out.")] int? year = null,
         CancellationToken ct = default) =>
-        review.Execute(new GetYearInReviewInput(year ?? DateTime.UtcNow.Year), ct);
+        review.Execute(new GetYearInReviewInput(year ?? McpClock.Today.Year), ct);
 
     [McpServerTool(Name = "get_insights", ReadOnly = true), Description(
         "The insight engine's overview: what goes together with the user's performance, with training, body and cardio at a glance.")]
     public static Task<GetInsightsOverviewOutput> Insights(IUseCase<GetInsightsOverviewInput, GetInsightsOverviewOutput> overview, CancellationToken ct) =>
-        overview.Execute(new GetInsightsOverviewInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        overview.Execute(new GetInsightsOverviewInput(McpClock.Today), ct);
 
     [McpServerTool(Name = "predict_lift", ReadOnly = true), Description(
         "Where a lift is heading: the estimated one rep max trend projected forward. When the name is unclear the candidates come back.")]
@@ -63,12 +63,12 @@ public sealed class CoachTools
             throw new McpException(found.Count == 0
                 ? $"No exercise is called '{exercise}'. Try search_exercises."
                 : $"'{exercise}' could be: {string.Join(", ", found.Select(e => e.Name).Take(10))}. Ask again with the full name.");
-        return await predict.Execute(new GetLiftPredictionInput(pick.Id, DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        return await predict.Execute(new GetLiftPredictionInput(pick.Id, McpClock.Today), ct);
     }
 
     [McpServerTool(Name = "predict_races", ReadOnly = true), Description("Predicted race times from the user's running, with how sure each is.")]
     public static Task<GetRacePredictionsOutput> Races(IUseCase<GetRacePredictionsInput, GetRacePredictionsOutput> predict, CancellationToken ct) =>
-        predict.Execute(new GetRacePredictionsInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        predict.Execute(new GetRacePredictionsInput(McpClock.Today), ct);
 
     [McpServerTool(Name = "list_templates", ReadOnly = true), Description("The user's workout templates with their exercises.")]
     public static Task<FindUserWorkoutTemplatesOutput> Templates(
@@ -92,5 +92,5 @@ public sealed class CoachTools
         "whose muscles are rested by then (low readiness moves the first one a day when the week allows). Says plainly when the goal " +
         "can't be reached. Without a weekly goal (or with Goals off) only the next session.")]
     public static Task<PlanWeekOutput> Plan(IUseCase<PlanWeekInput, PlanWeekOutput> plan, CancellationToken ct) =>
-        plan.Execute(new PlanWeekInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+        plan.Execute(new PlanWeekInput(McpClock.Today), ct);
 }
