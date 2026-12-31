@@ -15,8 +15,7 @@ import SubjectSettings from "../settings/SubjectSettings.tsx";
 import { SUBJECTS } from "../settings/subjects.ts";
 import HealthImportCard from "../health/HealthImportCard.tsx";
 import ZonesSection from "../zones/ZonesSection.tsx";
-import SickDaysSection from "../sick-days/SickDaysSection.tsx";
-import InjuriesSection from "../injuries/InjuriesSection.tsx";
+import BreaksSection from "../sick-days/BreaksSection.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import ProfileSkeleton from "./ProfileSkeleton.tsx";
 import ProfileRail from "./ProfileRail.tsx";
@@ -243,8 +242,7 @@ function ProfilePage() {
                             setSex={setSex} setActiveDays={setActiveDays}
                             handleLogged={handleLogged}
                         />
-                        <SickDaysSection />
-                        <InjuriesSection />
+                        <BreaksSection />
                         {cardio && <ZonesSection />}
                     </>}
 

@@ -9,5 +9,5 @@ export function useInjurySpans(exerciseId: string | null | undefined, from: stri
     const today = localToday();
     if (!exerciseId || !from || !to) return NO_SPANS;
     return daySpans(injuries.filter(i => i.avoid.includes(exerciseId)), from, to < today ? to : today,
-        { kind: "injured", name: t("Injured"), href: "/profile/body#injuries", say: days => t("Injured: {days}.", { days }) });
+        { kind: "injured", name: t("Injured"), href: "/profile/body#sick-days", say: days => t("Injured: {days}.", { days }) });
 }

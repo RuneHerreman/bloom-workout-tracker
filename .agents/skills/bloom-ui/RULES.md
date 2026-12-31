@@ -55,7 +55,7 @@ Every word has to earn its place. Before adding one, ask what breaks without it.
 |---|---|
 | Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
 | Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`; `FieldGrid` for rows of fields |
-| A date, a time of day, a length | `DatePicker`, `TimePicker`, `LengthPicker`; never a bare number box |
+| A date, a time of day, a length | `DatePicker`, `TimePicker`, `LengthPicker`; never a bare number box. A date in a `SettingRow`: `DateButton` |
 | A choice | list: `Select`; 2–5 side by side: `Segmented` (`tabs` when each shows another view, never a tray of your own); a few with longer words: `ChoiceList`; filters: `Chip`; one tap adds: `AddChip` |
 | A setting | `SettingRow` with `Switch`, `Select` or `Button`; one that depends on another uses `needs` in the registry; several of a list: a row with a `FilterMenu setting` ("5 of 7"), never chips. Its page and heading: `settings/subjects.ts`, one card per page |
 | Any popup, its foot | `Sheet`, `SheetActions` |

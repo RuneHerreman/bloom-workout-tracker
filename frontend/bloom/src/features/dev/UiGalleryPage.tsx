@@ -35,6 +35,7 @@ import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import AddChip from "../../components/ui/AddChip.tsx";
+import DateButton from "../../components/ui/DateButton.tsx";
 import DatePicker from "../../components/ui/DatePicker.tsx";
 import ReorderList from "../../components/ui/ReorderList.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
@@ -333,6 +334,7 @@ function FormsDemo() {
 
             <Demo name="SettingRow / Switch" note="label left, control right, space between rows (no lines); a one-line hint at most, (i) for more">
                 <Card>
+                    <SettingRow label="Until (DateButton: a date in a row)" control={id => <DateButton label="Until" labelledBy={id} value={galleryDate} empty="Still going" onChange={setGalleryDate} />} />
                     <SettingRow label="Cardio & routes" hint="Route maps and the Cardio tab" checked={on} onChange={setOn} />
                     <SettingRow label="Leaderboard" checked={off} onChange={setOff} />
                     <SettingRow label="Weight unit" info="Changes how weights show everywhere. Stored values stay in kg."

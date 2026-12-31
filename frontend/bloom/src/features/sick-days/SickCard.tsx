@@ -39,7 +39,7 @@ function SickCard() {
 
     if (!on) return null;
     const close = () => { setOpen(false); if (asked) navigate(location.pathname, { replace: true, state: null }); };
-    const sheet = (open || asked) && <SickSheet anchor={button} period={period} better={!!period} going title={t("I'm sick")} onClose={close} />;
+    const sheet = (open || asked) && <SickSheet anchor={button} period={period} better={!!period} title={t("I'm sick")} onClose={close} />;
     if (!period) return sheet || null;
 
     async function skip({ id, dates }: { id: string; dates: string[] }) {
