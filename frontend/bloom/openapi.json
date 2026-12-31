@@ -9319,6 +9319,15 @@
               "$ref": "#/components/schemas/DashboardCard"
             }
           },
+          "cardOrder": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DashboardCard"
+            }
+          },
           "rings": {
             "type": [
               "null",
@@ -9345,6 +9354,7 @@
         "required": [
           "hiddenCards",
           "pinnedCards",
+          "cardOrder",
           "rings",
           "todayStyle"
         ],
@@ -9357,6 +9367,12 @@
             }
           },
           "pinnedCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCard"
+            }
+          },
+          "cardOrder": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DashboardCard"

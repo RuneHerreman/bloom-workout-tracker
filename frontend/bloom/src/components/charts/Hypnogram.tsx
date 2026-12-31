@@ -1,7 +1,8 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { chartFrame, rem, useChartBox } from "./chartBox.ts";
 import { overlayScale } from "./overlayScale.ts";
-import { straightPath } from "./straightPath.ts";
+import { smoothPath } from "./smoothPath.ts";
+import { nightReadingAt } from "./nightReading.ts";
 import "./charts.css";
 import { locale } from "../../i18n/index.ts";
 
@@ -30,20 +31,26 @@ interface HypnogramProps {
     /** A second measurement over the stages (heart rate), in minutes after the start: a line on its own scale; the stages step back for it. */
     over?: { min: number; value: number | null }[];
     selected: number | null;
-    onSelect: (index: number | null) => void;
+    /** Where the cursor is, in minutes after the start. */
+    at: number | null;
+    /** The stretch under the cursor, and the cursor's own minute. */
+    onSelect: (index: number | null, at?: number) => void;
     label: string;
     height?: number;
 }
+
+/** With a line over the stages the arrow keys walk along it in steps of this many minutes. */
+const KEY_STEP = 5;
 
 const PAD = { top: 6, right: 52, bottom: 26, left: 4 };
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
 /**
- * A night over time: one row per sleep stage, each stretch a block in its row, thin steps between them. Hover, drag
- * or the arrow keys pick a stretch; the page's header shows it.
+ * A night over time: one row per sleep stage, each stretch a block in its row, thin steps between them. The cursor is
+ * where the pointer is, never pulled to a block's middle: the page's header shows the stretch and the line's value there.
  */
-function Hypnogram({ rows, spans, start, totalMin, over = [], selected, onSelect, label, height = 208 }: HypnogramProps) {
+function Hypnogram({ rows, spans, start, totalMin, over = [], selected, at, onSelect, label, height = 208 }: HypnogramProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const { width, scale } = useChartBox(boxRef);
     const pressed = useRef(false);
@@ -72,31 +79,35 @@ function Hypnogram({ rows, spans, start, totalMin, over = [], selected, onSelect
     const overY = (v: number) => PAD.top + plotH * (0.96 - 0.92 * ((v - overLo) / (overHi - overLo)));
     const runs: [number, number][][] = [[]];
     over.forEach(p => { if (p.value == null) runs.push([]); else runs[runs.length - 1].push([xOf(p.min), overY(p.value)]); });
-    const line = runs.map(r => (r.length > 1 ? straightPath(r) : "")).join("");
-    const picked = selected == null ? null : spans[selected];
-    const middle = picked && (picked.startMin + picked.endMin) / 2;
-    const overAt = middle == null ? undefined : over.filter(p => p.value != null && Math.abs(p.min - middle) <= 5).sort((a, b) => Math.abs(a.min - middle) - Math.abs(b.min - middle))[0];
+    const line = runs.map(r => (r.length > 1 ? smoothPath(r) : "")).join("");
+    const cursor = selected == null ? null : at;
+    const overAt = cursor == null ? null : nightReadingAt(over, cursor);
 
-    const at = (clientX: number) => {
-        const box = boxRef.current?.getBoundingClientRect();
-        if (!box || !spans.length) return null;
-        const min = (((clientX - box.left) / scale - PAD.left) / plotW) * totalMin;
+    const pickMinute = (raw: number) => {
+        if (!spans.length) return;
+        const min = Math.max(0, Math.min(totalMin, raw));
         let best = 0, dist = Infinity;
         spans.forEach((s, i) => {
             const d = min < s.startMin ? s.startMin - min : min > s.endMin ? min - s.endMin : 0;
             if (d < dist) { dist = d; best = i; }
         });
-        return best;
+        onSelect(best, min);
     };
-    const onPointerDown = (e: PointerEvent) => { pressed.current = true; onSelect(at(e.clientX)); };
-    const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) onSelect(at(e.clientX)); };
+    const pick = (clientX: number) => {
+        const box = boxRef.current?.getBoundingClientRect();
+        if (box) pickMinute((((clientX - box.left) / scale - PAD.left) / plotW) * totalMin);
+    };
+    const onPointerDown = (e: PointerEvent) => { pressed.current = true; pick(e.clientX); };
+    const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) pick(e.clientX); };
     const release = () => { pressed.current = false; onSelect(null); };
     const onKey = (e: KeyboardEvent) => {
         if (!spans.length) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
             const step = e.key === "ArrowLeft" ? -1 : 1;
-            onSelect(selected == null ? (step > 0 ? 0 : spans.length - 1) : Math.max(0, Math.min(spans.length - 1, selected + step)));
+            if (overValues.length) { pickMinute(cursor == null ? (step > 0 ? 0 : totalMin) : cursor + step * KEY_STEP); return; }
+            const next = selected == null ? (step > 0 ? 0 : spans.length - 1) : Math.max(0, Math.min(spans.length - 1, selected + step));
+            onSelect(next, (spans[next].startMin + spans[next].endMin) / 2);
         } else if (e.key === "Escape") onSelect(null);
     };
 
@@ -125,15 +136,12 @@ function Hypnogram({ rows, spans, start, totalMin, over = [], selected, onSelect
                                 fill={colorOf.get(s.row)} className={selected != null && selected !== i ? "tchart-dim" : undefined} />
                         );
                     })}</g>
-                    {selected != null && spans[selected] && (
-                        <line x1={xOf((spans[selected].startMin + spans[selected].endMin) / 2)} x2={xOf((spans[selected].startMin + spans[selected].endMin) / 2)}
-                            y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
-                    )}
+                    {cursor != null && <line x1={xOf(cursor)} x2={xOf(cursor)} y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />}
                     {overValues.length > 0 && (
                         <g aria-hidden>
                             <path className="tchart-over-edge" d={line} />
                             <path className="tchart-over-line" d={line} />
-                            {overAt && <circle cx={xOf(overAt.min)} cy={overY(overAt.value!)} r={3.5} className="tchart-over-dot" />}
+                            {overAt && <circle cx={xOf(overAt.min)} cy={overY(overAt.value)} r={3.5} className="tchart-over-dot" />}
                         </g>
                     )}
                 </svg>

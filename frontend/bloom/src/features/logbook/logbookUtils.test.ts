@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LoggedExercise, LoggedSet } from "./api.ts";
-import { cardioSummary, defaultSet, duplicateSet, findMissingReps, prefilledFirstSet, resolveHints } from "./logbookUtils.ts";
+import type { LoggedExercise, LoggedSet, LoggedWorkout } from "./api.ts";
+import { cardioSummary, collapseEveryday, defaultSet, duplicateSet, findMissingReps, prefilledFirstSet, resolveHints } from "./logbookUtils.ts";
 
 const strength = (reps: number | null, weight: number | null, extra: Partial<LoggedSet> = {}): LoggedSet => ({
     type: "Strength", order: 1, reps, weight, weightUnit: "kg", rir: null, marker: null,
@@ -56,9 +56,26 @@ describe("cardioSummary", () => {
         expect(cardioSummary(log(set("Cardio", 5.2, "00:26:00")))).toBe("5.2 km · 26 min");
         expect(cardioSummary(log(set("Cardio", null, "01:05:00")))).toBe("1h 05m");
     });
+    it("adds several logs up", () => {
+        expect(cardioSummary(log(set("Cardio", 2, "00:10:00")), log(set("Cardio", 1.9, "00:55:00")))).toBe("3.9 km · 1h 05m");
+    });
     it("is null for strength or mixed logs and empty cardio", () => {
         expect(cardioSummary(log(set("Strength", null, null)))).toBeNull();
         expect(cardioSummary(log(set("Cardio", 1, null), set("Strength", null, null)))).toBeNull();
         expect(cardioSummary(log(set("Cardio", null, null)))).toBeNull();
+    });
+});
+
+describe("collapseEveryday", () => {
+    const log = (id: string, kind: LoggedWorkout["kind"]) => ({ id, kind }) as LoggedWorkout;
+    const rows = (...logs: LoggedWorkout[]) => collapseEveryday(logs).map(r => [r.key, r.logs.map(l => l.id).join(",")]);
+
+    it("puts everyday activity that follows on each other in one row, and never hides a workout", () => {
+        expect(rows(log("a", "Everyday"), log("b", "Everyday"), log("c", "Workout"), log("d", "Workout"), log("e", "Everyday")))
+            .toEqual([["b", "a,b"], ["c", "c"], ["d", "d"], ["e", "e"]]);
+    });
+    it("keeps the row's key when a new one joins on top", () => {
+        const [b, c] = [log("b", "Everyday"), log("c", "Everyday")];
+        expect(collapseEveryday([log("new", "Everyday"), b, c])[0].key).toBe(collapseEveryday([b, c])[0].key);
     });
 });

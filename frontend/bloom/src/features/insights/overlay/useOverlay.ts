@@ -16,8 +16,8 @@ export interface Overlay {
     chart?: ChartOverlay;
     /** Over the whole graph, while nothing is picked: its average, or why there is none. */
     rest: Reading & { label: string };
-    /** At one point of the graph. */
-    at: (index: number) => Reading;
+    /** At one point of the graph; `moment`: where the cursor is, on a chart that says so. */
+    at: (index: number, moment?: number) => Reading & { label?: string };
     /** Next to a row of the list under the graph. */
     row: (row: DataRow) => string;
 }

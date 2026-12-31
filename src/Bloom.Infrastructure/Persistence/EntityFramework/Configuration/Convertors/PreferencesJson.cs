@@ -87,6 +87,7 @@ internal static class PreferencesJson
         HideSensitiveNumbers = p.HideSensitiveNumbers,
         HiddenDashboardCards = p.HiddenDashboardCards.OrderBy(c => c).ToList(),
         PinnedDashboardCards = p.PinnedDashboardCards.ToList(),
+        DashboardCardOrder = p.DashboardCardOrder.ToList(),
         DashboardRings = p.DashboardRings.ToList(),
         DashboardTodayStyle = p.DashboardTodayStyle,
     }, Options);

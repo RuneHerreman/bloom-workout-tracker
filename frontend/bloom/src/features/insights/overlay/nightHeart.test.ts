@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nightAverage, nightHeart, stageHeart, stretchHeart } from "./nightHeart.ts";
+import { nightReadingAt } from "../../../components/charts/nightReading.ts";
+import { nightAverage, nightHeart, stageHeart } from "./nightHeart.ts";
 
 const at = (local: string) => new Date(local).toISOString();
 const night = { start: at("2026-12-29T23:00:00"), end: at("2026-12-30T01:00:00") };
@@ -19,16 +20,29 @@ describe("heart rate over a night", () => {
         expect(points.map(p => p.value)).toEqual([60, 58, null, 50, 52]);
     });
 
-    it("averages over a stretch, and over all of a stage", () => {
+    it("averages over all of a stage", () => {
         const stages = [{ stage: "Light" as const, startMin: 0, endMin: 10 }, { stage: "Deep" as const, startMin: 10, endMin: 60 }, { stage: "Light" as const, startMin: 60, endMin: 70 }];
-        expect(stretchHeart(points, stages[0])).toBe(59);
-        expect(stretchHeart(points, stages[1])).toBeNull();
         expect(stageHeart(points, stages, "Light")).toBe(55);
         expect(stageHeart(points, stages, "Deep")).toBeNull();
     });
 
-    it("gives a stretch shorter than a slot the reading around it", () => {
-        expect(stretchHeart(points, { startMin: 3, endMin: 5 })).toBe(60);
+    it("reads the line at any minute, not only at a stretch's middle", () => {
+        expect(nightReadingAt(points, 0)?.value).toBe(60);
+        expect(nightReadingAt(points, 6)?.value).toBe(58);
+        expect(nightReadingAt(points, 70)?.value).toBe(52);
+    });
+
+    it("has no reading inside a break", () => {
+        expect(nightReadingAt(points, 30)).toBeNull();
+    });
+
+    it("takes every minute when the readings are there, so a short dip stays", () => {
+        // One value per five seconds from midnight: 60 bpm, with one minute at 41.
+        const detail = Array.from({ length: 1440 * 12 }, (_, i) => (i >= 12 * 12 && i < 13 * 12 ? 41 : 60));
+        const close = nightHeart([{ ...day("2026-12-30", [[0, 60], [5, 60], [10, 56]]), detail }], night);
+        expect(close).toHaveLength(60);
+        expect(Math.min(...close.map(p => p.value!))).toBe(41);
+        expect(nightReadingAt(close, 72.5)?.value).toBe(41);
     });
 
     it("is empty for a night without readings", () => {

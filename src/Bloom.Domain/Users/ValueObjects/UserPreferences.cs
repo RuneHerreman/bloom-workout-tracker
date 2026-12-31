@@ -225,6 +225,8 @@ public record UserPreferences : ValueObject
     public IReadOnlySet<DashboardCard> HiddenDashboardCards { get; init; } = new HashSet<DashboardCard> { DashboardCard.KeyLifts, DashboardCard.TrainingFocus };
     /// <summary>Cards pinned to the top of the dashboard, in this order.</summary>
     public IReadOnlyList<DashboardCard> PinnedDashboardCards { get; init; } = [];
+    /// <summary>The order of the cards inside their sections; a card that isn't in it keeps its usual place.</summary>
+    public IReadOnlyList<DashboardCard> DashboardCardOrder { get; init; } = [];
     /// <summary>The Today card's rings, in order: at least one, each once.</summary>
     public IReadOnlyList<DashboardRing> DashboardRings { get; init; } = [DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep];
     public DashboardTodayStyle DashboardTodayStyle { get; init; } = DashboardTodayStyle.Rings;
@@ -248,7 +250,7 @@ public record UserPreferences : ValueObject
             Asserts.EnsureTrue(countries.Count <= Bloom.Domain.Nutrition.FoodRegions.MaxPicked && countries.All(Bloom.Domain.Nutrition.FoodRegions.IsKnown));
         if (changes.MealsPerDay is { } meals) Asserts.EnsureTrue(meals == 0 || meals is >= 2 and <= 6);
         if (changes.WaterGoalMl is { } water) Asserts.EnsureTrue(water is >= 500 and <= 6000);
-        foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
+        foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []).Concat(changes.DashboardCardOrder ?? []))
             Asserts.EnsureTrue(Enum.IsDefined(card));
         if (changes.DashboardRings is { } rings)
             Asserts.EnsureTrue(rings.Count >= 1 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
@@ -327,6 +329,7 @@ public record UserPreferences : ValueObject
             HideSensitiveNumbers = changes.HideSensitiveNumbers ?? HideSensitiveNumbers,
             HiddenDashboardCards = changes.HiddenDashboardCards is { } hidden ? hidden.ToHashSet() : HiddenDashboardCards,
             PinnedDashboardCards = changes.PinnedDashboardCards is { } pinned ? pinned.Distinct().ToList() : PinnedDashboardCards,
+            DashboardCardOrder = changes.DashboardCardOrder is { } order ? order.Distinct().ToList() : DashboardCardOrder,
             DashboardRings = changes.DashboardRings is { } r ? r.ToList() : DashboardRings,
             DashboardTodayStyle = changes.DashboardTodayStyle ?? DashboardTodayStyle,
         };

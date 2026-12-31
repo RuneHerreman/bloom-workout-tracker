@@ -22,7 +22,7 @@ import Card from "../../components/ui/Card.tsx";
 import { SkeletonTile } from "../../components/ui/MetricTile.tsx";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import { localToday } from "../body/api.ts";
-import { Plus as PlusIcon, SlidersHorizontal } from "../../components/icons/index.tsx";
+import { Pencil, Plus as PlusIcon } from "../../components/icons/index.tsx";
 import { formatDate } from "../../utils/workoutUtils.ts";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
@@ -42,7 +42,10 @@ import TargetBar from "../../components/viz/TargetBar.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
 import DashSection from "./components/DashSection.tsx";
 import TodayCard, { type RingView } from "./components/TodayCard.tsx";
-import DashboardSettings from "./components/DashboardSettings.tsx";
+import DashboardEditor from "./components/DashboardEditor.tsx";
+import TodaySettings from "./components/TodaySettings.tsx";
+import { orderedCards } from "./arrange.ts";
+import { useArrange } from "./useArrange.ts";
 import FirstStep from "./components/FirstStep.tsx";
 import { filledCards, type Facts } from "./filled.ts";
 import { trains } from "../welcome/tracks.ts";
@@ -50,7 +53,7 @@ import { readLast, writeLast } from "../../utils/lastSeen.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import { fill, formatGrams, formatKcal } from "../food/foodMath.ts";
 import type { DashboardCard, DashboardRing } from "../settings/types.ts";
-import { CARD_BY_KEY, CARDS, SECTIONS, ringsToShow } from "./cards.ts";
+import { CARD_BY_KEY, SECTIONS, ringsToShow } from "./cards.ts";
 import { lastDays, summarizeWeight, useDashboardData } from "./useDashboardData.ts";
 import GoalsWidget from "./components/GoalsWidget.tsx";
 import GoalNotice from "../goals/components/GoalNotice.tsx";
@@ -97,7 +100,7 @@ function DashboardPage() {
     const [upNext, setUpNext] = useState<GetUpNextOutput | null>(() => peekUpNext() ?? null);
     const goalsOn = useFeature("goals");
     const [error, setError] = useState<string | null>(null);
-    const [settingsOpen, setSettingsOpen] = useState(false);
+    const { layout, editing, setEditing, change } = useArrange();
     // The phone's + sheet sends "log weight" here: open its popover once.
     const [weightOpen] = useState(() => !!(location.state as { logWeight?: boolean } | null)?.logWeight);
     useEffect(() => {
@@ -127,7 +130,7 @@ function DashboardPage() {
     const activity = useMemo(() => buildActivity(logs ?? []), [logs]);
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
     const focus = useMemo(() => buildMuscleFocus(logs ?? [], exercises), [logs, exercises]);
-    const recent = useMemo(() => buildRecentWorkouts(logs ?? []), [logs]);
+    const recent = useMemo(() => buildRecentWorkouts(logs ?? [], exercises), [logs, exercises]);
     const weight = useMemo(() => (data.body ? summarizeWeight(data.body) : null), [data.body]);
     const series = useMemo(() => buildTrainingSeries(logs ?? [], goal), [logs, goal]);
     const oneRepMax = useMemo(() => estimatedOneRepMax(logs ?? []), [logs]);
@@ -236,12 +239,11 @@ function DashboardPage() {
     const firstStep = !!stats && !!facts && !facts.trained && (trains(modules) || !anything);
 
     // ── The cards ──
-    const cardOn = (c: DashboardCard) => {
+    const available = (c: DashboardCard) => {
         const def = CARD_BY_KEY[c];
         // A card Bloom no longer has (Records, now the PRs page) may still be in saved settings.
         if (!def) return false;
         if (def.module && !modules[def.module]) return false;
-        if (dashboard.hiddenCards.includes(c)) return false;
         if (filled?.[c] === false) return false;
         // Health cards stay away until a source has sent something.
         if (c === "Sleep") return has.sleep;
@@ -252,6 +254,7 @@ function DashboardPage() {
         if (c === "Expenditure") return feedback.expenditureEstimate && data.expenditure !== null;
         return true;
     };
+    const cardOn = (c: DashboardCard) => !layout.hiddenCards.includes(c) && available(c);
 
     const thisWeek = (days: boolean[]) => days.slice(-1 - stats!.todayIndex).filter(Boolean).length;
     const month30 = lastDays(30, today);
@@ -295,6 +298,12 @@ function DashboardPage() {
             case "TechniqueNotes": return !user;
             default: return false;
         }
+    };
+
+    // Kept here too, so the card still has them after editing the dashboard put it somewhere else.
+    const saveNotes = async (technicalPoints: string) => {
+        await updateTechnicalPoints(technicalPoints);
+        setUser(u => u && { ...u, technicalPoints });
     };
 
     const renderCard = (c: DashboardCard): ReactNode => {
@@ -349,7 +358,7 @@ function DashboardPage() {
             case "Fat": return nutrient("fatG", "Fat", "g", "var(--macro-fat)");
             case "Carbs": return nutrient("carbsG", "Carbs", "g", "var(--macro-carbs)");
             case "YearCalendar": return <ActivityWidget data={activity} />;
-            case "TechniqueNotes": return <TechnicalPointsWidget initialContent={user?.technicalPoints} onSave={updateTechnicalPoints} />;
+            case "TechniqueNotes": return <TechnicalPointsWidget initialContent={user?.technicalPoints} onSave={saveNotes} />;
             case "RecentWorkouts": return <LogWidget entries={recent} />;
             case "KeyLifts": return <KeyLiftsWidget lifts={lifts} />;
             case "TrainingFocus": return <MuscleFocusWidget focus={focus} />;
@@ -410,17 +419,22 @@ function DashboardPage() {
         const content = renderCard(c);
         return content && <div key={c} className={`ui-tile-cell ui-tile-cell-${CARD_BY_KEY[c].size}`}>{content}</div>;
     };
-    const pinned = dashboard.pinnedCards.filter(cardOn);
+    const pinned = layout.pinnedCards.filter(cardOn);
+    const order = orderedCards(layout.cardOrder);
+    const sections = SECTIONS.filter(s => !s.module || modules[s.module]);
+
+    const todayCard = <TodayCard rings={rings} style={dashboard.todayStyle}
+        week={stats && { days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />;
 
     return (
-        <div className="dashboard">
+        <div className={`dashboard${editing ? " editing" : ""}`}>
             <PageHeader
-                title={t("Dashboard")}
-                actions={
+                title={editing ? t("Edit dashboard") : t("Dashboard")}
+                actions={editing ? <Button variant="primary" autoFocus onClick={() => setEditing(false)}>{t("Done")}</Button> :
                     <>
                         <LogWeightButton initiallyOpen={weightOpen} />
                         {!firstStep && <Button variant="primary" className="hide-on-phone" icon={<PlusIcon size={15} />} onClick={startLog}>{t("Log workout")}</Button>}
-                        <Button variant="ghost" iconOnly icon={<SlidersHorizontal aria-hidden />} label={t("Dashboard settings")} onClick={() => setSettingsOpen(true)} />
+                        {stats && <Button variant="ghost" iconOnly icon={<Pencil aria-hidden />} label={t("Edit dashboard")} onClick={() => setEditing(true)} />}
                     </>
                 }
             />
@@ -429,13 +443,12 @@ function DashboardPage() {
                 <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your dashboard.")}</LoadFailed>
             ) : (
                 <div className="page-body sections dashboard-body" aria-busy={!stats || undefined}>
-                    <SickCard />
-                    {stats && goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
-                    {firstStep && <FirstStep modules={modules} onLog={startLog} />}
+                    {!editing && <SickCard />}
+                    {!editing && stats && goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
+                    {!editing && firstStep && <FirstStep modules={modules} onLog={startLog} />}
 
-                    {anything && <TodayCard rings={rings} style={dashboard.todayStyle}
-                        week={stats && { days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />}
-                    {stats && stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
+                    {anything && (editing ? <div className="dash-edit-cell"><div inert>{todayCard}</div><TodaySettings /></div> : todayCard)}
+                    {!editing && stats && stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
                         <p className="dash-nudge">
                             {t("No workouts yet in {monthName}.", { monthName })}{" "}{stats.workoutsLastMonth > 0
                                 ? (stats.workoutsLastMonth === 1 ? t("You trained {count} time in {month}.", { count: stats.workoutsLastMonth, month: lastMonthName }) : t("You trained {count} times in {month}.", { count: stats.workoutsLastMonth, month: lastMonthName }))
@@ -443,15 +456,16 @@ function DashboardPage() {
                         </p>
                     )}
 
-                    {trained && <YearRecapCard now={now} />}
-                    <InsightNotes page="dashboard" max={1} />
+                    {!editing && trained && <YearRecapCard now={now} />}
+                    {!editing && <InsightNotes page="dashboard" max={1} />}
 
-                    {pinned.length > 0 && (
+                    {editing && <DashboardEditor layout={layout} onChange={change} sections={sections} available={available} renderCard={renderCard} />}
+                    {!editing && pinned.length > 0 && (
                         <DashSection id="dash-pinned" title={t("Pinned")}>{pinned.map(card)}</DashSection>
                     )}
 
-                    {SECTIONS.filter(s => !s.module || modules[s.module]).map(s => {
-                        const cards = CARDS.filter(c => c.section === s.key && cardOn(c.key) && !pinned.includes(c.key)).map(c => c.key);
+                    {!editing && sections.map(s => {
+                        const cards = order.filter(c => CARD_BY_KEY[c].section === s.key && cardOn(c) && !pinned.includes(c));
                         return cards.length === 0 ? null : (
                             <DashSection key={s.key} id={`dash-${s.key}`} title={s.title} to={s.to} link={s.link}>
                                 {cards.map(card)}
@@ -460,8 +474,6 @@ function DashboardPage() {
                     })}
                 </div>
             )}
-
-            {settingsOpen && <DashboardSettings onClose={() => setSettingsOpen(false)} />}
         </div>
     );
 }

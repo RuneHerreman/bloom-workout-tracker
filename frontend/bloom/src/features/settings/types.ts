@@ -49,8 +49,8 @@ export interface PreferencesResponse {
     loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; foodCountries: string[]; describeMeal: boolean; trackDistance: boolean; waterTracking: boolean; waterGoalMl: number; loadStyle: LoadStyle; backOffPercent: number; warmUpSets: WarmUpSets; everydayInLogbook: boolean };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
-    /** Set from the dashboard's own settings sheet, not the settings page. */
-    dashboard: { hiddenCards: DashboardCard[]; pinnedCards: DashboardCard[]; rings: DashboardRing[]; todayStyle: DashboardTodayStyle };
+    /** Changed by editing the dashboard itself, not on the settings page. */
+    dashboard: { hiddenCards: DashboardCard[]; pinnedCards: DashboardCard[]; cardOrder: DashboardCard[]; rings: DashboardRing[]; todayStyle: DashboardTodayStyle };
 }
 
 type PatchOf<T> = { [G in keyof T]?: { [K in keyof T[G]]?: T[G][K] | null } | null };

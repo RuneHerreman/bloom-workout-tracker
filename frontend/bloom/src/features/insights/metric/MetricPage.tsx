@@ -74,7 +74,7 @@ interface MetricPageProps {
     /** What can lie over a `chart` of its own; a graph over dates sees to that itself. */
     overlay?: OverlayState | null;
     /** A chart of its own instead of the time chart (a night's stages); its points are the model's points. */
-    chart?: (pick: { selected: number | null; onSelect: (i: number | null) => void; label: string }) => ReactNode;
+    chart?: (pick: { selected: number | null; at: number | null; onSelect: (i: number | null, at?: number) => void; label: string }) => ReactNode;
 }
 
 const DATA_ROWS = 14;
@@ -94,6 +94,8 @@ const ZOOM_MIN_POINTS = 48;
 
 function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, exerciseId, picker, controls, about, children, insights, overlay: own, chart, nothing }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
+    /** The cursor's own place between the points, on a `chart` where it moves freely. */
+    const [cursor, setCursor] = useState<number | null>(null);
     // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
     // mouse zooms too, and opens the strip on what you picked.
     const [zoom, setZoom] = useState<[number, number] | null>(null);
@@ -115,7 +117,7 @@ function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buc
         ? <Button variant="soft" size="sm" iconOnly label={t("Reset zoom")} icon={<RotateCcw size={16} aria-hidden />} onClick={() => setZoom(null)} />
         : <Button variant="ghost" size="sm" iconOnly label={t("Zoom")} icon={<ZoomIn size={16} aria-hidden />}
             onClick={() => setZoom(model.zoomStart ?? [Math.floor(n * 0.75), n - 1])} />;
-    const select = useCallback((i: number | null) => setSelected(i), []);
+    const select = useCallback((i: number | null, at?: number) => { setSelected(i); setCursor(at ?? null); }, []);
 
     // Sick days are a line above every chart over dates, not inside a day.
     const dated = !model.day && !model.ticks && !model.empty && !chart && n > 0;
@@ -177,7 +179,7 @@ function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buc
                     <div aria-live="polite">
                         <ChartReadout rest={{ ...rest, hint: about }} hovered={point ? head : null}
                             side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone, hint: point ? undefined : <ChangeNoiseHint clear={model.changeClear} /> } : undefined}
-                            behind={!overlay ? undefined : overIndex != null ? { label: overlay.label, ...overlay.at(overIndex) }
+                            behind={!overlay ? undefined : overIndex != null ? { label: overlay.label, ...overlay.at(overIndex, cursor ?? undefined) }
                                 : overlay.rest} />
                     </div>
 
@@ -188,7 +190,7 @@ function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buc
                     {model.error ? <div className="metric-empty"><LoadFailed onRetry={retryLoads}>{t("Couldn't load this.")}</LoadFailed></div>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
                         : model.empty ? <div className="metric-empty"><EmptyState ghost="chart">{model.empty}</EmptyState></div>
-                        : chart ? chart({ selected, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
+                        : chart ? chart({ selected, at: cursor, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
                         : (
                             <TimeChart points={points} span={(model.span ?? bucketMs(model.bucket)) / per} series={close ? model.series.map(s => ({ ...s, gaps: close.bridge })) : model.series} target={model.target} refBand={model.refBand} overlay={overlay?.chart} step={change?.step}
                                 invert={model.invert} fromZero={model.fromZero} axis={model.axis} hideValues={model.hideValues} selected={selected} onSelect={select}
