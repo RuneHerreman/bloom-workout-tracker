@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.ActivitySources.ValueObjects;
 using Bloom.Domain.LoggedWorkouts;
@@ -214,7 +215,8 @@ public class EverydayActivityApiTests(PostgresFixture db)
                     object arguments = name == "plan_week" ? new { } : new { exercise = squat };
                     var result = await Call(assistant, "tools/call", new { name, arguments });
                     Assert.False(result.TryGetProperty("isError", out var failed) && failed.GetBoolean(), result.ToString());
-                    read[url] = result.GetProperty("content")[0].GetProperty("text").GetString()!;
+                    // After noon the plan counts rest from this very second: the day it's rested is what matters here.
+                    read[url] = Regex.Replace(result.GetProperty("content")[0].GetProperty("text").GetString()!, "(\"readyAt\":\"[0-9-]+)T[^\"]+", "$1");
                     continue;
                 }
                 var response = await client.GetAsync(url);
