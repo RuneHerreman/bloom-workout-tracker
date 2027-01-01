@@ -94,10 +94,10 @@
         transition: transform 0.2s ease-out;
     }
 
-    /* The account row: profile, theme and log out side by side under the page groups. */
-    .more-row { display: grid; grid-template-columns: 1fr 1fr; border-top: 0.0625rem solid var(--border-light); margin-top: 0.5rem; padding-top: 0.25rem; }
-    .more-row .more-item:first-child { grid-column: 1 / -1; }
-    .more-row .more-item { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Your name, and settings, light or dark and log out as icons. */
+    .more-row { display: flex; align-items: center; margin-top: 0.5rem; }
+    .more-row .ui-btn { --b-size: 2.75rem; flex: none; }
+    .more-name { flex: 1; min-width: 0; padding-left: 0.75rem; font-size: var(--text-sm); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* The same groups as the sidebar, titled the same way. */
     .more-group + .more-group { margin-top: 0.75rem; }
@@ -153,7 +153,6 @@
 
     /* The sidebar's items, thumb-sized. */
     .more-item { min-height: 2.75rem; padding-block: 0; border: 0; background: none; font-family: inherit; text-align: left; }
-    .more-item.danger { color: var(--danger-text); }
 
     /* Content clears the tab bar; toasts sit above it */
     .app-main { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0rem)); }

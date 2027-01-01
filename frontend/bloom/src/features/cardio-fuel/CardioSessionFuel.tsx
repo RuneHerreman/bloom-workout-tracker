@@ -13,6 +13,6 @@ export default function CardioSessionFuel({ sport, seconds }: { sport: "Run" | "
     const query = new URLSearchParams({ sport: sport === "Run" ? "Running" : "Cycling", time: formatMinutes(minutes) });
     return (
         <Button variant="ghost" size="sm" iconOnly className="exercise-delete-btn exercise-swap-btn exercise-fuel-btn" label={t("Cardio fuel")}
-            to={`/tools/cardio-fuel?${query}`} icon={<Bottle size={20} />} />
+            to={`/calculators/fuel?${query}`} icon={<Bottle size={20} />} />
     );
 }

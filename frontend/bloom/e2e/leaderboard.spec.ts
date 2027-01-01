@@ -15,7 +15,7 @@ test.describe("leaderboard", () => {
 
     test("a podium for three, the list starts at fourth, and a row opens what's shared", async ({ page }, info) => {
         await page.route(LEADERBOARD, route => route.fulfill({ json: { year: 2026, month: 12, entries: PEOPLE } }));
-        await checkPage(page, "/leaderboard", info, async p => {
+        await checkPage(page, "/review/leaderboard", info, async p => {
             await expect(p.getByRole("list", { name: "Top three" }).getByRole("button")).toHaveCount(3);
             const rows = p.getByRole("list", { name: "Ranking" }).getByRole("button");
             await expect(rows).toHaveCount(1);
@@ -28,7 +28,7 @@ test.describe("leaderboard", () => {
 
     test("no podium for two, and a metric nobody scored says so", async ({ page }) => {
         await page.route(LEADERBOARD, route => route.fulfill({ json: { year: 2026, month: 12, entries: [person("anna", 900, 0), person("frans", 800, 0, true)] } }));
-        await page.goto("/leaderboard");
+        await page.goto("/review/leaderboard");
         await expect(page.getByRole("list", { name: "Ranking" }).getByRole("listitem")).toHaveCount(2);
         await expect(page.getByRole("list", { name: "Top three" })).toHaveCount(0);
         await page.getByRole("radio", { name: "New PRs" }).click();
@@ -45,7 +45,7 @@ test.describe("leaderboard", () => {
             const saved = await route.fetch({ method: "GET", postData: undefined });
             return route.fulfill({ response: saved });
         });
-        await checkPage(page, "/leaderboard", info, async p => {
+        await checkPage(page, "/review/leaderboard", info, async p => {
             await expect(p.getByRole("form", { name: "Join the leaderboard" })).toBeVisible();
         });
         await page.getByRole("button", { name: "Join", exact: true }).click();
@@ -55,7 +55,7 @@ test.describe("leaderboard", () => {
     test("a failed load can be tried again", async ({ page }) => {
         let fail = true;
         await page.route(LEADERBOARD, route => fail ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: { year: 2026, month: 12, entries: PEOPLE } }));
-        await page.goto("/leaderboard");
+        await page.goto("/review/leaderboard");
         await expect(page.getByText("Couldn't load the leaderboard.")).toBeVisible();
         fail = false;
         await page.getByRole("button", { name: "Try again" }).click();

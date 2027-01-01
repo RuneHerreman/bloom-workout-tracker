@@ -168,7 +168,7 @@
 .ui-panel.profile-subform { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 0.5rem; }
 .ui-panel.profile-subform p { margin: 0; font-size: var(--text-sm); color: var(--ink); }
 .profile-fieldset { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
-.profile-fieldset legend { margin-bottom: 0.25rem; }
+.profile-fieldset legend { margin-bottom: 0.5rem; }
 .profile-ok { margin: 0.5rem 0 0; font-size: var(--text-sm); color: var(--ink-muted); }
 .app-disconnect { display: flex; flex-direction: column; gap: 0.75rem; }
 .app-disconnect p { margin: 0; font-size: var(--text-sm); color: var(--ink); }

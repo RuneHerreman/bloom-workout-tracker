@@ -1,4 +1,10 @@
+/* The tabs over a calculator, on the page's own edge. */
+
 .tool-rail { gap: 1.125rem; }
+/* A title keeps to one line: without room beside it, its control goes under it. */
+.tool-body .ui-card-head { flex-wrap: wrap; gap: 0.75rem 1rem; }
+.tool-body .ui-card-titles { flex: 1 0 auto; }
+.tool-body .ui-card-action { flex-shrink: 1; min-width: 0; max-width: 100%; }
 .tool-main { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
 
 /* The answer stays pinned while you change the inputs under it. */
@@ -34,6 +40,37 @@
     .tool-rail { position: static; }
     .tool-rail, .tool-main { grid-column: auto; grid-row: auto; }
 }
+
+/* Two steps side by side, the set you did and the next one, over the graph. */
+.lift-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.lift-body .ui-card { gap: 1.125rem; }
+.lift-trend { grid-column: 1 / -1; }
+
+/* The bar: one end of it, the plates from the collar out. */
+.next-set-load { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
+.bar-side { display: flex; align-items: center; gap: 0.125rem; }
+.bar-shaft { width: 3rem; height: 0.375rem; background: var(--border); }
+.bar-end { width: 1.25rem; height: 0.625rem; border-radius: 0 var(--radius-extra-sm) var(--radius-extra-sm) 0; background: var(--border); }
+.bar-plate {
+    display: grid; place-items: center; height: 4.5rem; width: 1.25rem; border-radius: var(--radius-sm); background: var(--primary-light);
+    color: white; font-size: var(--text-xs); font-weight: 600; line-height: 1; writing-mode: vertical-rl;
+}
+.bar-plate[data-size="lg"] { height: 3.5rem; }
+.bar-plate[data-size="md"] { height: 2.75rem; }
+.bar-plate[data-size="sm"] { height: 2.25rem; width: 1rem; font-size: var(--text-2xs); }
+
+.tool-sheet { display: flex; flex-direction: column; gap: 1rem; }
+
+/* A short list in columns, without rules: the row that matters is tinted. */
+.plain-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
+.plain-table th { padding: 0.25rem 0.5rem; text-align: left; font-size: var(--text-xs); font-weight: 500; color: var(--ink-muted); }
+.plain-table td { padding: 0.5rem; }
+.plain-table :is(th, td):first-child { width: 24%; }
+.plain-table :is(th, td):last-child:not(:nth-child(2)) { text-align: right; }
+.plain-table td:nth-child(2) { font-weight: 600; white-space: nowrap; }
+.plain-table .on td { background: var(--on-bg); color: var(--on-ink); font-weight: 600; }
+.plain-table .on td:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.plain-table .on td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 
 /* − value + */
 .step-input {
@@ -107,23 +144,21 @@
 .lift-picker-meta b { color: var(--ink-muted); font-weight: 400; }
 .lift-picker-empty { padding: 0.625rem; font-size: var(--text-sm); color: var(--ink-muted); }
 
-.tool-you-save { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; padding-top: 0.25rem; }
 
 /* ── "You" summary (macros) ── */
 
 .tool-you { display: flex; flex-direction: column; gap: 0.375rem; padding-bottom: 0.25rem; }
-.tool-you-head { display: flex; align-items: center; justify-content: space-between; }
+.tool-you-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.tool-main .ui-card { gap: 1.125rem; }
+/* What the answer is for, last: your target now on the left, the button on the right. */
+.tool-foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; flex-wrap: wrap; font-size: var(--text-sm); color: var(--ink-muted); }
+.tool-foot > span { flex: 1 1 auto; }
+@media (max-width: 48rem) { .tool-foot > .tool-use-plan, .tool-foot .ui-btn { width: 100%; } }
 .tool-you-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
 .tool-you-fields { --tray: 2.5rem; }
 /* ── Answer ── */
 
-.tool-hero {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 1.25rem 2.5rem;
-}
-.tool-hero-main { display: flex; flex-direction: column; gap: 0.375rem; flex: 1 1 16rem; min-width: 0; line-height: 1.4; }
+.tool-hero-main { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; line-height: 1.4; }
 .tool-result-label { font-size: var(--text-xs); color: var(--ink-muted); }
 .tool-result-value {
     margin: 0 0 0.125rem;
@@ -144,31 +179,6 @@
 /* A caveat that changes how to read the number: same weight, warmer colour. */
 .tool-note { margin: 0.25rem 0 0; font-size: var(--text-xs); color: color-mix(in srgb, var(--marker-warmup) 70%, var(--ink)); line-height: 1.45; }
 
-/* Beside the number when the card is wide, under it when not; as many columns as fit. */
-.tool-hero-stats {
-    flex: 1 1 22rem;
-    min-width: 0;
-}
-/* ── Tables ── */
-
-.tool-table-scroll { overflow-x: auto; margin-inline: -0.25rem; padding-inline: 0.25rem; }
-
-.tool-table { font-variant-numeric: tabular-nums; }
-/* Dense, like the kit's compact table: short rows and faint rules, so the whole range fits beside the chart. */
-.tool-table th, .tool-table td { padding-block: 0.25rem; font-size: var(--text-sm); border-color: color-mix(in srgb, var(--border-light) 60%, transparent); }
-.tool-table thead th { font-size: var(--text-xs); font-weight: 500; color: var(--ink-muted); }
-.tool-table tbody tr { cursor: default; }
-.tool-table tbody tr:hover { background: none; }
-.tool-table th.num, .tool-table td.num { text-align: right; }
-.tool-table td:first-child { color: var(--ink-muted); }
-.tool-table .pct { color: var(--ink-muted); }
-/* Crosshair: the row and column under the pointer, the cell itself a step stronger. */
-.tool-table tr.cross td,
-.tool-table td.cross,
-.tool-table th.cross { background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
-.tool-table th.cross { color: var(--ink); }
-.tool-table td.hit { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-
 /* ── Macros ── */
 
 .macro-stack { display: flex; gap: 0.125rem; overflow: hidden; }
@@ -182,7 +192,6 @@
 /* "Maintenance 2,380 − 440 deficit · −0.4 kg a week": how the target is built, one quiet line. */
 .tool-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.25rem; margin: 0; font-size: var(--text-sm); color: var(--ink); font-variant-numeric: tabular-nums; }
 .tool-sum .tool-label-hint { font-size: inherit; font-weight: 400; color: inherit; }
-.tool-sum-rate { color: var(--ink-muted); }
 
 .tool-new-best { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--viz-1); }
 
@@ -198,22 +207,12 @@
 
 /* ── Charts ── */
 
-.e1rm-chart, .plan-chart { height: 13.5rem; }
-.e1rm-empty { padding: 2rem 0; text-align: center; }
 
 /* ── Table emphasis ── */
 
-.tool-table tr.low td { color: var(--ink-muted); }
-.tool-table td.current {
-    background: color-mix(in srgb, var(--primary-faded) 80%, transparent);
-    color: var(--primary-transparent);
-    font-weight: 600;
-    box-shadow: inset 0 0 0 0.0625rem var(--primary-light);
-}
-
 /* ── Macro figures ── */
 
-.macro-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.macro-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)); gap: 0.75rem; }
 .macro-figure { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; font-variant-numeric: tabular-nums; }
 .macro-figure-name { display: flex; align-items: center; font-size: var(--text-sm); color: var(--ink); }
 .macro-figure b { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; color: var(--ink); }
@@ -224,14 +223,6 @@
 
 .macro-stack { height: 1.35rem; border-radius: var(--radius-sm); }
 .macro-stack span { display: flex; align-items: center; padding-left: 0.375rem; font-size: var(--text-2xs); font-weight: 600; color: var(--macro-on); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
-
-/* ── Narrow ── */
-
-@media (max-width: 64rem) {
-    /* Insights hides a history table's 4th column on phones; every column matters here. */
-    .tool-table th:nth-child(4), .tool-table td:nth-child(4) { display: table-cell; }
-    .tool-table th, .tool-table td { padding-inline: 0.375rem; }
-}
 
 /* Activity level: a field-like trigger, each level drawn as rising bars. */
 .level-trigger {
@@ -256,12 +247,24 @@
 @media (prefers-reduced-motion: reduce) { .level-chevron { transition: none; } }
 @media (max-width: 48rem) { .level-trigger { min-height: 2.75rem; } }
 
-/* "Use as my plan" sits in the hero's bottom-right corner, beside the maintenance line, so it adds no height. */
 .tool-use-plan { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; margin-left: auto; }
-/* Room between a card's header row (title + picker) and the figures under it. */
-.macro-figures { margin-top: 0.75rem; }
-
-/* What if (#305): the three inputs side by side, stacked on narrow cards. */
-.what-if-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem; align-items: start; }
-@media (max-width: 93.75rem) { .what-if-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Compare another plan (#305): the inputs two by two, stacked on phones. */
+.what-if-panel { --panel-width: 42rem; }
+.what-if-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-bottom: 1.25rem; }
 @media (max-width: 40rem) { .what-if-controls { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── On its way: the page at its final size, grey where the numbers come ── */
+.tool-waiting :is(.tool-result-value, .tool-sum, .ui-stat > dd, .macro-figure > b, .macro-figure > span:last-child, .bar-side) {
+    width: fit-content; border-radius: var(--radius-sm); color: transparent;
+    background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%); background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s linear infinite;
+}
+.tool-waiting :is(.tool-result-value, .tool-sum, .ui-stat > dd, .bar-side) * { visibility: hidden; }
+.tool-waiting .macro-stack { background: var(--skeleton-base); }
+.tool-waiting .macro-stack > * { visibility: hidden; }
+.tool-waiting .plain-table td { color: transparent; background: linear-gradient(var(--skeleton-base) 0 0) 0 50% / 60% 0.75rem no-repeat content-box; }
+.tool-waiting .plain-table td:last-child { background-position: 100% 50%; }
+.tool-waiting .plain-table tr.on { background: none; }
+@media (prefers-reduced-motion: reduce) {
+    .tool-waiting :is(.tool-result-value, .tool-sum, .ui-stat > dd, .macro-figure > b, .macro-figure > span:last-child, .bar-side) { animation: none; }
+}

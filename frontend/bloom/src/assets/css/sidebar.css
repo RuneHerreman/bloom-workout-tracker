@@ -73,6 +73,9 @@
     color: var(--ink-muted);
 }
 
+/* A page that is a few pages under one title: its tabs sit right under the header. */
+.page-tabs { padding: var(--page-pad) var(--page-pad) 0; }
+
 /* ── Sidebar shell ───────────────────────────────────────────────────────────── */
 
 .sidebar {
@@ -97,27 +100,14 @@
 /* Keep every item its natural height: overflow scrolls, nothing gets squeezed. */
 .sidebar > * { flex-shrink: 0; }
 
-/* ── Header (logo + close) ──────────────────────────────────────────────────── */
+/* ── Logo ───────────────────────────────────────────────────────────────── */
 
-.sidebar-logo {
-    margin-bottom: 2.5rem;
-}
-
-.sidebar-logo img {
-    width: 5.5rem;
-    height: auto;
-}
-
-.dark .sidebar-logo img {
-    background: white;
-    padding: 0.625rem 0.75rem;
-    border-radius: var(--radius-md);
-    width: 7.5rem;
-}
+.sidebar-logo { display: flex; align-items: center; height: 1.5rem; margin-bottom: 1.5rem; }
+.sidebar-logo img { width: 5.5rem; height: auto; }
 
 /* ── Section label ──────────────────────────────────────────────────────────── */
 
-/* Each part of Bloom gets its own group under a small caps title (Training, Nutrition, Progress, Tools). */
+/* Each part of Bloom gets its own group under a small caps title (Log & plan, Progress). */
 .sidebar-group { display: flex; flex-direction: column; gap: 0.125rem; }
 .sidebar-group + .sidebar-group { margin-top: 1.125rem; }
 
@@ -177,18 +167,14 @@
     opacity: 1;
 }
 
-.sidebar-user {
-    margin-top: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
-    border-top: 0.0625rem solid var(--border);
-}
+/* Your name (to the settings), light or dark, log out: one row. */
+.sidebar-user { display: flex; align-items: center; margin-top: auto; margin-right: -0.5rem; padding-top: 1.125rem; }
 
-/* The profile link is the one item whose label is user-chosen and long: trim its padding so a
-   typical username fits without an ellipsis. */
-.sidebar-user .nav-item { gap: 0.5rem; padding-inline: 0.625rem; }
+/* The name is the user's own and can be long: it gives way, the icons don't. */
+.sidebar-user .nav-item { flex: 1; min-width: 0; margin-right: auto; }
+.sidebar-user .ui-btn { flex: none; }
+.sidebar:not(.collapsed) .sidebar-user .ui-btn { --b-size: 1.75rem; }
+.sidebar:not(.collapsed) .sidebar-user .nav-item { gap: 0.5rem; padding-right: 0.25rem; }
 
 .sidebar-username {
     flex: 1;
@@ -198,35 +184,17 @@
     white-space: nowrap;
 }
 
-.sidebar-user-actions {
-    display: flex;
-    gap: 0.5rem;
-}
+/* A button that looks like the rows above it. */
+.sidebar-toggle { border: 0; background: none; font-family: inherit; color: var(--ink-muted); text-align: left; }
 
-/* Same look as the other icon buttons in the app (.header-icon-btn). */
-.sidebar-theme-toggle,
-.sidebar-logout {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: var(--btn-height);
-    background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-control);
-    cursor: pointer;
-    transition: color var(--transition), border-color var(--transition), background var(--transition);
-}
+/* ── Folded: icons only ──────────────────────────────────────────────────────── */
 
-.sidebar-theme-toggle { color: var(--ink-muted); }
-.sidebar-theme-toggle:hover { color: var(--primary-light); border-color: var(--primary-light); }
-
-.sidebar-logout { color: var(--danger); }
-.sidebar-logout:hover { border-color: var(--danger); background: var(--danger-lighter); }
-
-/* ── Sidebar close button (mobile only) ─────────────────────────────────────── */
-
-/* ── Backdrop (mobile only) ─────────────────────────────────────────────────── */
+.sidebar.collapsed { width: 4rem; padding-inline: 0.625rem; }
+.sidebar.collapsed .sidebar-logo { justify-content: center; }
+.sidebar.collapsed .sidebar-logo img { width: 2rem; }
+.sidebar.collapsed .nav-item { flex: 1; justify-content: center; padding-inline: 0; }
+.sidebar.collapsed .sidebar-user { flex-direction: column; gap: 0.125rem; margin-right: 0; }
+.sidebar.collapsed .sidebar-user .ui-tip-anchor:has(.nav-item) { align-self: stretch; }
 
 /* ── Mobile breakpoint ───────────────────────────────────────────────────────── */
 

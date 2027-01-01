@@ -808,7 +808,7 @@ test.describe("weekly check-in", () => {
         await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });
         await checkPage(page, "/food", info, async p => {
             await openGoalLines(p);
-            await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/tools/macro-calculator");
+            await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/calculators/macros");
         });
     });
 });
@@ -848,6 +848,30 @@ test.describe("food timeline", () => {
             await p.locator(".app-main").evaluate(m => m.scrollTo(0, 0));
             await expect(p.getByRole("navigation", { name: /^Week of/ }).getByRole("button", { name: /^\w+day \d+ \w+/ })).toHaveCount(7);
         });
+    });
+
+    test("/food (scrolling folds the week strip once, and the log doesn't jump)", async ({ page }, info) => {
+        test.skip(info.project.name !== "phone", "the strip only folds on a phone");
+        await mockDay(page);
+        await page.goto("/food");
+        await expect(page.getByRole("button", { name: /^Overnight oats/ })).toBeVisible();
+        await page.locator(".app-main").evaluate(main => {
+            main.scrollTo(0, 0);
+            const top = document.querySelector(".food-top")!, log = document.querySelector(".food-hours")!;
+            const seen = { folds: 0, places: new Set<number>() };
+            (window as unknown as { seen: typeof seen }).seen = seen;
+            new MutationObserver(records => records.forEach(r => { if ((r.oldValue ?? "").includes("is-folded") !== top.classList.contains("is-folded")) seen.folds++; }))
+                .observe(top, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+            const look = () => { seen.places.add(Math.round(log.getBoundingClientRect().top + main.scrollTop)); requestAnimationFrame(look); };
+            look();
+        });
+        await page.mouse.move(200, 500);
+        // Just past where it folds: a page that got shorter there went back up and unfolded it, over and over.
+        for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 10); await page.waitForTimeout(50); }
+        await expect(page.locator(".food-top")).toHaveClass(/is-folded/);
+        await page.waitForTimeout(400);
+        expect(await page.evaluate(() => { const { folds, places } = (window as unknown as { seen: { folds: number; places: Set<number> } }).seen; return { folds, places: places.size }; }))
+            .toEqual({ folds: 1, places: 1 });
     });
 
     test("/food (timeline: entries at the same minute show the time once)", async ({ page }, info) => {

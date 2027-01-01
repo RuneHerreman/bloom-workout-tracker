@@ -61,6 +61,9 @@ export function isoDate(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Whole days from one date to another; negative when `to` is earlier. */
+export const daysBetween = (from: string, to: string) => Math.round((atTime(to, 12).getTime() - atTime(from, 12).getTime()) / 864e5);
+
 export function shiftDate(date: string, days: number): string {
     const d = atTime(date, 12);
     d.setDate(d.getDate() + days);

@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Utensils, Dumbbell, ScanBarcode, Scale, Sick, Bandage, type Icon as IconComponent } from "./icons/index.tsx";
+import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, Settings2, X, Utensils, Dumbbell, ScanBarcode, Scale, Sick, Bandage, type Icon as IconComponent } from "./icons/index.tsx";
 import "../assets/css/sidebar.css";
 import "../assets/css/bottom-nav.css";
 import { getMe } from "../features/auth/api.ts";
@@ -12,6 +12,7 @@ import { prefetchRoute } from "../routePrefetch.ts";
 import { visibleGroups } from "./navigation.ts";
 import { useSickPeriods } from "../features/sick-days/api.ts";
 import { sickNow } from "../features/sick-days/sickDays.ts";
+import Button from "./ui/Button.tsx";
 import { t } from "../i18n/index.ts";
 
 function tabClass({ isActive }: { isActive: boolean }) {
@@ -136,13 +137,10 @@ export default function MobileNavComponent() {
                     </div>
                 ))}
                 <div className="more-row">
-                    <NavLink to="/profile" className="nav-item more-item" onClick={close}><UserRound size={18} aria-hidden /> <span className="ui-label">{user?.username ?? t("Profile")}</span></NavLink>
-                    <button type="button" className="nav-item more-item" onClick={toggle}>
-                        {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} <span className="ui-label">{dark ? t("Light mode") : t("Dark mode")}</span>
-                    </button>
-                    <button type="button" className="nav-item more-item danger" onClick={logout}>
-                        <LogOut size={18} aria-hidden /> <span className="ui-label">{t("Log out")}</span>
-                    </button>
+                    <span className="more-name">{user?.username}</span>
+                    <Button variant="ghost" iconOnly icon={<Settings2 size={20} aria-hidden />} label={t("Profile and settings")} onClick={go("/profile")} />
+                    <Button variant="ghost" iconOnly icon={dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />} label={dark ? t("Switch to light mode") : t("Switch to dark mode")} onClick={toggle} />
+                    <Button variant="ghost" iconOnly icon={<LogOut size={20} aria-hidden />} label={t("Log out")} onClick={logout} />
                 </div>
             </div>
         </>

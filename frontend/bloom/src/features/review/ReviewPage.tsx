@@ -2,6 +2,7 @@ import EmptyState from "../../components/ui/EmptyState.tsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Sprout, Trophy } from "../../components/icons/index.tsx";
+import ReviewTabs from "./ReviewTabs.tsx";
 import ReviewTile, { ReviewTileSkeletons } from "./ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import LoadingCard from "../../components/ui/LoadingCard.tsx";
@@ -259,13 +260,14 @@ function ReviewPage() {
     return (
         <div className="review-page">
             <HeaderComponent
-                title={t("Weekly review")}
+                title={t("Review")}
                 subtitle={`${weekName(monday, now)} · ${formatWeekRange(monday)}`}
                 action={
                     <PeriodSwitcher unit="week" value={id.replace("-", " ")} onPrevious={() => go(-1)} onNext={() => go(1)} nextDisabled={isCurrentWeek}
                         jump={{ date: from, max: toIsoDate(addDays(startOfWeek(now), 6)), onPick: d => navigate(`/review/week/${isoWeekId(weekFromParam(d, now))}`, { replace: true }) }} />
                 }
             />
+            <ReviewTabs value="week" />
             {settled?.error && <LoadFailed onRetry={() => { setResult(null); setAttempt(a => a + 1); }}>{settled.error}</LoadFailed>}
             {settled?.data && loaded ? <ReviewContent data={settled.data} monday={monday} /> : !settled?.error && <ReviewSkeleton />}
         </div>

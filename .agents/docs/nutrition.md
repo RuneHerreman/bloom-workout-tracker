@@ -294,3 +294,13 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   `MealIdeas` table from NHANES Individual Foods and FNDDS survey foods, offline like `import-generic-foods`. NHANES
   public-use files come under the NCHS Data User Agreement (https://www.cdc.gov/nchs/policy/data-user-agreement.html):
   statistical use only, no identifying participants. Only aggregates are stored; keep the raw files out of the repo.
+
+## The calculators (`/calculators`)
+- Macros, Fuel and 1RM are tabs on one page (`features/tool-pages`, `features/cardio-fuel`); old `/tools/...` addresses redirect.
+- Nothing typed in them is saved to the profile. Under "You" someone may fill in a friend: another sex, height or date of
+  birth than the profile's drops what Bloom measured (expenditure, trend, likely range) and hides "Use as my plan".
+- `dayKinds` in `macroPlan.ts` mirrors `TrainingSplit`; both have tests with the same numbers.
+- Fuel (`fuelPack.ts`): carbs from the gut limit, 400/500/700 ml an hour by weather, 1.25 g salt per litre. It offers the
+  runs and rides of an hour or more the active program has in the next week.
+- 1RM: the bar and plates are kept per device (`equipment.ts`); the strength level comes from the PR as lifted, never the estimate.
+- While they load, the page stands at its final size (`tool-waiting`); `e2e/calculators.spec.ts` checks that nothing moves.

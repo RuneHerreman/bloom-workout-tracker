@@ -64,7 +64,10 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
     const [saving, setSaving] = useState(false);
     const splitAvailable = usePreferences().preferences.feedback.trainingDayTargets;
     const shift = value.trainingShiftPct ?? 0;
-    const rates = RATES[key(value.goal)];
+    // A plan made for a date has a rate of its own, between the usual ones.
+    const usual = RATES[key(value.goal)];
+    const own = goal?.goal === value.goal && !usual.includes(goal.ratePct) ? [goal.ratePct] : [];
+    const rates = [...usual, ...own].sort((a, b) => a - b);
 
     function pickGoal(g: WeightGoal) {
         if (g === value.goal) return;

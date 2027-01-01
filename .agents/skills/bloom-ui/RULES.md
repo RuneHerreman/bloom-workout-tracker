@@ -69,7 +69,8 @@ Every word has to earn its place. Before adding one, ask what breaks without it.
 | What kind of training a row is | `KindIcon`, its left edge in line with the search field above |
 | Nothing here *yet* | `EmptyState` with `ghost="rows"` or `"chart"`. Errors, "module off", "no matches": without `ghost` |
 | Couldn't load | `LoadFailed`; never shown as empty |
-| On its way | `LoadingCard`, `SkeletonRows`, `MetricTile loading` |
+| On its way | `LoadingCard`, `SkeletonRows`, `MetricTile loading`, `Graph loading` |
+| A Recharts graph | `Graph` (`components/charts`): one height while it loads, is empty or changes. A skeleton the first time only; after that `useEasedChart` moves the old line to the new one |
 | A hint | `Tooltip` (a few words), `InfoHint` (an explanation) |
 
 A kit part imports its own stylesheet, so it never depends on which page was opened before.
@@ -83,7 +84,7 @@ A kit part imports its own stylesheet, so it never depends on which page was ope
 - 2.75rem high on touch; 1.5rem hit box at least, everywhere.
 
 ## 7. Fields
-- The outline of a field stays as it is. The label sits 0.25rem above it; fields are 1rem apart. Focus is the border colour, no glow.
+- The outline of a field stays as it is. The label sits 0.5rem above it; fields are 1rem apart. Focus is the border colour, no glow.
 - Fields and trays side by side have one height (`--field-height`, `--tray`, `--tray-sm`).
 
 ## 8. Popups

@@ -23,15 +23,13 @@ const RacePage        = lazy(routeLoaders["/races/one"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
 const FoodPage        = lazy(routeLoaders["/food"]);
 const RecipeEditorPage = lazy(() => import("./features/food/RecipeEditorPage.tsx"));
-const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
-const OneRepMaxPage   = lazy(routeLoaders["/tools/one-rep-max"]);
-const CardioFuelPage  = lazy(routeLoaders["/tools/cardio-fuel"]);
+const CalculatorsPage = lazy(routeLoaders["/calculators"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
 const InsightsPage    = lazy(routeLoaders["/insights"]);
 const MetricRoute     = lazy(routeLoaders["/insights/metric"]);
-const ReviewPage      = lazy(routeLoaders["/review/week"]);
+const ReviewPage      = lazy(routeLoaders["/review"]);
 const YearInReviewPage = lazy(routeLoaders["/year"]);
-const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
+const LeaderboardPage = lazy(routeLoaders["/review/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const ApiDocsPage     = lazy(routeLoaders["/docs/api"]);
 const MethodsPage     = lazy(routeLoaders["/methods"]);
@@ -62,6 +60,11 @@ function ProtectedLayout() {
     );
 }
 
+/** An address that moved: bookmarks keep working, with what was behind the "?". */
+function MovedTo({ path }: { path: string }) {
+    return <Navigate to={{ pathname: path, search: useLocation().search }} replace />;
+}
+
 function App() {
     return (
         <AuthProvider>
@@ -83,17 +86,20 @@ function App() {
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
                     <Route path="/food/:kind/:id" element={<RecipeEditorPage/>}/>
-                    <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
-                    <Route path="/tools/cardio-fuel" element={<CardioFuelPage/>}/>
-                    <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
+                    <Route path="/calculators/:tab?" element={<CalculatorsPage/>}/>
+                    <Route path="/tools/one-rep-max" element={<MovedTo path="/calculators/1rm"/>}/>
+                    <Route path="/tools/cardio-fuel" element={<MovedTo path="/calculators/fuel"/>}/>
+                    <Route path="/tools/macro-calculator" element={<MovedTo path="/calculators/macros"/>}/>
                     <Route path="/profile/:section?/:subject?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
                     <Route path="/insights/routes" element={<RouteExplorerPage/>}/>
                     <Route path="/insights/:metric/:id?" element={<MetricRoute/>}/>
+                    <Route path="/review" element={<Navigate to="/review/week" replace/>}/>
                     <Route path="/review/week/:week?" element={<ReviewPage/>}/>
+                    <Route path="/review/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/year/:year" element={<YearInReviewPage/>}/>
                     <Route path="/goals" element={<Navigate to="/insights" replace/>}/>
-                    <Route path="/leaderboard" element={<LeaderboardPage/>}/>
+                    <Route path="/leaderboard" element={<Navigate to="/review/leaderboard" replace/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>
                     <Route path="/docs/api" element={<ApiDocsPage/>}/>
                     <Route path="/methods" element={<MethodsPage/>}/>

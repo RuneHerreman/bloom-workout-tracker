@@ -55,7 +55,7 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
         return (
             <div className="food-checkin-line">
                 <span className="food-muted">{t("No goal yet")}</span>
-                <Button variant="link" to="/tools/macro-calculator">{t("Set goal")}</Button>
+                <Button variant="link" to="/calculators/macros">{t("Set goal")}</Button>
             </div>
         );
     }
@@ -65,7 +65,7 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
                 <span className="food-muted">
                     {GOAL_LABEL[goal.goal] ?? goal.goal}{goal.goal !== "Maintain" ? t(" {ratePct}% a week", { ratePct: goal.ratePct }) : ""}{t("{value} · check-in {value2}", { value: targetText(goal, trendKg), value2: weekdayName(WEEKDAY_ORDER.indexOf(goal.checkInDay), "short") })}
                 </span>
-                <Button variant="link" to="/tools/macro-calculator">{t("Edit goal")}</Button>
+                <Button variant="link" to="/calculators/macros">{t("Edit goal")}</Button>
             </div>
         );
     }
@@ -76,7 +76,7 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
         <section className="ui-panel food-checkin" aria-labelledby="food-checkin-title">
             <div className="food-checkin-head">
                 <h3 id="food-checkin-title" className="ui-card-title">{t("Weekly check-in")}</h3>
-                <Button variant="link" to="/tools/macro-calculator">{t("Edit goal")}</Button>
+                <Button variant="link" to="/calculators/macros">{t("Edit goal")}</Button>
             </div>
             <p className="food-checkin-kcal">
                 <b>{formatKcal(checkIn.kcal)} kcal</b>
