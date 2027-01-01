@@ -6,7 +6,7 @@ export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "Week
     | "TrainingDays" | "FoodLogging" | "WeighIns"
     | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg"
     | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv"
-    | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
+    | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals" | "NextRace";
 export type DashboardRing = "Calories" | "Training" | "Protein" | "Sleep" | "Steps";
 export type DashboardTodayStyle = "Rings" | "Bars";
 export type RecoverySpeed = "Faster" | "Normal" | "Slower";

@@ -6,11 +6,16 @@ namespace Bloom.Application.Programs;
 
 /// <param name="Weekday">Monday to Sunday.</param>
 /// <param name="TemplateId">The template done that day: strength, cardio or both.</param>
-public sealed record ProgramDayData(string Weekday, Guid TemplateId, bool LongRun, bool FuelRehearsal);
+/// <param name="LighterLegs">A third fewer sets for the legs, because a hard run or ride is close.</param>
+public sealed record ProgramDayData(string Weekday, Guid TemplateId, bool LongRun, bool FuelRehearsal, bool LighterLegs = false);
+
+/// <summary>How far the session on a weekday goes that week, instead of its template's distance.</summary>
+public sealed record ProgramDistanceData(string Weekday, decimal Km);
 
 /// <param name="Rir">The RIR for every working set that week; null keeps the template's.</param>
 /// <param name="CardioKm">The cardio volume the week aims for; a deload week is the recovery week.</param>
-public sealed record ProgramWeekData(int? Rir, int RepsDelta, int SetDelta, bool Deload, decimal? CardioKm);
+/// <param name="Distances">How far each day's cardio goes; a day without one keeps its template.</param>
+public sealed record ProgramWeekData(int? Rir, int RepsDelta, int SetDelta, bool Deload, decimal? CardioKm, IReadOnlyList<ProgramDistanceData>? Distances = null);
 
 /// <param name="Date">The day the workout was planned on (yyyy-MM-dd).</param>
 /// <param name="To">The day it moved to; null = skipped.</param>
@@ -31,8 +36,9 @@ internal static class ProgramMapping
 {
     public static ProgramData ToData(this TrainingProgram p) => new(
         p.Id.Value, p.Name,
-        [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId, d.LongRun, d.FuelRehearsal))],
-        [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm))],
+        [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId, d.LongRun, d.FuelRehearsal, d.LighterLegs ?? false))],
+        [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm,
+            [.. w.Distances.Select(d => new ProgramDistanceData(d.Weekday.ToString(), d.Km))]))],
         [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To, c.Sick))],
         [.. p.Shifts.OrderBy(s => s.From).Select(s => new ProgramShiftData(s.From, s.Weeks))],
         [.. p.Links.OrderBy(l => l.Date).Select(l => new ProgramLinkData(l.Date, l.WorkoutId))],

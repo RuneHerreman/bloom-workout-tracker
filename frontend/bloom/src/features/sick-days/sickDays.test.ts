@@ -24,7 +24,7 @@ describe("the workouts to skip", () => {
     const program: ProgramData = {
         id: "p", name: "Push pull", repeats: false, startDate: "2026-11-30", raceId: null, endDate: null,
         changes: [{ date: "2026-12-10", to: null }],
-        days: ["Monday", "Thursday"].map(weekday => ({ weekday, templateId: "t", longRun: false, fuelRehearsal: false })), weeks: [week, week, week, week],
+        days: ["Monday", "Thursday"].map(weekday => ({ weekday, templateId: "t", longRun: false, fuelRehearsal: false, lighterLegs: false })), weeks: [week, week, week, week],
     };
 
     it("run from the first sick day to the end of this week, without the ones done or skipped", () => {

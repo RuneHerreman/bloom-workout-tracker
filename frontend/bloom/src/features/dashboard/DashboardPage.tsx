@@ -1,3 +1,8 @@
+import { getCardioFuel } from "../cardio-fuel/api.ts";
+import { useLoad } from "../insights/metric/useLoad.ts";
+import { daysUntil } from "../programs/programMath.ts";
+import { cardioKmPerWeek } from "../races/raceMath.ts";
+import { raceDate } from "../races/raceText.ts";
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -121,6 +126,9 @@ function DashboardPage() {
     const goals = data.goals ?? null;
     const goalsFailed = data.goals === null && goalsOn;
 
+    const { data: fuel, loading: racesLoading } = useLoad(modules.cardio ? "dashboard-races" : null, () => getCardioFuel().catch(() => null), undefined, true);
+    const nextRace = fuel?.races.find(r => r.date >= localToday()) ?? null;
+
     const goal = (user ?? lastUser())?.activeDays || 3;
     const exercises = useMemo(() => Object.fromEntries((exerciseList ?? []).map(e => [e.id, e])), [exerciseList]);
     const titleOf = (g: GoalData) => (hideNumbers ? privateTitle : goalTitle)(g, exercises[g.exerciseId ?? ""]?.name);
@@ -132,6 +140,7 @@ function DashboardPage() {
     const recent = useMemo(() => buildRecentWorkouts(logs ?? [], exercises), [logs, exercises]);
     const weight = useMemo(() => (data.body ? summarizeWeight(data.body) : null), [data.body]);
     const series = useMemo(() => buildTrainingSeries(logs ?? [], goal), [logs, goal]);
+    const cardioWeeks = useMemo(() => cardioKmPerWeek(logs ?? [], localToday()), [logs]);
     const oneRepMax = useMemo(() => estimatedOneRepMax(logs ?? []), [logs]);
     const effort = useMemo(() => effortPerWeek(logs ?? []), [logs]);
 
@@ -216,7 +225,7 @@ function DashboardPage() {
 
     // ── What there is to show ──
     // Known once everything arrived; until then, what there was last time (a first visit on this device shows placeholders).
-    const settledAll = !!stats && !!user && templates !== null && [food, data.foodDays, data.body, data.expenditure, data.energy, data.goals].every(p => p !== undefined);
+    const settledAll = !racesLoading && !!stats && !!user && templates !== null && [food, data.foodDays, data.body, data.expenditure, data.energy, data.goals].every(p => p !== undefined);
     const facts: Facts | null = !settledAll ? readLast<Facts>("dashboard-facts") ?? null : {
         trained: !!stats.lastWorkoutAt,
         lifted: (logs ?? []).some(l => l.exercises.some(e => e.sets.some(s => s.type === "Strength"))),
@@ -225,6 +234,7 @@ function DashboardPage() {
         templates: !!templates.length || !!upNext?.next,
         notes: !!user.technicalPoints,
         goals: !!goals?.length,
+        race: !!nextRace,
         fed: !!food?.totals.kcal || (data.foodDays ?? []).some(d => d.entries > 0),
         targets: !!food?.targets,
         weighed: !!data.body?.length,
@@ -293,6 +303,7 @@ function DashboardPage() {
             case "EnergyBalance": return data.energy === undefined;
             case "Sleep": case "Steps": case "RestingHeartRate": case "Hrv": return health === undefined;
             case "TechniqueNotes": return !user;
+            case "NextRace": return !nextRace;
             default: return false;
         }
     };
@@ -335,6 +346,12 @@ function DashboardPage() {
                     empty={last == null ? t("Log RIR or rate a workout") : undefined}
                     chart={<MiniBars values={effort} lastIsToday color="var(--viz-2)" />}
                     value={last?.toFixed(1)} unit="RIR" />;
+            }
+            case "NextRace": {
+                const days = daysUntil(nextRace!.date, today);
+                return <MetricTile title={nextRace!.name} period={raceDate(nextRace!.date)} to={`/races/${nextRace!.id}`}
+                    chart={<MiniBars values={cardioWeeks} lastIsToday color="var(--cal-cardio)" />}
+                    value={days} unit={days === 1 ? t("day to go") : t("days to go")} />;
             }
             case "TrainingDays":
                 return <MetricTile title={t("Training")} period={t("Last 30 days")} to={metricPath("workouts")}

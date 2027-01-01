@@ -4,7 +4,10 @@ using Bloom.Domain.CardioFueling.ValueObjects;
 
 namespace Bloom.Application.CardioFueling;
 
-public sealed record SaveRaceInput(Guid Id, string Name, DateOnly Date, TimeOnly StartTime, string Sport, decimal? DistanceKm, int Minutes, int? SwimMinutes, int? BikeMinutes);
+public sealed record SaveRaceInput(
+    Guid Id, string Name, DateOnly Date, TimeOnly StartTime, string Sport, decimal? DistanceKm, int Minutes, int? SwimMinutes, int? BikeMinutes,
+    int? Transition1Minutes = null, int? Transition2Minutes = null, decimal? SwimKm = null, decimal? BikeKm = null, decimal? RunKm = null,
+    string Effort = nameof(RaceEffort.AllOut), RaceCourseData? Course = null, RaceResultData? Result = null);
 
 public sealed record SaveRaceOutput(CardioFuelData Fuel);
 
@@ -19,7 +22,10 @@ public class SaveRace(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<Save
         var before = fuel.Races.FirstOrDefault(r => r.Id == input.Id);
         var race = Race.Create(
             input.Id, input.Name, input.Date, input.StartTime, CardioFuelMapping.Parse<FuelSport>(input.Sport),
-            input.DistanceKm, input.Minutes, input.SwimMinutes, input.BikeMinutes);
+            input.DistanceKm, input.Minutes, input.SwimMinutes, input.BikeMinutes, input.Transition1Minutes, input.Transition2Minutes,
+            input.SwimKm, input.BikeKm, input.RunKm, CardioFuelMapping.Parse<RaceEffort>(input.Effort),
+            input.Course is { } c ? RaceCourse.Create(c.LengthM, c.HeightsM) : null,
+            input.Result is { } r ? RaceResult.Create(r.Seconds, r.SwimSeconds, r.Transition1Seconds, r.BikeSeconds, r.Transition2Seconds, r.RunSeconds, r.Feel, r.WorkoutId) : null);
         fuel.SaveRace(race);
         await repo.Save(fuel);
         if (before is not null) await uow.FollowRace(currentUser.UserId, before, race, ct);

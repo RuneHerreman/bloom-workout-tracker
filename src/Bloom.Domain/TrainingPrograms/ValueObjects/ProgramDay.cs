@@ -13,11 +13,14 @@ public record ProgramDay : ValueObject
     /// <summary>Practise the race-day fuel on this session; it uses the plan's race rate.</summary>
     public bool FuelRehearsal { get; init; }
 
+    /// <summary>Fewer sets for the legs, because a hard run or ride is close. Null on a program from before it existed.</summary>
+    public bool? LighterLegs { get; init; }
+
     private ProgramDay() { }
 
-    public static ProgramDay Create(DayOfWeek weekday, Guid templateId, bool longRun = false, bool fuelRehearsal = false)
+    public static ProgramDay Create(DayOfWeek weekday, Guid templateId, bool longRun = false, bool fuelRehearsal = false, bool lighterLegs = false)
     {
-        var day = new ProgramDay { Weekday = weekday, TemplateId = templateId, LongRun = longRun, FuelRehearsal = fuelRehearsal };
+        var day = new ProgramDay { Weekday = weekday, TemplateId = templateId, LongRun = longRun, FuelRehearsal = fuelRehearsal, LighterLegs = lighterLegs };
         day.Validate();
         return day;
     }

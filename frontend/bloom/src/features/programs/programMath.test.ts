@@ -13,7 +13,7 @@ const weekSlots = (p: ProgramData, date: string, logs: Parameters<typeof slotsOf
 
 const week = { rir: null, repsDelta: 0, setDelta: 0, deload: false, cardioKm: null };
 const day = (weekday: string, templateId: string, longRun = false, fuelRehearsal = false) =>
-    ({ weekday, templateId, longRun, fuelRehearsal });
+    ({ weekday, templateId, longRun, fuelRehearsal, lighterLegs: false });
 const program: ProgramData = {
     id: "p", name: "Push pull", repeats: false, startDate: "2026-11-30", changes: [], raceId: null, endDate: null,
     days: [day("Monday", "push"), day("Thursday", "pull")],
@@ -118,15 +118,17 @@ describe("hybrid plans", () => {
         for (const preset of RACE_PRESETS) expect(cardioGrowthIssue(preset.weeks), preset.id).toBeNull();
     });
 
-    it("a plan aimed at a race ends on race day", () => {
+    it("a plan aimed at a race ends the day before it: race day is the race", () => {
         const aimed = { ...hybrid, raceId: "r", endDate: "2026-12-12" };
 
         expect(weekOf(aimed, "2026-12-14")).toBeNull();
-        expect(weekSlots(aimed, "2026-12-07", [], "2026-12-07").map(s => s.date)).toEqual(["2026-12-08", "2026-12-12"]);
+        expect(weekSlots(aimed, "2026-12-07", [], "2026-12-07").map(s => s.date)).toEqual(["2026-12-08"]);
+        expect(weekSlots({ ...aimed, endDate: "2026-12-13" }, "2026-12-07", [], "2026-12-07").map(s => s.date)).toEqual(["2026-12-08", "2026-12-12"]);
         expect(weekSlots({ ...aimed, endDate: "2026-12-09" }, "2026-12-07", [], "2026-12-07").map(s => s.date)).toEqual(["2026-12-08"]);
     });
 
-    const race: Race = { id: "r", name: "Half", date: "2027-03-07", startTime: "09:00:00", sport: "Running", distanceKm: 21.1, minutes: 105, swimMinutes: null, bikeMinutes: null };
+    const race: Race = { id: "r", name: "Half", date: "2027-03-07", startTime: "09:00:00", sport: "Running", distanceKm: 21.1, minutes: 105, swimMinutes: null, bikeMinutes: null,
+        transition1Minutes: null, transition2Minutes: null, swimKm: null, bikeKm: null, runKm: null, effort: "AllOut", course: null, result: null };
     const run = { id: "run", name: "Running", type: "Cardio" } as Exercise;
 
     it("the goal hangs on the run that's logged most, not on the first one in the list", () => {

@@ -9,6 +9,9 @@ export const appRoutes = [
     "/dev/ui", // the component gallery; the e2e web server runs Vite in dev mode, where it exists
     "/templates",
     "/programs",
+    "/races",
+    // No such race: the page says so. The page with data is covered in races.spec.ts.
+    "/races/00000000-0000-4000-8000-000000000000",
     "/logbook",
     "/logbook/inbox",
     "/logbook/00000000-0000-4000-8000-000000000000",

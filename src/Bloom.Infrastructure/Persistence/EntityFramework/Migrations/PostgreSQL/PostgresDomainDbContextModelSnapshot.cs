@@ -1834,11 +1834,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<decimal?>("BikeKm");
+
                             b1.Property<int?>("BikeMinutes");
 
                             b1.Property<DateOnly>("Date");
 
                             b1.Property<decimal?>("DistanceKm");
+
+                            b1.Property<int?>("Effort");
 
                             b1.Property<Guid>("Id");
 
@@ -1847,11 +1851,19 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<string>("Name")
                                 .IsRequired();
 
+                            b1.Property<decimal?>("RunKm");
+
                             b1.Property<int>("Sport");
 
                             b1.Property<TimeOnly>("StartTime");
 
+                            b1.Property<decimal?>("SwimKm");
+
                             b1.Property<int?>("SwimMinutes");
+
+                            b1.Property<int?>("Transition1Minutes");
+
+                            b1.Property<int?>("Transition2Minutes");
 
                             b1.HasKey("CardioFuelId", "__synthesizedOrdinal");
 
@@ -1863,6 +1875,59 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.WithOwner()
                                 .HasForeignKey("CardioFuelId");
+
+                            b1.OwnsOne("Bloom.Domain.CardioFueling.ValueObjects.RaceCourse", "Course", b2 =>
+                                {
+                                    b2.Property<Guid>("RaceCardioFuelId");
+
+                                    b2.Property<int>("Race__synthesizedOrdinal");
+
+                                    b2.PrimitiveCollection<string>("HeightsM")
+                                        .IsRequired();
+
+                                    b2.Property<int>("LengthM");
+
+                                    b2.HasKey("RaceCardioFuelId", "Race__synthesizedOrdinal");
+
+                                    b2.ToTable("CardioFuel");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RaceCardioFuelId", "Race__synthesizedOrdinal");
+                                });
+
+                            b1.OwnsOne("Bloom.Domain.CardioFueling.ValueObjects.RaceResult", "Result", b2 =>
+                                {
+                                    b2.Property<Guid>("RaceCardioFuelId");
+
+                                    b2.Property<int>("Race__synthesizedOrdinal");
+
+                                    b2.Property<int?>("BikeSeconds");
+
+                                    b2.Property<int?>("Feel");
+
+                                    b2.Property<int?>("RunSeconds");
+
+                                    b2.Property<int>("Seconds");
+
+                                    b2.Property<int?>("SwimSeconds");
+
+                                    b2.Property<int?>("Transition1Seconds");
+
+                                    b2.Property<int?>("Transition2Seconds");
+
+                                    b2.Property<Guid?>("WorkoutId");
+
+                                    b2.HasKey("RaceCardioFuelId", "Race__synthesizedOrdinal");
+
+                                    b2.ToTable("CardioFuel");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RaceCardioFuelId", "Race__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Course");
+
+                            b1.Navigation("Result");
                         });
 
                     b.Navigation("Intakes");
@@ -2812,6 +2877,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<bool>("FuelRehearsal");
 
+                            b1.Property<bool?>("LighterLegs");
+
                             b1.Property<bool>("LongRun");
 
                             b1.Property<Guid>("TemplateId");
@@ -2903,6 +2970,29 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.WithOwner()
                                 .HasForeignKey("TrainingProgramId");
+
+                            b1.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramDistance", "Distances", b2 =>
+                                {
+                                    b2.Property<Guid>("ProgramWeekTrainingProgramId");
+
+                                    b2.Property<int>("ProgramWeek__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<decimal>("Km");
+
+                                    b2.Property<int>("Weekday");
+
+                                    b2.HasKey("ProgramWeekTrainingProgramId", "ProgramWeek__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("TrainingPrograms");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ProgramWeekTrainingProgramId", "ProgramWeek__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Distances");
                         });
 
                     b.Navigation("Changes");

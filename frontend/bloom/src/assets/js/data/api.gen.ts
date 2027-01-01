@@ -3385,7 +3385,7 @@ export interface components {
             lightMinutes?: null | number | string;
         };
         /** @enum {unknown} */
-        DashboardCard: "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort" | "TrainingDays" | "FoodLogging" | "WeighIns" | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg" | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv" | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
+        DashboardCard: "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort" | "TrainingDays" | "FoodLogging" | "WeighIns" | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg" | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv" | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals" | "NextRace";
         DashboardPatch: {
             hiddenCards?: null | components["schemas"]["DashboardCard"][];
             pinnedCards?: null | components["schemas"]["DashboardCard"][];
@@ -5491,6 +5491,13 @@ export interface components {
             templateId: string;
             longRun: boolean;
             fuelRehearsal: boolean;
+            /** @default false */
+            lighterLegs: boolean;
+        };
+        ProgramDistanceData: {
+            weekday: string;
+            /** Format: double */
+            km: number | string;
         };
         ProgramLinkData: {
             /** Format: date */
@@ -5516,6 +5523,7 @@ export interface components {
             deload: boolean;
             /** Format: double */
             cardioKm: null | number | string;
+            distances?: null | components["schemas"]["ProgramDistanceData"][];
         };
         ProjectedWeekData: {
             /** Format: int32 */
@@ -5555,6 +5563,11 @@ export interface components {
             readinessCheckIn: components["schemas"]["PromptFrequency"];
             askAboutSickDays: boolean;
         };
+        RaceCourseData: {
+            /** Format: int32 */
+            lengthM: number | string;
+            heightsM: (number | string)[];
+        };
         RaceData: {
             /** Format: uuid */
             id: string;
@@ -5572,6 +5585,19 @@ export interface components {
             swimMinutes: null | number | string;
             /** Format: int32 */
             bikeMinutes: null | number | string;
+            /** Format: int32 */
+            transition1Minutes: null | number | string;
+            /** Format: int32 */
+            transition2Minutes: null | number | string;
+            /** Format: double */
+            swimKm: null | number | string;
+            /** Format: double */
+            bikeKm: null | number | string;
+            /** Format: double */
+            runKm: null | number | string;
+            effort: string;
+            course: null | components["schemas"]["RaceCourseData"];
+            result: null | components["schemas"]["RaceResultData"];
         };
         RacePredictionData: {
             key: string;
@@ -5598,6 +5624,24 @@ export interface components {
             /** Format: int32 */
             checks: number | string;
             races: components["schemas"]["RacePredictionData"][];
+        };
+        RaceResultData: {
+            /** Format: int32 */
+            seconds: number | string;
+            /** Format: int32 */
+            swimSeconds?: null | number | string;
+            /** Format: int32 */
+            transition1Seconds?: null | number | string;
+            /** Format: int32 */
+            bikeSeconds?: null | number | string;
+            /** Format: int32 */
+            transition2Seconds?: null | number | string;
+            /** Format: int32 */
+            runSeconds?: null | number | string;
+            /** Format: int32 */
+            feel?: null | number | string;
+            /** Format: uuid */
+            workoutId?: null | string;
         };
         RateLoggedWorkoutSessionBody: {
             /** Format: int32 */
@@ -5841,6 +5885,20 @@ export interface components {
             swimMinutes?: null | number | string;
             /** Format: int32 */
             bikeMinutes?: null | number | string;
+            /** Format: int32 */
+            transition1Minutes?: null | number | string;
+            /** Format: int32 */
+            transition2Minutes?: null | number | string;
+            /** Format: double */
+            swimKm?: null | number | string;
+            /** Format: double */
+            bikeKm?: null | number | string;
+            /** Format: double */
+            runKm?: null | number | string;
+            /** @default AllOut */
+            effort: string;
+            course?: null | components["schemas"]["RaceCourseData"];
+            result?: null | components["schemas"]["RaceResultData"];
         };
         SaveRaceOutput: {
             fuel: components["schemas"]["CardioFuelData"];

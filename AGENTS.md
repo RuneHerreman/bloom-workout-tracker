@@ -141,6 +141,7 @@ Feature-specific rules live in `.agents/docs/`, so they're only loaded when you 
 - `experiments.md`: try it yourself, an n-of-1 experiment with randomly assigned sessions (design, not built).
 - `nutrition.md`: food log and the expenditure estimate.
 - `hybrid-plans.md`: cardio days in plans, the +10% cap, races as plan end and goal, carb loading.
+- `races.md`: the race page, results, hill pacing, plans built from your own data, triathlons, what Bloom proposes on a plan.
 - `readiness.md`: HRV, resting heart rate and sleep against a personal baseline; the check-in and suggested weights.
 - `sick-days.md`: sick periods: baselines, streaks, picking a program up again, the line above graphs.
 - `injuries.md`: injuries: the exercises to avoid, flags and swaps, what they're left out of.

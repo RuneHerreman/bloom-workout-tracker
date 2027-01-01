@@ -190,7 +190,8 @@ export function parseGpxTrackPoints(xml: string): GpxTrackPoint[] {
         const doc = new DOMParser().parseFromString(xml, "application/xml");
         if (doc.querySelector("parsererror")) return [];
         if (isTcx(doc)) return parseTcxTrackPointsFromDoc(doc);
-        const rawPts = Array.from(doc.querySelectorAll("trkpt"));
+        // A planned course is often a route: the same points under another name.
+        const track = Array.from(doc.querySelectorAll("trkpt")), rawPts = track.length ? track : Array.from(doc.querySelectorAll("rtept"));
         const points: GpxTrackPoint[] = [];
         let cumDist = 0;
         let firstTimeMs: number | null = null;

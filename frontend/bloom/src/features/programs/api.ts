@@ -3,8 +3,9 @@ import { offlineCache } from "../../offline/offlineCache.ts";
 import { localToday } from "../body/api.ts";
 import { searchExercises } from "../exercises/api.ts";
 import { getTemplates, type WorkoutTemplate } from "../templates/api.ts";
+import { legExercises } from "./lifting.ts";
 import { sessionPlans, type SessionPlans } from "./sessionMatch.ts";
-import { activeProgram, adjustTemplate, weekOf } from "./programMath.ts";
+import { activeProgram, adjustTemplate, dayOf, weekOf } from "./programMath.ts";
 import type {
     CreateProgramBody, LinkProgramWorkoutBody, LinkProgramWorkoutOutput, ListProgramsOutput, MoveProgramWorkoutBody, MoveProgramWorkoutOutput, ProgramData,
     SaveProgramOutput, SetProgramStartBody, SetProgramStartOutput, SkipProgramWorkoutsBody, SkipProgramWorkoutsOutput,
@@ -48,5 +49,6 @@ export async function templateForToday(template: WorkoutTemplate): Promise<Worko
     const program = activeProgram(await getPrograms());
     if (!program?.days.some(d => d.templateId === template.id)) return template;
     const week = weekOf(program, localToday());
-    return week ? adjustTemplate(template, week.plan) : template;
+    if (!week) return template;
+    return adjustTemplate(template, week.plan, dayOf(program, template.id, localToday()), legExercises(await searchExercises().catch(() => [])));
 }

@@ -4,6 +4,7 @@ using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;
+using Bloom.Domain.WorkoutTemplates.ValueObjects;
 
 namespace Bloom.Application.SessionPlans;
 
@@ -98,7 +99,7 @@ public static class SessionPlanner
         if (program.StartDate is not { } start || program.Weeks.Count == 0) return null;
         static DateOnly Monday(DateOnly d) => d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
         var passed = (Monday(date).DayNumber - Monday(start).DayNumber) / 7 - program.Shifts.Where(s => s.From <= date).Sum(s => s.Weeks);
-        if (date < Monday(start) || (!program.Repeats && passed >= program.Weeks.Count)) return null;
+        if (date < Monday(start) || (!program.Repeats && passed >= program.Weeks.Count) || date > program.EndDate) return null;
         var index = passed % program.Weeks.Count;
         number = index + 1;
         return program.Weeks[index];
@@ -120,6 +121,72 @@ public static class SessionPlanner
             return set.Reps is { } reps ? set with { Reps = Math.Max(1, reps + week.RepsDelta), Rir = week.Rir ?? set.Rir } : set;
         });
         return [.. warmUps.Concat(adjusted).Select((s, i) => s with { Order = i + 1 })];
+    }
+
+    /// <summary>A day close to a hard run or ride keeps this share of its leg sets (as <c>LIGHTER_LEGS</c> in the app).</summary>
+    public const double LighterLegSets = 2 / 3d;
+
+    /// <summary>The program's day a template is done on at <paramref name="date"/>: moved there, its own weekday, else the first one it's on.</summary>
+    public static ProgramDayData? DayOf(ProgramData program, Guid templateId, DateOnly date)
+    {
+        var days = program.Days.Where(d => d.TemplateId == templateId).ToList();
+        var moved = program.Changes.FirstOrDefault(c => c.To == date && days.Any(d => d.Weekday == c.Date.DayOfWeek.ToString()));
+        var weekday = (moved?.Date ?? date).DayOfWeek.ToString();
+        return days.FirstOrDefault(d => d.Weekday == weekday) ?? days.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// A day's own changes on top of the week's: how far its cardio goes, and fewer sets for the legs.
+    /// </summary>
+    public static IReadOnlyList<PlannedSetData> ApplyDay(IReadOnlyList<PlannedSetData> sets, ProgramDayData? day, ProgramWeekData? week, bool legs)
+    {
+        if (day is null) return sets;
+        if (sets.Count > 0 && sets.All(s => s.Type == ExerciseType.Cardio))
+            return week?.Distances?.FirstOrDefault(d => d.Weekday == day.Weekday) is { } target ? WithDistance(sets, target.Km) : sets;
+        if (!day.LighterLegs || !legs || sets.Any(s => s.Type == ExerciseType.Cardio)) return sets;
+        var working = sets.Count(s => s.Marker != SetMarker.WarmUp);
+        var keep = Math.Max(1, (int)Math.Round(working * LighterLegSets, MidpointRounding.AwayFromZero));
+        return [.. sets.Where(s => s.Marker == SetMarker.WarmUp), .. sets.Where(s => s.Marker != SetMarker.WarmUp).Take(keep)];
+    }
+
+    /// <summary>
+    /// Cardio as far as the week asks: one stretch goes further in the same pace; intervals get more or fewer repeats, as fast as they
+    /// were, and a shorter warm-up in a light week. Intervals by time stay as they are. The app's <c>withDistance</c> does the same.
+    /// </summary>
+    private static IReadOnlyList<PlannedSetData> WithDistance(IReadOnlyList<PlannedSetData> sets, decimal km)
+    {
+        static TimeSpan? Longer(TimeSpan? time, decimal by) => time is { } t ? TimeSpan.FromSeconds(Math.Round(t.TotalSeconds * (double)by)) : null;
+        static decimal Km(PlannedSetData s) => s.Distance is { } d ? d.Unit == PlannedDistanceUnit.Miles ? d.Value * 1.609344m : d.Value : 0;
+        if (sets is [var only])
+        {
+            var planned = Km(only);
+            return [only with
+            {
+                Distance = new PlannedDistanceData { Value = km, Unit = PlannedDistanceUnit.Km },
+                Duration = planned > 0 ? Longer(only.Duration, km / planned) : null,
+            }];
+        }
+        if (sets.Any(s => Km(s) <= 0)) return sets;
+        var share = km / sets.Sum(Km);
+        PlannedSetData Easy(PlannedSetData s)
+        {
+            if (share >= 1) return s;
+            var value = Math.Max(0.1m, Math.Round(s.Distance!.Value * share, 1, MidpointRounding.AwayFromZero));
+            return s with { Distance = s.Distance with { Value = value }, Duration = Longer(s.Duration, value / s.Distance.Value) };
+        }
+        // A repeat: the fast part and the recovery after it.
+        var repeats = new List<List<PlannedSetData>>();
+        foreach (var s in sets.Where(s => s.Marker is not (SetMarker.WarmUp or SetMarker.CoolDown)))
+        {
+            if (s.Marker == SetMarker.Recovery && repeats.Count > 0) repeats[^1].Add(s);
+            else repeats.Add([s]);
+        }
+        if (repeats.Count == 0) return sets;
+        var count = Math.Max(1, (int)Math.Round(repeats.Count * share, MidpointRounding.AwayFromZero));
+        return [.. sets.Where(s => s.Marker == SetMarker.WarmUp).Select(Easy)
+            .Concat(Enumerable.Range(0, count).SelectMany(i => repeats[Math.Min(i, repeats.Count - 1)]))
+            .Concat(sets.Where(s => s.Marker == SetMarker.CoolDown).Select(Easy))
+            .Select((s, i) => s with { Order = i + 1 })];
     }
 
     /// <summary>

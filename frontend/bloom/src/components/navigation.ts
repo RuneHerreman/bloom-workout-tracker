@@ -1,4 +1,4 @@
-import { LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Utensils, Activity, type Icon as IconComponent } from "./icons/index.tsx";
+import { FinishFlag, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Utensils, Activity, type Icon as IconComponent } from "./icons/index.tsx";
 import type { Preferences } from "../features/settings/types.ts";
 import type { Module } from "../context/PreferencesContext.tsx";
 import {t} from "../i18n/index.ts";
@@ -34,6 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
         pages: [
             { to: "/logbook", label: t("Logbook"), icon: BookOpen },
             { to: "/templates", label: t("Templates"), icon: LayoutTemplate },
+            { to: "/races", label: t("Races"), icon: FinishFlag, module: "cardio" },
         ],
     },
     {

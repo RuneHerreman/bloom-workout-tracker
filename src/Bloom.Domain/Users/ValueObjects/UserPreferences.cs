@@ -56,6 +56,7 @@ public enum DashboardCard
     KeyLifts,
     TrainingFocus,
     Goals,
+    NextRace,
 }
 
 /// <summary>A ring on the dashboard's Today card.</summary>

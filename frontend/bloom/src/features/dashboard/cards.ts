@@ -41,6 +41,7 @@ export const CARDS: CardDef[] = [
     { key: "WeekStreak", label: t("Week streak"), section: "training", size: "metric" },
     { key: "EstimatedOneRepMax", label: t("Est. 1RM"), section: "training", size: "metric" },
     { key: "Effort", label: t("Effort"), section: "training", size: "metric" },
+    { key: "NextRace", label: t("Next race"), section: "training", size: "metric", module: "cardio" },
     { key: "Goals", label: t("Goals"), section: "training", size: "wide", module: "goals" },
     { key: "TechniqueNotes", label: t("Technique notes"), section: "training", size: "wide" },
     { key: "TrainingDays", label: t("Training days"), section: "habits", size: "metric" },

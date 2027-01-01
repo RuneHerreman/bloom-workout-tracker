@@ -1,5 +1,6 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import { localToday } from "../body/api.ts";
+import { shiftDate } from "../food/timeline.ts";
 
 // Predictions with a range (#92): race times and where a lift is heading.
 
@@ -62,6 +63,10 @@ export interface GetLiftPredictionOutput {
 /** Asked again every time, because everything that's logged can change it. */
 export const getRacePredictions = async () =>
     (await fetchFromServer<GetRacePredictionsOutput>(`predictions/races?today=${localToday()}`, "GET")).predictions;
+
+/** What was predicted on a day; `before`: from what was run up to two days before it, so a race that day isn't in its own prediction. */
+export const getRacePredictionsOn = async (date: string, before = false) =>
+    (await fetchFromServer<GetRacePredictionsOutput>(`predictions/races?today=${before ? shiftDate(date, -2) : date}`, "GET")).predictions;
 
 export const getLiftPrediction = async (exerciseId: string) =>
     (await fetchFromServer<GetLiftPredictionOutput>(`predictions/lifts/${encodeURIComponent(exerciseId)}?today=${localToday()}`, "GET")).prediction;
