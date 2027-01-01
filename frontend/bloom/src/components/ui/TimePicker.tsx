@@ -3,7 +3,6 @@ import { Clock, Timer, type Icon } from "../icons/index.tsx";
 import { useField } from "./Field.tsx";
 import Sheet from "./Sheet.tsx";
 import Button from "./Button.tsx";
-import { nativeDatePicker } from "./pickers.ts";
 import { t } from "../../i18n/index.ts";
 import "./ui.css";
 
@@ -165,19 +164,10 @@ function PickerButton({ icon: Glyph, text, bare, placeholder, className, id, dis
 
 /**
  * Every time of day in Bloom: the box matches `DatePicker`, and wheels for hours and minutes open under it.
- * On a touch screen it's the native time input (the phone's wheel). `value` is HH:mm or "".
+ * Never the browser's own dialog, on a phone neither. `value` is HH:mm or "".
  */
 export default function TimePicker({ value, onChange, ...props }: PickerProps & { value: string; onChange: (time: string) => void }) {
-    const field = useField();
-    const [native] = useState(nativeDatePicker);
     const label = props["aria-label"] ?? t("Pick a time");
-    if (native) {
-        return (
-            <input type="time" id={props.id ?? field?.id} className={[props.bare ? "" : "ui-input", props.className].filter(Boolean).join(" ")} value={value}
-                required={props.required} disabled={props.disabled} aria-label={props["aria-label"]} aria-describedby={field?.describedBy}
-                aria-invalid={field?.invalid || undefined} onChange={e => { if (e.target.value || !props.required) onChange(e.target.value); }} />
-        );
-    }
     const at = minutesOf(value);
     return (
         <PickerButton placeholder={t("Pick a time")} {...props} icon={Clock} text={at == null ? null : clock(at)} label={label}

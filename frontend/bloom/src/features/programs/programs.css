@@ -71,6 +71,13 @@
     background: repeating-linear-gradient(-45deg, var(--surface-less-light) 0 0.25rem, var(--border) 0.25rem 0.375rem);
 }
 .program-block-label { font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A phone has no room for sixteen weeks side by side: two rows wide enough to tap, numbers for names, the stripes say which are lighter. */
+.program-block-number { display: none; }
+@media (max-width: 48rem) {
+    .program-block.is-long { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .program-block.is-long .program-block-word { display: none; }
+    .program-block.is-long .program-block-number { display: inline; }
+}
 .program-block-week.is-shown .program-block-label { color: var(--ink); font-weight: 600; }
 .program-block-week:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; border-radius: var(--radius-sm); }
 
@@ -95,6 +102,7 @@
 .program-day-mark.is-planned { box-shadow: inset 0 0 0 0.125rem var(--primary-light); color: var(--primary-light); }
 .program-day-mark.is-planned.is-today { background: var(--primary-light); box-shadow: none; color: var(--surface-lighter); }
 .program-day-mark.is-done { background: var(--primary-light); color: var(--surface-lighter); }
+.program-day-mark.is-partly { box-shadow: inset 0 0 0 0.125rem var(--primary-light); background: color-mix(in srgb, var(--primary-light) 25%, transparent); color: var(--primary-light); }
 .program-day-mark.is-missed { box-shadow: inset 0 0 0 0.125rem var(--accent); color: var(--accent); }
 .program-day-mark.is-skipped { background: var(--surface-less-light); }
 .program-day-name {
@@ -153,6 +161,7 @@
 /* Hybrid plans (#352): cardio on a day, weekly km, the long run and fuel rehearsal marks, the Today nudges. */
 .program-plan > li { flex-direction: column; gap: 0.25rem; }
 .program-day-marks { font-size: var(--text-xs); color: var(--ink-muted); text-align: center; overflow-wrap: anywhere; }
+.program-day-km { white-space: nowrap; }
 .program-nudge { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.5rem; }
 .program-nudge-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 

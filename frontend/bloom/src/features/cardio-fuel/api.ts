@@ -1,6 +1,25 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import type { FuelSport, Intake } from "./fuelMath.ts";
 
+/** How hard it's meant to be. */
+export type RaceEffort = "AllOut" | "Steady" | "ForFun";
+
+/** The hills of the run: its length and the height at evenly spread points. */
+export interface RaceCourse { lengthM: number; heightsM: number[] }
+
+export interface RaceResult {
+    seconds: number;
+    swimSeconds: number | null;
+    transition1Seconds: number | null;
+    bikeSeconds: number | null;
+    transition2Seconds: number | null;
+    runSeconds: number | null;
+    /** 1 (bad) to 5 (great). */
+    feel: number | null;
+    /** The logged workout it is, for its splits. */
+    workoutId: string | null;
+}
+
 export interface Race {
     id: string;
     name: string;
@@ -10,10 +29,19 @@ export interface Race {
     startTime: string;
     sport: FuelSport;
     distanceKm: number | null;
-    /** The expected total; the legs are for a triathlon only. */
+    /** The time aimed for; the legs and transitions are for a triathlon only. */
     minutes: number;
     swimMinutes: number | null;
     bikeMinutes: number | null;
+    transition1Minutes: number | null;
+    transition2Minutes: number | null;
+    swimKm: number | null;
+    bikeKm: number | null;
+    runKm: number | null;
+    effort: RaceEffort;
+    course: RaceCourse | null;
+    /** Null = not raced yet, or not said. */
+    result: RaceResult | null;
 }
 
 export interface CardioFuel {

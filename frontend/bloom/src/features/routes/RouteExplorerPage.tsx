@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Crosshair, Funnel, List, Maximize2, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
@@ -50,7 +51,12 @@ function RouteExplorer() {
     const [all, setAll] = useState<ExplorerRoute[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [meta, setMeta] = useState<ActivityMetaById>(() => { const l = peekLogs(); return l ? activityMeta(l) : EMPTY_META; });
-    const [filters, setFilters] = useState<RouteFilters>(remembered);
+    // A link from a gear item's page asks for its routes only.
+    const [params, setParams] = useSearchParams();
+    const asked = params.get("gear");
+    const [filters, setFilters] = useState<RouteFilters>(() => (remembered = asked ? { ...NO_FILTERS, gear: asked } : remembered));
+    // Used once: after that the filters are yours to change.
+    useEffect(() => { if (asked) setParams({}, { replace: true }); }, [asked, setParams]);
     const [pick, setPick] = useState<Pick | null>(null);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [fit, setFit] = useState<FitRequest>({ bounds: null, seq: 0 });
@@ -61,17 +67,20 @@ function RouteExplorer() {
     useEffect(() => {
         let alive = true;
         // All of your history in one request (no start date); the period filter works in the browser from there.
+        // Gear and durations come from the logbook; the map works without them.
+        const known = getLogs().then(activityMeta, () => EMPTY_META);
+        known.then(m => { if (alive) setMeta(m); });
         getRoutePolylines(null, today())
-            .then(data => {
+            .then(async data => {
+                // Only a gear filter needs the logbook to know what's left.
+                const meta = remembered.gear ? await known : EMPTY_META;
                 if (!alive) return;
                 const routes = decodeRoutes(data);
                 setAll(routes);
                 // Frame what the remembered filters leave, once the data is here.
-                setFit(f => ({ bounds: mergeBounds(applyFilters(routes, remembered, EMPTY_META).map(r => r.bounds)), seq: f.seq + 1 }));
+                setFit(f => ({ bounds: mergeBounds(applyFilters(routes, remembered, meta).map(r => r.bounds)), seq: f.seq + 1 }));
             })
             .catch(e => { if (alive) setError((e as { error?: string }).error ?? t("Couldn't load your routes.")); });
-        // Gear and durations come from the logbook; the map works without them.
-        getLogs().then(logs => { if (alive) setMeta(activityMeta(logs)); }).catch(() => {});
         return () => { alive = false; };
     }, []);
 

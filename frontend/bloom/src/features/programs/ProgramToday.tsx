@@ -7,12 +7,12 @@ import { useFeature } from "../../context/PreferencesContext.tsx";
 import { shiftDate, mondayOf } from "../food/timeline.ts";
 import { localToday } from "../body/api.ts";
 import { getLogs } from "../logbook/api.ts";
-import { getTemplates, type WorkoutTemplate } from "../templates/api.ts";
-import { getPrograms, moveProgramWorkout } from "./api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
+import { getPrograms, getSessionPlans, moveProgramWorkout } from "./api.ts";
 import { lastUser } from "../auth/api.ts";
 import { createSwrCache } from "../../utils/swrCache.ts";
 import { useSwr } from "../../utils/useSwr.ts";
-import { activeProgram, weekOf, weekSlots, type Slot } from "./programMath.ts";
+import { activeProgram, isTrained, partlyText, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { ProgramData } from "./types.ts";
 import { useSickPeriods, useSickVersion } from "../sick-days/api.ts";
 import { sickBetween } from "../sick-days/sickDays.ts";
@@ -43,16 +43,16 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
     const sickVersion = useSickVersion();
     const sick = useSickPeriods();
     const { data, failed } = useSwr(programCache, on ? lastUser()?.id : undefined, async (): Promise<ProgramDay> => {
-        const [programs, templates, logs] = await Promise.all([getPrograms(), getTemplates(), getLogs()]);
+        const [programs, plans, logs] = await Promise.all([getPrograms(), getSessionPlans(), getLogs()]);
         const program = activeProgram(programs), week = program && weekOf(program, date);
         if (!program || !week) return { on: date, today: null };
-        const slots = weekSlots(program, date, logs, date).filter(s => s.date === date && s.status !== "skipped");
+        const slots = weekSlots(program, date, logs, date, plans).filter(s => s.date === date && s.status !== "skipped");
         const yesterday = shiftDate(date, -1);
-        const missed = weekSlots(program, yesterday, logs, date)
+        const missed = weekSlots(program, yesterday, logs, date, plans)
             .filter(s => s.date === yesterday && s.status === "missed" && !localStorage.getItem(leftKey(s.plannedOn)));
         return { on: date, today: {
             program, week: week.number, deload: week.plan.deload, slots, missed,
-            templates: templates.filter(entry => [...slots, ...missed].some(s => s.templateId === entry.id)),
+            templates: [...plans.templates.values()].filter(entry => [...slots, ...missed].some(s => s.templateId === entry.id)),
         } };
     }, [date, version, sickVersion]);
     // Yesterday's answer, kept by a tab that stayed open, says nothing about today.
@@ -90,9 +90,9 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
                     <div key={slot.plannedOn} className="up-next-head">
                         <div className="up-next-title">
                             <p className="up-next-name">{nameOf(slot) || t("Template deleted")}</p>
-                            <p className="up-next-meta">{slot.status === "done" ? t("Done") : template ? t("{count} exercises", { count: template.exercises.length }) : t("Pick another in the program")}</p>
+                            <p className="up-next-meta">{slot.status === "done" ? t("Done") : slot.status === "partly" ? partlyText(slot) : template ? t("{count} exercises", { count: template.exercises.length }) : t("Pick another in the program")}</p>
                         </div>
-                        {template && slot.status !== "done" && (
+                        {template && !isTrained(slot) && (
                             <Button variant="primary" icon={<PlayIcon aria-hidden />}
                                 onClick={() => navigate("/logbook", { state: { startTemplateId: template.id } })}>{t("Start")}</Button>
                         )}

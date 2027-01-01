@@ -7,7 +7,7 @@ import { useToast } from "../../context/ToastContext.tsx";
 import { formatEntryDate, localToday } from "../body/api.ts";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getLogs } from "../logbook/api.ts";
-import { getPrograms, moveProgramWorkout, skipProgramWorkouts } from "../programs/api.ts";
+import { getPrograms, getSessionPlans, moveProgramWorkout, skipProgramWorkouts } from "../programs/api.ts";
 import { activeProgram } from "../programs/programMath.ts";
 import { forgetSkipped, useSickPeriods, useSickVersion } from "./api.ts";
 import SickSheet from "./SickSheet.tsx";
@@ -32,9 +32,9 @@ function SickCard() {
     const button = useRef<HTMLButtonElement>(null);
 
     const { data: planned } = useLoad(on && programs && period ? `sick-planned:${period.start}:${today}:${version}` : null, async () => {
-        const [all, logs] = await Promise.all([getPrograms(), getLogs()]);
+        const [all, logs, plans] = await Promise.all([getPrograms(), getLogs(), getSessionPlans()]);
         const program = activeProgram(all);
-        return program && { id: program.id, dates: openWorkouts(program, logs, period!.start, today) };
+        return program && { id: program.id, dates: openWorkouts(program, logs, period!.start, today, plans) };
     }, undefined, true);
 
     if (!on) return null;

@@ -5,7 +5,7 @@ import type { LoggedSet } from "../api.ts";
 import DurationInput from "../../templates/components/DurationInput.tsx";
 import BodyweightCell from "./BodyweightCell.tsx";
 import SetMarkerButton from "./SetMarkerButton.tsx";
-import { markerShort } from "../logbookUtils.ts";
+import { markerLabel, markerShort } from "../logbookUtils.ts";
 import { cardioPace } from "../cardioPace.ts";
 import { GripVertical, X } from "../../../components/icons/index.tsx";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
@@ -39,7 +39,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
     const isCardio = type === "Cardio";
     const short = markerShort(item.set.marker);
     const hint = item.set.hint;
-    const setLabel = number ? t("set {number}", { number }) : t("warm-up set");
+    const setLabel = number ? t("set {number}", { number }) : item.set.marker === "WarmUp" ? t("warm-up set") : markerLabel(item.set.marker);
     const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
     // Touch: swipe the row left to show Remove (like Hevy); the × is hidden on touch screens so a tap meant for RIR

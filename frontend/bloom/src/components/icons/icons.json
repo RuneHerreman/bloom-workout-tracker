@@ -52,6 +52,7 @@
   "Eye": "visibility",
   "EyeOff": "visibility_off",
   "FileInput": "file_open",
+  "FinishFlag": "sports_score",
   "FileSpreadsheet": "table_view",
   "FileText": "description",
   "Flame": "local_fire_department",

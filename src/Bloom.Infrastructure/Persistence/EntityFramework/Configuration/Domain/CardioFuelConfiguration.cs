@@ -30,6 +30,28 @@ public class CardioFuelConfiguration : IEntityTypeConfiguration<CardioFuel>
             r.Property(x => x.Minutes);
             r.Property(x => x.SwimMinutes);
             r.Property(x => x.BikeMinutes);
+            r.Property(x => x.Transition1Minutes);
+            r.Property(x => x.Transition2Minutes);
+            r.Property(x => x.SwimKm);
+            r.Property(x => x.BikeKm);
+            r.Property(x => x.RunKm);
+            r.Property(x => x.Effort);
+            r.OwnsOne(x => x.Course, c =>
+            {
+                c.Property(x => x.LengthM);
+                c.PrimitiveCollection(x => x.HeightsM);
+            });
+            r.OwnsOne(x => x.Result, s =>
+            {
+                s.Property(x => x.Seconds);
+                s.Property(x => x.SwimSeconds);
+                s.Property(x => x.Transition1Seconds);
+                s.Property(x => x.BikeSeconds);
+                s.Property(x => x.Transition2Seconds);
+                s.Property(x => x.RunSeconds);
+                s.Property(x => x.Feel);
+                s.Property(x => x.WorkoutId);
+            });
         });
         builder.OwnsMany(f => f.Intakes, i =>
         {

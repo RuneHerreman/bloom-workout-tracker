@@ -847,7 +847,7 @@
 }
 
 /* The native calendar and clock icons follow the theme. */
-.dark input[type="date"], .dark input[type="time"], .dark input[type="datetime-local"], .dark input[type="month"] { color-scheme: dark; }
+
 
 .set-row input[type=number]::-webkit-inner-spin-button,
 .set-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
@@ -1286,7 +1286,7 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
     }
     .exercise-card .exercise-footer .ui-btn > svg { width: 1rem; height: 1rem; }
     .exercise-card .exercise-footer .gear-picker { display: contents; }
-    .exercise-card .exercise-footer .gear-chip { order: 1; }
+    .exercise-card .exercise-footer .gear-chip { order: 1; align-self: center; }
     .exercise-card .exercise-footer .gpx-stats { order: 2; }
 }
 .exercise-drag-chip svg { color: var(--ink-muted); flex: none; }
@@ -1331,8 +1331,8 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
     .panel-page .detail-header > :first-child { flex: 1 1 0; min-width: 0; }
     .panel-page .detail-header .actions-row { flex: none; }
     .panel-page .log-read-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .panel-page .title-input:not(:focus-within) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
-    .panel-page .title-input:not(:focus-within) .title-input-line {
+    .panel-page .title-input:not(:focus-within, .held) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
+    .panel-page .title-input:not(:focus-within, .held) .title-input-line {
         position: absolute; inset: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
         font-family: var(--title-font); font-size: var(--text-xl); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.25; color: var(--ink);
     }

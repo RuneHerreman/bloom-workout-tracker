@@ -1,21 +1,11 @@
 /* Layout only: the look comes from the ui kit. */
 .cardio-fuel-page { display: flex; flex-direction: column; }
-.fuel-body { display: grid; grid-template-columns: 3fr 2fr; gap: var(--grid-gap); align-items: start; }
-.fuel-body > * { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
+.fuel-body, .fuel-body > * { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
 .fuel-muted { color: var(--ink-muted); font-size: var(--text-sm); }
-.fuel-races { display: flex; flex-direction: column; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
-.fuel-race { display: flex; flex-direction: column; gap: 0.75rem; }
-.fuel-race-head { display: flex; align-items: center; gap: 0.75rem; }
-.fuel-race-toggle { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 0.25rem; min-width: 0; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.fuel-block, .fuel-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.fuel-block { display: flex; flex-direction: column; gap: 0.75rem; }
 .fuel-rate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin: 0; }
 .fuel-rate b { font-size: var(--text-xl); }
 .fuel-form-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.fuel-form-actions > .danger-ghost:first-child { margin-right: auto; }
-
-@media (max-width: 64rem) {
-    .fuel-body { grid-template-columns: minmax(0, 1fr); }
-}
 
 .fuel-card, .ui-panel.fuel-suggestion { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .ui-panel.fuel-suggestion p { margin: 0; }
@@ -38,7 +28,7 @@
 .fuel-timeline-mark.is-start .fuel-timeline-label { align-items: flex-start; transform: none; }
 .fuel-timeline-mark.is-end .fuel-timeline-label { align-items: flex-end; transform: translateX(-100%); }
 /* Pickers as wide as their options, not the card. */
-.cardio-fuel-page .segmented:not(.segmented-fill), .fuel-form .segmented:not(.segmented-fill) { align-self: flex-start; width: fit-content; max-width: 100%; }
+.cardio-fuel-page .segmented:not(.segmented-fill) { align-self: flex-start; width: fit-content; max-width: 100%; }
 
 /* A race's plan: the meals (a StatGrid group), then what to take during it. */
 .fuel-plan { display: flex; flex-direction: column; gap: 1.25rem; }

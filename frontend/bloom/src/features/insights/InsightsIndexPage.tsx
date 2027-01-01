@@ -96,7 +96,7 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: E
             const rir = training.weeks.map(w => w.avgRir);
             const latest = last(rir);
             return { period: t("Avg RIR, 8 weeks"), chart: <MiniBars values={rir} lastIsToday color="var(--chart-1)" />, value: latest == null ? undefined : one(latest, 1), unit: "RIR",
-                empty: latest == null ? t("Log RIR on your sets") : undefined };
+                empty: latest == null ? t("Log RIR or rate a workout") : undefined };
         }
         case "load": {
             const fitness = o.loadFitness ?? [];

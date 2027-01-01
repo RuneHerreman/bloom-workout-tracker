@@ -52,6 +52,12 @@ describe("effortPerWeek", () => {
         ];
         expect(effortPerWeek(logs, NOW, 3)).toEqual([null, 3, 1.5]);
     });
+
+    it("takes a workout's own rating when none of its sets has RIR", () => {
+        const rated = { ...session(1, "squat", [{ kg: 100, reps: 5 }, { kg: 100, reps: 5 }]), sessionRpe: 8 };
+        const both = { ...session(8, "squat", [{ kg: 100, reps: 5, rir: 1 }, { kg: 100, reps: 5 }]), sessionRpe: 5 };
+        expect(effortPerWeek([rated, both], NOW, 2)).toEqual([1, 2]);
+    });
 });
 
 describe("workoutVolumeKg", () => {

@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Health;
 using Bloom.Application.Programs;
+using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
@@ -68,21 +69,27 @@ public class GetSessionPlan(
         var (p, settings, easing, allSets) = await Context(uow, userId, setsQuery, readiness, input.Date, ct);
 
         ProgramWeekData? week = null;
+        ProgramDayData? day = null;
         int weekNumber = 0;
         if (p.ProgramsModule)
         {
             var running = (await programs.Execute(new ListProgramsInput(), ct)).Programs
                 .FirstOrDefault(pr => pr.StartDate is not null && pr.Days.Any(d => d.TemplateId == template.Id));
             if (running is not null) week = SessionPlanner.WeekOf(running, input.Date, out weekNumber);
+            if (week is not null) day = SessionPlanner.DayOf(running!, template.Id, input.Date);
         }
 
         var ids = template.TemplateExercises.Select(e => e.ExerciseId).ToHashSet();
-        var names = (await catalog.Fetch(e => ids.Contains(e.Id), ct)).ToDictionary(e => e.Id, e => e.Name);
+        var names = (await catalog.Fetch(e => ids.Contains(e.Id), ct)).ToDictionary(e => e.Id);
 
         var exercises = template.TemplateExercises.OrderBy(e => e.Order).Select((e, i) =>
         {
-            var name = names.GetValueOrDefault(e.ExerciseId, "");
+            var name = names.GetValueOrDefault(e.ExerciseId)?.Name ?? "";
+            var legs = names.GetValueOrDefault(e.ExerciseId)?.TargetMuscles.FirstOrDefault() is { } main && MuscleTree.AreaOf(main.Value) == "Legs";
+            // Cardio on its own goes as far as the day asks.
+            var alone = template.TemplateExercises.Count == 1 || e.Sets.All(s => s.Type != ExerciseType.Cardio);
             var sets = SessionPlanner.ApplyWeek(e.Sets, week);
+            if (alone) sets = SessionPlanner.ApplyDay(sets, day, week, legs);
             var plan = SessionPlanner.Exercise(e, name, sets, Past(allSets.Where(s => s.ExerciseId == e.ExerciseId)), settings, easing, input.Date);
             return new SessionPlanExerciseData(e.ExerciseId, name, i + 1, e.Note, e.Gear, e.Group is { } g ? new PlanGroup(g.Letter, g.Position) : null, plan.LoadStyle, plan.BackOffPercent,
                 plan.WeightUnit, plan.Missing, plan.Calibration.Factor, plan.Calibration.Sets,

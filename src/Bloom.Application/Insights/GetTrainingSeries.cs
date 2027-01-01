@@ -2,6 +2,7 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts.Enums;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 
 namespace Bloom.Application.Insights;
 
@@ -13,7 +14,7 @@ public sealed record GetTrainingSeriesInput(DateOnly? From, DateOnly To, Insight
 /// <param name="ActiveDays">Days with at least one workout.</param>
 /// <param name="Sets">Working sets of strength and plyometric exercises (warm-ups and cardio left out).</param>
 /// <param name="VolumeKg">Reps × kg over those sets.</param>
-/// <param name="AvgRir">The mean reps in reserve of the working sets that have one; null when none do.</param>
+/// <param name="AvgRir">The mean reps in reserve of the working sets that have one; a workout without any counts with its rating. Null without either.</param>
 /// <param name="Records">Exercises whose heaviest working set beat every earlier one (the first time doesn't count).</param>
 public sealed record TrainingPoint(DateOnly Start, int Workouts, int ActiveDays, int Sets, decimal VolumeKg, decimal? AvgRir, int Records);
 
@@ -39,8 +40,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
         {
             var bucket = byBucket[start].ToList();
             var working = bucket.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio).ToList();
-            var rirs = working.Where(s => s.Rir is not null).Select(s => (decimal)s.Rir!.Value).ToList();
-            var avgRir = InsightSeries.Mean(rirs);
+            var avgRir = InsightSeries.Mean([.. working.GroupBy(s => s.WorkoutId).SelectMany(Rirs)]);
             return new TrainingPoint(
                 start,
                 bucket.Select(s => s.WorkoutId).Distinct().Count(),
@@ -52,6 +52,13 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
         }).ToList();
 
         return new GetTrainingSeriesOutput(from, to, input.Bucket, goal, points);
+    }
+
+    /// <summary>The sets' reps in reserve. In a workout without any, its rating stands in for every set: 10 minus the effort.</summary>
+    private static IEnumerable<decimal> Rirs(IEnumerable<TrainingSetData> workout)
+    {
+        var logged = workout.Where(s => s.Rir is not null).Select(s => (decimal)s.Rir!.Value).ToList();
+        return logged.Count > 0 ? logged : workout.Where(s => s.SessionRpe is not null).Select(s => (decimal)(SessionRpe.Max - s.SessionRpe!.Value));
     }
 
     /// <summary>The day of each weight record, one per exercise per workout.</summary>

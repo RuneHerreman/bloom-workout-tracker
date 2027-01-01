@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calculateDashboardStats } from "../dashboard/transforms.ts";
 import type { ProgramData } from "../programs/types.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
+import { sessionPlans } from "../programs/sessionMatch.ts";
 import { openWorkouts, sickBetween, sickDaysBetween, sickNow } from "./sickDays.ts";
 
 const was = (start: string, end: string | null) => ({ id: start, start, end });
@@ -23,14 +24,14 @@ describe("the workouts to skip", () => {
     const program: ProgramData = {
         id: "p", name: "Push pull", repeats: false, startDate: "2026-11-30", raceId: null, endDate: null,
         changes: [{ date: "2026-12-10", to: null }],
-        days: ["Monday", "Thursday"].map(weekday => ({ weekday, templateId: "t", longRun: false, fuelRehearsal: false })), weeks: [week, week, week, week],
+        days: ["Monday", "Thursday"].map(weekday => ({ weekday, templateId: "t", longRun: false, fuelRehearsal: false, lighterLegs: false })), weeks: [week, week, week, week],
     };
 
     it("run from the first sick day to the end of this week, without the ones done or skipped", () => {
         const done = [{ templateId: "t", loggedAt: "2026-12-14T12:00:00" }];
         // Sick from Monday the 7th; the 10th was skipped already, the 14th was done after all.
-        expect(openWorkouts(program, done, "2026-12-07", "2026-12-15")).toEqual(["2026-12-07", "2026-12-17"]);
-        expect(openWorkouts(program, [], "2026-12-15", "2026-12-15")).toEqual(["2026-12-17"]);
+        expect(openWorkouts(program, done, "2026-12-07", "2026-12-15", sessionPlans([], []))).toEqual(["2026-12-07", "2026-12-17"]);
+        expect(openWorkouts(program, [], "2026-12-15", "2026-12-15", sessionPlans([], []))).toEqual(["2026-12-17"]);
     });
 });
 

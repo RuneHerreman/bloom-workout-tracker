@@ -596,10 +596,8 @@ test.describe("faster food logging", () => {
             await expect(p.getByText("1 selected")).toBeVisible();
             await p.getByRole("button", { name: "Copy or save", exact: true }).click();
             const dialog = p.getByRole("dialog");
-            // The kit date picker: the phone's own date input on touch, a drawn calendar button ("12 Dec 2026") elsewhere.
-            const to = dialog.getByLabel("Copy the entry to");
-            if (info.project.use.hasTouch) await expect(to).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
-            else await expect(to).toHaveText(/^\d{1,2} \w{3} \d{4}$/);
+            // The kit date picker, on touch too: a button with the date ("12 Dec 2026").
+            await expect(dialog.getByLabel("Copy the entry to")).toHaveText(/^\d{1,2} \w{3} \d{4}$/);
             await expect(dialog.getByRole("textbox", { name: "Save as a meal" })).toBeVisible();
         });
     });

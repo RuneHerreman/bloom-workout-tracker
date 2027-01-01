@@ -15,7 +15,15 @@ public sealed record SaveRaceBody(
     decimal? DistanceKm,
     [Range(1, 2880)] int Minutes,
     int? SwimMinutes = null,
-    int? BikeMinutes = null);
+    int? BikeMinutes = null,
+    int? Transition1Minutes = null,
+    int? Transition2Minutes = null,
+    decimal? SwimKm = null,
+    decimal? BikeKm = null,
+    decimal? RunKm = null,
+    [Required] string Effort = "AllOut",
+    RaceCourseData? Course = null,
+    RaceResultData? Result = null);
 
 public sealed record SaveRaceRequest(
     [FromServices] IUseCase<SaveRaceInput, SaveRaceOutput> UseCase,
@@ -28,5 +36,7 @@ public static class SaveRaceController
     public static async Task<Ok<SaveRaceOutput>> Invoke([AsParameters] SaveRaceRequest request, CancellationToken ct) =>
         TypedResults.Ok(await request.UseCase.Execute(new SaveRaceInput(
             request.Id, request.Body.Name, request.Body.Date, request.Body.StartTime, request.Body.Sport,
-            request.Body.DistanceKm, request.Body.Minutes, request.Body.SwimMinutes, request.Body.BikeMinutes), ct));
+            request.Body.DistanceKm, request.Body.Minutes, request.Body.SwimMinutes, request.Body.BikeMinutes,
+            request.Body.Transition1Minutes, request.Body.Transition2Minutes, request.Body.SwimKm, request.Body.BikeKm, request.Body.RunKm,
+            request.Body.Effort, request.Body.Course, request.Body.Result), ct));
 }

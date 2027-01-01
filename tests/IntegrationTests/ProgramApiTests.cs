@@ -28,6 +28,9 @@ public class ProgramApiTests(PostgresFixture db)
 
         (await client.PutAsJsonAsync($"/api/programs/{id}/start", new { startDate = "2026-12-07", repeats = true })).EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync($"/api/programs/{id}/days/2026-12-07", new { to = "2026-12-09" })).EnsureSuccessStatusCode();
+        var workoutId = Guid.NewGuid();
+        (await client.PutAsJsonAsync($"/api/programs/{id}/days/2026-12-07/workout", new { workoutId })).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync($"/api/programs/{id}/days/2026-12-14/workout", new { workoutId = (Guid?)null })).EnsureSuccessStatusCode();
 
         var program = (await client.GetFromJsonAsync<JsonElement>("/api/programs")).GetProperty("programs")
             .EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == id);
@@ -36,6 +39,9 @@ public class ProgramApiTests(PostgresFixture db)
         Assert.Equal(2, program.GetProperty("weeks")[0].GetProperty("rir").GetInt32());
         Assert.Equal(-1, program.GetProperty("weeks")[0].GetProperty("repsDelta").GetInt32());
         Assert.Equal("2026-12-09", program.GetProperty("changes")[0].GetProperty("to").GetString());
+
+        Assert.Equal(workoutId, program.GetProperty("links")[0].GetProperty("workoutId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, program.GetProperty("links")[1].GetProperty("workoutId").ValueKind);
 
         (await client.DeleteAsync($"/api/programs/{id}")).EnsureSuccessStatusCode();
     }

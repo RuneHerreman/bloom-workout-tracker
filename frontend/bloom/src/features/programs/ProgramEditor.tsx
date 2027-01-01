@@ -48,7 +48,7 @@ function ProgramEditor({ program, templates, onSave, onCancel }: ProgramEditorPr
     const cardio = useFeature("cardio");
     const [name, setName] = useState(program?.name ?? "");
     const [days, setDays] = useState<Record<string, DraftDay>>(() => Object.fromEntries(program?.days.map(d => [d.weekday, d]) ?? []));
-    const dayOf = (weekday: string): DraftDay => days[weekday] ?? { weekday, templateId: null, longRun: false, fuelRehearsal: false };
+    const dayOf = (weekday: string): DraftDay => days[weekday] ?? { weekday, templateId: null, longRun: false, fuelRehearsal: false, lighterLegs: false };
     const changeDay = (weekday: string, patch: Partial<DraftDay>) => setDays(d => ({ ...d, [weekday]: { ...dayOf(weekday), ...patch } }));
     // The preset each part came from: picking one never touches the other part.
     const [preset, setPreset] = useState<{ strength: string | null; cardio: string | null }>({ strength: program ? null : PRESETS[0]!.id, cardio: null });
@@ -59,7 +59,8 @@ function ProgramEditor({ program, templates, onSave, onCancel }: ProgramEditorPr
     const change = (at: number, patch: Partial<ProgramWeekData>) => {
         setPreset(p => ({ strength: "rir" in patch || "repsDelta" in patch || "setDelta" in patch || "deload" in patch ? null : p.strength,
             cardio: "cardioKm" in patch || "deload" in patch ? null : p.cardio }));
-        setWeeks(list => list.map((w, j) => (j === at ? { ...w, ...patch } : w)));
+        // Km typed by hand replaces how a plan built for a race spread them.
+        setWeeks(list => list.map((w, j) => (j === at ? { ...w, ...patch, ...("cardioKm" in patch && { distances: [] }) } : w)));
     };
 
     function pickStrength(id: string) {
@@ -113,7 +114,7 @@ function ProgramEditor({ program, templates, onSave, onCancel }: ProgramEditorPr
                     const template = templates.find(entry => entry.id === d.templateId);
                     if (!template) return [];
                     const withCardio = hasCardio(template);
-                    return [{ weekday, templateId: template.id, longRun: withCardio && d.longRun, fuelRehearsal: withCardio && d.fuelRehearsal }];
+                    return [{ weekday, templateId: template.id, longRun: withCardio && d.longRun, fuelRehearsal: withCardio && d.fuelRehearsal, lighterLegs: d.lighterLegs }];
                 }),
             });
         } catch (err) {

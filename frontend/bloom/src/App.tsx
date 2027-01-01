@@ -18,6 +18,8 @@ const WelcomePage     = lazy(() => import("./features/welcome/WelcomePage.tsx"))
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
 const TemplatePage    = lazy(routeLoaders["/templates"]);
 const ProgramsPage    = lazy(routeLoaders["/programs"]);
+const RacesPage       = lazy(routeLoaders["/races"]);
+const RacePage        = lazy(routeLoaders["/races/one"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
 const FoodPage        = lazy(routeLoaders["/food"]);
 const RecipeEditorPage = lazy(() => import("./features/food/RecipeEditorPage.tsx"));
@@ -75,6 +77,8 @@ function App() {
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
                     <Route path="/programs" element={<ProgramsPage/>}/>
+                    <Route path="/races" element={<RacesPage/>}/>
+                    <Route path="/races/:id" element={<RacePage/>}/>
                     <Route path="/logbook/inbox" element={<ActivityInboxPage/>}/>
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>

@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { cardioFuelOn } from "../../components/navigation.ts";
-import { getCardioFuel, logIntake, type CardioFuel } from "./api.ts";
+import { getCardioFuel, logIntake, type CardioFuel, type Race } from "./api.ts";
 import { sessionMinutes, type CardioExercise } from "./sessionMinutes.ts";
 import { readGel, readBottle } from "./gel.ts";
 import { formatMinutes } from "./duration.ts";
@@ -23,7 +24,7 @@ const skipKey = (id: string) => `bloom.cardiofuel.skip.${id}`;
 
 interface Props { workoutId: string; loggedAt: string; exercises: CardioExercise[] }
 
-function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt: string; minutes: number }) {
+function Content({ workoutId, loggedAt, minutes, onSaved }: { workoutId: string; loggedAt: string; minutes: number; onSaved?: (fuel: CardioFuel) => void }) {
     const [fuel, setFuel] = useState<CardioFuel | null>(null);
     const [skipped, setSkipped] = useState(() => { try { return !!localStorage.getItem(skipKey(workoutId)); } catch { return false; } });
     const [typed, setTyped] = useState<string | null>(null);
@@ -77,7 +78,7 @@ function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt
                 <Button variant="ghost" onClick={skip}>{t("Skip")}</Button>
                 <Button variant="soft" disabled={amount == null} onClick={() => {
                     logIntake(workoutId, { at: loggedAt, minutes, grams: amount!, stomach })
-                        .then(f => { setFuel(f); setSaved(true); }, () => setFailed(true));
+                        .then(f => { setFuel(f); setSaved(true); onSaved?.(f); }, () => setFailed(true));
                 }}>{t("Save")}</Button>
             </div>
         </Card>
@@ -91,4 +92,19 @@ export default function FuelCheckIn({ workoutId, loggedAt, exercises }: Props) {
     const minutes = sessionMinutes(exercises);
     if (!on || !minutes || minutes < 60 || now - Date.parse(loggedAt) > DAYS * 86_400_000) return null;
     return <Content key={workoutId} workoutId={workoutId} loggedAt={loggedAt} minutes={minutes} />;
+}
+
+/** The same question about a race, however long ago: kept with the workout it was, or with the race itself. Answered, it shows what was taken. */
+export function RaceCheckIn({ race, fuel, onChange }: { race: Race; fuel: CardioFuel; onChange: (fuel: CardioFuel) => void }) {
+    const key = race.result?.workoutId ?? race.id;
+    const taken = fuel.intakes.find(i => i.workoutId === key || i.workoutId === race.id);
+    const minutes = Math.max(1, Math.round((race.result?.seconds ?? race.minutes * 60) / 60));
+    if (taken) return (
+        <Card as="section" aria-label={t("Fuel")}>
+            <CardHeader title={t("Fuel")} />
+            <StatGrid stats={[{ label: t("Carbs"), value: taken.grams, unit: "g" }, { label: t("An hour"), value: Math.round(taken.grams * 60 / taken.minutes), unit: "g" },
+                { label: t("Stomach"), value: taken.stomach === "Fine" ? t("Fine") : taken.stomach === "Off" ? t("A bit off") : t("Bad") }]} />
+        </Card>
+    );
+    return minutes < 60 ? null : <Content workoutId={key} loggedAt={`${race.date}T${race.startTime}`} minutes={minutes} onSaved={onChange} />;
 }

@@ -69,11 +69,10 @@ async function withoutScrolledUnder<T extends { target: unknown[]; failureSummar
 }
 
 /**
- * Picks `date` (yyyy-MM-dd) in the kit's DatePicker: the native date input on touch, the drawn calendar elsewhere
+ * Picks `date` (yyyy-MM-dd) in the kit's DatePicker: the calendar
  * (opened, zoomed out to the months, stepped to the year, the month and the day clicked).
  */
 export async function pickDate(page: Page, field: Locator, date: string) {
-    if (await field.evaluate(el => el.tagName === "INPUT")) return field.fill(date);
     await field.click();
     const [year, month] = date.split("-").map(Number);
     const title = page.locator(".ui-cal-title");

@@ -1,6 +1,7 @@
 import { mondayOf, shiftDate } from "../food/timeline.ts";
 import { weekSlots } from "../programs/programMath.ts";
 import type { ProgramData } from "../programs/types.ts";
+import type { SessionPlans } from "../programs/sessionMatch.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { SickPeriodData } from "./api.ts";
 
@@ -25,10 +26,10 @@ export const sickNow = (periods: readonly SickPeriodData[]) => periods.find(p =>
 const MAX_SKIPS = 31;
 
 /** The workouts planned from the first sick day to the end of this week that weren't done or skipped: the days the program put them on. */
-export function openWorkouts(program: ProgramData, logs: Pick<LoggedWorkout, "templateId" | "loggedAt" | "kind">[], sickFrom: string, today: string): string[] {
+export function openWorkouts(program: ProgramData, logs: (Pick<LoggedWorkout, "templateId" | "loggedAt" | "kind"> & Partial<LoggedWorkout>)[], sickFrom: string, today: string, plans: SessionPlans): string[] {
     const open: string[] = [];
     for (let monday = mondayOf(sickFrom); monday <= today; monday = shiftDate(monday, 7))
-        open.push(...weekSlots(program, monday, logs, today)
+        open.push(...weekSlots(program, monday, logs, today, plans)
             .filter(s => s.date >= sickFrom && (s.status === "planned" || s.status === "missed")).map(s => s.plannedOn));
     return open.slice(-MAX_SKIPS);
 }

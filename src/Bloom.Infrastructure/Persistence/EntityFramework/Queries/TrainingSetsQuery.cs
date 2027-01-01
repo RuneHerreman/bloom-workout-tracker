@@ -36,6 +36,7 @@ public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
             {
                 l.Id,
                 l.LoggedAt,
+                l.SessionRpe,
                 e.ExerciseId,
                 s.Type,
                 s.Marker,
@@ -60,7 +61,8 @@ public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
             s.DistanceValue is { } d && s.DistanceUnit is { } du ? new DistanceData { Value = d, Unit = du } : null,
             s.Duration,
             loads.Kg(userId, s.ExerciseId, s.LoggedAt, weight),
-            LocalDays.Of(s.LoggedAt, zone));
+            LocalDays.Of(s.LoggedAt, zone),
+            s.SessionRpe);
         })];
     }
 }

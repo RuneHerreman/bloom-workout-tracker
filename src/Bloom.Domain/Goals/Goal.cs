@@ -99,6 +99,14 @@ public class Goal : AggregateRoot<GoalId>
         ValidateState();
     }
 
+    /// <summary>The race it was set for moved, to an earlier or later day. A finished goal stays as it was.</summary>
+    public void FollowRace(DateOnly raceDate)
+    {
+        if (AchievedOn is not null || ArchivedAt is not null || raceDate <= StartDate) return;
+        Deadline = raceDate;
+        ValidateState();
+    }
+
     public void Archive(DateTime now) => ArchivedAt ??= now;
 
     public override void ValidateState()

@@ -14,19 +14,20 @@ import Overlay from "../../components/general/OverlayComponent.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
 import { localToday } from "../body/api.ts";
-import { searchExercises } from "../exercises/api.ts";
+import { searchExercises, type Exercise } from "../exercises/api.ts";
+import PlanProposals from "../races/PlanProposals.tsx";
+import { formatMinutes } from "../cardio-fuel/duration.ts";
 import { forgetLogs, getLogs, type LoggedWorkout } from "../logbook/api.ts";
 import { saveNewLog } from "../logbook/outbox.ts";
 import { buildPreviousSetsLookup, planToExercises, resolveHints } from "../logbook/logbookUtils.ts";
 import { atTime } from "../food/timeline.ts";
 import { useNavigate } from "react-router-dom";
 import { forgetSessionPlans, getTemplates, type GetSessionPlanOutput, type WorkoutTemplate } from "../templates/api.ts";
-import { useFeature as useFeatureFlag, usePreferences } from "../../context/PreferencesContext.tsx";
-import { cardioFuelOn } from "../../components/navigation.ts";
+import { useFeature as useFeatureFlag } from "../../context/PreferencesContext.tsx";
 import { getCardioFuel, type Race } from "../cardio-fuel/api.ts";
-import { createGoal } from "../goals/api.ts";
-import { raceGoal, runningExercise } from "./raceGoal.ts";
-import { deleteProgram, getPrograms, moveProgramWorkout, saveProgram, setProgramStart } from "./api.ts";
+import { setRaceGoal } from "./raceGoal.ts";
+import { sessionPlans, type SessionPlans } from "./sessionMatch.ts";
+import { deleteProgram, getPrograms, linkProgramWorkout, moveProgramWorkout, saveProgram, setProgramStart } from "./api.ts";
 import ProgramEditor from "./ProgramEditor.tsx";
 import ProgramWeek from "./ProgramWeek.tsx";
 import StartProgramDialog from "./StartProgramDialog.tsx";
@@ -39,14 +40,13 @@ import SheetActions from "../../components/ui/SheetActions.tsx";
 import {t, tn} from "../../i18n/index.ts";
 import { weekdayName } from "../../i18n/index.ts";
 
-interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[]; races: Race[] }
+interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[]; races: Race[]; exercises: Exercise[]; plans: SessionPlans }
 
 function ProgramsContent() {
     const today = localToday();
     const { showToast } = useToast();
     const cardio = useFeatureFlag("cardio");
     const goals = useFeatureFlag("goals");
-    const fuel = cardioFuelOn(usePreferences().preferences);
     const [data, setData] = useState<Loaded | null>(null);
     const [error, setError] = useState<string | null>(null);
     /** The program being edited; "new" for a new one. */
@@ -80,9 +80,9 @@ function ProgramsContent() {
 
     const load = useCallback(() => Promise.all([
         getPrograms(), getTemplates(), getLogs(),
-        fuel ? getCardioFuel().then(f => f.races, () => []) : Promise.resolve([]),
-    ]).then(([programs, templates, logs, races]) => setData({ programs, templates, logs, races }))
-        .catch(() => setError(t("Couldn't load your programs."))), [fuel]);
+        cardio ? getCardioFuel().then(f => f.races, () => []) : Promise.resolve([]), searchExercises().catch(() => []),
+    ]).then(([programs, templates, logs, races, exercises]) => setData({ programs, templates, logs, races, exercises, plans: sessionPlans(templates, exercises) }))
+        .catch(() => setError(t("Couldn't load your programs."))), [cardio]);
     useEffect(() => { void load(); }, [load]);
 
     /** A change, then the server's answer: starting one program stops another, so reload all. */
@@ -128,11 +128,15 @@ function ProgramsContent() {
         }
     }
 
-    /** The goal for the race: its countdown and predicted time. Quietly skipped without a running exercise or a distance. */
+    /** The goal for the race: its countdown and predicted time. None for a race that isn't a run or has no distance. */
     async function startRaceGoal(race: Race) {
-        const body = raceGoal(race, runningExercise(await searchExercises()));
-        if (!body) return;
-        try { await createGoal(body); } catch { /* the plan still started; the goal can be set under Goals */ }
+        const outcome = await setRaceGoal(race, await searchExercises(), data?.logs ?? []);
+        // The plan did start. Faster already is the one refusal the user can do something about: aim for a better time.
+        if (outcome === "already" || outcome === "failed") showToast({
+            message: outcome === "already" ? t("No goal set: you already run {km} km in under {time}.", { km: race.distanceKm!, time: formatMinutes(race.minutes) })
+                : t("The plan started, but its goal couldn't be saved."),
+            ...(outcome === "already" && { actionLabel: t("Change race"), onAction: () => navigate(`/races/${race.id}`) }),
+        });
     }
 
     function actionsFor(p: ProgramData): MenuAction[] {
@@ -172,8 +176,11 @@ function ProgramsContent() {
                     <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
                 )}
                 {data && !editing && running && (
-                    <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} cardio={cardio} race={data.races.find(r => r.id === running.raceId) ?? null} logs={data.logs} today={today}
+                    <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} cardio={cardio} race={data.races.find(r => r.id === running.raceId) ?? null} logs={data.logs} plans={data.plans} today={today}
+                        proposals={cardio && <PlanProposals program={running} race={data.races.find(r => r.id === running.raceId) ?? null} logs={data.logs} exercises={data.exercises} plans={data.plans} today={today}
+                            onChange={body => change(() => saveProgram(running.id, body))} onSkip={plannedOn => void change(() => moveProgramWorkout(running.id, plannedOn, { to: null }))} />}
                         actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))}
+                        onLink={(plannedOn, workoutId) => void change(() => linkProgramWorkout(running.id, plannedOn, { workoutId }))}
                         onLogPlanned={logPlanned} />
                 )}
                 {data && !editing && data.programs.length === 0 && (
