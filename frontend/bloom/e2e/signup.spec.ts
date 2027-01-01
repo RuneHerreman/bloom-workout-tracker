@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkPage, pickDate } from "./helpers.ts";
+import { checkPage } from "./helpers.ts";
 
 const signUp = async (page: Page, email: string, password = "long enough") => {
     await page.getByRole("textbox", { name: "Email" }).fill(email);
@@ -95,13 +95,10 @@ test.describe("signing up", () => {
         await page.getByRole("textbox", { name: "Weight" }).fill("78,5");
         await page.getByRole("textbox", { name: "Height" }).fill("181");
         const birth = page.getByLabel("Date of birth");
-        if (await birth.evaluate(el => el.tagName === "INPUT")) await pickDate(page, birth, "1994-05-04");
-        else {
-            // A date of birth opens on the years.
-            await birth.click();
-            for (const name of ["1994", "May"]) await page.getByRole("button", { name, exact: true }).click();
-            await page.locator('[data-date="1994-05-04"]').click();
-        }
+        // A date of birth opens on the years.
+        await birth.click();
+        for (const name of ["1994", "May"]) await page.getByRole("button", { name, exact: true }).click();
+        await page.locator('[data-date="1994-05-04"]').click();
         await page.getByRole("button", { name: "Save" }).click();
         await expect(page.getByText("Current estimate")).toBeVisible();
     });

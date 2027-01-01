@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../icons/index.tsx";
 import { DateSheet } from "./DatePicker.tsx";
-import { nativeDatePicker } from "./pickers.ts";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";
 
@@ -18,7 +17,6 @@ interface PeriodSwitcherProps {
     jump?: { date: string; max?: string; onPick: (date: string) => void };
 }
 
-/** The period as a button: Bloom's calendar under it, or the phone's own date wheel. */
 /** Whole phrases per unit: "previous week" and "previous year" don't share a grammar in every language. */
 function words(unit: string) {
     if (unit === "week") return { pick: t("Pick a week"), choose: t("Choose week"), previous: t("Previous week"), next: t("Next week") };
@@ -27,21 +25,16 @@ function words(unit: string) {
     return { pick: t("Pick a period"), choose: t("Choose period"), previous: t("Previous period"), next: t("Next period") };
 }
 
+/** The period as a button, with the calendar under it. */
 function JumpButton({ unit, value, jump }: { unit: string; value: string; jump: NonNullable<PeriodSwitcherProps["jump"]> }) {
     const button = useRef<HTMLButtonElement>(null);
-    const input = useRef<HTMLInputElement>(null);
     const [open, setOpen] = useState(false);
     const pick = (date: string) => { if (date && (!jump.max || date <= jump.max)) jump.onPick(date); };
-    function openPicker() {
-        if (!nativeDatePicker()) { setOpen(o => !o); return; }
-        try { input.current?.showPicker(); } catch { input.current?.focus(); }
-    }
     return (
         <span className="ui-period-jump">
-            <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} title={words(unit).pick} onClick={openPicker}>
+            <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} title={words(unit).pick} onClick={() => setOpen(o => !o)}>
                 <CalendarDays size={16} aria-hidden /><span aria-live="polite">{value}</span>
             </button>
-            <input ref={input} type="date" value={jump.date} max={jump.max} tabIndex={-1} aria-hidden onChange={e => pick(e.target.value)} />
             {open && (
                 <DateSheet anchor={button} title={words(unit).pick} value={jump.date} max={jump.max} week={unit === "week"} onPick={pick}
                     onClose={() => { setOpen(false); button.current?.focus(); }} />

@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Keyb
 import { CalendarDays, ChevronLeft, ChevronRight } from "../icons/index.tsx";
 import { useField } from "./Field.tsx";
 import Sheet from "./Sheet.tsx";
-import { formatDate, nativeDatePicker } from "./pickers.ts";
+import { formatDate } from "./pickers.ts";
 import "./ui.css";
 import { locale } from "../../i18n/index.ts";
 import {t} from "../../i18n/index.ts";
@@ -180,25 +180,16 @@ interface DatePickerProps {
 
 /**
  * Every date field in Bloom: the box matches `Input`, the picked date reads "12 Dec 2026", and a calendar opens under it.
- * On a touch screen it's the native date input (the phone's wheel). `value` is yyyy-MM-dd or "".
+ * Never the browser's own dialog, on a phone neither. `value` is yyyy-MM-dd or "".
  */
-const DatePicker = forwardRef<HTMLButtonElement | HTMLInputElement, DatePickerProps>(function DatePicker(
+const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
     { value, onChange, min, max, required, birth, disabled, size, bare, placeholder = t("Pick a date"), className, id, ...aria }, ref) {
     const field = useField();
-    const [native] = useState(nativeDatePicker);
     const [open, setOpen] = useState(false);
     const button = useRef<HTMLButtonElement>(null);
-    const input = useRef<HTMLInputElement>(null);
-    useImperativeHandle(ref, () => (native ? input.current : button.current) as HTMLButtonElement);
+    useImperativeHandle(ref, () => button.current!);
     const cls = (bare ? [className] : ["ui-input", size === "sm" && "sm", className]).filter(Boolean).join(" ");
 
-    if (native) {
-        return (
-            <input ref={input} type="date" id={id ?? field?.id} className={cls} value={value} min={min} max={max} required={required}
-                disabled={disabled} aria-describedby={field?.describedBy} aria-invalid={field?.invalid || undefined} {...aria}
-                onChange={e => onChange(e.target.value)} />
-        );
-    }
     const label = aria["aria-label"] ?? t("Pick a date");
     return (
         <>

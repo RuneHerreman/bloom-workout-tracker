@@ -65,6 +65,18 @@ public sealed class InsightSeriesTests
     }
 
     [Fact]
+    public async Task Effort_takes_the_workouts_own_rating_when_none_of_its_sets_has_rir()
+    {
+        var rated = Lift(W1, On(11, 3), Bench, 5, 100) with { Rir = null, SessionRpe = 8 };
+        var both = Lift(W2, On(11, 10), Bench, 5, 100) with { Rir = 1, SessionRpe = 5 };
+        var alsoBoth = both with { Rir = null };
+
+        var o = await Training([rated, rated, both, alsoBoth]).Execute(new GetTrainingSeriesInput(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));
+
+        Assert.Equal([2m, 1m], o.Points.Select(p => p.AvgRir));
+    }
+
+    [Fact]
     public async Task Training_counts_workouts_sets_volume_effort_and_records_per_week()
     {
         var o = await Training(History()).Execute(new GetTrainingSeriesInput(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));

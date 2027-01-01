@@ -2,9 +2,8 @@ import Input from "../../../components/ui/Input.tsx";
 import Field from "../../../components/ui/Field.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import TimePicker from "../../../components/ui/TimePicker.tsx";
-import { nativeDatePicker } from "../../../components/ui/pickers.ts";
 import { useEffect, useState, type FormEvent } from "react";
-import { Clock, Copy, Trash2 } from "../../../components/icons/index.tsx";
+import { Copy, Trash2 } from "../../../components/icons/index.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { FoodDayData, FoodEntryData, NutrientsData, NutritionTargetsData, ServingSizeData } from "../types.ts";
 import { deleteFoodEntry, getFoods, updateFoodEntry } from "../api.ts";
@@ -137,7 +136,6 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
         <Overlay title={entry.name} onClose={onClose} panelClassName="food-dialog food-entry-dialog">
             <FoodDetail bar={
                 <span className="log-pill">
-                    {nativeDatePicker() && <Clock aria-hidden />}
                     <TimePicker bare required className="log-pill-input" aria-label={t("Eaten at")} value={time} onChange={setTime} />
                 </span>
             } name={entry.name} brand={entry.brand} n={shown} day={rest} targets={targets} date={date} onSubmit={save}

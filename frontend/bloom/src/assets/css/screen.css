@@ -80,26 +80,6 @@ select:not([multiple]) {
     cursor: pointer;
 }
 
-/* Boxed date fields get the same chevron, at the same inset, as selects; the native
-   picker icon stays clickable but invisible across the whole field. */
-input[type="date"]:not(.log-pill-input) {
-    position: relative;
-    background-image: var(--select-chevron);
-    background-repeat: no-repeat;
-    background-position: right 0.5rem center;
-    background-size: 1.25rem;
-    padding-right: 2.25rem !important;
-    cursor: pointer;
-}
-input[type="date"]:not(.log-pill-input)::-webkit-calendar-picker-indicator {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    opacity: 0;
-    cursor: pointer;
-}
-
 /* The open list. Where the browser supports customizable selects (Chromium for
    now) the picker gets the app's surface, border and type instead of the OS menu;
    elsewhere it stays native, which still works. Each select keeps its own

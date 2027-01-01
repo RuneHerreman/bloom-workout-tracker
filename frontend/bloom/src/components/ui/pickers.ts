@@ -30,9 +30,3 @@ export function shortDay(s: string, now = new Date()): string {
     if (y === now.getFullYear() && m === now.getMonth() && d === now.getDate()) return t("Today");
     return new Date(y, m, d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: y === now.getFullYear() ? undefined : "numeric" });
 }
-
-/** On a touch screen the phone's own date wheel beats any drawn calendar. */
-export function nativeDatePicker(): boolean {
-    return typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
-}
-

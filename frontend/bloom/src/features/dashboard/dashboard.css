@@ -344,8 +344,7 @@
     .activity-legend { display: none; }
     /* Bigger squares on a phone; the map scrolls sideways (starting at today) and
        the day labels stay pinned on the left. */
-    .activity-map { min-width: 50rem; gap: 0.25rem; grid-template-columns: 2rem repeat(53, minmax(0, 1fr)); }
-    .activity-cell { border-radius: var(--radius-extra-sm); }
+    .activity-map { width: max-content; min-width: 0; gap: 0.25rem; grid-template-columns: 2rem repeat(53, 1rem); }
     .activity-day {
         position: sticky;
         left: 0;
@@ -354,6 +353,7 @@
         display: flex;
         align-items: center;
         background: var(--surface-lighter);
+        box-shadow: 0 0 0 0.25rem var(--surface-lighter); /* covers the gaps too, or squares show between the labels */
         font-size: var(--text-2xs);
     }
     .technical-points-editor { min-height: 8rem; }

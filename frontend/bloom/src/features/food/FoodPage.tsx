@@ -35,7 +35,6 @@ import "../../assets/css/insights-shared.css";
 import "../../assets/css/tools-shared.css";
 import "./food.css";
 import { DateSheet } from "../../components/ui/DatePicker.tsx";
-import { nativeDatePicker } from "../../components/ui/pickers.ts";
 import { locale } from "../../i18n/index.ts";
 import {t} from "../../i18n/index.ts";
 
@@ -362,17 +361,8 @@ function FoodContent() {
             main.removeEventListener("scroll", onScroll);
         };
     }, []);
-    const dateInput = useRef<HTMLInputElement>(null);
     const dateButton = useRef<HTMLButtonElement>(null);
-    // A phone's own date wheel; elsewhere Bloom's calendar under the button.
     const [calendarOpen, setCalendarOpen] = useState(false);
-    function openPicker() {
-        if (!nativeDatePicker()) { setCalendarOpen(o => !o); return; }
-        const input = dateInput.current;
-        if (!input) return;
-        try { input.showPicker(); } catch { input.focus(); }
-    }
-
     return (
         <div className="insights-page tool-page food-page">
             <HeaderComponent
@@ -387,9 +377,7 @@ function FoodContent() {
                             onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>{t("Nutrients")}</Button>
                         <Menu label={t("Food actions")} actions={menuActions} />
                         <span className="food-date-picker">
-                            <Button variant="ghost" iconOnly icon={<CalendarDays size={18} aria-hidden />} ref={dateButton} className="food-date-btn" label={t("Go to a day")} aria-expanded={calendarOpen} onClick={openPicker} />
-                            <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
-                                onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
+                            <Button variant="ghost" iconOnly icon={<CalendarDays size={18} aria-hidden />} ref={dateButton} className="food-date-btn" label={t("Go to a day")} aria-expanded={calendarOpen} onClick={() => setCalendarOpen(o => !o)} />
                             {calendarOpen && (
                                 <DateSheet anchor={dateButton} title={t("Go to a day")} value={date} onClose={() => setCalendarOpen(false)}
                                     onPick={d => { if (DATE_RE.test(d)) setDate(d); }} />

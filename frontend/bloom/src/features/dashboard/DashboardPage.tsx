@@ -332,7 +332,7 @@ function DashboardPage() {
             case "Effort": {
                 const last = [...effort].reverse().find((v): v is number => v != null);
                 return <MetricTile title={t("Effort")} period={t("Avg RIR, 8 weeks")} to={metricPath("effort")}
-                    empty={last == null ? t("Log RIR on your sets") : undefined}
+                    empty={last == null ? t("Log RIR or rate a workout") : undefined}
                     chart={<MiniBars values={effort} lastIsToday color="var(--viz-2)" />}
                     value={last?.toFixed(1)} unit="RIR" />;
             }

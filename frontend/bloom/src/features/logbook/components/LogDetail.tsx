@@ -40,14 +40,13 @@ import { localToday } from "../../body/api.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { swapLogged } from "../swapExercise.ts";
 import { useInjuryFlags } from "../../injuries/useInjuryFlags.ts";
-import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock, Calendar, Dumbbell, Walk } from "../../../components/icons/index.tsx";
+import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Dumbbell, Walk } from "../../../components/icons/index.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import TimePicker, { LengthPicker } from "../../../components/ui/TimePicker.tsx";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
-import { nativeDatePicker } from "../../../components/ui/pickers.ts";
 import TitleInput from "../../../components/ui/TitleInput.tsx";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
@@ -56,11 +55,6 @@ const NO_LOGS: LoggedWorkout[] = [];
 const NO_IDS: string[] = [];
 
 /** "Thu 24 Dec", with the year only when it isn't this one. */
-const shortDate = (iso: string) => {
-    const d = new Date(`${iso}T00:00:00`);
-    return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-};
-
 interface LogDetailProps {
     log: LoggedWorkout;
     exercises: Record<string, Exercise>;
@@ -580,12 +574,10 @@ function LogDetail({
                 ) : (
                     <>
                         <span className="log-pill">
-                            {nativeDatePicker() && <><Calendar aria-hidden /><span aria-hidden>{date ? shortDate(date) : t("Pick a date")}</span></>}
-                            <DatePicker bare required className={nativeDatePicker() ? "log-pill-input over" : "log-pill-input"} aria-label={t("Workout date")} value={date}
+                            <DatePicker bare required className="log-pill-input" aria-label={t("Workout date")} value={date}
                                 onChange={v => { setDateIncomplete(!v); if (v) setDate(v); }} />
                         </span>
                         <span className="log-pill">
-                            {nativeDatePicker() && <Clock aria-hidden />}
                             <TimePicker bare required className="log-pill-input" aria-label={t("Workout time")} value={time} onChange={setTime} />
                         </span>
                         {!isDraft && logExercises.some(ex => ex.sets.some(s => s.type !== "Cardio")) && (

@@ -847,7 +847,7 @@
 }
 
 /* The native calendar and clock icons follow the theme. */
-.dark input[type="date"], .dark input[type="time"], .dark input[type="datetime-local"], .dark input[type="month"] { color-scheme: dark; }
+
 
 .set-row input[type=number]::-webkit-inner-spin-button,
 .set-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
@@ -1286,7 +1286,7 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
     }
     .exercise-card .exercise-footer .ui-btn > svg { width: 1rem; height: 1rem; }
     .exercise-card .exercise-footer .gear-picker { display: contents; }
-    .exercise-card .exercise-footer .gear-chip { order: 1; }
+    .exercise-card .exercise-footer .gear-chip { order: 1; align-self: center; }
     .exercise-card .exercise-footer .gpx-stats { order: 2; }
 }
 .exercise-drag-chip svg { color: var(--ink-muted); flex: none; }

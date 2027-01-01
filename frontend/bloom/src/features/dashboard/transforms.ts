@@ -208,8 +208,12 @@ export function estimatedOneRepMax(workouts: LoggedWorkout[], now = new Date(), 
 /** The average reps in reserve of the working sets that have one, per week (null: none logged), oldest first. */
 export function effortPerWeek(workouts: LoggedWorkout[], now = new Date(), weeks = 8): (number | null)[] {
     return lastWeeks(weeks, now).map(r => {
-        const rirs = workouts.filter(w => inRange(w, r))
-            .flatMap(w => w.exercises.flatMap(ex => ex.sets.filter(s => isWorkingSet(s) && s.rir != null).map(s => s.rir!)));
+        // A workout without RIR counts with its own rating: 10 minus the effort, for each of its sets (mirrors the server).
+        const rirs = workouts.filter(w => inRange(w, r)).flatMap(w => {
+            const sets = w.exercises.flatMap(ex => ex.sets.filter(isWorkingSet));
+            const logged = sets.flatMap(s => s.rir ?? []);
+            return logged.length || w.sessionRpe == null ? logged : sets.map(() => 10 - w.sessionRpe!);
+        });
         return rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
     });
 }

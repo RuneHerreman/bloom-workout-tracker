@@ -90,7 +90,7 @@ export function EffortMetric({ def }: { def: MetricDef }) {
         const mean = avg(have);
         return {
             loading: false, error, bucket: p.bucket,
-            empty: have.length ? null : t("Log reps in reserve (RIR) on your sets to see how hard you train."),
+            empty: have.length ? null : t("Log reps in reserve (RIR) or rate your workouts to see how hard you train."),
             starts: pts.map(x => x.start),
             points: toPoints(pts.map(x => x.start), { rir: values }),
             series: [{ key: "rir", label: t("Average RIR"), kind: "line", color: "var(--chart-1)" }],
@@ -100,7 +100,7 @@ export function EffortMetric({ def }: { def: MetricDef }) {
                 diff: have.length > 1 ? { label: t("Difference"), value: signed(last - first), tone: "neutral" } : null,
             },
             pointHeadline: i => ({ value: values[i] == null ? "–" : fmt(values[i]!, 1), unit: "RIR" }),
-            legend: [{ label: t("Average reps in reserve"), color: "var(--chart-1)", kind: "line", note: t("How many more reps you could have done; 0 is failure.") }],
+            legend: [{ label: t("Average reps in reserve"), color: "var(--chart-1)", kind: "line", note: t("How many more reps you could have done; 0 is failure. A workout without RIR counts with its rating: 10 minus the effort.") }],
             facts: have.length ? [
                 { label: t("Hardest"), value: fmt(Math.min(...have), 1) },
                 { label: t("Easiest"), value: fmt(Math.max(...have), 1) },

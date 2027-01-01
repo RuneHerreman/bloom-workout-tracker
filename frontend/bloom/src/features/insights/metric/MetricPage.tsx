@@ -59,6 +59,8 @@ interface MetricPageProps {
     onWindowEnd?: (end: string | null) => void;
     /** The one exercise this page is about: days with an injury that avoids it are shaded too. */
     exerciseId?: string | null;
+    /** In the page header (e.g. editing the item the page is about). */
+    actions?: ReactNode;
     /** Pick an exercise, a muscle, an activity. */
     picker?: ReactNode;
     /** Under the chart, before the legend (e.g. a Distance / Time / Pace switch). */
@@ -94,7 +96,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
 /** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
 const ZOOM_MIN_POINTS = 48;
 
-function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, exerciseId, picker, controls, about, level, children, insights, overlay: own, chart, nothing }: MetricPageProps) {
+function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, exerciseId, actions, picker, controls, about, level, children, insights, overlay: own, chart, nothing }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     /** The cursor's own place between the points, on a `chart` where it moves freely. */
     const [cursor, setCursor] = useState<number | null>(null);
@@ -173,7 +175,7 @@ function MetricPage({ title, metric, model, range, ranges = RANGES, onRange, buc
 
     return (
         <div className="metric-page">
-            <PageHeader title={title} back={{ to: "/insights", label: t("Insights") }} />
+            <PageHeader title={title} back={{ to: "/insights", label: t("Insights") }} actions={actions} />
             <div className="page-body reading metric-body">
                 {picker}
 

@@ -9,6 +9,11 @@ export interface GearSession {
     logId: string;
     date: string;
     exerciseId: string;
+    /** The exercise's place in the workout: names its route. */
+    order: number;
+    /** The workout's name. */
+    name: string;
+    hasRoute: boolean;
     km: number;
     minutes: number;
     /** Working sets (no warm-ups). */
@@ -91,7 +96,7 @@ export function gearUsage(logs: LoggedWorkout[], exercises: Record<string, Exerc
                 reps += s.reps ?? 0;
                 if (isWorkingStrengthSet(s) && s.reps) volumeKg += totalKg(s) * s.reps;
             }
-            const session: GearSession = { logId: log.id, date: log.loggedAt, exerciseId: ex.exerciseId, km, minutes, sets, reps, volumeKg };
+            const session: GearSession = { logId: log.id, date: log.loggedAt, exerciseId: ex.exerciseId, order: ex.order, name: log.name, hasRoute: !!ex.gpxData || !!ex.hasRoute, km, minutes, sets, reps, volumeKg };
             for (const g of new Set(ex.gear)) {
                 const list = byName.get(g) ?? [];
                 list.push(session);

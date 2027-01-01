@@ -1,8 +1,9 @@
 import Button from "../ui/Button.tsx";
 import { useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Check, Backpack, Settings2, X } from "../icons/index.tsx";
 import Sheet from "../ui/Sheet.tsx";
+import { metricPath } from "../../features/insights/metrics.ts";
 import {t} from "../../i18n/index.ts";
 
 interface GearPickerProps {
@@ -15,7 +16,7 @@ interface GearPickerProps {
 
 /**
  * Footer control for attaching gear (shoes, bike, belt…) to an exercise.
- * Selected gear shows as removable chips; the button opens a picker
+ * Selected gear shows as removable chips that open the item's own page; the button opens a picker
  * listing the user's gear closet.
  */
 function GearPicker({ selected, available, onChange }: GearPickerProps) {
@@ -34,8 +35,7 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
         <div className="gear-picker">
             {selected.map(g => (
                 <span key={g} className="gear-chip">
-                    <Backpack size={11} aria-hidden />
-                    {g}
+                    <Link to={metricPath("gear", g)}><Backpack size={11} aria-hidden />{g}</Link>
                     <button type="button" tabIndex={-1} aria-label={t("Remove {g}", { g })} onClick={() => toggle(g)}>
                         <X size={10} />
                     </button>
