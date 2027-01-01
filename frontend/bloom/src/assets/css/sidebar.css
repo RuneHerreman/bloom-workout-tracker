@@ -168,7 +168,7 @@
 }
 
 /* Your name (to the settings), light or dark, log out: one row. */
-.sidebar-user { display: flex; align-items: center; margin-top: auto; margin-right: -0.5rem; padding-top: 1.125rem; }
+.sidebar-user { display: flex; align-items: center; margin-right: -0.5rem; }
 
 /* The name is the user's own and can be long: it gives way, the icons don't. */
 .sidebar-user .nav-item { flex: 1; min-width: 0; margin-right: auto; }
@@ -184,8 +184,11 @@
     white-space: nowrap;
 }
 
-/* A button that looks like the rows above it. */
+/* A button that looks like the rows above it, at the top of what sits at the bottom. */
+.sidebar-fold { display: flex; flex-direction: column; margin-block: auto -0.25rem; padding-top: 1.125rem; }
 .sidebar-toggle { border: 0; background: none; font-family: inherit; color: var(--ink-muted); text-align: left; }
+/* As dark as the icons beside it. */
+.sidebar-toggle svg { opacity: 1; }
 
 /* ── Folded: icons only ──────────────────────────────────────────────────────── */
 

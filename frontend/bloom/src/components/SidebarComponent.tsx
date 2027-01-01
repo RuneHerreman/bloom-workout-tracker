@@ -62,6 +62,13 @@ function SidebarComponent() {
                 </div>
             ))}
 
+            {/* First of what sits at the bottom, away from log out: last, it was taken for it. */}
+            <div className="sidebar-fold">
+                {named(t("Expand the sidebar"),
+                    <button ref={fold} type="button" className="nav-item sidebar-toggle" onClick={switchSize}>
+                        {collapsed ? <SidebarOpen size={18} aria-hidden /> : <SidebarClose size={16} aria-hidden />} {label(collapsed ? t("Expand the sidebar") : t("Collapse"))}
+                    </button>)}
+            </div>
             <div className="sidebar-user">
                 {named(t("Profile and settings"),
                     <NavLink to="/profile" className={navClass} title={collapsed ? undefined : name ?? undefined} onPointerEnter={() => prefetchRoute("/profile")} onFocus={() => prefetchRoute("/profile")}>
@@ -72,13 +79,8 @@ function SidebarComponent() {
                         </>}
                     </NavLink>)}
                 <Button variant="ghost" iconOnly icon={dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} label={dark ? t("Switch to light mode") : t("Switch to dark mode")} tipSide={side} onClick={toggle} />
-                <Button variant="ghost" iconOnly icon={<LogOut size={18} aria-hidden />} label={t("Log out")} tipSide={side} onClick={logout} />
+                <Button variant="danger-ghost" iconOnly icon={<LogOut size={18} aria-hidden />} label={t("Log out")} tipSide={side} onClick={logout} />
             </div>
-            {/* Last of all, so it stays under the pointer: open or folded, it's in the same corner. */}
-            {named(t("Expand the sidebar"),
-                <button ref={fold} type="button" className="nav-item sidebar-toggle" onClick={switchSize}>
-                    {collapsed ? <SidebarOpen size={18} aria-hidden /> : <SidebarClose size={16} aria-hidden />} {label(collapsed ? t("Expand the sidebar") : t("Collapse"))}
-                </button>)}
         </aside>
     );
 }

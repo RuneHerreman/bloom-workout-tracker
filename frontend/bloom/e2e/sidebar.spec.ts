@@ -53,12 +53,12 @@ test.describe("sidebar", () => {
             await expect(sidebar).toHaveClass(starts ? /collapsed/ : /^sidebar$/);
             if (starts) await open.click();
             await expect(p.getByRole("link", { name: "Logbook" }).first()).toBeVisible();
-            const before = (await fold.boundingBox())!;
             await fold.click();
             await expect(sidebar).toHaveClass(/collapsed/);
             await expect(open).toBeFocused();
-            const after = (await open.boundingBox())!;
-            expect(Math.abs(after.y + after.height / 2 - before.y - before.height / 2), "the button stays in its corner").toBeLessThan(4);
+            // Above the rest at the bottom: next to log out it was taken for it.
+            const below = (await p.locator(".sidebar").getByRole("link", { name: "Profile and settings" }).boundingBox())!, own = (await open.boundingBox())!;
+            expect(own.y + own.height, "above the settings").toBeLessThanOrEqual(below.y);
             await expect(p.getByAltText("Bloom")).toHaveAttribute("src", /bloom_bullet/);
         });
         await page.reload();

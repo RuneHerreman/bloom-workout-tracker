@@ -140,7 +140,7 @@ export default function MobileNavComponent() {
                     <span className="more-name">{user?.username}</span>
                     <Button variant="ghost" iconOnly icon={<Settings2 size={20} aria-hidden />} label={t("Profile and settings")} onClick={go("/profile")} />
                     <Button variant="ghost" iconOnly icon={dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />} label={dark ? t("Switch to light mode") : t("Switch to dark mode")} onClick={toggle} />
-                    <Button variant="ghost" iconOnly icon={<LogOut size={20} aria-hidden />} label={t("Log out")} onClick={logout} />
+                    <Button variant="danger-ghost" iconOnly icon={<LogOut size={20} aria-hidden />} label={t("Log out")} onClick={logout} />
                 </div>
             </div>
         </>
