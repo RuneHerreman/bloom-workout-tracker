@@ -1331,8 +1331,8 @@ textarea.template-title-input { display: block; flex: 1; width: 100%; resize: no
     .panel-page .detail-header > :first-child { flex: 1 1 0; min-width: 0; }
     .panel-page .detail-header .actions-row { flex: none; }
     .panel-page .log-read-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .panel-page .title-input:not(:focus-within) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
-    .panel-page .title-input:not(:focus-within) .title-input-line {
+    .panel-page .title-input:not(:focus-within, .held) .template-title-input:not(:placeholder-shown) { height: 1.75rem !important; opacity: 0; }
+    .panel-page .title-input:not(:focus-within, .held) .title-input-line {
         position: absolute; inset: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
         font-family: var(--title-font); font-size: var(--text-xl); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.25; color: var(--ink);
     }

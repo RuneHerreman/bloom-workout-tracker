@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import "./ui.css";
 
 interface TitleInputProps {
@@ -27,6 +27,26 @@ const TitleInput = forwardRef<HTMLTextAreaElement, TitleInputProps>(function Tit
         ro.observe(el);
         return () => { ro.disconnect(); el.removeEventListener("focus", fit); el.removeEventListener("blur", fit); };
     }, [value]);
+
+    // A press elsewhere takes the focus away between pointer down and up. Closing to one line right then moves what's under
+    // the pointer and the click misses it, so the title stays open (`held`) until that click is done.
+    useEffect(() => {
+        const el = own.current;
+        const box = el?.parentElement;
+        if (!el || !box) return;
+        let pressed = false;
+        const down = () => { pressed = true; };
+        const up = () => { pressed = false; setTimeout(() => box.classList.remove("held")); };
+        const blur = () => { if (pressed) box.classList.add("held"); };
+        document.addEventListener("mousedown", down, true);
+        document.addEventListener("mouseup", up, true);
+        el.addEventListener("blur", blur);
+        return () => {
+            document.removeEventListener("mousedown", down, true);
+            document.removeEventListener("mouseup", up, true);
+            el.removeEventListener("blur", blur);
+        };
+    }, []);
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } };
     return (
