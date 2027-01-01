@@ -11,12 +11,14 @@ const GOAL: Record<"lose" | "maintain" | "gain", WeightGoal> = { lose: "Lose", m
 
 /**
  * Saves what the calculator shows as your nutrition plan: the goal, rate and protein become the food log's goal, and
- * Bloom adjusts the targets from your expenditure every week, until the target weight (if any) is reached. Split, check-in day and training-day shift are kept.
+ * Bloom adjusts the targets from your expenditure every week, until the target weight (if any) is reached. Split and check-in day are kept.
  */
-function UsePlanButton({ goal, rate, protein, targetKg, disabled }: {
+function UsePlanButton({ goal, rate, protein, targetKg, shiftPct, disabled }: {
     goal: "lose" | "maintain" | "gain"; rate: number; protein: number;
     /** The weight to reach (#193); null = none. */
     targetKg: number | null;
+    /** More on training days, in %; null = keep what the goal has. */
+    shiftPct: number | null;
     disabled?: boolean;
 }) {
     const navigate = useNavigate();
@@ -35,7 +37,7 @@ function UsePlanButton({ goal, rate, protein, targetKg, disabled }: {
                 proteinPerKg: protein,
                 split: current?.split ?? "Balanced",
                 checkInDay: current?.checkInDay ?? "Monday",
-                trainingShiftPct: current?.trainingShiftPct ?? 0,
+                trainingShiftPct: shiftPct ?? current?.trainingShiftPct ?? 0,
                 from: today,
                 targetWeightKg: goal === "maintain" ? null : targetKg,
             });

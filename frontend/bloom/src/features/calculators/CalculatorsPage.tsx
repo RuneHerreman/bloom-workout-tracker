@@ -30,7 +30,7 @@ export default function CalculatorsPage() {
         <div className="insights-page tool-page">
             <PageHeader title={t("Calculators")} />
             {shown.length > 1 && (
-                <div className="calculator-tabs">
+                <div className="page-tabs">
                     <Segmented label={t("Calculators")} tabs value={asked.tab} onChange={next => void navigate(`/calculators/${next}`, { replace: true })} options={shown.map(c => ({ value: c.tab, label: c.label }))} />
                 </div>
             )}

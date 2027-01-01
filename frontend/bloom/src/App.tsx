@@ -27,9 +27,9 @@ const CalculatorsPage = lazy(routeLoaders["/calculators"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
 const InsightsPage    = lazy(routeLoaders["/insights"]);
 const MetricRoute     = lazy(routeLoaders["/insights/metric"]);
-const ReviewPage      = lazy(routeLoaders["/review/week"]);
+const ReviewPage      = lazy(routeLoaders["/review"]);
 const YearInReviewPage = lazy(routeLoaders["/year"]);
-const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
+const LeaderboardPage = lazy(routeLoaders["/review/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const ApiDocsPage     = lazy(routeLoaders["/docs/api"]);
 const MethodsPage     = lazy(routeLoaders["/methods"]);
@@ -94,10 +94,12 @@ function App() {
                     <Route path="/insights" element={<InsightsPage/>}/>
                     <Route path="/insights/routes" element={<RouteExplorerPage/>}/>
                     <Route path="/insights/:metric/:id?" element={<MetricRoute/>}/>
+                    <Route path="/review" element={<Navigate to="/review/week" replace/>}/>
                     <Route path="/review/week/:week?" element={<ReviewPage/>}/>
+                    <Route path="/review/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/year/:year" element={<YearInReviewPage/>}/>
                     <Route path="/goals" element={<Navigate to="/insights" replace/>}/>
-                    <Route path="/leaderboard" element={<LeaderboardPage/>}/>
+                    <Route path="/leaderboard" element={<Navigate to="/review/leaderboard" replace/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>
                     <Route path="/docs/api" element={<ApiDocsPage/>}/>
                     <Route path="/methods" element={<MethodsPage/>}/>

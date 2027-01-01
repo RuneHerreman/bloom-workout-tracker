@@ -22,7 +22,7 @@
 
 /* ── Muscle picker: the body beside a row of names per area, above it on a phone ── */
 .muscle-pick { container-type: inline-size; border: 0; margin: 0; padding: 0; min-width: 0; }
-.muscle-pick legend { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; margin-bottom: 0.25rem; }
+.muscle-pick legend { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; margin-bottom: 0.5rem; }
 .muscle-pick-body { display: flex; align-items: center; gap: 1.25rem; }
 .muscle-pick-body .body-map { flex: none; }
 .muscle-pick-body .bm-figure svg { width: 6.25rem; }

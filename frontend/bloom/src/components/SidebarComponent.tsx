@@ -1,7 +1,10 @@
 import { NavLink } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { Moon, Sun, LogOut, UserRound } from "./icons/index.tsx";
+import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Moon, Sun, LogOut, Settings2, SidebarClose, SidebarOpen } from "./icons/index.tsx";
 import { visibleGroups } from "./navigation.ts";
+import { useSidebarCollapsed } from "./useSidebarCollapsed.ts";
+import Button from "./ui/Button.tsx";
+import Tooltip from "./ui/Tooltip.tsx";
 import "../assets/css/sidebar.css";
 import { prefetchRoute } from "../routePrefetch.ts";
 import { getMe, lastUser, type LastUser } from "../features/auth/api.ts";
@@ -22,42 +25,60 @@ function SidebarComponent() {
     const { logout } = useAuth();
     const { preferences } = usePreferences();
     const groups = visibleGroups(preferences);
+    const { collapsed, toggle: toggleSize } = useSidebarCollapsed();
+    // Folded, the button gets a tooltip around it and is drawn anew: the keyboard stays on it.
+    const fold = useRef<HTMLButtonElement>(null);
+    function switchSize() {
+        toggleSize();
+        requestAnimationFrame(() => fold.current?.focus());
+    }
 
     useEffect(() => {
         getMe().then(setUser).catch(() => null);
     }, []);
 
+    const label = (text: string, className = "ui-label") => <span className={collapsed ? "sr-only" : className}>{text}</span>;
+    /** Only an icon to go by: its name shows beside it. */
+    const named = (text: string, link: ReactElement<Record<string, unknown>>) => collapsed ? <Tooltip key={text} text={text} side="right">{link}</Tooltip> : link;
+    const name = user ? user.username || t("Profile") : null;
+    const side = collapsed ? "right" : "top";
+
     return (
-        <aside className="sidebar">
+        <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
             <NavLink to="/dashboard" className="sidebar-logo">
-                <img src="/media/bloom_logo.png" alt="Bloom" width={523} height={142}/>
+                {collapsed
+                        ? <img key="flower" src={`/media/bloom_bullet${dark ? "_dark" : ""}.svg`} alt="Bloom" width={175} height={171} />
+                        : <img key="name" src={`/media/bloom_logo${dark ? "_dark" : ""}.png`} alt="Bloom" width={523} height={142} />}
             </NavLink>
 
             {groups.map((g, i) => (
-                <div key={g.title ?? i} className="sidebar-group" role="group" aria-labelledby={g.title ? `nav-${g.title}` : undefined}>
-                    {g.title && <span className="sidebar-section-label" id={`nav-${g.title}`}>{t(g.title)}</span>}
-                    {g.pages.map(p => (
+                <div key={g.title ?? "top"} className="sidebar-group" role="group" aria-labelledby={g.title && `nav-${i}`}>
+                    {g.title && <span className={collapsed ? "sr-only" : "sidebar-section-label"} id={`nav-${i}`}>{t(g.title)}</span>}
+                    {g.pages.map(p => named(t(p.label),
                         <NavLink key={p.to} to={p.to} className={navClass} onPointerEnter={() => prefetchRoute(p.to)} onFocus={() => prefetchRoute(p.to)}>
-                            {({ isActive }) => <><p.icon size={16} filled={isActive} /> <span className="ui-label">{t(p.label)}</span></>}
-                        </NavLink>
+                            {({ isActive }) => <><p.icon size={collapsed ? 18 : 16} filled={isActive} /> {label(t(p.label))}</>}
+                        </NavLink>,
                     ))}
                 </div>
             ))}
 
             <div className="sidebar-user">
-                <NavLink to="/profile" className={navClass} title={t("Profile and settings")} onPointerEnter={() => prefetchRoute("/profile")} onFocus={() => prefetchRoute("/profile")}>
-                    <UserRound size={14} aria-hidden />
-                    <span className="sidebar-username">{user ? user.username || t("Profile") : <Skeleton width="6rem" height="0.75rem" />}</span>
-                </NavLink>
-                <div className="sidebar-user-actions">
-                    <button type="button" className="sidebar-theme-toggle" onClick={toggle} aria-label={dark ? t("Switch to light mode") : t("Switch to dark mode")} title={dark ? t("Light mode") : t("Dark mode")}>
-                        {dark ? <Sun size={18} /> : <Moon size={18} />}
-                    </button>
-                    <button type="button" className="sidebar-logout" onClick={logout} aria-label={t("Log out")} title={t("Log out")}>
-                        <LogOut size={18} />
-                    </button>
-                </div>
+                {named(t("Profile and settings"),
+                    <NavLink to="/profile" className={navClass} title={collapsed ? undefined : name ?? undefined} onPointerEnter={() => prefetchRoute("/profile")} onFocus={() => prefetchRoute("/profile")}>
+                        {({ isActive }) => <>
+                            <Settings2 size={collapsed ? 18 : 16} filled={isActive} aria-hidden />
+                            {name ? label(name, "sidebar-username") : !collapsed && <span className="sidebar-username"><Skeleton width="4rem" height="0.75rem" /></span>}
+                            <span className="sr-only">{t("Profile and settings")}</span>
+                        </>}
+                    </NavLink>)}
+                <Button variant="ghost" iconOnly icon={dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} label={dark ? t("Switch to light mode") : t("Switch to dark mode")} tipSide={side} onClick={toggle} />
+                <Button variant="ghost" iconOnly icon={<LogOut size={18} aria-hidden />} label={t("Log out")} tipSide={side} onClick={logout} />
             </div>
+            {/* Last of all, so it stays under the pointer: open or folded, it's in the same corner. */}
+            {named(t("Expand the sidebar"),
+                <button ref={fold} type="button" className="nav-item sidebar-toggle" onClick={switchSize}>
+                    {collapsed ? <SidebarOpen size={18} aria-hidden /> : <SidebarClose size={16} aria-hidden />} {label(collapsed ? t("Expand the sidebar") : t("Collapse"))}
+                </button>)}
         </aside>
     );
 }

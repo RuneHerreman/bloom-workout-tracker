@@ -953,7 +953,14 @@
     /* The strip and totals stay at the top while the log scrolls under them; scrolled, the strip folds away. Focused
        controls scroll clear of them. */
     .ui-card.food-top { position: sticky; top: 0; z-index: 20; margin: 0 -1rem; padding: 0.5rem 1rem 0.625rem; background: var(--surface-light); }
-    .ui-card.food-top.is-folded .food-week { display: none; }
+    /* Folded, it only pins higher up, so the strip is off the screen. Its height stays: a page that got shorter would pull the
+       list up, count that as scrolling back, and unfold again. */
+    .ui-card.food-top { transition: top 0.2s ease-out; }
+    .ui-card.food-top.is-folded { top: calc(-1 * var(--food-strip, 0rem)); }
+    /* Today's dot hangs under the strip, so it would stay in sight. */
+    .ui-card.food-top.is-folded .food-week-ring::after { opacity: 0; }
+    /* Reached with the keyboard: back in view. */
+    .ui-card.food-top.is-folded:has(.food-week :focus-visible) { top: 0; }
     .app-main:has(.food-top) { scroll-padding-top: 9rem; }
     .food-hour { scroll-margin-top: 5.5rem; }
     /* Phones: the usual padding, and a bottom sheet rounded only on top (full-screen sheets below drop the corners). */
@@ -1034,7 +1041,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .food-bar > span, .food-week-fill, .food-impact-fill, .food-kcal-ring-fill, .food-meter-fill { transition: none; }
+    .food-bar > span, .food-week-fill, .food-impact-fill, .food-kcal-ring-fill, .food-meter-fill, .ui-card.food-top { transition: none; }
 }
 
 /* ── Round actions (RoundAction): an icon tile with its label under it ── */
@@ -1081,7 +1088,7 @@
 .food-wizard-progress { height: 0.3rem; margin-top: -0.25rem; border-radius: var(--radius-extra-sm); background: var(--surface-less-light); overflow: hidden; }
 .food-wizard-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width var(--transition); }
 .food-wizard-per { margin: -0.75rem 0 0; font-size: var(--text-base); }
-.food-wizard-field { display: flex; flex-direction: column; gap: 0.375rem; }
+.food-wizard-field { display: flex; flex-direction: column; gap: 0.5rem; }
 
 /* The food as it will show in lists, with its picture and a button to change it. */
 .food-icon-card { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem 0.875rem 0.875rem 1rem; border: 0.125rem solid var(--border-light); border-radius: var(--radius-md); }

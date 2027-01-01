@@ -8,11 +8,21 @@
 .fuel-card, .ui-panel.fuel-suggestion { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .ui-panel.fuel-suggestion p { margin: 0; }
 
+.fuel-pack :is(th, td):first-child { width: 34%; }
+
+/* One thing to take: its name, how, and when. */
+.fuel-lane { display: flex; flex-direction: column; gap: 0.75rem; }
+.fuel-lane p { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin: 0; font-size: var(--text-base); }
+.fuel-lane b { font-weight: 600; }
+
 .fuel-units { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
 .fuel-unit-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 
 /* The session as a bar: the finish above it, each gel or new bottle a dot on it with its time under it, sips small ticks. */
 .fuel-timeline { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 2.25rem; }
+/* With its name over it and nothing under the times. */
+.fuel-timeline.bare { padding-bottom: 1.5rem; }
+.fuel-timeline.bare .fuel-timeline-mark .fuel-timeline-dot { transform: translate(-50%, -50%); }
 .fuel-timeline-ends { display: flex; justify-content: flex-end; color: var(--ink-muted); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
 .fuel-timeline-track { position: relative; height: 0.375rem; margin: 0; padding: 0; list-style: none; border-radius: var(--radius-round); background: var(--surface-less-light); }
 /* Each mark is a point at the track's centre line; the dot and label hang off it. */
@@ -26,6 +36,9 @@
 .fuel-timeline-mark.is-start .fuel-timeline-label { align-items: flex-start; transform: none; }
 .fuel-timeline-mark.is-end .fuel-timeline-label { align-items: flex-end; transform: translateX(-100%); }
 /* Pickers as wide as their options, not the card. */
+/* What you need while it loads: on a phone its tiles take two rows. */
+.cardio-fuel-page { --fuel-need-height: 12.75rem; }
+@media (max-width: 30rem) { .cardio-fuel-page { --fuel-need-height: 18rem; } }
 .cardio-fuel-page .segmented:not(.segmented-fill) { align-self: flex-start; width: fit-content; max-width: 100%; }
 
 /* A race's plan: the meals (a StatGrid group), then what to take during it. */

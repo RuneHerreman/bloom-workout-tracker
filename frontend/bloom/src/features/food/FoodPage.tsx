@@ -1,7 +1,7 @@
 import InfoHint from "../../components/general/InfoHint.tsx";
 import Button from "../../components/ui/Button.tsx";
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, CircleCheck, CirclePartial, Goal, Settings2, SlidersHorizontal, TrendingUp, Upload, Nutrition } from "../../components/icons/index.tsx";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
@@ -340,8 +340,10 @@ function FoodContent() {
     // Phones: the strip and totals stay pinned while the log scrolls; once you've scrolled further down, the strip folds
     // away and the totals stay (MacroFactor). Only your own scrolling counts: opening the log at "now" scrolls the page
     // too, and that alone mustn't fold it. Measured from where you started (the highest point since), with two
-    // thresholds so the fold doesn't flicker at the edge.
-    const [folded, setFolded] = useState(false);
+    // thresholds so the fold doesn't flicker at the edge. Folding pins the block higher by the strip's height (in rem)
+    // and leaves the page as tall as it was: a page that shrinks pulls the log up, and that would unfold it again.
+    const [folded, setFolded] = useState(0);
+    const top = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const main = document.querySelector<HTMLElement>(".app-main");
         if (!main) return;
@@ -351,7 +353,10 @@ function FoodContent() {
             if (base === null) return;
             base = Math.min(base, main.scrollTop);
             const down = main.scrollTop - base;
-            setFolded(f => (f ? down > 24 : down > 80));
+            const strip = top.current?.firstElementChild, rest = strip?.nextElementSibling;
+            if (!strip || !rest) return;
+            const height = (rest.getBoundingClientRect().top - strip.getBoundingClientRect().top) / parseFloat(getComputedStyle(document.documentElement).fontSize);
+            setFolded(f => (down > (f ? 24 : 80) ? height : 0));
         };
         const inputs = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
         inputs.forEach(e => main.addEventListener(e, start, { passive: true }));
@@ -397,7 +402,7 @@ function FoodContent() {
 
             <div className="page-body food-body">
                 <div className="food-rail">
-                    <div className={`ui-card food-top${folded ? " is-folded" : ""}`}>
+                    <div ref={top} className={`ui-card food-top${folded ? " is-folded" : ""}`} style={{ "--food-strip": `${folded}rem` } as CSSProperties}>
                         <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
                             onSelect={setDate} onWeek={setWeek} />
                         {settled || entries.length > 0

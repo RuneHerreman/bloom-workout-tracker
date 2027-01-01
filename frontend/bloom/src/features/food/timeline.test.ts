@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atTime, defaultTime, hourOf, mondayOf, shiftDate, timelineHours } from "./timeline.ts";
+import { daysBetween, atTime, defaultTime, hourOf, mondayOf, shiftDate, timelineHours } from "./timeline.ts";
 import { describeAmount } from "./foodMath.ts";
 
 const n = (kcal: number) => ({ kcal, proteinG: 1, carbsG: 2, fatG: 3, fibreG: null });
@@ -36,6 +36,14 @@ describe("food timeline", () => {
         expect(mondayOf("2026-11-30")).toBe("2026-11-30");
         expect(shiftDate("2026-11-30", 7)).toBe("2026-12-07");
         expect(shiftDate("2026-03-01", -1)).toBe("2026-02-28");
+    });
+});
+
+describe("daysBetween", () => {
+    it("counts whole days, over the clock changes and a new year too", () => {
+        expect(daysBetween("2027-01-01", "2027-04-01")).toBe(90);
+        expect(daysBetween("2026-12-31", "2027-01-01")).toBe(1);
+        expect(daysBetween("2027-01-10", "2027-01-03")).toBe(-7);
     });
 });
 

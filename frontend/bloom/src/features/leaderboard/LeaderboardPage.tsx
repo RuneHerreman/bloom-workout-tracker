@@ -18,6 +18,7 @@ import { getLeaderboard, metricValue, METRICS, type Leaderboard, type Leaderboar
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import "./leaderboard.css";
+import ReviewTabs from "../review/ReviewTabs.tsx";
 import JoinCard from "./JoinCard.tsx";
 import { locale } from "../../i18n/index.ts";
 import { strengthPath } from "../insights/metrics.ts";
@@ -140,11 +141,12 @@ function LeaderboardContent() {
     return (
         <div className="leaderboard-page">
             <HeaderComponent
-                title={t("Leaderboard")}
+                title={t("Review")}
                 action={
                     <PeriodSwitcher unit="month" value={monthLabel(period.year, period.month)} onPrevious={() => shift(-1)} onNext={() => shift(1)} nextDisabled={isCurrentMonth} />
                 }
             />
+            <ReviewTabs value="leaderboard" />
 
             <div className="page-body">
                 <div className="lb-toolbar">

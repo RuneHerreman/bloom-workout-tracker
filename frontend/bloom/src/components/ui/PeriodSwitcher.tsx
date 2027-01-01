@@ -33,7 +33,7 @@ function JumpButton({ unit, value, jump }: { unit: string; value: string; jump: 
     return (
         <span className="ui-period-jump">
             <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} title={words(unit).pick} onClick={() => setOpen(o => !o)}>
-                <CalendarDays size={16} aria-hidden /><span aria-live="polite">{value}</span>
+                <CalendarDays size={16} aria-hidden /><span className="ui-label" aria-live="polite">{value}</span>
             </button>
             {open && (
                 <DateSheet anchor={button} title={words(unit).pick} value={jump.date} max={jump.max} week={unit === "week"} onPick={pick}
@@ -48,7 +48,7 @@ function PeriodSwitcher({ unit, value, onPrevious, onNext, previousDisabled, nex
     return (
         <div className="ui-period" role="group" aria-label={words(unit).choose}>
             <button type="button" onClick={onPrevious} disabled={previousDisabled} aria-label={words(unit).previous}><ChevronLeft size={18} aria-hidden /></button>
-            {jump ? <JumpButton unit={unit} value={value} jump={jump} /> : <span aria-live="polite">{value}</span>}
+            {jump ? <JumpButton unit={unit} value={value} jump={jump} /> : <span className="ui-label" aria-live="polite">{value}</span>}
             <button type="button" onClick={onNext} disabled={nextDisabled} aria-label={words(unit).next}><ChevronRight size={18} aria-hidden /></button>
         </div>
     );

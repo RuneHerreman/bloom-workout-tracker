@@ -1,4 +1,4 @@
-import { FinishFlag, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, TrendingUp, CalendarCheck, Trophy, Utensils, type Icon as IconComponent } from "./icons/index.tsx";
+import { FinishFlag, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, TrendingUp, CalendarCheck, Utensils, type Icon as IconComponent } from "./icons/index.tsx";
 import type { Preferences } from "../features/settings/types.ts";
 import type { Module } from "../context/PreferencesContext.tsx";
 import {t} from "../i18n/index.ts";
@@ -14,7 +14,7 @@ export interface NavPage {
 }
 
 export interface NavGroup {
-    /** Shown as a section title in the sidebar; the first group has none. */
+    /** Shown as a section title; the dashboard stands alone without one. */
     title?: string;
     pages: NavPage[];
 }
@@ -22,36 +22,25 @@ export interface NavGroup {
 export const cardioFuelOn = (p: Preferences) => p.modules.cardio && p.modules.nutrition && p.feedback.cardioFuel;
 
 /**
- * Every page in the app's navigation, grouped so each part of Bloom has a home: the sidebar shows the groups
+ * Every page in the app's navigation, grouped by what you do there (log and plan, or look at the numbers): the sidebar shows the groups
  * with their titles, the phone's More sheet the same groups minus what the tab bar already has.
  */
 export const NAV_GROUPS: NavGroup[] = [
     { pages: [{ to: "/dashboard", label: t("Dashboard"), short: t("Home"), icon: LayoutDashboard }] },
     {
-        title: t("Training"),
+        title: t("Log & plan"),
         pages: [
             { to: "/logbook", label: t("Logbook"), icon: BookOpen },
             { to: "/templates", label: t("Templates"), icon: LayoutTemplate },
-            { to: "/races", label: t("Races"), icon: FinishFlag, module: "cardio" },
-        ],
-    },
-    {
-        title: t("Nutrition"),
-        pages: [
             { to: "/food", label: t("Food"), icon: Utensils, module: "nutrition" },
+            { to: "/races", label: t("Races"), icon: FinishFlag, module: "cardio" },
         ],
     },
     {
         title: t("Progress"),
         pages: [
             { to: "/insights", label: t("Insights"), icon: TrendingUp },
-            { to: "/review/week", label: t("Weekly review"), icon: CalendarCheck },
-            { to: "/leaderboard", label: t("Leaderboard"), icon: Trophy, module: "leaderboard" },
-        ],
-    },
-    {
-        title: t("Tools"),
-        pages: [
+            { to: "/review", label: t("Review"), icon: CalendarCheck },
             { to: "/calculators", label: t("Calculators"), icon: Calculator },
         ],
     },

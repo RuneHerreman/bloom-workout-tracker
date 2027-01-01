@@ -34,6 +34,23 @@ test.describe("weekly review", () => {
         });
     });
 
+    test("Review is the week and the leaderboard, a tab each, and old addresses still work", async ({ page }, info) => {
+        const allOff = info.project.name.endsWith("-all-off");
+        await page.goto("/review");
+        await expect(page).toHaveURL(/\/review\/week$/);
+        await expect(page.getByRole("heading", { name: "Sets per muscle group" })).toBeVisible();
+        const tabs = page.getByRole("tablist", { name: "Review" });
+        if (allOff) return expect(tabs).toHaveCount(0);   // the leaderboard is off: nothing to choose
+        await expect(tabs.getByRole("tab", { name: "Week" })).toHaveAttribute("aria-selected", "true");
+        await tabs.getByRole("tab", { name: "Leaderboard" }).click();
+        await expect(page).toHaveURL(/\/review\/leaderboard$/);
+        await expect(page.getByRole("radiogroup", { name: "Ranking metric" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Review", level: 1 })).toBeVisible();
+        await page.goto("/leaderboard");
+        await expect(page).toHaveURL(/\/review\/leaderboard$/);
+        await expect(tabs.getByRole("tab", { name: "Leaderboard" })).toHaveAttribute("aria-selected", "true");
+    });
+
     test("/review/week (dark)", async ({ page }, info) => {
         await page.addInitScript(() => localStorage.setItem("theme", "dark"));
         await checkPage(page, "/review/week", info, async p => {

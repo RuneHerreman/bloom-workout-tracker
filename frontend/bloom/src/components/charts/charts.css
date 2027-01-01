@@ -93,3 +93,9 @@
 .ui-zoomstrip-label { position: absolute; bottom: calc(100% + 0.375rem); transform: translateX(-50%); margin: 0; padding: 0.125rem 0.5rem;
     border-radius: var(--radius-control); background: var(--surface-lighter); box-shadow: var(--shadow-sm); white-space: nowrap; pointer-events: none;
     font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* ── Graph: one height while it loads, when it's empty and when it changes ── */
+.graph-box { height: 13.5rem; }
+.graph-empty { display: grid; place-items: center; text-align: center; }
+/* A line of text on its way, as tall as the text. */
+.graph-ghost { display: inline-flex; align-items: center; height: 1lh; }

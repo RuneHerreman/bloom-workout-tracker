@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalDate, formatArrival, macroPlan, targetProblem, weeksToTarget, type MacroInputs } from "./macroPlan.ts";
+import { arrivalDate, dayKinds, fewestDays, formatArrival, macroPlan, rateForDays, targetProblem, weeksToTarget, type MacroInputs } from "./macroPlan.ts";
 
 const base: MacroInputs = {
     weightKg: 80, heightCm: 180, age: 30, sex: "male", bodyFatPct: null,
@@ -89,5 +89,44 @@ describe("target weight (#193)", () => {
         expect(targetProblem("gain", 80, 79)).not.toBeNull();
         expect(targetProblem("lose", 80, 75)).toBeNull();
         expect(targetProblem("gain", null, 85)).toBeNull();
+    });
+});
+
+describe("a date to be there by", () => {
+    it("works out the rate it takes", () => {
+        expect(rateForDays(80, 76, 70)).toBeCloseTo(0.5, 6); // 4 kg in 10 weeks: 0.4 kg, 0.5 % of 80
+        expect(rateForDays(80, 84, 140)).toBeCloseTo(0.25, 6);
+        expect(rateForDays(80, 76, 0)).toBeNull();
+    });
+
+    it("arrives on the day you picked", () => {
+        for (const days of [20, 90, 133]) {
+            const rate = rateForDays(80.3, 77, days)!, weeks = weeksToTarget(80.3, -(80.3 * rate) / 100, 77)!;
+            expect(arrivalDate(new Date(2027, 0, 1), weeks)).toEqual(new Date(2027, 0, 1 + days));
+        }
+    });
+
+    it("knows the soonest the fastest rate gets there", () => {
+        expect(fewestDays("lose", 80, 76)).toBe(35); // at most 1 % a week: 0.8 kg
+        expect(fewestDays("lose", 80.3, 77)).toBe(29);
+    });
+});
+
+// The same numbers as TrainingDayTargetsTests, so this page and the server agree.
+describe("training and rest days", () => {
+    it("eats more on training days and less on rest days, the same over the week", () => {
+        expect(dayKinds(2500, 300, 10, 4)).toEqual({ training: { kcal: 2750, carbsG: 363 }, rest: { kcal: 2167, carbsG: 217 } });
+    });
+
+    it.each([5.5, 6.75])("keeps three quarters on a rest day when you train %s days", days => {
+        const { training, rest } = dayKinds(2400, 300, 20, days)!;
+        expect(rest.kcal).toBe(1800);
+        expect((training.kcal * days + rest.kcal * (7 - days)) / 7).toBeCloseTo(2400, 0);
+    });
+
+    it("never takes carbs under zero", () => expect(dayKinds(2500, 20, 10, 4)!.rest.carbsG).toBe(0));
+
+    it("is off without a shift, or without both kinds of days", () => {
+        expect([dayKinds(2500, 300, 0, 4), dayKinds(2500, 300, 10, 0), dayKinds(2500, 300, 10, 7)]).toEqual([null, null, null]);
     });
 });

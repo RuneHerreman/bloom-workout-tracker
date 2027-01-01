@@ -108,8 +108,30 @@ export function weeksToTarget(startKg: number, kgPerWeek: number, targetKg: numb
 /** The day you'd arrive: `weeks` from `from` (a local date), rounded up to a whole day. */
 export function arrivalDate(from: Date, weeks: number): Date {
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-    d.setDate(d.getDate() + Math.ceil(weeks * 7));
+    d.setDate(d.getDate() + Math.ceil(weeks * 7 - 1e-6));
     return d;
+}
+
+/** The % of body weight a week that reaches `targetKg` in `days`; null when there's no time for it. */
+export const rateForDays = (startKg: number, targetKg: number, days: number): number | null =>
+    days > 0 && startKg > 0 ? (Math.abs(targetKg - startKg) / (days / 7) / startKg) * 100 : null;
+
+/** The fewest days the goal's fastest rate needs for it. */
+export const fewestDays = (goal: Goal, startKg: number, targetKg: number): number =>
+    Math.ceil((Math.abs(targetKg - startKg) / ((startKg * Math.max(...RATES[goal])) / 100)) * 7 - 1e-6);
+
+export interface DayKinds { training: { kcal: number; carbsG: number }; rest: { kcal: number; carbsG: number } }
+
+/** A rest day keeps at least this share of the average. */
+const MIN_REST_SHARE = 0.75;
+
+/** More on training days, less on rest days, the same over the week (mirrors the server's TrainingSplit); null without both kinds. */
+export function dayKinds(kcal: number, carbsG: number, shiftPct: number, trainingDays: number): DayKinds | null {
+    if (shiftPct <= 0 || trainingDays <= 0 || trainingDays >= 7) return null;
+    const rest = 7 - trainingDays;
+    const shift = Math.min(shiftPct / 100, ((1 - MIN_REST_SHARE) * rest) / trainingDays);
+    const day = (k: number) => ({ kcal: Math.round(k), carbsG: Math.max(0, carbsG + Math.round((Math.round(k) - kcal) / 4)) });
+    return { training: day(kcal * (1 + shift)), rest: day(kcal * (1 - (shift * trainingDays) / rest)) };
 }
 
 /** "3 Mar", or "3 Mar 2028" when it isn't this year. */

@@ -16,6 +16,8 @@ export interface LiftOption {
 
 interface Props {
     options: LiftOption[];
+    /** Your lifts are still on their way. */
+    waiting?: boolean;
     value: string;
     onChange: (id: string) => void;
 }
@@ -34,7 +36,7 @@ const fmtAgo = (iso: string) => {
  * Search your logged lifts, most recently trained first. Typing filters; arrows,
  * Enter and Escape work like a select. Clearing it goes back to "any lift".
  */
-function LiftPicker({ options, value, onChange }: Props) {
+function LiftPicker({ options, waiting, value, onChange }: Props) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(0);
@@ -90,7 +92,7 @@ function LiftPicker({ options, value, onChange }: Props) {
                 aria-controls={listId}
                 aria-activedescendant={open && filtered[active] ? `${listId}-${active}` : undefined}
                 aria-autocomplete="list"
-                placeholder={options.length ? t("Search your lifts") : t("No lifts logged yet")}
+                placeholder={options.length ? t("Search your lifts") : waiting ? "" : t("No lifts logged yet")}
                 value={open ? query : selected?.name ?? ""}
                 onFocus={openList}
                 onClick={() => !open && openList()}
