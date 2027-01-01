@@ -38,7 +38,7 @@ function Content({ templateId }: { templateId: string }) {
     const minutes = parseMinutes(time);
     return (
         <Card as="section" className="fuel-card" aria-label={t("Cardio fuel")}>
-            <CardHeader title={t("Cardio fuel")} as="h3" action={<MoreLink to="/tools/cardio-fuel">{t("More")}</MoreLink>} />
+            <CardHeader title={t("Cardio fuel")} as="h3" action={<MoreLink to="/calculators/fuel">{t("More")}</MoreLink>} />
             <Field label={t("Expected time")}><Input value={time} placeholder="1:30" onChange={e => setTyped(e.target.value)} /></Field>
             {minutes ? <FuelSchedule session={{ sport: "Running", minutes }} limit={limit} gelG={readGel()} />
                 : <p className="fuel-muted">{t("Type a time like 1:30.")}</p>}

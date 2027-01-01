@@ -23,9 +23,7 @@ const RacePage        = lazy(routeLoaders["/races/one"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
 const FoodPage        = lazy(routeLoaders["/food"]);
 const RecipeEditorPage = lazy(() => import("./features/food/RecipeEditorPage.tsx"));
-const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
-const OneRepMaxPage   = lazy(routeLoaders["/tools/one-rep-max"]);
-const CardioFuelPage  = lazy(routeLoaders["/tools/cardio-fuel"]);
+const CalculatorsPage = lazy(routeLoaders["/calculators"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
 const InsightsPage    = lazy(routeLoaders["/insights"]);
 const MetricRoute     = lazy(routeLoaders["/insights/metric"]);
@@ -62,6 +60,11 @@ function ProtectedLayout() {
     );
 }
 
+/** An address that moved: bookmarks keep working, with what was behind the "?". */
+function MovedTo({ path }: { path: string }) {
+    return <Navigate to={{ pathname: path, search: useLocation().search }} replace />;
+}
+
 function App() {
     return (
         <AuthProvider>
@@ -83,9 +86,10 @@ function App() {
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
                     <Route path="/food/:kind/:id" element={<RecipeEditorPage/>}/>
-                    <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
-                    <Route path="/tools/cardio-fuel" element={<CardioFuelPage/>}/>
-                    <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
+                    <Route path="/calculators/:tab?" element={<CalculatorsPage/>}/>
+                    <Route path="/tools/one-rep-max" element={<MovedTo path="/calculators/1rm"/>}/>
+                    <Route path="/tools/cardio-fuel" element={<MovedTo path="/calculators/fuel"/>}/>
+                    <Route path="/tools/macro-calculator" element={<MovedTo path="/calculators/macros"/>}/>
                     <Route path="/profile/:section?/:subject?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
                     <Route path="/insights/routes" element={<RouteExplorerPage/>}/>

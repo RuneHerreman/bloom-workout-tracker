@@ -26,7 +26,7 @@ export default function RaceFuel({ race, fuel }: { race: Race; fuel: CardioFuel 
     const [bottle] = useFuelChoice();
     return (
         <Card as="section" aria-label={t("Fuel")}>
-            <CardHeader title={t("Fuel")} action={<MoreLink to="/tools/cardio-fuel">{t("Gels and limit")}</MoreLink>} />
+            <CardHeader title={t("Fuel")} action={<MoreLink to="/calculators/fuel">{t("Gels and limit")}</MoreLink>} />
             <div className="fuel-plan">
                 {meals ? (
                     <StatGrid groups={[{ label: t("Carbs"), stats: [

@@ -126,7 +126,7 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targe
                 {!bloom && <p className="ui-field-hint">
                     {save
                         ? t("From today on")
-                        : <>{t("Not sure? The")}{" "}<Link to="/tools/macro-calculator">{t("macro calculator")}</Link>{" "}{t("works them out from your weight trend and goal.")}</>}
+                        : <>{t("Not sure? The")}{" "}<Link to="/calculators/macros">{t("macro calculator")}</Link>{" "}{t("works them out from your weight trend and goal.")}</>}
                 </p>}
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 <SheetActions>

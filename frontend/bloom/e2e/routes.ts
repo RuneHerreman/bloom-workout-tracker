@@ -53,10 +53,9 @@ export const appRoutes = [
     "/docs/import",
     "/docs/api",
     "/methods",
-    "/tools/one-rep-max",
-    "/tools/cardio-fuel",
-    // No such session: the guide shows its "couldn't load" state.
-    "/tools/macro-calculator",
+    "/calculators/1rm",
+    "/calculators/fuel",
+    "/calculators/macros",
     // No such workout: the page shows its "no route" state. The page with data is covered in layout.spec.ts.
     "/activities/00000000-0000-4000-8000-000000000000",
     "/activities/00000000-0000-4000-8000-000000000000/compare",

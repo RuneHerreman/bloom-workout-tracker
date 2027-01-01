@@ -17,7 +17,7 @@ test.describe("sidebar on a short window", () => {
             await expect(logout).not.toBeInViewport();
             await sidebar.evaluate(el => el.scrollTo({ top: el.scrollHeight }));
             await expect(logout).toBeInViewport();
-            await expect(p.getByRole("link", { name: "1RM Calculator" })).toBeVisible();
+            await expect(p.getByRole("link", { name: "Calculators" })).toBeVisible();
         });
     });
 });

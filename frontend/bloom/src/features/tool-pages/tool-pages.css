@@ -1,3 +1,6 @@
+/* The tabs over a calculator, on the page's own edge. */
+.calculator-tabs { padding: var(--page-pad) var(--page-pad) 0; }
+
 .tool-rail { gap: 1.125rem; }
 .tool-main { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
 

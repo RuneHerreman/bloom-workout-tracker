@@ -808,7 +808,7 @@ test.describe("weekly check-in", () => {
         await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });
         await checkPage(page, "/food", info, async p => {
             await openGoalLines(p);
-            await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/tools/macro-calculator");
+            await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/calculators/macros");
         });
     });
 });

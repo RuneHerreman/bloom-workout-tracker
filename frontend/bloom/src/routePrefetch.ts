@@ -32,9 +32,7 @@ export const routeLoaders = {
     "/insights/routes": () => import("./features/routes/RouteExplorerPage.tsx"),
     "/logbook/inbox": () => import("./features/activity-inbox/ActivityInboxPage.tsx"),
     "/activities":  () => import("./features/activity/ActivityPage.tsx"),
-    "/tools/macro-calculator": () => import("./features/tool-pages/macros/MacroPage.tsx"),
-    "/tools/one-rep-max":      () => import("./features/tool-pages/1-RM/1RmPage.tsx"),
-    "/tools/cardio-fuel":      () => import("./features/cardio-fuel/CardioFuelPage.tsx"),
+    "/calculators": () => import("./features/calculators/CalculatorsPage.tsx"),
 } as const;
 
 export type RoutePath = keyof typeof routeLoaders;

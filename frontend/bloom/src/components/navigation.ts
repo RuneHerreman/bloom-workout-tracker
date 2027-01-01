@@ -1,4 +1,4 @@
-import { FinishFlag, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Utensils, Activity, type Icon as IconComponent } from "./icons/index.tsx";
+import { FinishFlag, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, TrendingUp, CalendarCheck, Trophy, Utensils, type Icon as IconComponent } from "./icons/index.tsx";
 import type { Preferences } from "../features/settings/types.ts";
 import type { Module } from "../context/PreferencesContext.tsx";
 import {t} from "../i18n/index.ts";
@@ -11,8 +11,6 @@ export interface NavPage {
     icon: IconComponent;
     /** Hidden when this module is switched off. */
     module?: Module;
-    /** Hidden when this says no (a page that needs more than one setting). */
-    when?: (preferences: Preferences) => boolean;
 }
 
 export interface NavGroup {
@@ -41,7 +39,6 @@ export const NAV_GROUPS: NavGroup[] = [
         title: t("Nutrition"),
         pages: [
             { to: "/food", label: t("Food"), icon: Utensils, module: "nutrition" },
-            { to: "/tools/macro-calculator", label: t("Macro calculator"), short: t("Macros"), icon: Calculator },
         ],
     },
     {
@@ -55,14 +52,14 @@ export const NAV_GROUPS: NavGroup[] = [
     {
         title: t("Tools"),
         pages: [
-            { to: "/tools/one-rep-max", label: "1RM calculator", short: "1RM", icon: Dumbbell },
-            { to: "/tools/cardio-fuel", label: t("Cardio fuel"), short: t("Fuel"), icon: Activity, when: cardioFuelOn }],
+            { to: "/calculators", label: t("Calculators"), icon: Calculator },
+        ],
     },
 ];
 
 /** The groups with the pages whose module is on; a group left empty disappears. */
 export function visibleGroups(preferences: Preferences, skip: string[] = []): NavGroup[] {
     return NAV_GROUPS
-        .map(g => ({ ...g, pages: g.pages.filter(p => (!p.module || preferences.modules[p.module]) && (p.when?.(preferences) ?? true) && !skip.includes(p.to)) }))
+        .map(g => ({ ...g, pages: g.pages.filter(p => (!p.module || preferences.modules[p.module]) && !skip.includes(p.to)) }))
         .filter(g => g.pages.length > 0);
 }

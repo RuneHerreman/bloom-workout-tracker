@@ -22,7 +22,6 @@ import "../../../assets/css/insights-shared.css";
 import "../../../assets/css/tools-shared.css";
 import "../tool-pages.css";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
-import PageHeader from "../../../components/ui/PageHeader.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import Field from "../../../components/ui/Field.tsx";
@@ -126,7 +125,7 @@ function planCheck(planned: number, actual: number): { tone: "ok" | "off"; text:
     return { tone: "off", text: t("You're {how}, against {value} planned. Try {change} a day, then check again in 2–3 weeks.", { how, value: num(Math.abs(planned), 2), change }) };
 }
 
-function MacroPage() {
+function MacroCalculator() {
     const [user, setUser] = useState<User | null>(() => peekMe() ?? null);
     const [body, setBody] = useState<BodyEntry[]>(() => peekBody() ?? []);
     const [logs, setLogs] = useState<LoggedWorkout[]>(() => peekLogs() ?? []);
@@ -298,180 +297,176 @@ function MacroPage() {
     const showYouFields = editingYou || youMissing;
 
     return (
-        <div className="insights-page tool-page">
-            <PageHeader title={t("Macro calculator")} />
-
-            <div className="page-body tool-body">
-                <div className={`tool-peek overlay${heroShown ? "" : " shown"}`} aria-hidden>
-                    <span>{plan ? `P ${plan.macros.proteinG} · F ${plan.macros.fatG} · C ${plan.macros.carbsG} g` : t("Daily target")}</span>
-                    <b>{plan ? `${kcal(plan.kcal)} kcal` : "—"}</b>
-                </div>
-                <Card as="aside" className="tool-rail" aria-label={t("Your numbers and goal")}>
-                    <div className="tool-you">
-                        <div className="tool-you-head">
-                            <span className="tool-group-label">{t("You")}</span>
-                            {!youMissing && (
-                                <Button variant="link" onClick={() => setEditingYou(e => !e)} aria-expanded={showYouFields}>{showYouFields ? t("Done") : t("Edit")}</Button>
-                            )}
-                        </div>
-                        {!showYouFields ? (
-                            <StatGrid stats={[
-                                {
-                                    label: t("Weight"), value: w ? num(w) : "—", unit: w ? "kg" : undefined, tone: staleWeight ? "warn" : undefined,
-                                    note: staleWeight && lastWeighIn && weighInAge !== null ? <span title={t("Last weigh-in: {value}", { value: formatEntryDate(lastWeighIn.date) })}>{ago(weighInAge)}</span> : undefined,
-                                    action: staleWeight ? <LogWeightButton onLogged={handleLogged} className="tool-you-log" /> : undefined,
-                                },
-                                { label: t("Height"), value: h ? num(h, 0) : "—", unit: h ? "cm" : undefined },
-                                ...(bf !== null ? [{ label: t("Body fat"), value: num(bf), unit: "%" }] : []),
-                                { label: t("Sex"), value: sex ?? "—" },
-                                { label: t("Age"), value: age !== null ? age : "—" },
-                            ]} />
-                        ) : (
-                            <div className="tool-you-fields">
-                                <Field label={t("Weight")}><Input inputMode="decimal" value={weight} placeholder="0" suffix="kg" onChange={e => setWeight(e.target.value)} /></Field>
-                                <Field label={t("Height")}><Input inputMode="numeric" value={height} placeholder="0" suffix="cm" onChange={e => setHeight(e.target.value)} /></Field>
-                                <Field label={t("Body fat")} hint={t("Optional")}><Input inputMode="decimal" value={bodyFat} placeholder="—" suffix="%" onChange={e => setBodyFat(e.target.value)} /></Field>
-                                <Field label={t("Sex")}>
-                                    <Segmented label={t("Sex")} fill value={sex ?? ""} onChange={v => setPickedSex(v as Sex)}
-                                        options={[{ value: "Male", label: t("Male") }, { value: "Female", label: t("Female") }]} />
-                                </Field>
-                                {!user?.birthDate && <Field label={t("Date of birth")} wide><DatePicker birth value={pickedBirth ?? ""} max={localToday()} onChange={setPickedBirth} /></Field>}
-                            </div>
-                        )}
-                        {(sexChanged || heightChanged || birthChanged) && (
-                            <div className="tool-you-save">
-                                {profileSaving === "failed" && <span className="ui-field-hint error" role="alert">{t("Couldn't save. Try again.")}</span>}
-                                <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>{t("Save to profile")}</Button>
-                            </div>
+        <div className="page-body tool-body">
+            <div className={`tool-peek overlay${heroShown ? "" : " shown"}`} aria-hidden>
+                <span>{plan ? `P ${plan.macros.proteinG} · F ${plan.macros.fatG} · C ${plan.macros.carbsG} g` : t("Daily target")}</span>
+                <b>{plan ? `${kcal(plan.kcal)} kcal` : "—"}</b>
+            </div>
+            <Card as="aside" className="tool-rail" aria-label={t("Your numbers and goal")}>
+                <div className="tool-you">
+                    <div className="tool-you-head">
+                        <span className="tool-group-label">{t("You")}</span>
+                        {!youMissing && (
+                            <Button variant="link" onClick={() => setEditingYou(e => !e)} aria-expanded={showYouFields}>{showYouFields ? t("Done") : t("Edit")}</Button>
                         )}
                     </div>
-
-                    <Field label={t("Goal")}>
-                        <Segmented label={t("Goal")} fill value={saved.goal} onChange={pickGoal} options={GOALS} />
-                    </Field>
-
-                    {saved.goal !== "maintain" && (
-                        <Field label={<>{t("Rate")}{" "}<em>{t("per week")}</em></>}>
-                            <Segmented label={t("Rate per week")} fill className="two-line" value={String(saved.rate)} onChange={r => save({ rate: Number(r) })}
-                                options={RATES[saved.goal].map(r => ({
-                                    value: String(r),
-                                    label: w ? <>{signed((w * (saved.goal === "lose" ? -r : r)) / 100, 1)} kg<small>{num(r, 2)}%</small></> : `${num(r, 2)}%`,
-                                }))} />
-                        </Field>
+                    {!showYouFields ? (
+                        <StatGrid stats={[
+                            {
+                                label: t("Weight"), value: w ? num(w) : "—", unit: w ? "kg" : undefined, tone: staleWeight ? "warn" : undefined,
+                                note: staleWeight && lastWeighIn && weighInAge !== null ? <span title={t("Last weigh-in: {value}", { value: formatEntryDate(lastWeighIn.date) })}>{ago(weighInAge)}</span> : undefined,
+                                action: staleWeight ? <LogWeightButton onLogged={handleLogged} className="tool-you-log" /> : undefined,
+                            },
+                            { label: t("Height"), value: h ? num(h, 0) : "—", unit: h ? "cm" : undefined },
+                            ...(bf !== null ? [{ label: t("Body fat"), value: num(bf), unit: "%" }] : []),
+                            { label: t("Sex"), value: sex ?? "—" },
+                            { label: t("Age"), value: age !== null ? age : "—" },
+                        ]} />
+                    ) : (
+                        <div className="tool-you-fields">
+                            <Field label={t("Weight")}><Input inputMode="decimal" value={weight} placeholder="0" suffix="kg" onChange={e => setWeight(e.target.value)} /></Field>
+                            <Field label={t("Height")}><Input inputMode="numeric" value={height} placeholder="0" suffix="cm" onChange={e => setHeight(e.target.value)} /></Field>
+                            <Field label={t("Body fat")} hint={t("Optional")}><Input inputMode="decimal" value={bodyFat} placeholder="—" suffix="%" onChange={e => setBodyFat(e.target.value)} /></Field>
+                            <Field label={t("Sex")}>
+                                <Segmented label={t("Sex")} fill value={sex ?? ""} onChange={v => setPickedSex(v as Sex)}
+                                    options={[{ value: "Male", label: t("Male") }, { value: "Female", label: t("Female") }]} />
+                            </Field>
+                            {!user?.birthDate && <Field label={t("Date of birth")} wide><DatePicker birth value={pickedBirth ?? ""} max={localToday()} onChange={setPickedBirth} /></Field>}
+                        </div>
                     )}
-
-                    {saved.goal !== "maintain" && (
-                        <Field label={t("Target weight")} error={targetError} hint={targetHint}>
-                            <Input inputMode="decimal" value={target} placeholder="—" suffix="kg" onChange={e => typeTarget(e.target.value)} />
-                        </Field>
+                    {(sexChanged || heightChanged || birthChanged) && (
+                        <div className="tool-you-save">
+                            {profileSaving === "failed" && <span className="ui-field-hint error" role="alert">{t("Couldn't save. Try again.")}</span>}
+                            <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>{t("Save to profile")}</Button>
+                        </div>
                     )}
+                </div>
 
-                    <Field label={<>{t("Protein")}{" "}<em>{t("g per kg")}</em></>} info={t("1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.")}>
-                        <Segmented label={t("Protein per kg")} fill value={String(proteinPerKg)} onChange={p => save({ protein: Number(p) })}
-                            options={PROTEIN_OPTIONS.map(p => ({ value: String(p), label: num(p), suggested: p === recommendedProtein }))} />
+                <Field label={t("Goal")}>
+                    <Segmented label={t("Goal")} fill value={saved.goal} onChange={pickGoal} options={GOALS} />
+                </Field>
+
+                {saved.goal !== "maintain" && (
+                    <Field label={<>{t("Rate")}{" "}<em>{t("per week")}</em></>}>
+                        <Segmented label={t("Rate per week")} fill className="two-line" value={String(saved.rate)} onChange={r => save({ rate: Number(r) })}
+                            options={RATES[saved.goal].map(r => ({
+                                value: String(r),
+                                label: w ? <>{signed((w * (saved.goal === "lose" ? -r : r)) / 100, 1)} kg<small>{num(r, 2)}%</small></> : `${num(r, 2)}%`,
+                            }))} />
                     </Field>
+                )}
 
-                    {!measured && (
-                        <Field label={t("Activity")}>
-                            <ActivityPicker value={activeKey} suggested={suggestedActivity} onChange={k => setActivity(k as ActivityKey)}
-                                options={ACTIVITY_LEVELS.map(a => ({ key: a.key, label: a.label, desc: ACTIVITY_DESC[a.key] }))} />
-                        </Field>
+                {saved.goal !== "maintain" && (
+                    <Field label={t("Target weight")} error={targetError} hint={targetHint}>
+                        <Input inputMode="decimal" value={target} placeholder="—" suffix="kg" onChange={e => typeTarget(e.target.value)} />
+                    </Field>
+                )}
+
+                <Field label={<>{t("Protein")}{" "}<em>{t("g per kg")}</em></>} info={t("1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.")}>
+                    <Segmented label={t("Protein per kg")} fill value={String(proteinPerKg)} onChange={p => save({ protein: Number(p) })}
+                        options={PROTEIN_OPTIONS.map(p => ({ value: String(p), label: num(p), suggested: p === recommendedProtein }))} />
+                </Field>
+
+                {!measured && (
+                    <Field label={t("Activity")}>
+                        <ActivityPicker value={activeKey} suggested={suggestedActivity} onChange={k => setActivity(k as ActivityKey)}
+                            options={ACTIVITY_LEVELS.map(a => ({ key: a.key, label: a.label, desc: ACTIVITY_DESC[a.key] }))} />
+                    </Field>
+                )}
+            </Card>
+
+            <div className="tool-main">
+                <div ref={hero}>
+                <Card as="section" className="tool-hero" aria-live="polite" aria-label={t("Daily target")}>
+                    <div className="tool-hero-main">
+                        <span className="tool-result-label">{t("Daily target")}</span>
+                        {plan ? (
+                            <>
+                                <p className="tool-result-value">{kcal(plan.kcal)}<span className="tool-result-range">kcal</span></p>
+                                <p className="tool-sum">
+                                    <span className="tool-label-hint">
+                                        {t("Maintenance {value}", { value: kcal(plan.maintenance) })}
+                                        <InfoHint title={t("Maintenance")} label={t("How is maintenance worked out?")}>
+                                            {measured ? (
+                                                <p>
+                                                    {t("Measured from your food log and weight,")}{" "}{QUALITY[measured.quality] ?? t("an estimate")}{t(". The weekly check-in starts from the same number.")}
+                                                </p>
+                                            ) : (
+                                                <p>
+                                                    {t("Resting energy {value} kcal (", { value: kcal(plan.bmr) })}{plan.formula === "katch" ? t("Katch-McArdle, from your lean mass") : t("Mifflin-St Jeor, from weight, height, age and sex")}{t("), times {value} for {value2} activity.", { value: activityFactor(activeKey), value2: activeLevel.label.toLowerCase() })}
+                                                </p>
+                                            )}
+                                            <MethodLink to="expenditure" />
+                                        </InfoHint>
+                                    </span>
+                                    {change !== 0 && <> {change < 0 ? "−" : "+"} {kcal(Math.abs(change))} {change < 0 ? t("deficit") : t("surplus")}</>}
+                                    {realKgPerWeek !== 0 && <span className="tool-sum-rate">{" "}{t("· {value} kg a week", { value: signed(realKgPerWeek, 1) })}</span>}
+                                    {arrival && targetKg !== null && <span className="tool-sum-rate">{" "}{t("· {value} kg by {value2}", { value: num(targetKg), value2: formatArrival(arrival) })}</span>}
+                                </p>
+                                {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="ui-field-hint">{t("Your target now is {value} kcal.", { value: kcal(currentKcal) })}</p>}
+                                {plan.capped && (
+                                    <p className="tool-note">{saved.goal === "lose" ? t("That rate") : t("Your maintenance")}{" "}{t("would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives.")}{" "}{saved.goal === "lose" ? t("Pick a slower rate.") : t("Days you didn't log in full can make it read too low.")}</p>
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                <p className="tool-result-value tool-result-empty">—</p>
+                                <p className="ui-field-hint">{t("Add {missing} to work out a target.", { missing: missing ?? "" })}</p>
+                            </>
+                        )}
+                    </div>
+                    {plan && canPlan && <UsePlanButton goal={saved.goal} rate={saved.rate} protein={proteinPerKg}
+                        targetKg={targetError ? null : targetKg} disabled={!!targetError} />}
+                </Card>
+                </div>
+
+                <Card as="section" aria-label={t("Macros per day")}>
+                    <CardHeader title={t("Macros per day")} action={<Segmented label={t("Meals a day")} size="sm" value={String(saved.meals)} onChange={m => save({ meals: Number(m) })}
+                        options={MEALS.map(m => ({ value: String(m), label: t("{m} meals", { m }) }))} />} />
+                    {plan ? (
+                        <>
+                            <ul className="macro-figures">
+                                {macroRows.map(r => (
+                                    <li key={r.key} className={`macro-figure ${r.key}`}>
+                                        <span className="macro-figure-name"><span className="macro-dot" aria-hidden />{r.label}</span>
+                                        <b>{r.grams} g</b>
+                                        <span>{t("{value} g a meal", { value: Math.round(r.grams / saved.meals) })}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="macro-stack" role="img" aria-label={t("Share of calories: {shares}", { shares: macroRows.map((r, i) => `${r.label} ${shares[i]}%`).join(", ") })}>
+                                {macroRows.map((r, i) => (
+                                    <span key={r.key} className={r.key} style={{ flexGrow: shares[i] }}>{shares[i] >= 8 ? `${shares[i]}%` : ""}</span>
+                                ))}
+                            </div>
+                            {plan.macros.lowCarb && <p className="tool-note">{t("Carbs end up under 2 g per kg at this target, which can make hard training feel heavy.")}</p>}
+                        </>
+                    ) : (
+                        <p className="ui-field-hint">{t("Your protein, fat and carbs show up here.")}</p>
                     )}
                 </Card>
 
-                <div className="tool-main">
-                    <div ref={hero}>
-                    <Card as="section" className="tool-hero" aria-live="polite" aria-label={t("Daily target")}>
-                        <div className="tool-hero-main">
-                            <span className="tool-result-label">{t("Daily target")}</span>
-                            {plan ? (
-                                <>
-                                    <p className="tool-result-value">{kcal(plan.kcal)}<span className="tool-result-range">kcal</span></p>
-                                    <p className="tool-sum">
-                                        <span className="tool-label-hint">
-                                            {t("Maintenance {value}", { value: kcal(plan.maintenance) })}
-                                            <InfoHint title={t("Maintenance")} label={t("How is maintenance worked out?")}>
-                                                {measured ? (
-                                                    <p>
-                                                        {t("Measured from your food log and weight,")}{" "}{QUALITY[measured.quality] ?? t("an estimate")}{t(". The weekly check-in starts from the same number.")}
-                                                    </p>
-                                                ) : (
-                                                    <p>
-                                                        {t("Resting energy {value} kcal (", { value: kcal(plan.bmr) })}{plan.formula === "katch" ? t("Katch-McArdle, from your lean mass") : t("Mifflin-St Jeor, from weight, height, age and sex")}{t("), times {value} for {value2} activity.", { value: activityFactor(activeKey), value2: activeLevel.label.toLowerCase() })}
-                                                    </p>
-                                                )}
-                                                <MethodLink to="expenditure" />
-                                            </InfoHint>
-                                        </span>
-                                        {change !== 0 && <> {change < 0 ? "−" : "+"} {kcal(Math.abs(change))} {change < 0 ? t("deficit") : t("surplus")}</>}
-                                        {realKgPerWeek !== 0 && <span className="tool-sum-rate">{" "}{t("· {value} kg a week", { value: signed(realKgPerWeek, 1) })}</span>}
-                                        {arrival && targetKg !== null && <span className="tool-sum-rate">{" "}{t("· {value} kg by {value2}", { value: num(targetKg), value2: formatArrival(arrival) })}</span>}
-                                    </p>
-                                    {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="ui-field-hint">{t("Your target now is {value} kcal.", { value: kcal(currentKcal) })}</p>}
-                                    {plan.capped && (
-                                        <p className="tool-note">{saved.goal === "lose" ? t("That rate") : t("Your maintenance")}{" "}{t("would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives.")}{" "}{saved.goal === "lose" ? t("Pick a slower rate.") : t("Days you didn't log in full can make it read too low.")}</p>
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    <p className="tool-result-value tool-result-empty">—</p>
-                                    <p className="ui-field-hint">{t("Add {missing} to work out a target.", { missing: missing ?? "" })}</p>
-                                </>
-                            )}
-                        </div>
-                        {plan && canPlan && <UsePlanButton goal={saved.goal} rate={saved.rate} protein={proteinPerKg}
-                            targetKg={targetError ? null : targetKg} disabled={!!targetError} />}
-                    </Card>
-                    </div>
-
-                    <Card as="section" aria-label={t("Macros per day")}>
-                        <CardHeader title={t("Macros per day")} action={<Segmented label={t("Meals a day")} size="sm" value={String(saved.meals)} onChange={m => save({ meals: Number(m) })}
-                            options={MEALS.map(m => ({ value: String(m), label: t("{m} meals", { m }) }))} />} />
-                        {plan ? (
-                            <>
-                                <ul className="macro-figures">
-                                    {macroRows.map(r => (
-                                        <li key={r.key} className={`macro-figure ${r.key}`}>
-                                            <span className="macro-figure-name"><span className="macro-dot" aria-hidden />{r.label}</span>
-                                            <b>{r.grams} g</b>
-                                            <span>{t("{value} g a meal", { value: Math.round(r.grams / saved.meals) })}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div className="macro-stack" role="img" aria-label={t("Share of calories: {shares}", { shares: macroRows.map((r, i) => `${r.label} ${shares[i]}%`).join(", ") })}>
-                                    {macroRows.map((r, i) => (
-                                        <span key={r.key} className={r.key} style={{ flexGrow: shares[i] }}>{shares[i] >= 8 ? `${shares[i]}%` : ""}</span>
-                                    ))}
-                                </div>
-                                {plan.macros.lowCarb && <p className="tool-note">{t("Carbs end up under 2 g per kg at this target, which can make hard training feel heavy.")}</p>}
-                            </>
+                {plan && (
+                    <Card as="section" aria-label={t("Plan against your weight")}>
+                        <CardHeader title={t("Plan against your weight")} />
+                        {check && !staleWeight && <p className={`tool-check ${check.tone}`}>{check.text}</p>}
+                        {showChart ? (
+                            <PlanChart points={recentWeights} kgPerWeek={realKgPerWeek} weeks={PROJECTION_WEEKS}
+                                targetKg={targetError ? null : targetKg} />
                         ) : (
-                            <p className="ui-field-hint">{t("Your protein, fat and carbs show up here.")}</p>
+                            <p className="ui-field-hint">
+                                {staleWeight
+                                    ? t("No recent weigh-ins to compare with. Log your weight a few times a week and your trend shows up here.")
+                                    : t("Weigh in a few times over the next weeks and your trend shows up here, next to the plan.")}
+                            </p>
                         )}
                     </Card>
+                )}
 
-                    {plan && (
-                        <Card as="section" aria-label={t("Plan against your weight")}>
-                            <CardHeader title={t("Plan against your weight")} />
-                            {check && !staleWeight && <p className={`tool-check ${check.tone}`}>{check.text}</p>}
-                            {showChart ? (
-                                <PlanChart points={recentWeights} kgPerWeek={realKgPerWeek} weeks={PROJECTION_WEEKS}
-                                    targetKg={targetError ? null : targetKg} />
-                            ) : (
-                                <p className="ui-field-hint">
-                                    {staleWeight
-                                        ? t("No recent weigh-ins to compare with. Log your weight a few times a week and your trend shows up here.")
-                                        : t("Weigh in a few times over the next weeks and your trend shows up here, next to the plan.")}
-                                </p>
-                            )}
-                        </Card>
-                    )}
-
-                    {plan && feedback.expenditureEstimate && <WhatIfCard defaultIntake={Math.round(plan.kcal / 10) * 10} planKgPerWeek={realKgPerWeek} />}
-                </div>
+                {plan && feedback.expenditureEstimate && <WhatIfCard defaultIntake={Math.round(plan.kcal / 10) * 10} planKgPerWeek={realKgPerWeek} />}
             </div>
         </div>
     );
 }
 
-export default MacroPage;
+export default MacroCalculator;
