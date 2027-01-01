@@ -1,3 +1,4 @@
+import { apiUnit } from "../../utils/apiUnits.ts";
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType, DistanceUnit } from "../../types.ts";
@@ -258,14 +259,17 @@ export async function getTemplate(templateId: string): Promise<WorkoutTemplate> 
     return fetchFromServer<WorkoutTemplate>(`templates/${templateId}`, "GET");
 }
 
+/** The exercises as the API takes them: the editor's new cardio sets say "km". */
+const forApi = (exercises: TemplateExercise[]) => exercises.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, distanceUnit: apiUnit(s.distanceUnit) })) }));
+
 export async function createTemplate(name: string, exercises: TemplateExercise[]): Promise<string> {
-    const response = await fetchFromServer<{ workoutTemplateId: string }>("templates", "POST", { name, exercises });
+    const response = await fetchFromServer<{ workoutTemplateId: string }>("templates", "POST", { name, exercises: forApi(exercises) });
     forgetTemplates();
     return response.workoutTemplateId;
 }
 
 export async function updateTemplate(templateId: string, name: string, exercises: TemplateExercise[]): Promise<string> {
-    const response = await fetchFromServer<{ workoutTemplateId: string }>(`templates/${templateId}`, "PUT", { name, exercises });
+    const response = await fetchFromServer<{ workoutTemplateId: string }>(`templates/${templateId}`, "PUT", { name, exercises: forApi(exercises) });
     forgetTemplates();
     return response.workoutTemplateId;
 }

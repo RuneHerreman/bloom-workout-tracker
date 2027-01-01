@@ -1,3 +1,4 @@
+import { apiUnit } from "../../utils/apiUnits.ts";
 import type { SessionTimes } from "./sessionLength.ts";
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { forgetBody } from "../body/api.ts";
@@ -248,13 +249,10 @@ export async function decodeGpx(stored: string): Promise<string> {
     return new TextDecoder().decode(bytes);
 }
 
-const UNIT_SPELLING: Record<string, string> = { kg: "Kg", lbs: "Lbs", km: "Km", miles: "Miles" };
-
-/** The API only takes "Kg", "Lbs", "Km" and "Miles"; the logbook's blank sets use lower case ("kg"), which it would refuse. */
+/** The sets as the API takes them: units spelled its way. */
 export function withApiUnits(sets: LoggedSet[]): LoggedSet[] {
-    const spell = <T extends string | null>(unit: T): T => (unit ? (UNIT_SPELLING[unit.toLowerCase()] ?? unit) as T : unit);
     // undefined: left out of the JSON, as the server works the total load out itself.
-    return sets.map(s => ({ ...s, ...(s.loadKg !== undefined ? { loadKg: undefined } : {}), weightUnit: spell(s.weightUnit), distanceUnit: spell(s.distanceUnit) }));
+    return sets.map(s => ({ ...s, ...(s.loadKg !== undefined ? { loadKg: undefined } : {}), weightUnit: apiUnit(s.weightUnit), distanceUnit: apiUnit(s.distanceUnit) }));
 }
 
 async function encodeExercises(exercises: LoggedExercise[]): Promise<LoggedExercise[]> {
