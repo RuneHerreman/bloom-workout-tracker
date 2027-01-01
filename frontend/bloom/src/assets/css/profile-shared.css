@@ -2,9 +2,6 @@
 
 .profile-section { gap: 1.125rem; scroll-margin-top: 1.25rem; }
 
-/* Choice buttons in a tray, the picked one lifted: same look as the insights segmented control. */
-.profile-save-bar > div { display: flex; gap: 0.5rem; }
-
 /* ── Section actions ─────────────────────────────────────────────────────────── */
 
 /* ── Success banner ──────────────────────────────────────────────────────────── */
@@ -13,7 +10,6 @@
 
 @media (max-width: 64rem) {
   .profile-section { scroll-margin-top: 3.75rem; }
-  .profile-save-bar span { display: none; }
 }
 
 .gear-wear-track { flex: 0 0 6rem; height: 0.3rem; border-radius: var(--radius-round); background: var(--grey-light); overflow: hidden; }

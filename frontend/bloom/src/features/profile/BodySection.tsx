@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import type { Sex } from "../auth/api.ts";
 import { localToday, formatEntryDate, type BodyEntry } from "../body/api.ts";
@@ -22,6 +23,8 @@ interface BodySectionProps {
     setSex: (v: Sex | "") => void;
     setActiveDays: (v: number) => void;
     handleLogged: (entry: BodyEntry) => void;
+    /** Save and discard, under the fields. */
+    actions: ReactNode;
 }
 
 const SEXES = [
@@ -34,7 +37,7 @@ const ACTIVE_DAYS = [0, 1, 2, 3, 4, 5, 6, 7].map(d => ({ value: String(d), label
 
 function BodySection({
     weight, height, birthDate, sex, activeDays, lastWeighIn,
-    setHeight, setBirthDate, setSex, setActiveDays, handleLogged,
+    setHeight, setBirthDate, setSex, setActiveDays, handleLogged, actions,
 }: BodySectionProps) {
     return (
         <Card as="section" className="profile-section" id="body">
@@ -55,6 +58,7 @@ function BodySection({
                     <Segmented label={t("Training days per week")} fill value={String(activeDays)} onChange={v => setActiveDays(Number(v))} options={ACTIVE_DAYS} />
                 </Field>
             </FieldGrid>
+            {actions}
         </Card>
     );
 }

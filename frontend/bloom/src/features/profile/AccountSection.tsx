@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Download, KeyRound, Trash2, Upload } from "../../components/icons/index.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
@@ -30,13 +30,15 @@ interface AccountSectionProps {
     handleSavePassword: (e: FormEvent) => void;
     onExport: () => void;
     onDelete: () => void;
+    /** Save and discard, under your details. */
+    actions: ReactNode;
 }
 
 /** Who you are, your password, and your data (export, import, delete). */
 function AccountSection({
     firstName, lastName, username, email, savingPw, pwError, pwSuccess, oldPassword, newPassword, confirmPassword,
     setFirstName, setLastName, setUsername, setEmail, setOldPassword, setNewPassword, setConfirmPassword,
-    handleSavePassword, onExport, onDelete,
+    handleSavePassword, onExport, onDelete, actions,
 }: AccountSectionProps) {
     return (
         <>
@@ -48,6 +50,7 @@ function AccountSection({
                     <Field long label={t("Username")} info={t("Shows on the leaderboard.")}><Input value={username} maxLength={128} autoComplete="username" onChange={e => setUsername(e.target.value)} /></Field>
                     <Field long label={t("Email")}><Input type="email" value={email} autoComplete="email" onChange={e => setEmail(e.target.value)} /></Field>
                 </FieldGrid>
+                {actions}
             </Card>
 
             <Card as="section" className="profile-section" id="password">

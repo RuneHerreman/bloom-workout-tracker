@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
-import { Save } from "../../components/icons/index.tsx";
 import { readOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import { getBody, type BodyEntry } from "../body/api.ts";
@@ -8,7 +7,6 @@ import type { Sex, User } from "../auth/api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import PageHeader from "../../components/ui/PageHeader.tsx";
-import Button from "../../components/ui/Button.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import SubjectList from "../settings/SubjectList.tsx";
 import SubjectSettings from "../settings/SubjectSettings.tsx";
@@ -22,6 +20,7 @@ import ProfileRail from "./ProfileRail.tsx";
 import AccessTokensSection from "./AccessTokensSection.tsx";
 import AccountSection from "./AccountSection.tsx";
 import BodySection from "./BodySection.tsx";
+import SaveActions from "./SaveActions.tsx";
 import AppsSection from "./AppsSection.tsx";
 import TrainingSection from "./TrainingSection.tsx";
 import { midway } from "../welcome/midway.ts";
@@ -64,6 +63,8 @@ function ProfilePage() {
 
     const [saving, setSaving] = useState(false);
     const [savingPw, setSavingPw] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [pwError, setPwError] = useState<string | null>(null);
     const [pwSuccess, setPwSuccess] = useState(false);
@@ -140,7 +141,8 @@ function ProfilePage() {
     async function handleSave() {
         if (!isDirty || saving) return;
         setSaving(true);
-        setError(null);
+        setSaved(false);
+        setSaveError(null);
         try {
             const sexChanged = sex !== (user?.sex ?? "");
             const details = { email, username: username.trim() || null, firstName, lastName, weight, height, activeDays, birthDate: birthDate || null };
@@ -148,8 +150,9 @@ function ProfilePage() {
             if (sexChanged) await updateSex(sex || null);
             setUser(prev => prev ? { ...prev, ...details, sex: sex || null } : prev);
             setUsername(details.username ?? "");
+            setSaved(true);
         } catch (e) {
-            setError((e as { error?: string })?.error ?? t("Failed to save profile"));
+            setSaveError((e as { error?: string })?.error ?? t("Failed to save profile"));
         } finally {
             setSaving(false);
         }
@@ -157,7 +160,7 @@ function ProfilePage() {
 
     function handleDiscard() {
         if (user) fillForm(user);
-        setError(null);
+        setSaveError(null);
     }
 
     async function handleSavePassword(e: React.FormEvent) {
@@ -211,6 +214,7 @@ function ProfilePage() {
         return <ProfileSkeleton />;
     }
 
+    const saveActions = <SaveActions dirty={isDirty} saving={saving} saved={saved} error={saveError} onSave={handleSave} onDiscard={handleDiscard} />;
     const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
 
     return (
@@ -230,6 +234,7 @@ function ProfilePage() {
                         setFirstName={setFirstName} setLastName={setLastName} setUsername={setUsername} setEmail={setEmail}
                         setOldPassword={setOldPassword} setNewPassword={setNewPassword} setConfirmPassword={setConfirmPassword}
                         handleSavePassword={handleSavePassword}
+                        actions={saveActions}
                         onExport={() => setExportOpen(true)}
                         onDelete={() => setShowDeleteConfirm(true)}
                     />}
@@ -241,6 +246,7 @@ function ProfilePage() {
                             setHeight={setHeight} setBirthDate={setBirthDate}
                             setSex={setSex} setActiveDays={setActiveDays}
                             handleLogged={handleLogged}
+                            actions={saveActions}
                         />
                         <BreaksSection />
                         {cardio && <ZonesSection />}
@@ -257,16 +263,6 @@ function ProfilePage() {
                     </>}
 
                     {section === "preferences" && (subject ? <SubjectSettings subject={subject} /> : <SubjectList />)}
-
-                    {isDirty && (
-                        <div className="profile-save-bar" role="region" aria-label={t("Unsaved changes")}>
-                            <span>{t("Unsaved changes")}</span>
-                            <div>
-                                <Button variant="ghost" onClick={handleDiscard} disabled={saving}>{t("Discard")}</Button>
-                                <Button variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>{t("Save")}</Button>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
 
