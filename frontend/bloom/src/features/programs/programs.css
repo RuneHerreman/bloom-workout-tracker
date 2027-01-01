@@ -95,6 +95,7 @@
 .program-day-mark.is-planned { box-shadow: inset 0 0 0 0.125rem var(--primary-light); color: var(--primary-light); }
 .program-day-mark.is-planned.is-today { background: var(--primary-light); box-shadow: none; color: var(--surface-lighter); }
 .program-day-mark.is-done { background: var(--primary-light); color: var(--surface-lighter); }
+.program-day-mark.is-partly { box-shadow: inset 0 0 0 0.125rem var(--primary-light); background: color-mix(in srgb, var(--primary-light) 25%, transparent); color: var(--primary-light); }
 .program-day-mark.is-missed { box-shadow: inset 0 0 0 0.125rem var(--accent); color: var(--accent); }
 .program-day-mark.is-skipped { background: var(--surface-less-light); }
 .program-day-name {

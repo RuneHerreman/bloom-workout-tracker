@@ -35,6 +35,8 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
     WarmUp: { short: "W", cls: "marker-w", title: t("Warm-up") },
     DropSet: { short: "D", cls: "marker-d", title: t("Drop set") },
     Failure: { short: "F", cls: "marker-f", title: t("To failure") },
+    Recovery: { short: "R", cls: "marker-r", title: t("Recovery") },
+    CoolDown: { short: "C", cls: "marker-c", title: t("Cool-down") },
 };
 
 /** One chip's two parts: the weight to load (bold) and how many reps (muted): "70 kg" "3 × 6", "80 kg" "× 6". */

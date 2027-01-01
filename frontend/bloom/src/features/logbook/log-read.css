@@ -85,5 +85,6 @@
 .log-read-set.marker-w .log-read-marker { color: var(--marker-warmup); }
 .log-read-set.marker-d .log-read-marker { color: var(--marker-drop); }
 .log-read-set.marker-f .log-read-marker { color: var(--marker-failure); }
+.log-read-set.marker-r .log-read-marker, .log-read-set.marker-c .log-read-marker { color: var(--marker-drop); }
 
 .log-read-empty { color: var(--ink-muted); }

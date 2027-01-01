@@ -49,6 +49,13 @@ public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingPro
             s.Property(x => x.Weeks);
         });
 
+        builder.OwnsMany(p => p.Links, l =>
+        {
+            l.ToJson();
+            l.Property(x => x.Date);
+            l.Property(x => x.WorkoutId);
+        });
+
         builder.HasIndex(p => p.UserId);
 
         builder.HasOne<User>()

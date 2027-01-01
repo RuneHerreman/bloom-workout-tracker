@@ -31,6 +31,9 @@ export interface ProgramChangeData {
 /** From this Monday on, the program is that many weeks behind the calendar (after being sick). */
 export interface ProgramShiftData { from: string; weeks: number }
 
+/** The workout that did a planned one, picked by hand; null = none of them did. */
+export interface ProgramLinkData { date: string; workoutId: string | null }
+
 export interface ProgramData {
     id: string;
     name: string;
@@ -39,6 +42,8 @@ export interface ProgramData {
     changes: ProgramChangeData[];
     /** Not in an answer kept offline from before #395. */
     shifts?: ProgramShiftData[];
+    /** Not in an answer kept offline from before it existed. */
+    links?: ProgramLinkData[];
     startDate: string | null;
     repeats: boolean;
     /** The race (Cardio fuel) the program is aimed at. */
@@ -61,6 +66,14 @@ export interface SetProgramStartOutput {
 
 export interface MoveProgramWorkoutOutput {
     program: ProgramData;
+}
+
+export interface LinkProgramWorkoutOutput {
+    program: ProgramData;
+}
+
+export interface LinkProgramWorkoutBody {
+    workoutId?: string | null;
 }
 
 export interface SkipProgramWorkoutsOutput {

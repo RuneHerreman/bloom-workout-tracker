@@ -6913,6 +6913,60 @@
         ]
       }
     },
+    "/api/programs/{Id}/days/{Date}/workout": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Say which logged workout did the one planned on a date; null = none of them.",
+        "operationId": "LinkProgramWorkoutController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkProgramWorkoutBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkProgramWorkoutOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/programs/{Id}/skip": {
       "post": {
         "tags": [
@@ -15619,6 +15673,29 @@
           }
         }
       },
+      "LinkProgramWorkoutBody": {
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "LinkProgramWorkoutOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
+          }
+        }
+      },
       "ListNutrientsOutput": {
         "required": [
           "nutrients"
@@ -18889,6 +18966,7 @@
           "weeks",
           "changes",
           "shifts",
+          "links",
           "startDate",
           "repeats",
           "raceId",
@@ -18925,6 +19003,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProgramShiftData"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramLinkData"
             }
           },
           "startDate": {
@@ -18974,6 +19058,26 @@
           },
           "fuelRehearsal": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProgramLinkData": {
+        "required": [
+          "date",
+          "workoutId"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "workoutId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

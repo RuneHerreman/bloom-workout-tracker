@@ -2721,6 +2721,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/programs/{Id}/days/{Date}/workout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Say which logged workout did the one planned on a date; null = none of them. */
+        put: operations["LinkProgramWorkoutController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/programs/{Id}/skip": {
         parameters: {
             query?: never;
@@ -4740,6 +4757,13 @@ export interface components {
             changePct: null | number | string;
             spark: (number | string)[];
         };
+        LinkProgramWorkoutBody: {
+            /** Format: uuid */
+            workoutId?: null | string;
+        };
+        LinkProgramWorkoutOutput: {
+            program: components["schemas"]["ProgramData"];
+        };
         ListNutrientsOutput: {
             nutrients: components["schemas"]["NutrientData"][];
         };
@@ -5452,6 +5476,7 @@ export interface components {
             weeks: components["schemas"]["ProgramWeekData"][];
             changes: components["schemas"]["ProgramChangeData"][];
             shifts: components["schemas"]["ProgramShiftData"][];
+            links: components["schemas"]["ProgramLinkData"][];
             /** Format: date */
             startDate: null | string;
             repeats: boolean;
@@ -5466,6 +5491,12 @@ export interface components {
             templateId: string;
             longRun: boolean;
             fuelRehearsal: boolean;
+        };
+        ProgramLinkData: {
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            workoutId: null | string;
         };
         /** @enum {unknown} */
         ProgramReturnChoice: "ContinueWhereLeftOff" | "RepeatLastWeek" | "CurrentWeek";
@@ -11122,6 +11153,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoveProgramWorkoutOutput"];
+                };
+            };
+        };
+    };
+    LinkProgramWorkoutController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkProgramWorkoutBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkProgramWorkoutOutput"];
                 };
             };
         };

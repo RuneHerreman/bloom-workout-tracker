@@ -20,6 +20,7 @@ import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import CardioSessionFuel from "../../cardio-fuel/CardioSessionFuel.tsx";
 import InjuryFlag from "../../injuries/InjuryFlag.tsx";
 import type { InjuryFlagData } from "../../injuries/useInjuryFlags.ts";
+import { isNumbered } from "../../logbook/logbookUtils.ts";
 import {t} from "../../../i18n/index.ts";
 
 interface TemplateExerciseCardProps {
@@ -101,7 +102,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
     const discipline = exerciseType === "Cardio" && preferences.modules.cardio ? exerciseInfo?.discipline : null;
     const plannedSeconds = items.reduce((sum, i) => { const [h, m, s] = (i.set.duration ?? "").split(":").map(Number); return sum + (h || 0) * 3600 + (m || 0) * 60 + (s || 0); }, 0);
     let working = 0;
-    const numbers = items.map(i => i.set.marker === "WarmUp" ? 0 : ++working);
+    const numbers = items.map(i => isNumbered(i.set.marker) ? ++working : 0);
 
     function handleAddSet() {
         const last = items[items.length - 1]?.set;

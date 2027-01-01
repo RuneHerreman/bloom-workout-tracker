@@ -25,6 +25,8 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
     public IReadOnlyList<ProgramChange> Changes => _changes.AsReadOnly();
     /// <summary>The weeks it fell behind the calendar after being sick (#395).</summary>
     public IReadOnlyList<ProgramShift> Shifts => _shifts.AsReadOnly();
+    /// <summary>Which logged workout did a planned one, where the user said so.</summary>
+    public IReadOnlyList<ProgramLink> Links => _links.AsReadOnly();
     /// <summary>Null = not running.</summary>
     public DateOnly? StartDate { get; private set; }
     public bool Repeats { get; private set; }
@@ -38,6 +40,7 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
     private readonly List<ProgramWeek> _weeks = [];
     private readonly List<ProgramChange> _changes = [];
     private readonly List<ProgramShift> _shifts = [];
+    private readonly List<ProgramLink> _links = [];
 
     private TrainingProgram() { }
 
@@ -78,6 +81,7 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
         {
             _changes.Clear();
             _shifts.Clear();
+            _links.Clear();
         }
         StartDate = date;
         Repeats = repeats && raceId is null;
@@ -88,6 +92,30 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
         StartDate = null;
         RaceId = null;
         EndDate = null;
+    }
+
+    /// <summary>The race it's aimed at moved: it ends on the new day, or stands on its own when that day is before its start.</summary>
+    public void FollowRace(DateOnly raceDate)
+    {
+        if (RaceId is null) return;
+        if (raceDate > StartDate) EndDate = raceDate;
+        else LeaveRace();
+    }
+
+    /// <summary>The race is gone: the program goes on and runs its weeks.</summary>
+    public void LeaveRace()
+    {
+        RaceId = null;
+        EndDate = null;
+    }
+
+    /// <summary>The logged workout that did the one planned on <paramref name="date"/>; null = none of them did.</summary>
+    public void Link(DateOnly date, Guid? workoutId)
+    {
+        if (_days.All(d => d.Weekday != date.DayOfWeek)) throw new ArgumentException("Nothing is planned on that day.");
+        // A workout does one planned one.
+        _links.RemoveAll(l => l.Date == date || (workoutId is not null && l.WorkoutId == workoutId));
+        _links.Add(ProgramLink.Create(date, workoutId));
     }
 
     /// <summary>

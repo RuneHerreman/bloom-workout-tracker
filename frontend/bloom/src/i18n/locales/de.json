@@ -3831,5 +3831,14 @@
   "Still there": "Noch da",
   "It's healed": "Verheilt",
   "{count} exercise to avoid": "{count} Übung zu vermeiden",
-  "{count} exercises to avoid": "{count} Übungen zu vermeiden"
+  "{count} exercises to avoid": "{count} Übungen zu vermeiden",
+  "Partly done": "Teilweise erledigt",
+  "Done as {name}, {day}": "Erledigt als {name}, {day}",
+  "Open workout": "Training öffnen",
+  "Not this workout": "Nicht dieses Training",
+  "No goal set: you already run {km} km in under {time}.": "Kein Ziel gesetzt: Du läufst {km} km schon unter {time}.",
+  "The plan started, but its goal couldn't be saved.": "Der Plan läuft, aber sein Ziel konnte nicht gespeichert werden.",
+  "Change race": "Wettkampf ändern",
+  "Easy, between two hard parts": "Locker, zwischen zwei harten Teilen",
+  "Easy, to finish": "Locker, zum Abschluss"
 }

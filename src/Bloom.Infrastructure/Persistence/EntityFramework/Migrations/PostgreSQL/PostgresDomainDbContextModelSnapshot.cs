@@ -2830,6 +2830,29 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasForeignKey("TrainingProgramId");
                         });
 
+                    b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramLink", "Links", b1 =>
+                        {
+                            b1.Property<Guid>("TrainingProgramId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Date");
+
+                            b1.Property<Guid?>("WorkoutId");
+
+                            b1.HasKey("TrainingProgramId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TrainingPrograms");
+
+                            b1
+                                .ToJson("Links")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TrainingProgramId");
+                        });
+
                     b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramShift", "Shifts", b1 =>
                         {
                             b1.Property<Guid>("TrainingProgramId");
@@ -2885,6 +2908,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Navigation("Changes");
 
                     b.Navigation("Days");
+
+                    b.Navigation("Links");
 
                     b.Navigation("Shifts");
 

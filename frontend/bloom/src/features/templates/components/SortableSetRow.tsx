@@ -4,7 +4,7 @@ import { GripVertical, X } from "../../../components/icons/index.tsx";
 import type { PlannedSet } from "../api.ts";
 import DurationInput from "./DurationInput.tsx";
 import SetMarkerButton from "../../logbook/components/SetMarkerButton.tsx";
-import { markerShort } from "../../logbook/logbookUtils.ts";
+import { markerLabel, markerShort } from "../../logbook/logbookUtils.ts";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
 import {t} from "../../../i18n/index.ts";
 
@@ -25,7 +25,7 @@ function SortableSetRow({ item, number, type, exerciseName, onSetChange, onDelet
 }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
     const short = markerShort(item.set.marker);
-    const setLabel = number ? t("set {value}", { value: number }) : t("warm-up set");
+    const setLabel = number ? t("set {value}", { value: number }) : item.set.marker === "WarmUp" ? t("warm-up set") : markerLabel(item.set.marker);
     const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
     return (
@@ -41,7 +41,7 @@ function SortableSetRow({ item, number, type, exerciseName, onSetChange, onDelet
                 zIndex: isDragging ? 1 : undefined,
             }}
         >
-            <SetMarkerButton marker={item.set.marker} number={number} onChange={marker => onSetChange(item.id, { ...item.set, marker })} />
+            <SetMarkerButton marker={item.set.marker} number={number} cardio={type === "Cardio"} onChange={marker => onSetChange(item.id, { ...item.set, marker })} />
             {type === "Cardio" ? (
                 <>
                     <div className="distance-input">

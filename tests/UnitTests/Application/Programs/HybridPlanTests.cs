@@ -1,8 +1,13 @@
+using Bloom.Application.CardioFueling;
 using Bloom.Application.Nutrition;
 using Bloom.Application.Programs;
 using Bloom.Domain.CardioFueling;
 using Bloom.Domain.CardioFueling.ValueObjects;
+using Bloom.Domain.Exercises;
+using Bloom.Domain.Goals;
+using Bloom.Domain.Goals.ValueObjects;
 using Bloom.Domain.Nutrition;
+using Bloom.Domain.Shared;
 using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.TrainingPrograms.ValueObjects;
 using Bloom.Domain.Users;
@@ -56,6 +61,90 @@ public sealed class HybridPlanTests : ApplicationTestBase
 
         await Assert.ThrowsAnyAsync<Exception>(() => new SetProgramStart(UnitOfWork, StubCurrentUser.With(user.Id))
             .Execute(new SetProgramStartInput(program.Id.Value, Start, false, Guid.NewGuid())));
+    }
+
+    private async Task<(TrainingProgram Program, Goal Goal)> Aimed(User user, Race race)
+    {
+        var program = await Plan(user);
+        program.Start(Start, false, race.Id, race.Date);
+        var goal = Goal.Create(user.Id, GoalTarget.Create(GoalKind.CardioTime, 7200, EntityId.New<ExerciseId>(), distanceKm: race.DistanceKm), Start, null, race.Date);
+        await GoalRepository.Save(goal);
+        return (program, goal);
+    }
+
+    private Task Move(User user, Race race, DateOnly date) => new SaveRace(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(
+        new SaveRaceInput(race.Id, race.Name, date, race.StartTime, race.Sport.ToString(), race.DistanceKm, race.Minutes, null, null));
+
+    [Theory]
+    [InlineData(14)]
+    [InlineData(-14)]
+    public async Task Moving_the_race_moves_the_end_of_the_plan_and_its_goal(int days)
+    {
+        var (user, race) = await Seed();
+        var (program, goal) = await Aimed(user, race);
+
+        await Move(user, race, RaceDay.AddDays(days));
+
+        Assert.Equal(RaceDay.AddDays(days), program.EndDate);
+        Assert.Equal(race.Id, program.RaceId);
+        Assert.Equal(RaceDay.AddDays(days), goal.Deadline);
+    }
+
+    [Fact]
+    public async Task A_race_moved_to_before_the_plan_leaves_the_plan_on_its_own()
+    {
+        var (user, race) = await Seed();
+        var (program, goal) = await Aimed(user, race);
+
+        await Move(user, race, Start.AddDays(-1));
+
+        Assert.Null(program.RaceId);
+        Assert.Null(program.EndDate);
+        Assert.Equal(Start, program.StartDate);
+        Assert.Equal(RaceDay, goal.Deadline);
+    }
+
+    [Fact]
+    public async Task Deleting_the_race_lets_the_plan_run_its_weeks()
+    {
+        var (user, race) = await Seed();
+        var (program, goal) = await Aimed(user, race);
+
+        await new DeleteRace(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(new DeleteRaceInput(race.Id));
+
+        Assert.Null(program.RaceId);
+        Assert.Null(program.EndDate);
+        Assert.Equal(Start, program.StartDate);
+        Assert.Equal(RaceDay, goal.Deadline);
+    }
+
+    [Fact]
+    public async Task Another_race_moving_changes_nothing()
+    {
+        var (user, race) = await Seed();
+        var (program, goal) = await Aimed(user, race);
+        var other = Race.Create(Guid.NewGuid(), "10K", RaceDay, new TimeOnly(9, 0), FuelSport.Running, 10m, 50, null, null);
+        (await CardioFuelRepository.ForUser(user.Id)).Value.SaveRace(other);
+
+        await Move(user, other, RaceDay.AddDays(7));
+
+        Assert.Equal(RaceDay, program.EndDate);
+        Assert.Equal(RaceDay, goal.Deadline);
+    }
+
+    [Fact]
+    public async Task A_workout_is_linked_to_one_planned_day()
+    {
+        var (user, _) = await Seed();
+        var program = await Plan(user);
+        var (tuesday, workout) = (Start.AddDays(1), Guid.NewGuid());
+        Task<LinkProgramWorkoutOutput> Link(DateOnly date, Guid? id) =>
+            new LinkProgramWorkout(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(new LinkProgramWorkoutInput(program.Id.Value, date, id));
+
+        await Link(tuesday, workout);
+        Assert.Equal([new ProgramLinkData(tuesday.AddDays(7), workout)], (await Link(tuesday.AddDays(7), workout)).Program.Links);
+        Assert.Equal(new ProgramLinkData(tuesday, null), (await Link(tuesday, null)).Program.Links[0]);
+        await Assert.ThrowsAsync<ArgumentException>(() => Link(Start, workout));
     }
 
     private async Task<NutritionTargetsData?> Targets(User user, DateOnly day)

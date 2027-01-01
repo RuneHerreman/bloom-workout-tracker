@@ -3,6 +3,7 @@ import type { WorkoutTemplate } from "../templates/api.ts";
 import type { ProgramData, ProgramWeekData } from "./types.ts";
 import type { Race } from "../cardio-fuel/api.ts";
 import { isWorkout, type WorkoutKind } from "../logbook/api.ts";
+import { DONE_FROM, PAIRS_FROM, sessionShare, type SessionAmount, type SessionExercise, type SessionPlans, type SessionShare } from "./sessionMatch.ts";
 import { t } from "../../i18n/index.ts";
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -37,7 +38,7 @@ export function blockMondays(program: ProgramData, monday: string): string[] {
     return program.weeks.map((_, i) => around.find(m => weeksPassed(program, m) === first + i) ?? shiftDate(monday, 7 * (first + i - at)));
 }
 
-export type SlotStatus = "planned" | "done" | "missed" | "skipped";
+export type SlotStatus = "planned" | "done" | "partly" | "missed" | "skipped";
 
 export interface Slot {
     /** The day the program puts it on; what a move or skip refers to. */
@@ -48,15 +49,23 @@ export interface Slot {
     longRun: boolean;
     fuelRehearsal: boolean;
     status: SlotStatus;
+    /** The logged workout that did it. */
+    workoutId: string | null;
+    /** Partly done: how far it got, when there's a distance or time to go by. */
+    amount: SessionAmount | null;
 }
 
-interface Done { templateId?: string | null; loggedAt: string; kind?: WorkoutKind }
+interface Done { id?: string; templateId?: string | null; loggedAt: string; kind?: WorkoutKind; exercises?: SessionExercise[] }
+
+/** It was trained, all of it or partly: nothing left to start, move or skip. */
+export const isTrained = (slot: Slot) => slot.status === "done" || slot.status === "partly";
 
 /**
- * The workouts of the week `date` is in. A logged workout counts for one of them, the one on its own day first; everyday
+ * The workouts of the week `date` is in. A logged workout counts for one of them: the one it was linked to by hand, else
+ * the one whose template it used, else the one on its own day when it's the same sport and at least half of it. Everyday
  * activity never does (a ride to school isn't that day's run).
  */
-export function weekSlots(program: ProgramData, date: string, logs: Done[], today: string): Slot[] {
+export function weekSlots(program: ProgramData, date: string, logs: Done[], today: string, plans: SessionPlans): Slot[] {
     if (!weekOf(program, date)) return [];
     const monday = mondayOf(date);
     const slots = WEEKDAYS.flatMap((weekday, i) => {
@@ -70,21 +79,55 @@ export function weekSlots(program: ProgramData, date: string, logs: Done[], toda
         }];
     }).sort((a, b) => a.date.localeCompare(b.date));
 
-    const open = logs.filter(isWorkout).map(l => ({ templateId: l.templateId, date: isoDate(new Date(l.loggedAt)) })).filter(l => mondayOf(l.date) === monday);
-    const done = new Set<string>();
+    const links = new Map((program.links ?? []).map(l => [l.date, l.workoutId]));
+    const linked = new Set(links.values());
+    const week = logs.filter(isWorkout).map(l => ({ ...l, date: isoDate(new Date(l.loggedAt)) })).filter(l => mondayOf(l.date) === monday);
+    const open = week.filter(l => !l.id || !linked.has(l.id));
+    const shareOf = (slot: typeof slots[number], log: Done): SessionShare => {
+        const template = plans.templates.get(slot.templateId);
+        // A deleted template says nothing about what was planned.
+        return template && log.exercises ? sessionShare(template.exercises, log.exercises, plans.sports) : { share: 1, amount: null };
+    };
+
+    const done = new Map<string, SessionShare & { workoutId: string | null }>();
+    const take = (slot: typeof slots[number], log: Done, meant: boolean) => {
+        const match = shareOf(slot, log);
+        // Started from the template or linked by hand, but another sport: a swap, and there's nothing to measure it by.
+        done.set(slot.plannedOn, { ...match, share: meant && match.share === 0 ? 1 : match.share, workoutId: log.id ?? null });
+        const at = open.findIndex(l => l === log);
+        if (at >= 0) open.splice(at, 1);
+    };
+    for (const slot of slots) {
+        const id = links.get(slot.plannedOn), log = id && week.find(l => l.id === id);
+        if (log) take(slot, log, true);
+    }
+    // "Not this workout": it stays open until one is linked. A link to a workout that's gone doesn't count.
+    const unlinked = (slot: typeof slots[number]) => links.get(slot.plannedOn) === null;
     for (const sameDay of [true, false])
         for (const slot of slots) {
-            if (done.has(slot.plannedOn) || slot.skipped) continue;
-            // Its template logged, or that day a workout without one (an imported run has no template).
-            const at = open.findIndex(l => (l.templateId === slot.templateId || (!l.templateId && l.date === slot.date)) && (!sameDay || l.date === slot.date));
-            if (at >= 0) { done.add(slot.plannedOn); open.splice(at, 1); }
+            if (done.has(slot.plannedOn) || slot.skipped || unlinked(slot)) continue;
+            const log = open.find(l => l.templateId === slot.templateId && (!sameDay || l.date === slot.date));
+            if (log) take(slot, log, true);
         }
+    // An imported run has no template: that day's closest one.
+    for (const slot of slots) {
+        if (done.has(slot.plannedOn) || slot.skipped || unlinked(slot)) continue;
+        const [best] = open.filter(l => !l.templateId && l.date === slot.date).map(log => ({ log, share: shareOf(slot, log).share }))
+            .filter(m => m.share >= PAIRS_FROM).sort((a, b) => b.share - a.share);
+        if (best) take(slot, best.log, false);
+    }
 
-    return slots.map(({ skipped, ...slot }) => ({
-        ...slot,
-        status: done.has(slot.plannedOn) ? "done" : skipped ? "skipped" : slot.date < today ? "missed" : "planned",
-    }));
+    return slots.map(({ skipped, ...slot }) => {
+        const match = done.get(slot.plannedOn);
+        const status: SlotStatus = match ? (match.share >= DONE_FROM ? "done" : "partly") : skipped ? "skipped" : slot.date < today ? "missed" : "planned";
+        return { ...slot, status, workoutId: match?.workoutId ?? null, amount: status === "partly" ? match!.amount : null };
+    });
 }
+
+/** "7/12 km": what a partly done session got to; "Partly done" without a number to say it in. */
+export const partlyText = ({ amount }: Slot) => amount
+    ? `${round(amount.done)}/${round(amount.planned)} ${amount.unit}` : t("Partly done");
+const round = (n: number) => Math.round(n * 10) / 10;
 
 /** A deload keeps this share of the sets. */
 export const DELOAD_SETS = 0.6;

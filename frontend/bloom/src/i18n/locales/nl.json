@@ -3831,5 +3831,14 @@
   "Still there": "Is er nog",
   "It's healed": "Het is genezen",
   "{count} exercise to avoid": "{count} oefening te vermijden",
-  "{count} exercises to avoid": "{count} oefeningen te vermijden"
+  "{count} exercises to avoid": "{count} oefeningen te vermijden",
+  "Partly done": "Deels gedaan",
+  "Done as {name}, {day}": "Gedaan als {name}, {day}",
+  "Open workout": "Training openen",
+  "Not this workout": "Niet deze training",
+  "No goal set: you already run {km} km in under {time}.": "Geen doel gezet: je loopt {km} km al sneller dan {time}.",
+  "The plan started, but its goal couldn't be saved.": "Het plan is gestart, maar het doel kon niet worden opgeslagen.",
+  "Change race": "Wedstrijd aanpassen",
+  "Easy, between two hard parts": "Rustig, tussen twee zware delen",
+  "Easy, to finish": "Rustig, om af te sluiten"
 }

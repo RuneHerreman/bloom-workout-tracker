@@ -29,12 +29,18 @@ export function matchesLogFilter(log: LoggedWorkout, filter: LogFilterType): boo
 
 // ── Set markers ───────────────────────────────────────────────────────────────
 
-export const MARKERS: { value: SetMarker | null; short: string; label: string; hint: string }[] = [
+/** `on`: only for that kind of set; the others fit both. */
+export const MARKERS: { value: SetMarker | null; short: string; label: string; hint: string; on?: "lifting" | "cardio" }[] = [
     { value: null,      short: "#", label: t("Working set"), hint: t("A regular set — counts towards numbering") },
     { value: "WarmUp",  short: "W", label: t("Warm-up"),     hint: t("Light prep set, not counted as a working set") },
-    { value: "DropSet", short: "D", label: t("Drop set"),    hint: t("Weight reduced right after the previous set") },
-    { value: "Failure", short: "F", label: t("Failure"),     hint: t("Taken to (or past) muscular failure") },
+    { value: "DropSet", short: "D", label: t("Drop set"),    hint: t("Weight reduced right after the previous set"), on: "lifting" },
+    { value: "Failure", short: "F", label: t("Failure"),     hint: t("Taken to (or past) muscular failure"), on: "lifting" },
+    { value: "Recovery", short: "R", label: t("Recovery"), hint: t("Easy, between two hard parts"), on: "cardio" },
+    { value: "CoolDown", short: "C", label: t("Cool-down"), hint: t("Easy, to finish"), on: "cardio" },
 ];
+
+/** A set between the hard parts has no number of its own: warm-up, recovery, cool-down. */
+export const isNumbered = (marker: SetMarker | null | undefined) => marker !== "WarmUp" && marker !== "Recovery" && marker !== "CoolDown";
 
 export function markerShort(marker: SetMarker | null | undefined): string | null {
     if (!marker) return null;
@@ -45,10 +51,10 @@ export function markerLabel(marker: SetMarker | null | undefined): string {
     return MARKERS.find(m => m.value === (marker ?? null))?.label ?? t("Working set");
 }
 
-/** Working-set numbers per row: warm-ups don't advance the count. */
+/** Working-set numbers per row: a warm-up, recovery or cool-down doesn't advance the count (0). */
 export function workingSetNumbers(sets: LoggedSet[]): number[] {
     let n = 0;
-    return sets.map(s => (s.marker === "WarmUp" ? 0 : ++n));
+    return sets.map(s => (isNumbered(s.marker) ? ++n : 0));
 }
 
 // ── Month grouping ────────────────────────────────────────────────────────────

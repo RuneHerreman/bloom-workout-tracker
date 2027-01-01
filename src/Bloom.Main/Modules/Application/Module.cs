@@ -268,6 +268,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteProgramInput, DeleteProgramOutput>, DeleteProgram>();
         services.AddScoped<IUseCase<SetProgramStartInput, SetProgramStartOutput>, SetProgramStart>();
         services.AddScoped<IUseCase<MoveProgramWorkoutInput, MoveProgramWorkoutOutput>, MoveProgramWorkout>();
+        services.AddScoped<IUseCase<LinkProgramWorkoutInput, LinkProgramWorkoutOutput>, LinkProgramWorkout>();
         services.AddScoped<IUseCase<SkipProgramWorkoutsInput, SkipProgramWorkoutsOutput>, SkipProgramWorkouts>();
         services.AddScoped<IUseCase<GetInjuriesInput, GetInjuriesOutput>, GetInjuries>();
         services.AddScoped<IUseCase<SuggestInjuryExercisesInput, SuggestInjuryExercisesOutput>, SuggestInjuryExercises>();

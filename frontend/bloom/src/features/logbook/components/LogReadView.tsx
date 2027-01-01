@@ -22,6 +22,8 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
     WarmUp: { short: "W", cls: "marker-w", title: t("Warm-up") },
     DropSet: { short: "D", cls: "marker-d", title: t("Drop set") },
     Failure: { short: "F", cls: "marker-f", title: t("To failure") },
+    Recovery: { short: "R", cls: "marker-r", title: t("Recovery") },
+    CoolDown: { short: "C", cls: "marker-c", title: t("Cool-down") },
 };
 
 /** Dense, read-only page of a log or template: the sets of an exercise under its name, warm-ups on their own row. */

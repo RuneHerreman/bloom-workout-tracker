@@ -8,7 +8,7 @@ public sealed record SaveRaceInput(Guid Id, string Name, DateOnly Date, TimeOnly
 
 public sealed record SaveRaceOutput(CardioFuelData Fuel);
 
-/// <summary>Adds a race or changes it.</summary>
+/// <summary>Adds a race or changes it. A program and goal aimed at it move along with its date.</summary>
 public class SaveRace(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<SaveRaceInput, SaveRaceOutput>
 {
     public async Task<SaveRaceOutput> Execute(SaveRaceInput input, CancellationToken ct = default)
@@ -16,10 +16,13 @@ public class SaveRace(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<Save
         var repo = uow.Repo<ICardioFuelRepository>();
         var found = await repo.ForUser(currentUser.UserId, ct);
         var fuel = found.HasValue ? found.Value : CardioFuel.Create(currentUser.UserId);
-        fuel.SaveRace(Race.Create(
+        var before = fuel.Races.FirstOrDefault(r => r.Id == input.Id);
+        var race = Race.Create(
             input.Id, input.Name, input.Date, input.StartTime, CardioFuelMapping.Parse<FuelSport>(input.Sport),
-            input.DistanceKm, input.Minutes, input.SwimMinutes, input.BikeMinutes));
+            input.DistanceKm, input.Minutes, input.SwimMinutes, input.BikeMinutes);
+        fuel.SaveRace(race);
         await repo.Save(fuel);
+        if (before is not null) await uow.FollowRace(currentUser.UserId, before, race, ct);
         await uow.Do(ct);
         return new SaveRaceOutput(fuel.ToData());
     }

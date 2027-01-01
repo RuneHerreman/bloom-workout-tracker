@@ -112,6 +112,10 @@
 .set-marker-btn.marker-f,
 .set-marker-chip.marker-f { color: var(--marker-failure); background: color-mix(in srgb, var(--marker-failure) 11%, transparent); }
 
+/* Recovery and cool-down are the easy parts of a cardio session, like its warm-up. */
+.set-marker-btn.marker-r, .set-marker-chip.marker-r,
+.set-marker-btn.marker-c, .set-marker-chip.marker-c { color: var(--marker-drop); background: color-mix(in srgb, var(--marker-drop) 13%, transparent); }
+
 .set-marker-btn[class*="marker-"] { font-weight: 600; letter-spacing: 0.02em; }
 
 /* Warm-ups read lighter so working sets stand out */

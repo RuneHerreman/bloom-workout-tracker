@@ -20,9 +20,12 @@ public sealed record ProgramChangeData(DateOnly Date, DateOnly? To, bool Sick = 
 /// <summary>From this Monday on, the program is that many weeks behind the calendar (after being sick).</summary>
 public sealed record ProgramShiftData(DateOnly From, int Weeks);
 
+/// <summary>The logged workout that did the one planned on a day, said by hand; null = none of them did.</summary>
+public sealed record ProgramLinkData(DateOnly Date, Guid? WorkoutId);
+
 public sealed record ProgramData(
     Guid Id, string Name, IReadOnlyList<ProgramDayData> Days, IReadOnlyList<ProgramWeekData> Weeks,
-    IReadOnlyList<ProgramChangeData> Changes, IReadOnlyList<ProgramShiftData> Shifts, DateOnly? StartDate, bool Repeats, Guid? RaceId, DateOnly? EndDate);
+    IReadOnlyList<ProgramChangeData> Changes, IReadOnlyList<ProgramShiftData> Shifts, IReadOnlyList<ProgramLinkData> Links, DateOnly? StartDate, bool Repeats, Guid? RaceId, DateOnly? EndDate);
 
 internal static class ProgramMapping
 {
@@ -32,6 +35,7 @@ internal static class ProgramMapping
         [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload, w.CardioKm))],
         [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To, c.Sick))],
         [.. p.Shifts.OrderBy(s => s.From).Select(s => new ProgramShiftData(s.From, s.Weeks))],
+        [.. p.Links.OrderBy(l => l.Date).Select(l => new ProgramLinkData(l.Date, l.WorkoutId))],
         p.StartDate, p.Repeats, p.RaceId, p.EndDate);
 
     /// <summary>The user's own program, or not found.</summary>
