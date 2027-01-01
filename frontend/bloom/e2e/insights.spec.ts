@@ -602,3 +602,20 @@ test.describe("VO2 max estimate", () => {
         await expect(page.locator(".vo2-estimate")).toHaveCount(0);
     });
 });
+
+// The index opens on the last answer it kept; one from before a field existed crashed the page, and reloading didn't help.
+test("/insights opens after an update, with an older answer still in the browser", async ({ page }, info) => {
+    test.skip(info.project.name.endsWith("-all-off"), "needs the health module");
+    await page.goto("/insights");
+    const kept = () => page.evaluate(() => Object.keys(localStorage).find(k => k.startsWith("bloom.swr.insights-overview.")) ?? null);
+    await expect.poll(kept).not.toBeNull();
+    await page.evaluate(key => {
+        const { v } = JSON.parse(localStorage.getItem(key)!);
+        const none = Array(7).fill(null);
+        localStorage.setItem(key, JSON.stringify({ v: { ...v, health: { sleepMin: none, hrv: none, restingHr: none, steps: none, heartRate: none, vo2Max: none, spO2: none, respiratory: none, sleepStages: none, vo2MaxEstimate: null } } }));
+    }, (await kept())!);
+    await page.reload();
+    await settle(page);
+    await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Insights", level: 1 })).toBeVisible();
+});

@@ -1,6 +1,8 @@
 // Stale-while-revalidate for pages that are mostly numbers: keep the last answer per user (in memory and in
 // sessionStorage), show it at once on the next visit, fetch a fresh one in the background. Any write drops every cache
 // (`invalidateSwr`), so a page never shows data from before the user's own change as if it were current.
+// An answer another build stored counts as none: the API may have gained a field since, and a page that reads it would
+// crash before its fresh answer arrives.
 
 export interface SwrStorage {
     getItem(key: string): string | null;
@@ -37,7 +39,7 @@ export function lastingStorage(): SwrStorage | null {
 }
 
 /** `name` is the cache's id in storage; `storage: null` keeps it in memory only. */
-export function createSwrCache<T>(name: string, storage: SwrStorage | null = defaultStorage()): SwrCache<T> {
+export function createSwrCache<T>(name: string, storage: SwrStorage | null = defaultStorage(), build: string = __BUILD_ID__): SwrCache<T> {
     const memory = new Map<string, T>();
     let generation = 0;
     const key = (userId: string) => `${PREFIX}${name}.${userId}`;
@@ -48,7 +50,8 @@ export function createSwrCache<T>(name: string, storage: SwrStorage | null = def
             try {
                 const raw = storage?.getItem(key(userId));
                 if (raw == null) return undefined;
-                const { v } = JSON.parse(raw) as { v: T };
+                const { v, build: from } = JSON.parse(raw) as { v: T; build?: string };
+                if (from !== build) return undefined;
                 memory.set(userId, v);
                 return v;
             } catch { return undefined; }
@@ -58,7 +61,7 @@ export function createSwrCache<T>(name: string, storage: SwrStorage | null = def
         write(userId, value, token) {
             if (token !== generation) return false;
             memory.set(userId, value);
-            try { storage?.setItem(key(userId), JSON.stringify({ v: value })); } catch { /* full or blocked: memory is enough */ }
+            try { storage?.setItem(key(userId), JSON.stringify({ v: value, build })); } catch { /* full or blocked: memory is enough */ }
             return true;
         },
         clear() {

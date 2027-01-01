@@ -29,6 +29,16 @@ describe("swrCache", () => {
         expect(reloaded.read("b")).toBeUndefined();
     });
 
+    it("leaves out what another build of the app stored, and replaces it", () => {
+        const s = fakeStorage();
+        createSwrCache<number>("t8", s, "old").write("a", 1, 0);
+        s.setItem("bloom.swr.t8.b", JSON.stringify({ v: 2 }));   // from before answers were marked
+        const updated = createSwrCache<number>("t8", s, "new");
+        expect([updated.read("a"), updated.read("b")]).toEqual([undefined, undefined]);
+        updated.write("a", 3, updated.begin());
+        expect(createSwrCache<number>("t8", s, "new").read("a")).toBe(3);
+    });
+
     it("clearing forgets memory and storage, but only this cache's keys", () => {
         const s = fakeStorage();
         s.setItem("other", "x");

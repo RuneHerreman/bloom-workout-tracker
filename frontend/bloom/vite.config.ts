@@ -6,6 +6,8 @@ import { manifest } from './pwa-manifest.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Marks what the app keeps in the browser with the build that wrote it (src/utils/swrCache.ts).
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   plugins: [
     react(),
     // The service worker is only generated for `vite build`; `vite dev` (and the e2e suite) never registers one.
