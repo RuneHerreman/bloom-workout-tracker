@@ -13,6 +13,8 @@ regexes = [
   '''bloom_e2e''',
   # Fake Google Health webhook secret in the adapter unit tests.
   '''0123456789abcdef''',
+  # Name of a localStorage entry (the 1RM calculator's bar and plates).
+  '''bloom\.1rm\.equipment''',
 ]
 paths = [
   '''frontend/bloom/openapi\.json''',

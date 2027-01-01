@@ -7,6 +7,9 @@ import { API_URL } from "../playwright.config.ts";
 // these tests cover what Bloom itself does: a session from a template is saved on the device, syncs once when the
 // connection is back, a retry the server already has creates no duplicate, and last time's values survive a cold start.
 test.describe("offline logging", () => {
+    // Logging a whole session, syncing it and then checking the page takes over half of the default 30 s, more on CI.
+    test.describe.configure({ timeout: 90_000 });
+
     const needsSeed = (info: TestInfo) => test.skip(info.project.name.endsWith("-all-off"), "needs the seeded history and templates");
 
     const apiLogs = (page: Page) => page.context().request.get(`${API_URL}/api/logs`).then(r => r.json() as Promise<{ id: string; name: string }[]>);
