@@ -1,12 +1,14 @@
 import SheetActions from "../../../components/ui/SheetActions.tsx";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "../../../components/icons/index.tsx";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, Share2, UtensilsCrossed, X, Check, ChevronDown } from "../../../components/icons/index.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import { useNavigate } from "react-router-dom";
 import { locale, t } from "../../../i18n/index.ts";
-import type { DatabaseFoodBody, FoodData, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput, ParsedGenericData } from "../types.ts";
+import type { EditorKind } from "./RecipeEditor.tsx";
+import type { RecipeDraft } from "../recipeDraft.ts";
+import type { FoodData, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput, ParsedGenericData } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { useToast } from "../../../context/ToastContext.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import TimePicker from "../../../components/ui/TimePicker.tsx";
 import Input from "../../../components/ui/Input.tsx";
@@ -19,6 +21,8 @@ import {
 } from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
 import { logPlateItems, logSavedMeal } from "../outbox.ts";
+import { productBody, unsavedFood } from "../products.ts";
+import { buildRecipeFile, shareRecipe } from "../recipeShare.ts";
 import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
 import { atTime, hourLabel } from "../timeline.ts";
 import AmountForm from "./AmountForm.tsx";
@@ -50,8 +54,10 @@ interface AddFoodDialogProps {
     dayTotals: NutrientsData;
     /** Open straight on the barcode scanner (the scan button next to the page's search). */
     scan?: boolean;
-    /** Open on this part of the library (back from the recipe or meal editor). */
-    library?: "recipes" | "meals";
+    /** Open on this part of the library. */
+    library?: EditorKind;
+    /** With `library`: open one in the editor ("new" for a new one, filled in from `draft` when there is one). */
+    edit?: { id: string; draft?: RecipeDraft };
     /** Only pick one food, for the recipe or meal editor: no plate, nothing is logged. */
     picker?: { onPick: (item: PlateItem) => void; recipes: boolean };
     onClose: () => void;
@@ -77,17 +83,12 @@ type Step =
     | { kind: "quick-again"; item: PlateItem }
     | { kind: "quick-edit"; item: PlateItem }
     | { kind: "edit"; food: FoodData }
-    | { kind: "plate" };
+    | { kind: "plate" }
+    /** A recipe or meal being made or changed; `id` is "new" for a new one. */
+    | { kind: "editor"; editor: EditorKind; id: string; draft?: RecipeDraft };
 
-/** The plate while the recipe or meal editor is open: leaving for it doesn't empty the plate. */
-let parkedPlate: PlateItem[] = [];
-const parkPlate = (items: PlateItem[]) => { parkedPlate = items; };
-
-/** A database food as it sits on the plate before it's saved: no id yet. */
-function unsavedFood(p: ProductData): FoodData {
-    const n = productBody(p).per100G;
-    return { id: "", name: p.name, brand: p.brand, per100G: n, servings: p.servings, source: p.source, externalId: p.externalId, recipe: null, icon: null, barcodes: [] };
-}
+// The editor picks its foods with this same sheet, so it's loaded when it's opened.
+const RecipeEditor = lazy(() => import("./RecipeEditor.tsx"));
 
 /** A food in a list, on the plate or in the picks: its id, or the product it is while it has none. */
 const keyOf = (f: FoodData) => f.externalId ?? f.id;
@@ -162,17 +163,11 @@ const LOCAL_DELAY_MS = 80;
 const SEARCH_DELAY_MS = 300;
 const NUTRIENT_NAMES = { kcal: "calories", proteinG: "protein", carbsG: "carbs", fatG: "fat" } as const;
 
+/** A recipe can't go in a recipe. */
+const canPick = (f: FoodData, picker: AddFoodDialogProps["picker"]) => !picker || (!isQuickFood(f) && (picker.recipes || !f.recipe));
+
 /** Whether every word typed is in the name or the brand, in any order; shown at once, before the server answers. */
 const matches = (f: FoodData, q: string) => (isBarcode(q) ? f.externalId === q : matchTier(f, q) < TYPO);
-
-/** A product's values as a request; only called for complete products or after the user filled in the gaps. */
-function productBody(p: ProductData): DatabaseFoodBody {
-    const n = p.per100G;
-    return {
-        externalId: p.externalId, source: p.source, name: p.name, brand: p.brand, servings: p.servings,
-        per100G: { kcal: n.kcal ?? 0, proteinG: n.proteinG ?? 0, carbsG: n.carbsG ?? 0, fatG: n.fatG ?? 0, fibreG: n.fibreG, other: n.other ?? {} },
-    };
-}
 
 /** Where a database food comes from, as the list and notices name it. */
 const sourceName = (p: ProductData) => (p.source === "Generic" ? (p.dataset ?? t("The generic food data")) : "Open Food Facts");
@@ -217,8 +212,8 @@ function Kcal({ value }: { value: number | null | undefined }) {
  * Pick one of your foods, a product from Open Food Facts (search or barcode) or make one, say how much and put it on
  * the plate; or quick add. Log puts everything on the plate in the day at the sheet's time.
  */
-function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets, dayTotals: pageTotals, scan, library, picker, onClose, onLogged }: AddFoodDialogProps) {
-    const navigate = useNavigate();
+function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets, dayTotals: pageTotals, scan, library, edit, picker, onClose: onLeave, onLogged }: AddFoodDialogProps) {
+    const { showToast } = useToast();
     /** The day it goes on: the page's, or another one picked in the When popup. */
     const [date, setDate] = useState(initialDate);
     const [when, setWhen] = useState(false);
@@ -242,11 +237,10 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const [libSort, setLibSort] = useState<LibrarySort>("created");
     const [libFilter, setLibFilter] = useState("");
     const [at, setAt] = useState(initialAt);
-    const [plate, setPlate] = useState<PlateItem[]>(() => (picker ? [] : parkedPlate));
-    useEffect(() => { if (!picker) parkPlate([]); }, [picker]);
+    const [plate, setPlate] = useState<PlateItem[]>([]);
     const [logging, setLogging] = useState(false);
     const [plateError, setPlateError] = useState<string | null>(null);
-    const [step, setStep] = useState<Step>({ kind: "pick" });
+    const [step, setStep] = useState<Step>(() => (library && edit ? { kind: "editor", editor: library, ...edit } : { kind: "pick" }));
     const [foods, setFoods] = useState<FoodData[] | null>(() => peekFoods() ?? null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
@@ -257,6 +251,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const [toDescribe, setToDescribe] = useState("");
     const [pickError, setPickError] = useState<string | null>(null);
     const [savedMeals, setSavedMeals] = useState<SavedMealData[]>([]);
+    const [mealsLoaded, setMealsLoaded] = useState(false);
     /** The plate's "Save as meal": null when closed, else the name being typed. */
     const [mealName, setMealName] = useState<string | null>(null);
     const [mealIcon, setMealIcon] = useState<string | null>(null);
@@ -270,7 +265,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 
     useEffect(() => {
         getFoods().then(setFoods).catch(e => { setFoods([]); setLoadError((e as { error?: string })?.error ?? t("Couldn't load your foods.")); });
-        if (!picker) getSavedMeals().then(setSavedMeals).catch(() => {});
+        if (!picker) getSavedMeals().then(setSavedMeals).catch(() => {}).finally(() => setMealsLoaded(true));
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // What you usually eat around this hour. Listed unless "Recent foods first" is off; last time's amounts always help.
@@ -348,14 +343,20 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         }
     }
     const knowFood = (food: FoodData) => setFoods(list => (list?.some(f => f.id === food.id) ? list : [...(list ?? []), food]));
-    /** To the recipe or meal page. */
-    function openEditor(kind: "recipes" | "meals", id = "new") {
-        parkPlate(plate);
-        onClose();
-        navigate(`/food/${kind}/${id}`);
+    /** Closing from the editor asks about unsaved changes first. */
+    const leavingEditor = useRef<((go: () => void) => void) | null>(null);
+    const leave = (go: () => void) => (leavingEditor.current ? leavingEditor.current(go) : go());
+    const onClose = () => leave(onLeave);
+    /** To the recipe or meal editor, and from it back to the library. */
+    const openEditor = (editor: EditorKind, id = "new") => setStep({ kind: "editor", editor, id });
+    function toLibrary(kind: EditorKind) { setTab("library"); setLibKind(kind); setStep({ kind: "pick" }); }
+    async function editorDone(kind: EditorKind) {
+        try {
+            if (kind === "recipes") setFoods(await getFoods()); else setSavedMeals(await getSavedMeals());
+        } catch { /* saved; the list is read again the next time */ }
+        toLibrary(kind);
     }
-    /** A recipe can't go in a recipe. */
-    const pickable = (f: FoodData) => !picker || (!isQuickFood(f) && (picker.recipes || !f.recipe));
+    const pickable = (f: FoodData) => canPick(f, picker);
     /** A plate item changed from the plate keeps its place. */
     const updateOnPlate = (key: string, item: PlateItem) => setPlate(list => list.map(i => (i.key === key ? { ...item, key } : i)));
 
@@ -430,11 +431,11 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 
     // Your foods: best match first, then the ones you usually eat at this hour.
     const own = useMemo(() => {
-        const local = (foods ?? []).filter(f => pickable(f) && (!q || matches(f, q)));
-        const fromServer = (answer?.foods ?? []).filter(f => pickable(f) && !local.some(l => l.id === f.id));
+        const local = (foods ?? []).filter(f => canPick(f, picker) && (!q || matches(f, q)));
+        const fromServer = (answer?.foods ?? []).filter(f => canPick(f, picker) && !local.some(l => l.id === f.id));
         const all = [...local, ...fromServer];
         return isBarcode(q) ? all : rankFoods(all, q, recent ?? []);
-    }, [foods, q, answer, recent, picker?.recipes]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [foods, q, answer, recent, picker]);
     // Yours come first, unless they're only guesses at a typo you never logged and a database has what was typed.
     const strong = !q || isBarcode(q) ? own : own.filter(f => isStrongMatch(f, q, recent ?? []));
     const weak = own.filter(f => !strong.includes(f));
@@ -488,6 +489,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                             <ListCardItem key={f.id} leading={<span className="food-pick-icon"><FoodIcon name={f.name} icon={f.icon} /></span>} trailing={<Kcal value={f.servings[0] ? nutrientsFor(f.per100G, f.servings[0].grams).kcal : f.per100G.kcal} />} onClick={() => setStep({ kind: "amount", food: f, last: lastAmount(f) })}
                                                 actions={f.recipe && !picker ? <Menu label={t("Actions for {name}", { name: f.name })} actions={[
                                                     { label: t("Edit"), icon: <Pencil size={16} />, onSelect: () => openEditor("recipes", f.id) },
+                                                    { label: t("Share"), icon: <Share2 size={16} />, onSelect: () => void share(f) },
                                                 ]} /> : undefined}>
 <span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={f.name} brand={f.brand} /></span>
@@ -501,6 +503,11 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                     </ListCard>
                                 </section>
                             );
+    }
+
+    async function share(recipe: FoodData) {
+        const result = await shareRecipe(buildRecipeFile(recipe, foods ?? []));
+        if (result === "downloaded") showToast({ message: t("Saved “{name}” as a file to send", { name: recipe.name }) });
     }
 
     /** The plate as a saved meal (Library → Meals); the plate stays, to log it now too. */
@@ -599,6 +606,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         : step.kind === "edit" ? t("Edit {name}", { name: step.food.name })
         : step.kind === "amount" ? step.food.name
         : step.kind === "plate" ? t("Your plate")
+        : step.kind === "editor" ? (step.editor === "recipes" ? step.id === "new" ? t("New recipe") : t("Edit recipe") : step.id === "new" ? t("New meal") : t("Edit meal"))
         : step.kind === "quick-edit" || step.kind === "quick-again" ? t("Quick add")
         : t("Add food");
     const typedBarcode = isBarcode(q);
@@ -615,6 +623,8 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     return (
         <Overlay title={title} onClose={onClose} panelClassName="food-dialog food-sheet">
             {/* One bar, MacroFactor's: (close) · time · the day with this plate · the plate. */}
+            {/* Picking for a recipe or meal: no time or plate, so the title sits beside the close button. */}
+            {picker && <div className="food-sheet-bar"><p className="food-step-name">{title}</p></div>}
             <div className="food-sheet-bar" hidden={!!picker}>
                 {/* A pill showing the time and day; tapping it opens When: the kit calendar and the time (a bottom sheet on phones). */}
                 <span className="food-sheet-time">
@@ -648,13 +658,13 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <span className="sr-only">{targets ? t("The day with this plate: {kcal} of {target} kcal", { kcal: formatKcal(withPlate.kcal), target: formatKcal(targets.kcal) }) : t("The day with this plate: {kcal} kcal", { kcal: formatKcal(withPlate.kcal) })}</span>
                 </span>
                 <button type="button" className={`food-sheet-plate${plate.length ? " has-food" : ""}`} disabled={plate.length === 0}
-                    aria-pressed={step.kind === "plate"} onClick={() => setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" }))}>
+                    aria-pressed={step.kind === "plate"} onClick={() => leave(() => setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" })))}>
                     <UtensilsCrossed size={15} aria-hidden /> <span className="food-sheet-plate-word">{t("Plate")}</span> <span className="food-sheet-count">{plate.length}</span>
                 </button>
             </div>
 
             {/* A food has its own title row (FoodDetail). */}
-            {step.kind !== "pick" && step.kind !== "amount" && (
+            {step.kind !== "pick" && step.kind !== "amount" && step.kind !== "editor" && (
                 <div className={`food-step-title${step.kind === "plate" ? " is-plate" : ""}`}>
                     {back && (
                         <Button variant="ghost" iconOnly icon={<ChevronLeft size={20} aria-hidden />} label={t("Back")} onClick={back} />
@@ -802,6 +812,21 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                         onSearch={name => { setQuery(name); setTab("foods"); }} />
                 </div>
             )}
+
+            {step.kind === "editor" && (() => {
+                const { editor, id, draft } = step;
+                const recipe = editor === "recipes" ? foods?.find(f => f.id === id && f.recipe) : undefined;
+                const meal = editor === "meals" ? savedMeals.find(m => m.id === id) : undefined;
+                const loading = <Skeleton height={PICKS_HEIGHT} />;
+                if (foods === null || (editor === "meals" && !mealsLoaded)) return loading;
+                if (id !== "new" && !recipe && !meal) return <p className="ui-field-hint food-pick-empty">{t("That one is gone.")}</p>;
+                return (
+                    <Suspense fallback={loading}>
+                        <RecipeEditor key={`${editor}/${id}`} kind={editor} recipe={recipe} meal={meal} draft={draft} foods={foods} leavingRef={leavingEditor}
+                            onBack={() => leave(() => toLibrary(editor))} onDone={() => void editorDone(editor)} />
+                    </Suspense>
+                );
+            })()}
 
             {step.kind === "pick" && tab === "library" && (
                 <div className="food-pick">

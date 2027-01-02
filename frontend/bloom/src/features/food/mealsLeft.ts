@@ -23,6 +23,8 @@ export function mealsLeftText(plan: NextMealData): MealsLeftText {
     const amount = t("~{value} kcal, {proteinG} g protein", { value: formatKcal(next.kcal), proteinG: next.proteinG });
     const hour = new Date(next.time).getHours();
     if (next.snack) return { headline: t("A snack left"), detail: amount, hour };
+    // Every usual meal is past but a lot is left: say how much, not how many meals.
+    if (next.share === 0) return { headline: t("{value} kcal left", { value: formatKcal(next.kcal) }), detail: t("{proteinG} g protein", { proteinG: next.proteinG }), hour };
     const n = plan.meals.length;
     return { headline: t("{n} {value} left", { n, value: n === 1 ? t("meal") : t("meals") }), detail: t("next around {value}: {amount}", { value: time(next.time), amount }), hour };
 }

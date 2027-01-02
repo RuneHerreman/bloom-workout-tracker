@@ -2,7 +2,7 @@ import InfoHint from "../../components/general/InfoHint.tsx";
 import Button from "../../components/ui/Button.tsx";
 import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CircleCheck, CirclePartial, Goal, Settings2, SlidersHorizontal, TrendingUp, Upload, Nutrition } from "../../components/icons/index.tsx";
+import { CalendarDays, CircleCheck, CirclePartial, FileInput, Goal, ListChecks, Settings2, SlidersHorizontal, TrendingUp, Upload, Nutrition } from "../../components/icons/index.tsx";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
@@ -12,7 +12,9 @@ import { useBelow } from "../../hooks/useBelow.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
 import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData } from "./types.ts";
-import { localToday } from "../body/api.ts";
+import type { RecipeDraft } from "./recipeDraft.ts";
+import { pickRecipeFile, readRecipeFile } from "./recipeShare.ts";
+import { useToday } from "../../hooks/useToday.ts";
 import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getPicks, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, queueFoodEntry, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, formatKcal, sumNutrients } from "./foodMath.ts";
@@ -39,7 +41,7 @@ import { locale } from "../../i18n/index.ts";
 import {t} from "../../i18n/index.ts";
 
 type Dialog =
-    | { kind: "add"; at: Date; scan?: boolean; library?: "recipes" | "meals" }
+    | { kind: "add"; at: Date; scan?: boolean; library?: "recipes" | "meals"; edit?: { id: string; draft?: RecipeDraft } }
     | { kind: "edit"; entry: FoodEntryData }
     | { kind: "targets" }
     | { kind: "goal" }
@@ -61,21 +63,21 @@ function dayLabel(date: string, today: string): string {
 }
 
 function FoodContent() {
-    const today = localToday();
     const [params, setParams] = useSearchParams();
+    // `/food?targets=set` opens the targets dialog straight away.
+    // `/food?library=meals` opens the add sheet on that part of the library; with `&edit=<id>` (or `new`) in the editor.
+    const [dialog, setDialog] = useState<Dialog>(() => {
+        const library = params.get("library");
+        if (library === "recipes" || library === "meals") return { kind: "add", at: new Date(), library, edit: params.has("edit") ? { id: params.get("edit")! } : undefined };
+        return params.get("targets") === "set" ? { kind: "targets" } : null;
+    });
+    const { today, refresh } = useToday(dialog !== null);
     const asked = params.get("date");
     const date = asked && DATE_RE.test(asked) ? asked : today;
     const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
-    // `/food?targets=set` opens the targets dialog straight away.
-    // `/food?library=meals` opens the add sheet on that part of the library: where the recipe and meal editor returns to.
-    const [dialog, setDialog] = useState<Dialog>(() => {
-        const library = params.get("library");
-        if (library === "recipes" || library === "meals") return { kind: "add", at: new Date(), library };
-        return params.get("targets") === "set" ? { kind: "targets" } : null;
-    });
     const [statusBusy, setStatusBusy] = useState(false);
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
     // Phones: the goal sits behind the ⋯ menu, so the pinned totals stay short above the log.
@@ -106,6 +108,14 @@ function FoodContent() {
     }, []);
 
     useEffect(() => { load(date); }, [date, load]);
+    // Back in the app: what another device logged meanwhile. Quietly: the day on screen stays when it can't be reached.
+    useEffect(() => {
+        if (refresh === 0) return;
+        let live = true;
+        getFoodDay(date).then(day => { if (live) setResult({ date, day }); }).catch(() => {});
+        return () => { live = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refresh]);
     const loadTargets = useCallback((d: string) => {
         getTargets(d).then(out => setTargetsState(out.targets)).catch(() => {});
     }, []);
@@ -113,7 +123,7 @@ function FoodContent() {
     // The dialog is open now; drop the query so a reload or Back doesn't open it again.
     useEffect(() => {
         if (params.has("targets") || params.has("library"))
-            setParams(p => { p.delete("targets"); p.delete("library"); return p; }, { replace: true });
+            setParams(p => { p.delete("targets"); p.delete("library"); p.delete("edit"); return p; }, { replace: true });
     }, [params, setParams]);
     useEffect(() => {
         if (!showCheckIn) return;
@@ -170,14 +180,14 @@ function FoodContent() {
         [day, entries],
     );
 
-    // Meals left follow what was logged (and the time of day, as of the last change), so ask again then.
+    // Meals left follow what was logged and the time of day, so ask again when either moves on.
     const loggedKcal = totals.kcal;
     useEffect(() => {
         if (!showMealsLeft || date !== today || !targets) { setNextMeal(null); return; }
         let live = true;
         getNextMeal(date, new Date()).then(plan => { if (live) setNextMeal(plan); }).catch(() => { if (live) setNextMeal(null); });
         return () => { live = false; };
-    }, [showMealsLeft, date, today, targets, entries.length, loggedKcal]);
+    }, [showMealsLeft, date, today, targets, entries.length, loggedKcal, refresh]);
 
     async function changeStatus(status: FoodDayStatus) {
         setStatusBusy(true);
@@ -310,6 +320,18 @@ function FoodContent() {
             onEdit={() => { if (pendingCheckIn) setDialog({ kind: "edit-check-in", checkIn: pendingCheckIn }); }} />
     ) : null;
     const incomplete = day?.status === "Incomplete";
+    /** A recipe someone shared, into the editor to check and save. */
+    async function importRecipe() {
+        const file = await pickRecipeFile();
+        if (!file) return;
+        try {
+            const draft = await readRecipeFile(file);
+            setDialog({ kind: "add", at: defaultTime(date, today), library: "recipes", edit: { id: "new", draft } });
+        } catch (e) {
+            showToast({ message: (e as Error).message });
+        }
+    }
+
     // Everything that isn't today's numbers or the goal lives in the header's ⋯ menu.
     const menuActions: MenuAction[] = [
         ...(phone ? [{ label: t("Goal"), icon: <Goal size={16} />, onSelect: () => setGoalSheet(true) }] : []),
@@ -317,6 +339,8 @@ function FoodContent() {
         ...(planOn && weekly?.goal ? [{ label: t("Check-in settings"), icon: <Settings2 size={16} />, onSelect: () => { setNotice(null); setDialog({ kind: "goal" }); } }] : []),
         { label: incomplete ? t("Mark day as fully logged") : t("Mark day as incomplete"), icon: incomplete ? <CircleCheck size={16} /> : <CirclePartial size={16} />,
             disabled: statusBusy, onSelect: () => void changeStatus(incomplete ? "Complete" : "Incomplete") },
+        { label: t("Shopping list"), icon: <ListChecks size={16} />, onSelect: () => navigate("/food/shopping") },
+        { label: t("Import recipe"), icon: <FileInput size={16} />, onSelect: () => void importRecipe() },
         { label: t("Nutrition graphs"), icon: <TrendingUp size={16} />, onSelect: () => navigate("/insights/calories") },
         { label: t("Import from MacroFactor"), icon: <Upload size={16} />, onSelect: () => navigate("/import?from=macrofactor") },
     ];
@@ -442,7 +466,7 @@ function FoodContent() {
             </div>
 
             {dialog?.kind === "add" && (
-                <AddFoodDialog date={date} at={dialog.at} scan={dialog.scan} library={dialog.library} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
+                <AddFoodDialog date={date} at={dialog.at} scan={dialog.scan} library={dialog.library} edit={dialog.edit} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
                     onLogged={logged} />
             )}
             {dialog?.kind === "edit" && (

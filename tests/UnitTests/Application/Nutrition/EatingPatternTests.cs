@@ -106,6 +106,19 @@ public sealed class EatingPatternTests : ApplicationTestBase
         Assert.Empty(EatingPattern.Left(Usual, done, M(20), -250, -5, -5, -5));
     }
 
+    [Theory]
+    [InlineData(400, true)]
+    [InlineData(401, false)]
+    [InlineData(2450, false)]
+    public void Only_a_small_amount_left_after_the_usual_meals_is_a_snack(double kcal, bool snack)
+    {
+        var done = Day((8, 0, 500), (12, 30, 600), (19, 0, 900));
+
+        var left = Assert.Single(EatingPattern.Left(Usual, done, M(20), kcal, 119, 30, 10));
+
+        Assert.Equal((snack, 0, M(20), kcal), (left.Snack, left.Share, left.Minute, left.Kcal));
+    }
+
     // ── use case ──
 
     private async Task<(User, GetNextMeal)> Seed(int completeDays = 14, Action<User>? setup = null)

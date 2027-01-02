@@ -1,4 +1,4 @@
-import type { FoodData, NutrientsData, SavedMealData, SavedMealLine, ServingSizeData } from "./types.ts";
+import type { DatabaseFoodBody, FoodData, NutrientsData, SavedMealData, SavedMealLine, ServingSizeData } from "./types.ts";
 import { gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "./foodMath.ts";
 
 /** One food in the recipe or meal editor: a food and how much of it, the amount as typed. */
@@ -19,6 +19,8 @@ export interface EditorRow {
     keep?: number;
     /** What a kept item adds up to. */
     fixed?: NutrientsData;
+    /** Not one of your foods yet (an imported recipe): how it's saved to them when the recipe is. */
+    save?: { kind: "database"; body: DatabaseFoodBody } | { kind: "own"; food: FoodData };
 }
 
 let keys = 0;

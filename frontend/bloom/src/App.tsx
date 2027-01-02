@@ -22,7 +22,8 @@ const RacesPage       = lazy(routeLoaders["/races"]);
 const RacePage        = lazy(routeLoaders["/races/one"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
 const FoodPage        = lazy(routeLoaders["/food"]);
-const RecipeEditorPage = lazy(() => import("./features/food/RecipeEditorPage.tsx"));
+const ShoppingListPage = lazy(() => import("./features/food/ShoppingListPage.tsx"));
+const EditorLink = lazy(() => import("./features/food/EditorLink.tsx"));
 const CalculatorsPage = lazy(routeLoaders["/calculators"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
 const InsightsPage    = lazy(routeLoaders["/insights"]);
@@ -85,7 +86,8 @@ function App() {
                     <Route path="/logbook/inbox" element={<ActivityInboxPage/>}/>
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
-                    <Route path="/food/:kind/:id" element={<RecipeEditorPage/>}/>
+                    <Route path="/food/shopping" element={<ShoppingListPage/>}/>
+                    <Route path="/food/:kind/:id" element={<EditorLink/>}/>
                     <Route path="/calculators/:tab?" element={<CalculatorsPage/>}/>
                     <Route path="/tools/one-rep-max" element={<MovedTo path="/calculators/1rm"/>}/>
                     <Route path="/tools/cardio-fuel" element={<MovedTo path="/calculators/fuel"/>}/>

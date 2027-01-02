@@ -114,6 +114,8 @@ export type ApiContract = [
     Assert<Fits<Wire<S["ParsedPartData"]>, Loose<T8.ParsedPartData>>>,
     Assert<Fits<Wire<S["ParseMealTextOutput"]>, Loose<T8.ParseMealTextOutput>>>,
     Assert<Fits<T8.ParseMealTextBody, Wire<S["ParseMealTextBody"]>>>,
+    Assert<Fits<Wire<S["ShoppingItemData"]>, Loose<T8.ShoppingItemData>>>,
+    Assert<Fits<Wire<S["GetShoppingListOutput"]>, Loose<T8.GetShoppingListOutput>>>,
     Assert<Fits<Wire<S["GetWeeklyProteinOutput"]>, Loose<T8.GetWeeklyProteinOutput>>>,
     Assert<Fits<Wire<S["NutritionTargetsData"]>, Loose<T8.NutritionTargetsData>>>,
     Assert<Fits<Wire<S["GetNutritionTargetsOutput"]>, Loose<T8.GetNutritionTargetsOutput>>>,

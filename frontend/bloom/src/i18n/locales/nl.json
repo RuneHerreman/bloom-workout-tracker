@@ -332,7 +332,7 @@
   "Zone": "Zone",
   "HR (bpm)": "HS (bpm)",
   "Share of the time": "Aandeel van de tijd",
-  "Share": "Aandeel",
+  "Share": "Deel",
   "Zone {value}": "Zone {value}",
   "Moving time": "Bewegingstijd",
   "Change zones": "Zones wijzigen",
@@ -1177,6 +1177,7 @@
   "you've reached today's calories": "je hebt de calorieën van vandaag bereikt",
   "~{value} kcal, {proteinG} g protein": "~{value} kcal, {proteinG} g eiwit",
   "A snack left": "Nog een tussendoortje",
+  "{proteinG} g protein": "{proteinG} g eiwit",
   "{n} {value} left": "Nog {n} {value}",
   "next around {value}: {amount}": "volgende rond {value}: {amount}",
   "The server refused this entry.": "De server weigerde dit item.",
@@ -4007,5 +4008,15 @@
   "Not sent: connect again": "Niet verstuurd: koppel opnieuw",
   "Not sent, trying again within the hour": "Niet verstuurd, nieuwe poging binnen het uur",
   "On your calendar there, 2 weeks ahead": "In je agenda daar, 2 weken vooruit",
-  "For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.": "Voor een Magene: open in OnelapFit Indoor training, Workouts, Import training plan, Intervals.icu en stuur de rit naar je toestel."
+  "For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.": "Voor een Magene: open in OnelapFit Indoor training, Workouts, Import training plan, Intervals.icu en stuur de rit naar je toestel.",
+  "Percentage": "Percentage",
+  "Shopping list": "Boodschappenlijst",
+  "Import recipe": "Recept importeren",
+  "Days ahead": "Dagen vooruit",
+  "Couldn't load your shopping list.": "Je boodschappenlijst laden lukte niet.",
+  "Plan tomorrow": "Morgen plannen",
+  "No food planned yet": "Nog geen eten gepland",
+  "This isn't a Bloom recipe file.": "Dit is geen Bloom-receptbestand.",
+  "This file is too large to be a Bloom recipe.": "Dit bestand is te groot om een Bloom-recept te zijn.",
+  "That one is gone.": "Die bestaat niet meer."
 }

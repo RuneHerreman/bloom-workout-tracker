@@ -57,7 +57,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                             <th scope="col">{t("HR (bpm)")}</th>
                             <th scope="col" className="zones-bar-col"><span className="sr-only">{t("Share of the time")}</span></th>
                             <th scope="col">{t("Time")}</th>
-                            <th scope="col">{t("Share")}</th>
+                            <th scope="col">{t("Percentage")}</th>
                         </tr>
                     </thead>
                     <tbody>

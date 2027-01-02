@@ -1,36 +1,30 @@
-import LoadFailed from "../../components/ui/LoadFailed.tsx";
-import { useEffect, useState, type FormEvent } from "react";
-import { Plus } from "../../components/icons/index.tsx";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
-import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
-import Overlay from "../../components/general/OverlayComponent.tsx";
-import { SkeletonRows } from "../../components/general/Skeleton.tsx";
-import Button from "../../components/ui/Button.tsx";
-import Card from "../../components/ui/Card.tsx";
-import Field, { FieldGrid } from "../../components/ui/Field.tsx";
-import Input from "../../components/ui/Input.tsx";
-import ReorderList from "../../components/ui/ReorderList.tsx";
-import Select from "../../components/ui/Select.tsx";
-import Textarea from "../../components/ui/Textarea.tsx";
-import { useFeature } from "../../context/PreferencesContext.tsx";
-import { t } from "../../i18n/index.ts";
-import { localToday } from "../body/api.ts";
-import type { FoodData, SavedMealData } from "./types.ts";
-import { createRecipe, createSavedMeal, deleteFood, deleteSavedMeal, getFoods, getSavedMeals, updateRecipe, updateSavedMeal } from "./api.ts";
-import { formatKcal, parseAmount, recipePer100G, sumNutrients } from "./foodMath.ts";
-import { foodRow, mealLine, mealRows, recipeRows, rowAmount, rowGrams, rowKey, rowNutrients, rowsValid, type EditorRow } from "./editorRows.ts";
-import { iconFor } from "./foodIcons.ts";
-import AddFoodDialog from "./components/AddFoodDialog.tsx";
-import { FoodIcon } from "./components/FoodIcon.tsx";
-import { IconPicker } from "./components/FoodForm.tsx";
-import NutrientBreakdown from "./components/NutrientBreakdown.tsx";
-import NutrientLine from "./components/NutrientLine.tsx";
-import "../../assets/css/insights-shared.css";
-import "../../assets/css/tools-shared.css";
-import "./food.css";
+import { useEffect, useState, type FormEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, FileInput, Plus } from "../../../components/icons/index.tsx";
+import Overlay from "../../../components/general/OverlayComponent.tsx";
+import UnsavedChangesDialog from "../../../components/general/UnsavedChangesDialog.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import Field, { FieldGrid } from "../../../components/ui/Field.tsx";
+import Input from "../../../components/ui/Input.tsx";
+import ReorderList from "../../../components/ui/ReorderList.tsx";
+import Select from "../../../components/ui/Select.tsx";
+import Textarea from "../../../components/ui/Textarea.tsx";
+import { t } from "../../../i18n/index.ts";
+import { localToday } from "../../body/api.ts";
+import type { FoodData, SavedMealData } from "../types.ts";
+import { createRecipe, createSavedMeal, deleteFood, deleteSavedMeal, updateRecipe, updateSavedMeal } from "../api.ts";
+import { formatKcal, parseAmount, recipePer100G, sumNutrients } from "../foodMath.ts";
+import { foodRow, mealLine, mealRows, recipeRows, rowAmount, rowGrams, rowKey, rowNutrients, rowsValid, type EditorRow } from "../editorRows.ts";
+import { iconFor } from "../foodIcons.ts";
+import { saveRowFoods, type RecipeDraft } from "../recipeDraft.ts";
+import { pickRecipeFile, readRecipeFile } from "../recipeShare.ts";
+import AddFoodDialog from "./AddFoodDialog.tsx";
+import { FoodIcon } from "./FoodIcon.tsx";
+import { IconPicker } from "./FoodForm.tsx";
+import NutrientBreakdown from "./NutrientBreakdown.tsx";
+import NutrientLine from "./NutrientLine.tsx";
 
-type Kind = "recipes" | "meals";
+export type EditorKind = "recipes" | "meals";
 interface Step { key: string; text: string }
 
 const MAX_INGREDIENTS = 50;
@@ -40,21 +34,32 @@ const MAX_STEPS = 30;
 const failure = (err: unknown, fallback: string) => (err as { error?: string })?.error ?? fallback;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Where the editor was opened from: the add sheet on its Library tab. */
-const backTo = (kind: Kind) => `/food?library=${kind}`;
+interface RecipeEditorProps {
+    kind: EditorKind;
+    recipe?: FoodData;
+    meal?: SavedMealData;
+    /** From a file someone shared: filled in, not saved. */
+    draft?: RecipeDraft;
+    foods: readonly FoodData[];
+    /** Set while it's open: how the popup leaves the editor, so changes aren't lost without asking. */
+    leavingRef: RefObject<((go: () => void) => void) | null>;
+    onBack: () => void;
+    /** Saved or deleted. */
+    onDone: () => void;
+}
 
-/** The one editor for a recipe and a meal: a recipe also has steps, a cooked weight and servings. */
-function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; meal?: SavedMealData; foods: readonly FoodData[] }) {
-    const navigate = useNavigate();
+/** A step of the add sheet: the one editor for a recipe and a meal. A recipe also has steps, a cooked weight and servings. */
+function RecipeEditor({ kind, recipe, meal, draft, foods, leavingRef, onBack, onDone }: RecipeEditorProps) {
     const isRecipe = kind === "recipes";
     const existing = isRecipe ? recipe : meal;
-    const [name, setName] = useState(existing?.name ?? "");
-    const [icon, setIcon] = useState<string | null>(existing?.icon ?? null);
-    const [description, setDescription] = useState((isRecipe ? recipe?.recipe?.description : meal?.description) ?? "");
-    const [rows, setRows] = useState<EditorRow[]>(() => (recipe ? recipeRows(recipe, foods) : meal ? mealRows(meal, foods) : []));
-    const [steps, setSteps] = useState<Step[]>(() => (recipe?.recipe?.steps ?? []).map(text => ({ key: rowKey(), text })));
-    const [cooked, setCooked] = useState(recipe?.recipe?.cookedGrams != null ? String(recipe.recipe.cookedGrams) : "");
-    const [servings, setServings] = useState(recipe?.recipe?.servings != null ? String(recipe.recipe.servings) : "");
+    const given = isRecipe && !existing ? draft : undefined;
+    const [name, setName] = useState(existing?.name ?? given?.name ?? "");
+    const [icon, setIcon] = useState<string | null>(existing?.icon ?? given?.icon ?? null);
+    const [description, setDescription] = useState((isRecipe ? recipe?.recipe?.description : meal?.description) ?? given?.description ?? "");
+    const [rows, setRows] = useState<EditorRow[]>(() => (recipe ? recipeRows(recipe, foods) : meal ? mealRows(meal, foods) : given?.rows ?? []));
+    const [steps, setSteps] = useState<Step[]>(() => (recipe?.recipe?.steps ?? given?.steps ?? []).map(text => ({ key: rowKey(), text })));
+    const [cooked, setCooked] = useState(String(recipe?.recipe?.cookedGrams ?? given?.cookedGrams ?? ""));
+    const [servings, setServings] = useState(String(recipe?.recipe?.servings ?? given?.servings ?? ""));
     const [picking, setPicking] = useState(false);
     const [pickingIcon, setPickingIcon] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -73,8 +78,36 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
     const perServing = per100G && servingCount && Number.isInteger(servingCount) && servingCount > 0 ? total / servingCount : null;
     const room = rows.length < (isRecipe ? MAX_INGREDIENTS : MAX_MEAL_ITEMS);
 
+    /** An imported recipe in place of what's here, to check and save. */
+    function fillIn(draft: RecipeDraft) {
+        setName(draft.name);
+        setIcon(draft.icon);
+        setDescription(draft.description);
+        setRows(draft.rows);
+        setSteps(draft.steps.map(text => ({ key: rowKey(), text })));
+        setCooked(draft.cookedGrams == null ? "" : String(draft.cookedGrams));
+        setServings(draft.servings == null ? "" : String(draft.servings));
+        setError(null);
+    }
+
+    async function importFile() {
+        const file = await pickRecipeFile();
+        if (!file) return;
+        try { fillIn(await readRecipeFile(file)); } catch (e) { setError((e as Error).message); }
+    }
+
     const change = (key: string, patch: Partial<EditorRow>) => setRows(list => list.map(r => (r.key === key ? { ...r, ...patch } : r)));
     const ordered = <T extends { key: string }>(list: T[], keys: string[]) => keys.map(k => list.find(x => x.key === k)!);
+
+    const now = JSON.stringify([name, icon, description, rows.map(x => [x.name, x.quantity, x.unit]), steps.map(x => x.text), cooked, servings]);
+    const [start] = useState(now);
+    const changed = now !== start || !!given;
+    /** Where to go once the question about unsaved changes is answered. */
+    const [asking, setAsking] = useState<{ go: () => void } | null>(null);
+    useEffect(() => {
+        leavingRef.current = go => { if (changed) setAsking({ go }); else go(); };
+        return () => { leavingRef.current = null; };
+    }, [changed, leavingRef]);
 
     /** What stops saving, if anything; the server checks the same again. */
     function problem(): string | null {
@@ -91,8 +124,8 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
         return null;
     }
 
-    async function save(e: FormEvent) {
-        e.preventDefault();
+    async function save(e?: FormEvent) {
+        e?.preventDefault();
         if (saving) return;
         const wrong = problem();
         setError(wrong);
@@ -102,7 +135,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
         try {
             if (isRecipe) {
                 const body = {
-                    ...common, ingredients: rows.map(rowAmount), steps: steps.map(s => s.text.trim()).filter(Boolean),
+                    ...common, ingredients: (await saveRowFoods(rows, setRows)).map(rowAmount), steps: steps.map(s => s.text.trim()).filter(Boolean),
                     cookedGrams: cooked.trim() ? cookedGrams : null, servings: servings.trim() ? servingCount : null,
                 };
                 await (recipe ? updateRecipe(recipe.id, body) : createRecipe(body));
@@ -111,7 +144,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
             } else {
                 await createSavedMeal({ ...common, date: localToday(), foods: rows.map(rowAmount) });
             }
-            navigate(backTo(kind), { replace: true });
+            onDone();
         } catch (err) {
             setError(failure(err, t("Couldn't save, try again.")));
             setSaving(false);
@@ -124,7 +157,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
         setSaving(true);
         try {
             await (isRecipe ? deleteFood(recipe!.id) : deleteSavedMeal(meal!.id));
-            navigate(backTo(kind), { replace: true });
+            onDone();
         } catch (err) {
             setError(failure(err, t("Couldn't delete, try again.")));
             setSaving(false);
@@ -132,10 +165,14 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
     }
 
     return (
-        <div className="insights-page tool-page food-page food-editor-page">
-            <HeaderComponent title={title} back={{ to: backTo(kind), label: t("Food") }} />
-            <form className="page-body reading food-editor" onSubmit={save} noValidate>
-                <Card as="section" className="food-editor-card" aria-label={t("Details")}>
+        <>
+            <div className="food-step-title">
+                <Button variant="ghost" iconOnly icon={<ChevronLeft size={20} aria-hidden />} label={t("Back")} onClick={onBack} />
+                <p className="food-step-name">{title}</p>
+                {isRecipe && !existing && <Button variant="soft" icon={<FileInput size={16} aria-hidden />} onClick={() => void importFile()}>{t("Import")}</Button>}
+            </div>
+            <form className="food-form food-sheet-form food-editor" onSubmit={save} noValidate>
+                <section className="food-editor-card" aria-label={t("Details")}>
                     <div className="food-editor-name">
                         <Button variant="soft" iconOnly label={t("Choose icon")} icon={<FoodIcon name={name || "meal"} icon={icon} size={22} />}
                             onClick={() => setPickingIcon(true)} />
@@ -147,9 +184,9 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
                     <Field label={t("Description")}>
                         <Textarea rows={2} value={description} maxLength={1000} onChange={e => setDescription(e.target.value)} />
                     </Field>
-                </Card>
+                </section>
 
-                <Card as="section" className="food-editor-card" aria-labelledby="food-editor-foods">
+                <section className="food-editor-card" aria-labelledby="food-editor-foods">
                     <h2 id="food-editor-foods" className="ui-card-title">{t("Foods")}</h2>
                     {rows.length > 0 && (
                         <ReorderList label={t("Foods")} onReorder={order => setRows(list => ordered(list, order))}
@@ -164,10 +201,10 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
                             <Button variant="soft" icon={<Plus size={16} aria-hidden />} onClick={() => setPicking(true)}>{t("Add food")}</Button>
                         </div>
                     )}
-                </Card>
+                </section>
 
                 {isRecipe && (
-                    <Card as="section" className="food-editor-card" aria-labelledby="food-editor-steps">
+                    <section className="food-editor-card" aria-labelledby="food-editor-steps">
                         <h2 id="food-editor-steps" className="ui-card-title">{t("Steps")}</h2>
                         {steps.length > 0 && (
                             <ReorderList label={t("Steps")} onReorder={order => setSteps(list => ordered(list, order))}
@@ -189,11 +226,11 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
                                     onClick={() => setSteps(list => [...list, { key: rowKey(), text: "" }])}>{t("Add step")}</Button>
                             </div>
                         )}
-                    </Card>
+                    </section>
                 )}
 
                 {isRecipe && (
-                    <Card as="section" className="food-editor-card" aria-label={t("Yield")}>
+                    <section className="food-editor-card" aria-label={t("Yield")}>
                         <FieldGrid>
                             <Field label={t("Weight once cooked")} hint={t("Optional")}>
                                 <Input type="text" inputMode="decimal" autoComplete="off" suffix="g" value={cooked}
@@ -214,45 +251,50 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
                                 </p>
                             )}
                         </div>
-                    </Card>
+                    </section>
                 )}
 
                 {rows.length > 0 && (
-                    <Card as="section" className="food-editor-card food-editor-totals" aria-labelledby="food-editor-total">
+                    <section className="food-editor-card food-editor-totals" aria-labelledby="food-editor-total">
                         <h2 id="food-editor-total" className="ui-card-title">{t("Total")}</h2>
                         <p><NutrientLine n={totals} /></p>
                         <NutrientBreakdown n={totals} items={rows.map(rowNutrients)} targets={null} headingId="food-editor-nutrients" />
-                    </Card>
+                    </section>
                 )}
 
-                {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                {confirmDelete && <p className="ui-field-hint" role="status">{t("Entries you already logged keep their numbers. Tap again to delete.")}</p>}
-                <div className="food-editor-actions">
-                    {existing && (
-                        <Button variant="danger-ghost" className="food-editor-delete" onClick={remove} disabled={saving}>
-                            {confirmDelete ? t("Delete for good") : isRecipe ? t("Delete recipe") : t("Delete meal")}
-                        </Button>
-                    )}
-                    <Button variant="ghost" to={backTo(kind)}>{t("Cancel")}</Button>
-                    <Button variant="primary" type="submit" busy={saving}>{isRecipe ? t("Save recipe") : t("Save meal")}</Button>
+                <div className="food-sheet-foot">
+                    {error && <p className="ui-field-hint error" role="alert">{error}</p>}
+                    {confirmDelete && <p className="ui-field-hint" role="status">{t("Entries you already logged keep their numbers. Tap again to delete.")}</p>}
+                    <div className="food-foot-buttons">
+                        {existing && (
+                            <Button variant="danger-ghost" onClick={remove} disabled={saving}>
+                                {confirmDelete ? t("Delete for good") : isRecipe ? t("Delete recipe") : t("Delete meal")}
+                            </Button>
+                        )}
+                        <Button variant="primary" type="submit" busy={saving}>{isRecipe ? t("Save recipe") : t("Save meal")}</Button>
+                    </div>
                 </div>
             </form>
 
-            {picking && (
+            {picking && createPortal(
                 <AddFoodDialog date={localToday()} at={new Date()} targets={null} dayTotals={sumNutrients([])}
                     picker={{
                         recipes: !isRecipe,
                         onPick: item => setRows(list => [...list, foodRow(item.food!, item.preview.grams!, item.preview.servingName, item.preview.servingCount)]),
                     }}
-                    onClose={() => setPicking(false)} onLogged={() => {}} />
-            )}
-            {pickingIcon && (
+                    onClose={() => setPicking(false)} onLogged={() => {}} />,
+                document.body)}
+            {pickingIcon && createPortal(
                 <Overlay title={t("Choose icon")} onClose={() => setPickingIcon(false)} panelClassName="food-dialog food-sheet">
                     <IconPicker current={icon ?? iconFor(name)} onCancel={() => setPickingIcon(false)}
                         onPick={i => { setIcon(i); setPickingIcon(false); }} />
-                </Overlay>
-            )}
-        </div>
+                </Overlay>,
+                document.body)}
+            {asking && createPortal(
+                <UnsavedChangesDialog name={name.trim() || title} saving={saving} onCancel={() => setAsking(null)} onDiscard={asking.go}
+                    onSave={() => { setAsking(null); void save(); }} />,
+                document.body)}
+        </>
     );
 }
 
@@ -281,42 +323,4 @@ function FoodRow({ row, onChange }: { row: EditorRow; onChange: (patch: Partial<
     );
 }
 
-/** Loads what the editor needs, then opens it; an id that isn't yours goes back to the library. */
-function Loader({ kind, id }: { kind: Kind; id: string }) {
-    const [data, setData] = useState<{ foods: FoodData[]; meals: SavedMealData[] } | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
-    const [attempt, setAttempt] = useState(0);
-    useEffect(() => {
-        let live = true;
-        Promise.all([getFoods(), kind === "meals" && id !== "new" ? getSavedMeals() : Promise.resolve([])])
-            .then(([foods, meals]) => { if (live) setData({ foods, meals }); })
-            .catch(e => { if (live) setError(failure(e, t("Couldn't load your foods."))); });
-        return () => { live = false; };
-    }, [kind, id, attempt]);
-
-    if (error || !data) {
-        return (
-            <div className="insights-page tool-page food-page food-editor-page">
-                <HeaderComponent title={kind === "recipes" ? t("Recipes") : t("Meals")} back={{ to: backTo(kind), label: t("Food") }} />
-                {error ? <LoadFailed onRetry={() => { setError(null); setAttempt(n => n + 1); }}>{t("Couldn't load your foods.")}</LoadFailed> : <div className="page-body"><SkeletonRows count={3} height="7rem" gap="var(--grid-gap)" label={t("Loading")} /></div>}
-            </div>
-        );
-    }
-    if (id === "new") return <Editor kind={kind} foods={data.foods} />;
-    const recipe = kind === "recipes" ? data.foods.find(f => f.id === id && f.recipe) : undefined;
-    const meal = kind === "meals" ? data.meals.find(m => m.id === id) : undefined;
-    if (!recipe && !meal) return <Navigate to={backTo(kind)} replace />;
-    return <Editor kind={kind} recipe={recipe} meal={meal} foods={data.foods} />;
-}
-
-/** `/food/recipes/new`, `/food/meals/:id`: build or change a recipe or a meal on its own page. */
-function RecipeEditorPage() {
-    const { kind, id = "new" } = useParams();
-    const on = useFeature("nutrition");
-    if (kind !== "recipes" && kind !== "meals") return <Navigate to="/food" replace />;
-    if (!on) return <ModuleOffPage setting="nutrition" title={t("Food")} />;
-    return <Loader key={`${kind}/${id}`} kind={kind} id={id} />;
-}
-
-export default RecipeEditorPage;
+export default RecipeEditor;
