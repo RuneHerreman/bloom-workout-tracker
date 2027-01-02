@@ -4001,5 +4001,11 @@
   "{value} kg a week": "{value} kg par semaine",
   "Expand the sidebar": "Agrandir la barre latérale",
   "Log & plan": "Noter et planifier",
-  "Collapse": "Réduire"
+  "Collapse": "Réduire",
+  "Can't send planned rides": "Impossible d'envoyer les sorties prévues",
+  "Planned rides": "Sorties prévues",
+  "Not sent: connect again": "Non envoyées : reconnectez-vous",
+  "Not sent, trying again within the hour": "Non envoyées, nouvel essai dans l'heure",
+  "On your calendar there, 2 weeks ahead": "Dans votre calendrier là-bas, 2 semaines à l'avance",
+  "For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.": "Pour un Magene : dans OnelapFit, ouvrez Indoor training, Workouts, Import training plan, Intervals.icu, puis envoyez la sortie à votre appareil."
 }

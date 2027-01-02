@@ -118,8 +118,8 @@ public sealed class IntervalsIcuActivitySourceTests
     }
 
     [Fact]
-    public void Asks_only_to_read_activities() =>
-        Assert.Equal("https://intervals.icu/oauth/authorize?client_id=12&redirect_uri=https%3A%2F%2Fbloom.test%2Fapi%2Fintervals-icu%2Fcallback&scope=ACTIVITY:READ&state=a%2Bb",
+    public void Asks_to_read_activities_and_to_change_the_calendar() =>
+        Assert.Equal("https://intervals.icu/oauth/authorize?client_id=12&redirect_uri=https%3A%2F%2Fbloom.test%2Fapi%2Fintervals-icu%2Fcallback&scope=ACTIVITY:READ,CALENDAR:WRITE&state=a%2Bb",
             Answering("").BuildAuthUrl("a+b"));
 
     [Theory]

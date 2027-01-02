@@ -151,6 +151,7 @@ public static class ApplicationModule
         services.AddScoped<ReconnectEmails>();
         services.AddScoped<IScheduledJob, AutoSyncActivities>();
         services.AddScoped<IScheduledJob, AttachInboxTracks>();
+        services.AddScoped<IScheduledJob, AutoPublishPlannedWorkouts>();
         services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
         services.AddScoped<IUseCase<SyncConnectedSourcesInput, SyncConnectedSourcesOutput>, SyncConnectedSources>();
         services.AddScoped<IScheduledJob, BackfillActivityTracks>();
@@ -325,6 +326,8 @@ public static class ApplicationModule
         services.AddScoped<ActivityWorkoutMapper>();
         services.AddScoped<ActivityImporter>();
         services.AddScoped<InboxTracks>();
+        services.AddScoped<PlannedWorkoutPublishing>();
+        services.AddScoped<IUseCase<PublishPlannedWorkoutsInput, PublishPlannedWorkoutsOutput>, PublishPlannedWorkouts>();
         services.AddScoped<ActivityInbox>();
         services.AddScoped<IUseCase<GetActivityInboxInput, GetActivityInboxOutput>, GetActivityInbox>();
         services.AddScoped<IUseCase<AcceptInboxActivityInput, AcceptInboxActivityOutput>, AcceptInboxActivity>();

@@ -44,3 +44,18 @@ public sealed record IntervalsIcuStreamData(
     [property: JsonPropertyName("data")] JsonElement Data = default,
     [property: JsonPropertyName("data2")] JsonElement Data2 = default
 );
+
+/// <summary>Something on the calendar; a planned workout is category "WORKOUT".</summary>
+/// <param name="StartDateLocal">A day, as midnight on the person's clock.</param>
+/// <param name="Description">The workout text its steps are read from.</param>
+/// <param name="Uid">Our own key for it.</param>
+public sealed record IntervalsIcuEvent(
+    [property: JsonPropertyName("category")] string Category,
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("start_date_local")] string StartDateLocal,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("description")] string Description,
+    [property: JsonPropertyName("uid")] string Uid
+);
+
+public sealed record IntervalsIcuEventId([property: JsonPropertyName("id")] long Id);

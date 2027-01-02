@@ -96,6 +96,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(heartMetricsRepository);
                 uow.RegisterRepository(heartRateDayRepository);
                 uow.RegisterRepository(inboxActivityRepository);
+                uow.RegisterRepository(sp.GetRequiredService<IPublishedWorkoutRepository>());
                 uow.RegisterRepository(wellnessCheckInRepository);
                 uow.RegisterRepository(sp.GetRequiredService<ISickPeriodRepository>());
                 uow.RegisterRepository(sp.GetRequiredService<IInjuryRepository>());
@@ -136,6 +137,7 @@ public static class EFCoreServices
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
             .AddScoped<IHeartRateDayRepository, HeartRateDayRepository>()
             .AddScoped<IInboxActivityRepository, InboxActivityRepository>()
+            .AddScoped<IPublishedWorkoutRepository, PublishedWorkoutRepository>()
             .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
             .AddScoped<ISickPeriodRepository, SickPeriodRepository>()
             .AddScoped<IInjuryRepository, InjuryRepository>()

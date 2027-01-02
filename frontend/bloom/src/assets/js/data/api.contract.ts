@@ -251,6 +251,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["WorkoutInsightData"]>, Loose<T13.WorkoutInsightData>>>,
     Assert<Fits<Wire<S["GetWorkoutInsightOutput"]>, Loose<T13.GetWorkoutInsightOutput>>>,
     Assert<Fits<T13.SaveInsightFeedbackBody, Wire<S["SaveInsightFeedbackBody"]>>>,
+    Assert<Fits<Wire<S["PublishProblem"]>, Loose<T14.PublishProblem>>>,
     Assert<Fits<Wire<S["GetIntervalsIcuStatusResponse"]>, Loose<T14.GetIntervalsIcuStatusResponse>>>,
     Assert<Fits<Wire<S["SyncIntervalsIcuResponse"]>, Loose<T14.SyncIntervalsIcuResponse>>>,
     Assert<Fits<T14.ConnectIntervalsIcuWithKeyBody, Wire<S["ConnectIntervalsIcuWithKeyBody"]>>>,

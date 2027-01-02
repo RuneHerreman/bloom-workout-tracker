@@ -19,7 +19,7 @@ public static class IntervalsIcuEndpoints
 
         group.MapGet("/auth-url", GetIntervalsIcuAuthUrlController.Invoke)
             .WithName(nameof(GetIntervalsIcuAuthUrlController))
-            .WithDescription("The intervals.icu consent URL for reading activities.")
+            .WithDescription("The intervals.icu consent URL for reading activities and putting planned rides on the calendar.")
             .SessionOnly();
 
         group.MapPut("/api-key", ConnectIntervalsIcuWithKeyController.Invoke)
@@ -34,7 +34,7 @@ public static class IntervalsIcuEndpoints
 
         group.MapPost("/sync", SyncIntervalsIcuController.Invoke)
             .WithName(nameof(SyncIntervalsIcuController))
-            .WithDescription("Import what is new in intervals.icu since the last sync; the first time that is the whole history.");
+            .WithDescription("Import what is new in intervals.icu since the last sync; the first time that is the whole history. Also sends the planned rides of the coming two weeks.");
 
         group.MapPut("/inbox-rules", SetIntervalsIcuInboxRulesController.Invoke)
             .WithName(nameof(SetIntervalsIcuInboxRulesController))

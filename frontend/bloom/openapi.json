@@ -2449,7 +2449,7 @@
         "tags": [
           "intervals.icu"
         ],
-        "description": "The intervals.icu consent URL for reading activities.",
+        "description": "The intervals.icu consent URL for reading activities and putting planned rides on the calendar.",
         "operationId": "GetIntervalsIcuAuthUrlController",
         "responses": {
           "200": {
@@ -2550,7 +2550,7 @@
         "tags": [
           "intervals.icu"
         ],
-        "description": "Import what is new in intervals.icu since the last sync; the first time that is the whole history.",
+        "description": "Import what is new in intervals.icu since the last sync; the first time that is the whole history. Also sends the planned rides of the coming two weeks.",
         "operationId": "SyncIntervalsIcuController",
         "responses": {
           "200": {
@@ -11862,7 +11862,8 @@
           "inboxMode",
           "inboxMinMinutes",
           "inboxCategories",
-          "everydayRules"
+          "everydayRules",
+          "publishProblem"
         ],
         "type": "object",
         "properties": {
@@ -11910,6 +11911,16 @@
             "items": {
               "$ref": "#/components/schemas/EverydayRuleData"
             }
+          },
+          "publishProblem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublishProblem"
+              }
+            ]
           }
         }
       },
@@ -19364,6 +19375,13 @@
           }
         }
       },
+      "PublishProblem": {
+        "enum": [
+          "AccessRefused",
+          "Failed",
+          null
+        ]
+      },
       "RaceCourseData": {
         "required": [
           "lengthM",
@@ -22567,7 +22585,8 @@
       },
       "SyncIntervalsIcuResponse": {
         "required": [
-          "imported"
+          "imported",
+          "publishProblem"
         ],
         "type": "object",
         "properties": {
@@ -22578,6 +22597,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "publishProblem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublishProblem"
+              }
+            ]
           }
         }
       },

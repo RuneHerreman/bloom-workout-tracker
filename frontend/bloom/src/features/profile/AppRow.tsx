@@ -20,8 +20,8 @@ interface AppRowProps {
     /** What it brings, for an app that isn't connected yet. */
     brings: string;
     mode: InboxMode;
-    /** Its access was refused: nothing comes in until it's connected again. */
-    lost?: boolean;
+    /** Its access was refused: nothing comes in until it's connected again. Or what no longer works, when the rest does. */
+    lost?: boolean | string;
     onConnect: () => void;
     connectRef?: Ref<HTMLButtonElement>;
     /** Another way to connect, beside the button. */
@@ -38,7 +38,7 @@ function AppRow({ name, logo, connected, brings, mode, lost, onConnect, connectR
     return (
         <>
             <SettingRow icon={logo} label={name}
-                hint={!connected ? brings : lost ? <span className="app-lost">{t("No longer syncing")}</span> : DOES[mode]}
+                hint={!connected ? brings : lost ? <span className="app-lost">{lost === true ? t("No longer syncing") : lost}</span> : DOES[mode]}
                 control={!connected ? <>{otherWay}<Button ref={connectRef} size="sm" onClick={onConnect}>{t("Connect")}</Button></> : <>
                     {lost && <Button ref={connectRef} size="sm" variant="primary" onClick={onConnect}>{t("Reconnect")}</Button>}
                     <Button ref={button} size="sm" variant="ghost" iconOnly label={t("{name} settings", { name })} icon={<SlidersHorizontal aria-hidden />}

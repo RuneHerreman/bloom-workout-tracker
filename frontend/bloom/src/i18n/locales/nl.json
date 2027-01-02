@@ -4001,5 +4001,11 @@
   "{value} kg a week": "{value} kg per week",
   "Expand the sidebar": "Zijbalk uitklappen",
   "Log & plan": "Loggen en plannen",
-  "Collapse": "Inklappen"
+  "Collapse": "Inklappen",
+  "Can't send planned rides": "Kan geplande ritten niet versturen",
+  "Planned rides": "Geplande ritten",
+  "Not sent: connect again": "Niet verstuurd: koppel opnieuw",
+  "Not sent, trying again within the hour": "Niet verstuurd, nieuwe poging binnen het uur",
+  "On your calendar there, 2 weeks ahead": "In je agenda daar, 2 weken vooruit",
+  "For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.": "Voor een Magene: open in OnelapFit Indoor training, Workouts, Import training plan, Intervals.icu en stuur de rit naar je toestel."
 }

@@ -42,6 +42,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<HeartMetrics> HeartMetrics { get; set; } = null!;
     public DbSet<HeartRateDay> HeartRateDays { get; set; } = null!;
     public DbSet<InboxActivity> InboxActivities { get; set; } = null!;
+    public DbSet<PublishedWorkout> PublishedWorkouts { get; set; } = null!;
     public DbSet<WellnessCheckIn> WellnessCheckIns { get; set; } = null!;
     public DbSet<SickPeriod> SickPeriods { get; set; } = null!;
     public DbSet<Injury> Injuries { get; set; } = null!;
@@ -96,6 +97,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new HeartMetricsConfiguration())
             .ApplyConfiguration(new HeartRateDayConfiguration())
             .ApplyConfiguration(new InboxActivityConfiguration())
+            .ApplyConfiguration(new PublishedWorkoutConfiguration())
             .ApplyConfiguration(new WellnessCheckInConfiguration())
             .ApplyConfiguration(new SickPeriodConfiguration())
             .ApplyConfiguration(new InjuryConfiguration())

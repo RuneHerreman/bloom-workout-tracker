@@ -7,6 +7,15 @@ namespace Bloom.Domain.ActivitySources;
 
 public readonly record struct ActivitySourceConnectionId(Guid Value) : IEntityId;
 
+/// <summary>Why planned workouts don't reach the app's calendar.</summary>
+public enum PublishProblem
+{
+    /// <summary>The app refused: the access was withdrawn, or doesn't include the calendar. Only connecting again helps.</summary>
+    AccessRefused,
+    /// <summary>It didn't work this time (no answer, rate limit); tried again after <see cref="ActivitySourceConnection.PublishRetry"/>.</summary>
+    Failed,
+}
+
 /// <summary>
 /// A person's link to an app that records their activities (Strava, Garmin, ...). <see cref="Source"/> names the app;
 /// the domain doesn't care which one it is. One connection per person per source.
@@ -42,6 +51,12 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     public DateTime? ReconnectEmailSentAt { get; private set; }
     /// <summary>Our id for this person's webhook subscription at the source, for sources that push notifications.</summary>
     public string? SubscriptionId { get; private set; }
+
+    /// <summary>What went wrong the last time planned workouts were sent (#354); null when it worked, or nothing was sent yet.</summary>
+    public PublishProblem? PublishProblem { get; private set; }
+    public DateTime? PublishProblemAt { get; private set; }
+    /// <summary>How long sending rests after it failed.</summary>
+    public static readonly TimeSpan PublishRetry = TimeSpan.FromHours(1);
 
     /// <summary>The kinds of activity a rule can pick (see <see cref="InboxActivity.Category"/>).</summary>
     public static readonly IReadOnlyList<string> InboxCategories = ["running", "cycling", "walking", "swimming", "strength", "other"];
@@ -148,6 +163,7 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         var sameAccount = ExternalAccountId == externalAccountId;
         AccountName = accountName;
         UpdateTokens(accessToken, refreshToken, expiresAt);
+        MarkPublished();
         if (sameAccount) return;
 
         ExternalAccountId = externalAccountId;
@@ -168,6 +184,26 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         HealthSyncedAt = syncedAt;
         ReconnectEmailSentAt = null;
     }
+
+    public void MarkPublished()
+    {
+        PublishProblem = null;
+        PublishProblemAt = null;
+    }
+
+    public void MarkPublishFailed(PublishProblem problem, DateTime at)
+    {
+        PublishProblem = problem;
+        PublishProblemAt = at;
+    }
+
+    /// <summary>Whether planned workouts may be sent without the person asking: never after a refusal, and not right after a failure.</summary>
+    public bool MayPublish(DateTime now) => PublishProblem switch
+    {
+        null => true,
+        ActivitySources.PublishProblem.Failed => now - PublishProblemAt >= PublishRetry,
+        _ => false,
+    };
 
     public void MarkReconnectEmailSent(DateTime sentAt) => ReconnectEmailSentAt = sentAt;
 
