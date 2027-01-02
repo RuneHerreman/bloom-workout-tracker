@@ -36,7 +36,7 @@ public sealed class IntervalsIcuWorkoutPublisherTests
 
         var (request, auth, body) = Assert.Single(api.Requests);
         Assert.Equal(("POST /api/v1/athlete/0/events?upsertOnUid=true", "Basic"), (request, auth));
-        var json = JsonDocument.Parse(body).RootElement;
+        var json = JsonElement.Parse(body);
         // OnelapFit only shows the type Ride.
         Assert.Equal("Ride", json.GetProperty("type").GetString());
         Assert.Equal("WORKOUT", json.GetProperty("category").GetString());
