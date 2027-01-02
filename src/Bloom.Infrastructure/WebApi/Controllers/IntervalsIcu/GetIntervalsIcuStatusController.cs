@@ -20,8 +20,10 @@ public sealed record GetIntervalsIcuStatusRequest(
 /// <param name="InboxMinMinutes">With Auto: shorter activities wait in the inbox.</param>
 /// <param name="InboxCategories">With Auto: the kinds logged at once; empty means all.</param>
 /// <param name="EverydayRules">What becomes everyday activity by itself.</param>
+/// <param name="PublishProblem">Why planned rides don't reach the calendar there: AccessRefused (connect again) or Failed (tried again within the hour); null when nothing is wrong.</param>
 public sealed record GetIntervalsIcuStatusResponse(bool SignInAvailable, bool ApiKeyAvailable, bool Connected, string? AthleteName, DateTime? ConnectedAt,
-    InboxMode InboxMode, int InboxMinMinutes, IReadOnlyList<string> InboxCategories, IReadOnlyList<EverydayRuleData> EverydayRules);
+    InboxMode InboxMode, int InboxMinMinutes, IReadOnlyList<string> InboxCategories, IReadOnlyList<EverydayRuleData> EverydayRules,
+    PublishProblem? PublishProblem);
 
 public static class GetIntervalsIcuStatusController
 {
@@ -31,6 +33,6 @@ public static class GetIntervalsIcuStatusController
     {
         var output = await request.UseCase.Execute(new GetActivitySourceStatusInput(IntervalsIcuActivitySource.SourceName), ct);
         return TypedResults.Ok(new GetIntervalsIcuStatusResponse(request.Options.Value.IsConfigured, request.Options.Value.ApiKeysEnabled, output.Connected, output.AccountName, output.ConnectedAt,
-            output.InboxMode, output.InboxMinMinutes, output.InboxCategories ?? [], output.EverydayRules ?? []));
+            output.InboxMode, output.InboxMinMinutes, output.InboxCategories ?? [], output.EverydayRules ?? [], output.PublishProblem));
     }
 }

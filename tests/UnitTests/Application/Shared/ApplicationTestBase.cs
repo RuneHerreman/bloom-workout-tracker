@@ -39,6 +39,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
     protected readonly InMemoryHeartRateDayRepository HeartRateDayRepository;
     protected readonly InMemoryInboxActivityRepository InboxActivityRepository;
+    protected readonly InMemoryPublishedWorkoutRepository PublishedWorkoutRepository = new();
     protected readonly InMemoryWellnessCheckInRepository WellnessCheckInRepository = new();
     protected readonly InMemorySickPeriodRepository SickPeriodRepository = new();
     protected readonly InMemoryInjuryRepository InjuryRepository = new();
@@ -116,6 +117,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
         UnitOfWork.RegisterRepository<IHeartRateDayRepository>(HeartRateDayRepository);
         UnitOfWork.RegisterRepository<IInboxActivityRepository>(InboxActivityRepository);
+        UnitOfWork.RegisterRepository<IPublishedWorkoutRepository>(PublishedWorkoutRepository);
         UnitOfWork.RegisterRepository<IWellnessCheckInRepository>(WellnessCheckInRepository);
         UnitOfWork.RegisterRepository<ISickPeriodRepository>(SickPeriodRepository);
         UnitOfWork.RegisterRepository<IInjuryRepository>(InjuryRepository);

@@ -49,6 +49,45 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task What_was_sent_to_a_calendar_round_trips_and_makes_room_for_another_accounts()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var day = new DateOnly(2027, 1, 5);
+        PublishedWorkout Sent(string account, string id) => PublishedWorkout.Create(user.Id, "intervals-icu", account, day, day.AddDays(1), id, new string('A', 64));
+        await TestData.Save(db, ctx => new PublishedWorkoutRepository(ctx).Save(Sent("i1", "7")));
+
+        // The same day for a new account, in one save with dropping the old one.
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new PublishedWorkoutRepository(ctx);
+            await repo.Remove(Assert.Single(await repo.OfUser(user.Id, "intervals-icu")));
+            await repo.Save(Sent("i2", "8"));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var after = db.NewDomainContext();
+        var loaded = Assert.Single(await new PublishedWorkoutRepository(after).OfUser(user.Id, "intervals-icu"));
+        Assert.Equal(("i2", "8", day, day.AddDays(1)), (loaded.ExternalAccountId, loaded.ExternalId, loaded.PlannedOn, loaded.Date));
+    }
+
+    [SkippableFact]
+    public async Task A_publish_problem_round_trips()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var at = new DateTime(2027, 1, 4, 8, 0, 0, DateTimeKind.Utc);
+        var connection = ActivitySourceConnection.Create(user.Id, "intervals-icu", Guid.NewGuid().ToString(), "a", "", at.AddYears(1), "Athlete");
+        // The enum's zero, which EF could take for "not set".
+        connection.MarkPublishFailed(PublishProblem.AccessRefused, at);
+        await TestData.Save(db, ctx => new ActivitySourceConnectionRepository(ctx).Save(connection));
+
+        await using var ctx = db.NewDomainContext();
+        var loaded = (await new ActivitySourceConnectionRepository(ctx).ByUserId(user.Id, "intervals-icu")).Value;
+        Assert.Equal((PublishProblem.AccessRefused, at), (loaded.PublishProblem, loaded.PublishProblemAt));
+    }
+
+    [SkippableFact]
     public async Task Every_inbox_mode_round_trips_including_the_enums_zero()
     {
         db.SkipIfUnavailable();

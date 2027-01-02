@@ -9,7 +9,9 @@ public static class Module
     {
         services.Configure<IntervalsIcuOptions>(configuration.GetSection(IntervalsIcuOptions.SectionName));
         // It sits behind Cloudflare, which turns away requests that don't say what they are.
-        services.AddHttpClient<IntervalsIcuActivitySource>(client => client.DefaultRequestHeaders.UserAgent.ParseAdd("Bloom/1.0"));
+        static void NameBloom(HttpClient client) => client.DefaultRequestHeaders.UserAgent.ParseAdd("Bloom/1.0");
+        services.AddHttpClient<IntervalsIcuActivitySource>(NameBloom);
+        services.AddHttpClient<IPlannedWorkoutPublisher, IntervalsIcuWorkoutPublisher>(NameBloom);
         services.AddTransient<IActivitySource>(sp => sp.GetRequiredService<IntervalsIcuActivitySource>());
         return services;
     }

@@ -48,7 +48,7 @@ public sealed class IntervalsIcuActivitySource(
         "https://intervals.icu/oauth/authorize" +
         $"?client_id={Uri.EscapeDataString(options.Value.ClientId)}" +
         $"&redirect_uri={Uri.EscapeDataString(options.Value.RedirectUri)}" +
-        "&scope=ACTIVITY:READ" +
+        "&scope=ACTIVITY:READ,CALENDAR:WRITE" +
         $"&state={Uri.EscapeDataString(state)}";
 
     public async Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default)
@@ -145,7 +145,7 @@ public sealed class IntervalsIcuActivitySource(
     private static bool CanReadActivities(string? scope) =>
         string.IsNullOrWhiteSpace(scope) || scope.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries).Any(s => s is "ACTIVITY:READ" or "ACTIVITY:WRITE");
 
-    private static AuthenticationHeaderValue Authorization(string token) =>
+    internal static AuthenticationHeaderValue Authorization(string token) =>
         token.StartsWith(KeyPrefix, StringComparison.Ordinal)
             ? new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"API_KEY:{token[KeyPrefix.Length..]}")))
             : new("Bearer", token);

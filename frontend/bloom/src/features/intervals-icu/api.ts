@@ -3,6 +3,9 @@ import type { EverydayRuleData, InboxMode } from "../google-health/api.ts";
 import { forgetLogs } from "../logbook/api.ts";
 import type { InboxRules } from "../profile/SourceInboxRules.tsx";
 
+/** Why planned rides don't reach the calendar there: it refused (connect again), or it failed (tried again within the hour); null when nothing is wrong. */
+export type PublishProblem = "AccessRefused" | "Failed" | null;
+
 export interface GetIntervalsIcuStatusResponse {
     /** This Bloom instance has an intervals.icu app, so people can connect by signing in there. */
     signInAvailable: boolean;
@@ -16,11 +19,14 @@ export interface GetIntervalsIcuStatusResponse {
     inboxMinMinutes: number;
     inboxCategories: string[];
     everydayRules?: EverydayRuleData[];
+    publishProblem: PublishProblem;
 }
 
 export interface SyncIntervalsIcuResponse {
     /** New activities: logged by a rule or waiting in the inbox. */
     imported: number;
+    /** Null when the planned rides were sent. */
+    publishProblem: PublishProblem;
 }
 
 export function getIntervalsIcuStatus(): Promise<GetIntervalsIcuStatusResponse> {

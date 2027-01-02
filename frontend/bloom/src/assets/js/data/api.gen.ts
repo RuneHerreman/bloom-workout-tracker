@@ -963,7 +963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The intervals.icu consent URL for reading activities. */
+        /** @description The intervals.icu consent URL for reading activities and putting planned rides on the calendar. */
         get: operations["GetIntervalsIcuAuthUrlController"];
         put?: never;
         post?: never;
@@ -1016,7 +1016,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Import what is new in intervals.icu since the last sync; the first time that is the whole history. */
+        /** @description Import what is new in intervals.icu since the last sync; the first time that is the whole history. Also sends the planned rides of the coming two weeks. */
         post: operations["SyncIntervalsIcuController"];
         delete?: never;
         options?: never;
@@ -3930,6 +3930,7 @@ export interface components {
             inboxMinMinutes: number | string;
             inboxCategories: string[];
             everydayRules: components["schemas"]["EverydayRuleData"][];
+            publishProblem: null | components["schemas"]["PublishProblem"];
         };
         GetLastingChangeOutput: {
             change: null | components["schemas"]["LastingChangeData"];
@@ -5563,6 +5564,8 @@ export interface components {
             readinessCheckIn: components["schemas"]["PromptFrequency"];
             askAboutSickDays: boolean;
         };
+        /** @enum {unknown} */
+        PublishProblem: "AccessRefused" | "Failed" | null;
         RaceCourseData: {
             /** Format: int32 */
             lengthM: number | string;
@@ -6305,6 +6308,7 @@ export interface components {
         SyncIntervalsIcuResponse: {
             /** Format: int32 */
             imported: number | string;
+            publishProblem: null | components["schemas"]["PublishProblem"];
         };
         SyncStravaResponse: {
             /** Format: int32 */

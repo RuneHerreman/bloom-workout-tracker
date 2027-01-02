@@ -191,6 +191,15 @@ Every sync re-reads three days for late uploads. Activities it got from Strava c
 doesn't say how `latlng` is shaped: `IntervalsIcuTrack` reads latitudes/longitudes in `data`/`data2` and pairs, and throws on anything else.
 Its quota for a whole app is 100 requests per user a day, at least 5000: polling every 15 minutes takes 96 of them.
 
+**Planned rides to a calendar** (#354, tested: `PlannedWorkoutPublishingTests`, `IntervalsIcuWorkoutPublisherTests`): `IPlannedWorkoutPublisher` is the port, intervals.icu the first
+adapter; another device's app is a second one, on the connection of the `IActivitySource` with the same name. `PlannedWorkoutPublishing` compares the running program's
+coming 14 days (`PlannedWorkoutCalendar`, same days and distances as the app's `weekSlots`) with what was sent (`PublishedWorkout`, one per planned day, with a
+fingerprint) and sends only the difference, so it doesn't matter what changed the plan. The job `AutoPublishPlannedWorkouts` runs it every 5 minutes for connected people, "Sync now" at once.
+Connected is the setting: Cardio and Programs have to be on too. Days that passed stay on the calendar, and disconnecting leaves what was sent.
+- A refusal (`PublishProblem.AccessRefused`) stops it until the person connects again; any other failure rests an hour. Signing in asks for `CALENDAR:WRITE`, so whoever signed in before that has to reconnect; an API key can do everything.
+- intervals.icu: rides only, always type `Ride` (OnelapFit shows no other). Steps are its workout text and end by time. A heart-rate zone goes as % of max by Bloom's own bounds, because its zones are others.
+- OnelapFit: Indoor training → Workouts → Import training plan → Intervals.icu, then send to the device. Tried with rides made through the API: zones, % of max and pace with distance all show up there. Whether a pace target survives on the head unit isn't known.
+
 ## Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,

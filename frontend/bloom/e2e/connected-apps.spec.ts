@@ -76,6 +76,29 @@ test.describe("connected apps with intervals.icu", () => {
         });
     });
 
+    test("says when planned rides can't be sent, and how to get them on a Magene", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with Cardio & routes off");
+        let publishProblem: string | null = null;
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/status"), route => route.fulfill({
+            json: { signInAvailable: true, apiKeyAvailable: true, connected: true, athleteName: "Alex", connectedAt: "2026-12-20T08:00:00Z", inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [], publishProblem },
+        }));
+        await page.route(url => url.pathname.endsWith("/api/intervals-icu/sync"), route => {
+            publishProblem = "AccessRefused";
+            return route.fulfill({ json: { imported: 0, publishProblem } });
+        });
+        await checkPage(page, "/profile/connections", info, async p => {
+            await p.getByRole("button", { name: "intervals.icu settings" }).click({ timeout: 15_000 });
+            const sheet = p.getByRole("dialog", { name: "intervals.icu" });
+            await expect(sheet.getByText("On your calendar there, 2 weeks ahead")).toBeVisible();
+            await sheet.getByRole("button", { name: "Sync now" }).click();
+            await expect(sheet.getByText("Not sent: connect again")).toBeVisible();
+            await expect(sheet.getByText("Already up to date.")).toBeHidden();
+            await p.keyboard.press("Escape");
+            await expect(p.getByText("Can't send planned rides")).toBeVisible();
+            await expect(p.getByRole("button", { name: "Reconnect" })).toBeVisible();
+        });
+    });
+
     // Safari and Firefox on a computer get the dropdown Bloom draws itself.
     test("the longest choice stays clear of the dropdown's arrow", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with Cardio & routes off");

@@ -29,6 +29,7 @@ function IntervalsIcuCard({ initial, onSynced, oneWay }: {
     oneWay?: boolean;
 }) {
     const cardioOn = useFeature("cardio");
+    const programsOn = useFeature("programs");
     const [status, setStatus] = useState<GetIntervalsIcuStatusResponse | null>(initial ?? null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -55,6 +56,7 @@ function IntervalsIcuCard({ initial, onSynced, oneWay }: {
 
     if (!cardioOn || !status) return null;
     const { signInAvailable, apiKeyAvailable } = status;
+    const cantSend = programsOn && status.publishProblem === "AccessRefused";
 
     function toggleKey() {
         setError(null);
@@ -63,7 +65,7 @@ function IntervalsIcuCard({ initial, onSynced, oneWay }: {
 
     async function connect() {
         // Connected with a key before, and there is no signing in here: a new key is the way back.
-        if ((refused || oneWay) && !signInAvailable && apiKeyAvailable) { toggleKey(); return; }
+        if ((refused || cantSend || oneWay) && !signInAvailable && apiKeyAvailable) { toggleKey(); return; }
         if (!signInAvailable) {
             setError(t("Signing in at intervals.icu isn't set up on this Bloom yet."));
             return;
@@ -88,8 +90,10 @@ function IntervalsIcuCard({ initial, onSynced, oneWay }: {
         setError(null);
         setNotice(null);
         try {
-            const { imported } = await syncIntervalsIcu();
-            setNotice(imported === 0 ? t("Already up to date.") : tn(imported, "{count} new workout.", "{count} new workouts."));
+            const { imported, publishProblem } = await syncIntervalsIcu();
+            setStatus(s => s && { ...s, publishProblem });
+            // Nothing new came in, but the rides didn't go out: that row says so.
+            setNotice(imported === 0 ? publishProblem && programsOn ? null : t("Already up to date.") : tn(imported, "{count} new workout.", "{count} new workouts."));
             onSynced?.();
         } catch (e) {
             setRefused((e as { status?: number })?.status === 409);
@@ -122,7 +126,7 @@ function IntervalsIcuCard({ initial, onSynced, oneWay }: {
     return (
         <>
             <AppRow name="intervals.icu" logo={<span className="app-logo intervals-icu" aria-hidden><IntervalsIcuLogo /></span>} connected={status.connected}
-                brings={t("Runs, rides and routes")} mode={status.inboxMode} lost={refused} onConnect={connect} connectRef={connectButton}
+                brings={t("Runs, rides and routes")} mode={status.inboxMode} lost={refused || (cantSend && t("Can't send planned rides"))} onConnect={connect} connectRef={connectButton}
                 otherWay={apiKeyAvailable && !oneWay && <Button ref={keyButton} size="sm" variant="ghost" aria-haspopup="dialog" aria-expanded={keyOpen} onClick={toggleKey}>{t("API key")}</Button>}
                 open={open} onOpen={setOpen}>
                 <SourceInboxRules id="intervals-icu" mode={status.inboxMode} minMinutes={status.inboxMinMinutes} categories={status.inboxCategories} everydayRules={status.everydayRules}
@@ -130,6 +134,9 @@ function IntervalsIcuCard({ initial, onSynced, oneWay }: {
                         await setIntervalsIcuInboxRules(next);
                         setStatus(s => s && { ...s, inboxMode: next.mode, inboxMinMinutes: next.minMinutes, inboxCategories: next.categories, everydayRules: next.everydayRules ?? s.everydayRules });
                     }} />
+                {programsOn && <SettingRow label={t("Planned rides")}
+                    hint={cantSend ? t("Not sent: connect again") : status.publishProblem ? t("Not sent, trying again within the hour") : t("On your calendar there, 2 weeks ahead")}
+                    info={t("For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.")} />}
                 {!refused && <SettingRow label={t("Sync")} hint={t("Every 15 min")}
                     control={<Button size="sm" variant="soft" busy={busy} onClick={sync}>{t("Sync now")}</Button>} />}
                 <SettingRow label={status.athleteName || t("Connected")} hint={status.connectedAt ? t("Connected {date}", { date: when(status.connectedAt) }) : undefined}
