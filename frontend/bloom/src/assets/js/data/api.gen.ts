@@ -1985,6 +1985,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/shopping-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everything needed for the food planned after at, from a day on (days=1-31): the same food added up, recipes as their ingredients. */
+        get: operations["GetShoppingListController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/recipes/{FoodId}": {
         parameters: {
             query?: never;
@@ -4055,6 +4072,9 @@ export interface components {
             reasons: string[];
             checkedIn: boolean;
         };
+        GetShoppingListOutput: {
+            items: components["schemas"]["ShoppingItemData"][];
+        };
         GetSickPeriodsOutput: {
             periods: components["schemas"]["SickPeriodData"][];
         };
@@ -6109,6 +6129,19 @@ export interface components {
             exercises: components["schemas"]["TemplateExerciseBody"][];
             catalogExercises: components["schemas"]["SharedCatalogExerciseBody"][];
             customExercises: components["schemas"]["SharedCustomExerciseBody"][];
+        };
+        ShoppingItemData: {
+            key: string;
+            name: string;
+            brand: null | string;
+            icon: null | string;
+            /** Format: double */
+            grams: null | number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+            /** Format: date */
+            until: string;
         };
         SickPeriodBody: {
             /** Format: date */
@@ -10098,6 +10131,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    GetShoppingListController: {
+        parameters: {
+            query: {
+                From: string;
+                At: string;
+                Days?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetShoppingListOutput"];
                 };
             };
         };

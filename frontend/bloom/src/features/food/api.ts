@@ -2,7 +2,7 @@ import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { currentLanguage } from "../../i18n/index.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, EnergyBalanceData, GetEnergyBalanceOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, UpdateSavedMealBody, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
-import type { NextMealData } from "./types.ts";
+import type { GetShoppingListOutput, NextMealData, ShoppingItemData } from "./types.ts";
 import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
 import type { ExportFoodLogOutput } from "./types.ts";
@@ -299,6 +299,13 @@ export async function updateSavedMeal(id: string, body: UpdateSavedMealBody): Pr
 export async function deleteSavedMeal(id: string): Promise<void> {
     await fetchFromServer<void>(`food/saved-meals/${id}`, "DELETE");
     _savedMeals = null;
+}
+
+/** What to buy for the food planned from `now` on. Kept on the device: shops have bad reception. */
+export async function getShoppingList(from: string, now: Date, days: number): Promise<ShoppingItemData[]> {
+    const { items } = await offlineCache.withFallback(`food:shopping:${days}`,
+        () => fetchFromServer<GetShoppingListOutput>(`food/shopping-list?from=${from}&at=${encodeURIComponent(localIso(now))}&days=${days}`, "GET"));
+    return items.filter(i => i.until >= from);
 }
 
 export async function createRecipe(body: RecipeBody): Promise<FoodData> {

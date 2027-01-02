@@ -91,12 +91,25 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.
 
-## Recipe and meal editor **(tested: `RecipeAndMealEditorTests`, `FasterLoggingApiTests`, `editorRows.test.ts`, `e2e/food.spec.ts`)**
-- One page for both (`/food/recipes/:id`, `/food/meals/:id`, `new` for a new one; `RecipeEditorPage.tsx`). Its food search is
-  `AddFoodDialog` with `picker` (no plate, nothing logged). `/food?library=recipes|meals` is where it returns.
+## Recipe and meal editor **(tested: `RecipeAndMealEditorTests`, `FasterLoggingApiTests`, `editorRows.test.ts`, `recipeShare.test.ts`, `e2e/food.spec.ts`)**
+- One editor for both (`RecipeEditor.tsx`), a step of the add sheet and never a page of its own: the plate stays, and saving
+  returns to the library. Leaving with changes asks first. Its food search is a second `AddFoodDialog` with `picker` (no plate,
+  nothing logged). `/food?library=recipes|meals&edit=<id>|new` opens it; `/food/recipes/:id` and `/food/meals/:id` lead there.
+- An opened recipe shows its steps right under the calories, to cook from.
+- Sharing a recipe works like a template or program: a `bloom.recipe` JSON file (`recipeShare.ts`) through the share sheet or as
+  a download, with its foods in it and no ids of yours. Importing fills the editor; its foods are saved with the recipe
+  (`recipeDraft.ts`), and one you already have is used instead. Importing from a web page was tried and dropped (#414).
 - A recipe is a `Food` (description, steps, portion per ingredient); a saved meal is changed with
   `PUT /api/food/saved-meals/{id}`, where `keep: n` leaves the nth item as it was (quick adds, deleted foods).
   A recipe keeps an ingredient whose food was deleted with the values it had.
+
+## Shopping list **(tested: `GetShoppingListTests`, `shoppingTicks.test.ts`)**
+- `/food/shopping`: food logged ahead of now for the next 3, 7 or 14 days, the same food added up and recipes as their
+  ingredients. Water is left out. Kept offline.
+- Ticks live on the device and cover the amount ticked: plan more and it's open again, and they end after the last day it was for.
+
+## The day on screen
+- `useToday` moves the page to the new day after midnight and reads it again after a while away. It waits while a dialog is open.
 
 ## Food search and generic foods **(tested: `FoodSearchTests`, `FuzzyWordsTests`, `foodSearch.test.ts`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
 - `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
@@ -276,7 +289,8 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   each with its median kcal share). Under 7 complete days, or with **Meals per day** (`loggingAids.mealsPerDay`, 0 = Auto,
   2-6) not matching the log, the times come from the waking hours instead (3 meals: from + 1 h, midpoint, to − 4 h, 30/35/35 %).
 - A meal is left until 90 min past its time, unless something was eaten within 90 min of it; what is left of today's
-  (training-day aware) targets is split by share. All meals done with food left = one snack; nothing left = no meals.
+  (training-day aware) targets is split by share. All meals done with food left = one snack up to 400 kcal (`MaxSnackKcal`),
+  above that one entry with share 0, shown as "2,450 kcal left"; nothing left = no meals.
 - `GET /api/food/next-meal?date=&at=` (`GetNextMeal`): `at` is an ISO time **with the client's offset**, so every hour is
   local to the browser. Null when Nutrition or `feedback.foodSuggestions` is off (computed on read, no background work).
 - Shortcut: a usual meal after midnight (00:30) counts as the start of the calendar day, so it is only "left" until 02:00.

@@ -427,8 +427,8 @@ test.describe("faster food logging", () => {
 
     /** The editor's + opens the food search; picking a food with an amount adds it to the list. */
     async function addOats(p: Page, grams: string) {
-        await p.getByRole("button", { name: "Add food" }).click();
-        const sheet = p.getByRole("dialog");
+        await p.getByRole("button", { name: "Add food", exact: true }).click();
+        const sheet = p.getByRole("dialog").last();   // over the editor
         await sheet.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("rolled oats");
         await sheet.getByRole("button", { name: /Rolled oats/ }).first().click();
         await sheet.getByRole("textbox", { name: "Amount" }).fill(grams);
@@ -443,7 +443,7 @@ test.describe("faster food logging", () => {
             route => route.fulfill({ json: { foods: [], products: [], onlineUnavailable: false } }));
     }
 
-    test("/food (library: new recipe opens the recipe page)", async ({ page }, info) => {
+    test("/food (library: new recipe opens in the popup)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await page.goto("/food");
         await settle(page);
@@ -451,11 +451,11 @@ test.describe("faster food logging", () => {
         await page.getByRole("tab", { name: "Library" }).click();
         await page.getByRole("radio", { name: "Recipes" }).click();
         await page.getByRole("button", { name: "New recipe" }).click();
-        await expect(page).toHaveURL(/\/food\/recipes\/new$/);
+        await expect(page).toHaveURL(/\/food$/);   // in the popup, not a page of its own
         for (const name of ["Name", "Description", "Weight once cooked", "Servings"])
             await expect(page.getByRole("textbox", { name, exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "Choose icon" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Add food" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Add food", exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "Add step" })).toBeVisible();
     });
 
@@ -468,7 +468,7 @@ test.describe("faster food logging", () => {
             sent = route.request().postDataJSON();
             await route.fulfill({ status: 201, json: { ...oats, id: "0193a000-0000-7000-8000-0000000000c1", name: "Overnight oats" } });
         });
-        await checkPage(page, "/food/recipes/new", info, async p => {
+        await checkPage(page, "/food?library=recipes&edit=new", info, async p => {
             await p.getByRole("textbox", { name: "Name", exact: true }).fill("Overnight oats");
             await addOats(p, "400");
             await p.getByRole("textbox", { name: "Weight once cooked" }).fill("1000");
@@ -499,7 +499,7 @@ test.describe("faster food logging", () => {
             sent = route.request().postDataJSON();
             await route.fulfill({ status: 201, json: savedMeals.meals[0] });
         });
-        await checkPage(page, "/food/meals/new", info, async p => {
+        await checkPage(page, "/food?library=meals&edit=new", info, async p => {
             await p.getByRole("textbox", { name: "Name", exact: true }).fill("Porridge");
             await addOats(p, "80");
             await expect(p.getByRole("button", { name: "Add step" })).toHaveCount(0);
@@ -510,7 +510,7 @@ test.describe("faster food logging", () => {
         expect(sent).toMatchObject({ name: "Porridge", foods: [{ grams: 80 }] });
     });
 
-    test("/food (library: a meal's menu edits it on its page)", async ({ page }, info) => {
+    test("/food (library: a meal's menu edits it in the popup)", async ({ page }, info) => {
         test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
         let sent: { name: string; items: { grams: number }[] } | null = null;
         await mockFood(page);
@@ -533,7 +533,23 @@ test.describe("faster food logging", () => {
         expect(sent).toMatchObject({ name: savedMeals.meals[0].name, items: [{ grams: 150 }] });
     });
 
-    test("/food (library: a recipe shows its steps and edits on its page)", async ({ page }, info) => {
+    test("/food (a shared recipe file fills the editor in the popup, and closing asks first)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        await mockOats(page);
+        await page.goto("/food/recipes/new");   // an old link opens the popup
+        const chooser = page.waitForEvent("filechooser");
+        await page.getByRole("button", { name: "Import", exact: true }).click();
+        await (await chooser).setFiles({ name: "porridge.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({
+            format: "bloom.recipe", version: 1, name: "Shared porridge", icon: null, description: null, steps: ["Stir"], cookedGrams: null, servings: 2,
+            ingredients: [{ food: { name: "Oats", brand: null, icon: null, per100G, servings: [], origin: null }, grams: 120, servingName: null, servingCount: null }],
+        })) });
+        await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Shared porridge");
+        await expect(page.getByRole("textbox", { name: "Amount of Oats" })).toHaveValue("120");
+        await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+        await expect(page.getByRole("dialog", { name: "Unsaved changes" })).toBeVisible();
+    });
+
+    test("/food (library: a recipe shows its steps and edits in the popup)", async ({ page }, info) => {
         test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
         const recipe = { ...oats, id: "0193a000-0000-7000-8000-0000000000c2", name: "Porridge", brand: null, source: "Recipe", recipe: {
             ingredients: [{ foodId: oats.id, name: oats.name, grams: 100, per100G, servingName: null, servingCount: null }],
@@ -548,7 +564,7 @@ test.describe("faster food logging", () => {
         await page.getByRole("button", { name: /Porridge/ }).first().click();
         await expect(page.getByRole("region", { name: "Steps" }).getByRole("listitem")).toHaveText(["Boil the milk", "Stir in the oats"]);
         await page.getByRole("button", { name: "Edit recipe" }).click();
-        await expect(page).toHaveURL(new RegExp(`/food/recipes/${recipe.id}$`));
+        await expect(page).toHaveURL(/\/food$/);   // still in the popup
         await expect(page.getByRole("textbox", { name: "Step 2" })).toHaveValue("Stir in the oats");
         await expect(page.getByRole("textbox", { name: "Amount of Rolled oats" })).toHaveValue("100");
     });

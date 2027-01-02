@@ -332,7 +332,7 @@
   "Zone": "Zone",
   "HR (bpm)": "HF (bpm)",
   "Share of the time": "Anteil der Zeit",
-  "Share": "Anteil",
+  "Share": "Teilen",
   "Zone {value}": "Zone {value}",
   "Moving time": "Bewegungszeit",
   "Change zones": "Zonen ändern",
@@ -1177,6 +1177,7 @@
   "you've reached today's calories": "du hast die Kalorien für heute erreicht",
   "~{value} kcal, {proteinG} g protein": "~{value} kcal, {proteinG} g Eiweiß",
   "A snack left": "Noch ein Snack",
+  "{proteinG} g protein": "{proteinG} g Eiweiß",
   "{n} {value} left": "Noch {n} {value}",
   "next around {value}: {amount}": "nächste gegen {value}: {amount}",
   "The server refused this entry.": "Der Server hat diesen Eintrag abgelehnt.",
@@ -4007,5 +4008,15 @@
   "Not sent: connect again": "Nicht gesendet: erneut verbinden",
   "Not sent, trying again within the hour": "Nicht gesendet, neuer Versuch innerhalb einer Stunde",
   "On your calendar there, 2 weeks ahead": "Dort in deinem Kalender, 2 Wochen im Voraus",
-  "For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.": "Für einen Magene: Öffne in OnelapFit Indoor training, Workouts, Import training plan, Intervals.icu und sende die Fahrt an dein Gerät."
+  "For a Magene: in OnelapFit open Indoor training, Workouts, Import training plan, Intervals.icu, then send the ride to your device.": "Für einen Magene: Öffne in OnelapFit Indoor training, Workouts, Import training plan, Intervals.icu und sende die Fahrt an dein Gerät.",
+  "Percentage": "Prozent",
+  "Shopping list": "Einkaufsliste",
+  "Import recipe": "Rezept importieren",
+  "Days ahead": "Tage im Voraus",
+  "Couldn't load your shopping list.": "Deine Einkaufsliste konnte nicht geladen werden.",
+  "Plan tomorrow": "Morgen planen",
+  "No food planned yet": "Noch kein Essen geplant",
+  "This isn't a Bloom recipe file.": "Das ist keine Bloom-Rezeptdatei.",
+  "This file is too large to be a Bloom recipe.": "Diese Datei ist zu groß für ein Bloom-Rezept.",
+  "That one is gone.": "Das gibt es nicht mehr."
 }

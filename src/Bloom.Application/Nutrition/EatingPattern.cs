@@ -6,7 +6,7 @@ public readonly record struct Occasion(int Minute, double Kcal);
 /// <summary>A usual meal: when it happens (minutes since local midnight) and its median share of the day's kcal.</summary>
 public readonly record struct UsualMeal(int Minute, double Share);
 
-/// <summary>What a meal left today can hold. A <see cref="Share"/> of 1 with <see cref="Snack"/> is "everything left".</summary>
+/// <summary>What a meal left today can hold. A <see cref="Share"/> of 0 is everything left after the usual meals: a <see cref="Snack"/> when it is small enough.</summary>
 public readonly record struct MealLeft(int Minute, double Share, bool Snack, double Kcal, double ProteinG, double CarbsG, double FatG);
 
 /// <summary>
@@ -19,6 +19,8 @@ public static class EatingPattern
     public const int GapMinutes = 45;
     public const int WindowMinutes = 90;
     public const int LearnDays = 28;
+    /// <summary>More than this left after the usual meals isn't a snack any more.</summary>
+    public const double MaxSnackKcal = 400;
     private const int Day = 1440;
 
     /// <summary>Entries (local minute of day, kcal) → occasions: a gap of <see cref="GapMinutes"/> or more starts a new one.</summary>
@@ -89,7 +91,8 @@ public static class EatingPattern
     /// <summary>
     /// The meals still to come at <paramref name="now"/> and what each can hold of what is left today (never negative).
     /// A usual meal is left while it isn't more than <see cref="WindowMinutes"/> past and nothing was eaten within that
-    /// window of it; with every meal done but food left there is one snack. Nothing left means no meals.
+    /// window of it; with every meal done, what is left is one snack up to <see cref="MaxSnackKcal"/>,
+    /// else one meal now without a usual share. Nothing left means no meals.
     /// </summary>
     public static IReadOnlyList<MealLeft> Left(
         IReadOnlyList<UsualMeal> usual, IReadOnlyList<Occasion> today, int now, double kcal, double proteinG, double carbsG, double fatG)
@@ -99,7 +102,7 @@ public static class EatingPattern
         var left = usual
             .Where(m => now - m.Minute <= WindowMinutes && !today.Any(o => Math.Abs(o.Minute - m.Minute) <= WindowMinutes))
             .ToList();
-        if (left.Count == 0) return [new MealLeft(now, 1, true, kcal, Math.Max(0, proteinG), Math.Max(0, carbsG), Math.Max(0, fatG))];
+        if (left.Count == 0) return [new MealLeft(now, 0, kcal <= MaxSnackKcal, kcal, Math.Max(0, proteinG), Math.Max(0, carbsG), Math.Max(0, fatG))];
 
         var together = left.Sum(m => m.Share);
         return left.Select(m =>

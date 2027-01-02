@@ -9,8 +9,8 @@ namespace Bloom.Application.Nutrition;
 /// <param name="At">The client's time with its offset, so the hours stay local to the browser (like <c>/recent</c>).</param>
 public sealed record GetNextMealInput(DateOnly Date, DateTimeOffset At);
 
-/// <param name="Time">When the meal usually happens today (the client's offset); for a snack, now.</param>
-/// <param name="Share">Its usual share of the day's calories.</param>
+/// <param name="Time">When the meal usually happens today (the client's offset); for what is left after the usual meals, now.</param>
+/// <param name="Share">Its usual share of the day's calories; 0 for what is left after the usual meals.</param>
 public sealed record MealLeftData(DateTimeOffset Time, double Share, bool Snack, int Kcal, int ProteinG, int CarbsG, int FatG);
 
 /// <param name="Left">What is left of today's targets, never negative.</param>

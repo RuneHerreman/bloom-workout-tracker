@@ -154,7 +154,7 @@ export interface RecentFoodData {
 
 /** A meal still to come today and what it can hold of what is left (#179). */
 export interface MealLeftData {
-    /** When it usually happens today, with the client's offset; for a snack, now. */
+    /** When it usually happens today, with the client's offset; for what is left after the usual meals, now. */
     time: string;
     share: number;
     snack: boolean;
@@ -329,6 +329,25 @@ export interface ParseMealTextBody {
     text: string;
     today: string;
     at?: string | null;
+}
+
+export interface ShoppingItemData {
+    /** The same for the same food every time. */
+    key: string;
+    name: string;
+    brand: string | null;
+    icon: string | null;
+    /** Everything planned of it; null when it was planned without an amount. */
+    grams: number | null;
+    /** The portion it was planned in, when that was the same one every time. */
+    servingName: string | null;
+    servingCount: number | null;
+    /** The last day it's planned on (yyyy-MM-dd). */
+    until: string;
+}
+
+export interface GetShoppingListOutput {
+    items: ShoppingItemData[];
 }
 
 export interface GetWeeklyProteinOutput {

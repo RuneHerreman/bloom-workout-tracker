@@ -1344,10 +1344,16 @@
 .food-editor-per:empty { display: none; }
 .food-editor-per { display: flex; flex-direction: column; gap: 0.25rem; }
 .food-editor-per p, .food-editor-totals p { margin: 0; }
-.food-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
-.food-editor-delete { margin-right: auto; }
 .food-recipe-steps { display: flex; flex-direction: column; gap: 0.5rem; overflow-wrap: anywhere; }
 .food-recipe-steps p, .food-recipe-steps ol { margin: 0; }
-.food-recipe-steps ol { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.25rem; }
+.food-recipe-steps ol { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.5rem; list-style: decimal; }
 
 .food-sheet-bar[hidden] { display: none; }
+
+/* ── Shopping list ── */
+.food-shopping-days { align-self: flex-start; }
+.food-shopping { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.food-shopping-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.25rem 0; cursor: pointer; }
+.food-shopping-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.food-shopping-amount { max-width: 50%; color: var(--ink-muted); text-align: right; }
+.food-shopping-row:has(:checked) .food-shopping-name { color: var(--ink-muted); text-decoration: line-through; }

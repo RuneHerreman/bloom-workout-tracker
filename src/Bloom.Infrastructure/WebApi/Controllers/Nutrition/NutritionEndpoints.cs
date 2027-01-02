@@ -154,6 +154,10 @@ public static class NutritionEndpoints
             .WithName(nameof(CreateRecipeController))
             .WithDescription("Add a recipe: a food made of the user's foods, with a cooked weight or a number of servings. Its values per 100 g are worked out from the ingredients.");
 
+        food.MapGet("/shopping-list", GetShoppingListController.Invoke)
+            .WithName(nameof(GetShoppingListController))
+            .WithDescription("Everything needed for the food planned after at, from a day on (days=1-31): the same food added up, recipes as their ingredients.");
+
         food.MapPut("/recipes/{FoodId:guid}", UpdateRecipeController.Invoke)
             .WithName(nameof(UpdateRecipeController))
             .WithDescription("Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values.");

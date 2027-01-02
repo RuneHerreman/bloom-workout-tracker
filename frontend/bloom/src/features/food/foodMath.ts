@@ -115,6 +115,13 @@ export function describeAmount(
     return `${num(e.grams)} g`;
 }
 
+/** How much to buy: "3 × medium (354 g)", "1.5 kg"; nothing when no amount was planned. */
+export function shoppingAmount(i: { grams: number | null; servingName: string | null; servingCount: number | null }): string {
+    if (i.grams == null) return "";
+    const weight = i.grams >= 1000 ? `${num(Math.round(i.grams / 10) / 100)} kg` : `${Math.ceil(i.grams)} g`;
+    return i.servingName && i.servingCount ? `${servingLabel(i.servingName, Math.round(i.servingCount * 10) / 10)} (${weight})` : weight;
+}
+
 /** Whole calories with a thousands separator: "1,240". */
 export const formatKcal = (kcal: number) => Math.round(kcal).toLocaleString("en-US");
 

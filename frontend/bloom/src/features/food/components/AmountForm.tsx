@@ -75,7 +75,7 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
         <FoodDetail name={food.name} brand={food.brand} onBack={onBack} n={shown} day={day} targets={targets} date={date} onSubmit={submit}
             breakdownId="food-detail-nutrients"
             actions={onEdit && <RoundAction icon={<Pencil size={18} />} label={food.recipe ? t("Edit recipe") : t("Edit food")} onClick={onEdit} />}
-            after={food.recipe && <RecipeInstructions recipe={food.recipe} />}
+            instructions={food.recipe && <RecipeInstructions recipe={food.recipe} />}
             foot={addingPortion && onAddPortion ? (
                 <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)}
                     initialName={food.servings.length === 0 ? t("piece") : undefined}

@@ -5104,6 +5104,65 @@
         ]
       }
     },
+    "/api/food/shopping-list": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Everything needed for the food planned after at, from a day on (days=1-31): the same food added up, recipes as their ingredients.",
+        "operationId": "GetShoppingListController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "At",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "Days",
+            "in": "query",
+            "schema": {
+              "maximum": 31,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetShoppingListOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/recipes/{FoodId}": {
       "put": {
         "tags": [
@@ -12607,6 +12666,20 @@
           },
           "checkedIn": {
             "type": "boolean"
+          }
+        }
+      },
+      "GetShoppingListOutput": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItemData"
+            }
           }
         }
       },
@@ -21777,6 +21850,67 @@
             "items": {
               "$ref": "#/components/schemas/SharedCustomExerciseBody"
             }
+          }
+        }
+      },
+      "ShoppingItemData": {
+        "required": [
+          "key",
+          "name",
+          "brand",
+          "icon",
+          "grams",
+          "servingName",
+          "servingCount",
+          "until"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
