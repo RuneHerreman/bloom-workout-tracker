@@ -54,7 +54,8 @@ function hardcoded(file: string, code: string): string[] {
 }
 
 describe("screen text", () => {
-    it("goes through t()", () => {
+    // Parses every component: a second alone, more than the default 5 beside a build (pre-push).
+    it("goes through t()", { timeout: 30_000 }, () => {
         expect(Object.entries(sources).flatMap(([file, code]) => hardcoded(file, code))).toEqual([]);
     });
 
